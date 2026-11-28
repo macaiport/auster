@@ -1,0 +1,3 @@
+# file: common/auster
+# the sentence written into the script
+/^au_alert() {/,/^}/s/^  osascript -e .*$/  osascript -e "display alert \\"Auster\\" message \\"$1\\"" > \/dev\/null 2>\&1/

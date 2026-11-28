@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# put back an app the person removed: the update writes a missing app as a first install does
+s/^  if \[ "\$AU_HAD_STAMP" = 1 \]; then au_step_app update; else au_step_app; fi\(.*\)$/  au_step_app\1/

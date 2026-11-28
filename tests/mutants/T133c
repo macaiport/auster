@@ -1,0 +1,6 @@
+# file: common/auster
+# delete the app only at the second yes
+/^au_remove() {/,/^}/{
+/^  au_app_remove   #/d
+s/^  au_root_delete "\$AU_DATA" || return 1$/  au_app_remove; au_root_delete "$AU_DATA" || return 1/
+}

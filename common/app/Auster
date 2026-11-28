@@ -1,0 +1,22 @@
+#!/bin/bash
+# Auster.app's program (docs/plans/app.md, section 3): what a double-click on the app runs, with launchd's PATH and
+# nothing of Auster's on it. It asks `auster open --app` to open the chat page on this Mac, which shows its own alert
+# when it cannot (exit 1). When bin/auster is missing or cannot be run, or exits with anything but 0 or 1 (one too old
+# to know `open` exits 2, through its usage), this program shows one alert of its own: a fixed sentence held here,
+# passed to osascript as an argument and never written into the script, with no `tell application`, so that no
+# permission is asked. osascript's standard error is discarded, since from inside an app it writes a sandbox warning
+# and still succeeds. The app's step (common/auster, au_app_put) writes this file into
+# ~/Applications/Auster.app/Contents/MacOS/, mode 0755; it is not one of Auster's programs and is never run from
+# the tree.
+a="${HOME:-}/Library/Application Support/Auster/bin/auster"
+rc=2
+if [ -n "${HOME:-}" ] && [ -f "$a" ] && [ -x "$a" ]; then
+  "$a" open --app < /dev/null > /dev/null 2>&1
+  rc=$?
+fi
+case "$rc" in
+  0|1) exit "$rc" ;;
+esac
+osascript -e 'on run argv' -e 'display alert "Auster" message (item 1 of argv)' -e 'end run' \
+  "Auster could not open its page. In Terminal, \`auster status\` says why." > /dev/null 2>&1
+exit 1

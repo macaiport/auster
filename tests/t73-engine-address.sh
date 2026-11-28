@@ -2,7 +2,8 @@
 # 169.254 address, an address in 172.32/16 (outside 172.16/12), or a router whose hardware address differs
 # from the one recorded in builds/mac: the engine is not started and `start` says not-home. On the home network
 # it listens on 127.0.0.1 and the home address only, also when arp writes the router's address with capitals
-# and leading zeros. Mutants: tests/mutants/T73a to T73c.
+# and leading zeros; its CORS origins are its two addresses and http://127.0.0.1:<port> (docs/plans/app.md,
+# section 4). Mutants: tests/mutants/T73a to T73c.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -32,7 +33,7 @@ home() { # LABEL ADDRESS VAR=VALUE...
   same "$(sed -n 's/^address	//p' "$DATA/builds/$IR/start")" "$a" "$l: start holds the home address"
   if [ -n "$EJ_START" ]; then
     same "$(sed -n '/^--host$/{n;p;}' "$EJ_START/args")" "127.0.0.1,$a" "$l: it listens on 127.0.0.1 and $a only"
-    same "$(sed -n '/^--cors-origins$/{n;p;}' "$EJ_START/args")" "http://$a:8484,http://test-mac.local:8484" "$l: its own two addresses are its CORS origins"
+    same "$(sed -n '/^--cors-origins$/{n;p;}' "$EJ_START/args")" "http://$a:8484,http://test-mac.local:8484,http://127.0.0.1:8484" "$l: its own two addresses, then 127.0.0.1 for the app's page on this Mac, are its CORS origins"
   else
     bad "$l: no engine started"
   fi

@@ -1,0 +1,3 @@
+# file: common/clipboard.js
+# no host-only option: the pasteboard cleared as any other, so that Universal Clipboard may carry the key
+s/^    pb\.prepareForNewContentsWithOptions(hostOnly);$/    pb.clearContents;/

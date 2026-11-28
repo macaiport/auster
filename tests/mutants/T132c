@@ -1,0 +1,3 @@
+# file: common/auster
+# replace the bundle on every update, even when nothing of it changed
+/^au_app_put() {/,/^}/{/^    if au_app_same "\$1" "\$app"; then AU_APP=same; return 0; fi$/d;}

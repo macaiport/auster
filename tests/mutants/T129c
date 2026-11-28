@@ -1,0 +1,3 @@
+# file: common/app/Info.plist
+# CFBundleIconFile naming another file
+/<key>CFBundleIconFile<\/key>/{n;s/Auster/AppIcon/;}

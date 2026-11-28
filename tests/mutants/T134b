@@ -1,0 +1,3 @@
+# file: common/auster
+# pass the key to clipboard.js as an argument
+/^au_cmd_key_copy() {/,/^}/s/^  count=\$(head -c 32 "\$AU_DATA\/keys\/\$id" | osascript -l JavaScript "\$AU_DATA\/jobs\/clipboard.js" write 2>\/dev\/null)$/  count=$(osascript -l JavaScript "$AU_DATA\/jobs\/clipboard.js" write "$(head -c 32 "$AU_DATA\/keys\/$id")" < \/dev\/null 2>\/dev\/null)/

@@ -44,6 +44,7 @@ if [ "${1:-}" = --mutants ]; then
     for p in tools tests common assets install.sh registry.tsv; do
       [ -e "$ROOT/$p" ] && cp -R "$ROOT/$p" "$copy/"
     done
+    mkdir -p "$copy/docs/brand" && cp -R "$ROOT/docs/brand/app-icon" "$copy/docs/brand/"   # the icon T129 compares with
     sed -f "$m" "$copy/$file" > "$copy/$file.new" && cat "$copy/$file.new" > "$copy/$file" && rm "$copy/$file.new"
     if cmp -s "$ROOT/$file" "$copy/$file"; then echo "REFUSED  $id: it no longer applies to $file"; other=$((other + 1)); continue; fi
     if [ "$num" = 98 ]; then tf=$(files_for "$copy"); else tf=$(files_for "$copy" "$num"); fi

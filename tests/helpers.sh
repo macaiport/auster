@@ -10,9 +10,10 @@ stub_env() { # puts the stubs first on PATH, with fresh state folders; stops stu
   export STUB_LOG="$STUB_DIR/log" STUB_CURL_DIR="$STUB_DIR/curl" STUB_ENGINE_DIR="$STUB_DIR/engine"
   export STUB_LAUNCHCTL_DIR="$STUB_DIR/launchctl" STUB_PS_TABLE="$STUB_DIR/ps-table"
   export STUB_NOTIFY_LOG="$STUB_DIR/notify" STUB_CMD_DIR="$STUB_DIR/cmd"
+  export STUB_ALERT_LOG="$STUB_DIR/alert" STUB_CLIP="$STUB_DIR/clip"   # the app's alerts and clipboard (tests/stubs/osascript)
   export AU_CURL="$TESTS/stubs/curl" AU_OPEN="$TESTS/stubs/open"   # and AU_OPEN, so that no test opens Terminal (U4)
   mkdir -p "$STUB_CURL_DIR" "$STUB_ENGINE_DIR" "$STUB_LAUNCHCTL_DIR" "$STUB_CMD_DIR"
-  : > "$STUB_LOG"; : > "$STUB_CURL_DIR/routes"; : > "$STUB_PS_TABLE"; : > "$STUB_NOTIFY_LOG"
+  : > "$STUB_LOG"; : > "$STUB_CURL_DIR/routes"; : > "$STUB_PS_TABLE"; : > "$STUB_NOTIFY_LOG"; : > "$STUB_ALERT_LOG"
   trap stub_cleanup EXIT
 }
 
@@ -62,11 +63,17 @@ engine_program() { # DIR -> DIR/llama-server, a regular file that runs the stub 
   chmod 755 "$1/llama-server"
 }
 
-make_home() { # PARENT [--zprofile-link] [--data-root-link] -> makes and prints a home folder whose
-  # path holds a space, an apostrophe and &, with Library and a two-line ~/.zprofile.
+make_home() { # PARENT [--zprofile-link] [--data-root-link] [--applications] [--applications-link] [--app-link] ->
+  # makes and prints a home folder whose path holds a space, an apostrophe and &, with Library and a two-line
+  # ~/.zprofile, and no ~/Applications unless an option makes one.
   # --zprofile-link: ~/.zprofile is a link to PARENT/zprofile-elsewhere.
   # --data-root-link: the data root (B1) is a link to PARENT/data-root-elsewhere, which holds the
   # data root's marker and a file named sentinel.
+  # --applications: ~/Applications, mode 0755, empty.
+  # --applications-link: ~/Applications is a link to PARENT/applications-elsewhere, which holds a file named sentinel.
+  # --app-link: ~/Applications/Auster.app is a link to PARENT/app-elsewhere, a folder that looks like Auster's app (its
+  # Contents/Info.plist the tree's) and holds a file named sentinel.
+  # (Another's Auster.app, the plan's --app-foreign, is staged by T130 and T133 after their install, so is not here.)
   local parent=$1 h; shift
   h="$parent/the home's & more"
   mkdir -p "$h/Library/Application Support" "$h/Library/LaunchAgents"
@@ -78,12 +85,31 @@ make_home() { # PARENT [--zprofile-link] [--data-root-link] -> makes and prints 
         mkdir -p "$parent/data-root-elsewhere"
         : > "$parent/data-root-elsewhere/.auster-data-root"; echo keep > "$parent/data-root-elsewhere/sentinel"
         ln -s "$parent/data-root-elsewhere" "$h/Library/Application Support/Auster" ;;
+      --applications) mkdir -p -m 755 "$h/Applications" ;;
+      --applications-link)
+        mkdir -p "$parent/applications-elsewhere"; echo keep > "$parent/applications-elsewhere/sentinel"
+        ln -s "$parent/applications-elsewhere" "$h/Applications" ;;
+      --app-link)
+        mkdir -p -m 755 "$h/Applications"; mkdir -p "$parent/app-elsewhere/Contents"; echo keep > "$parent/app-elsewhere/sentinel"
+        cp "$ROOT/common/app/Info.plist" "$parent/app-elsewhere/Contents/Info.plist"
+        ln -s "$parent/app-elsewhere" "$h/Applications/Auster.app" ;;
       *) echo "make_home: $1?" >&2; return 2 ;;
     esac
     shift
   done
   [ -e "$h/.zprofile" ] || [ -L "$h/.zprofile" ] || printf '%s' "$zp" > "$h/.zprofile"
   printf '%s\n' "$h"
+}
+
+app_run() { # -> the app's program, ~/Applications/Auster.app/Contents/MacOS/Auster, run as a double-click runs it: by its
+  # own path, with an empty environment but HOME=$H, TMPDIR, the PATH of the stubs and the bare tools, and stub_env's
+  # variables (STUB_ALERT_LOG and STUB_CLIP among them), standard input from /dev/null, so that no real alert or browser
+  # is ever reached. Its output in $W/out, its exit code in RC
+  env -i HOME="$H" PATH="$PATH" TMPDIR="$TMPDIR" STUB_DIR="$STUB_DIR" STUB_LOG="$STUB_LOG" STUB_CURL_DIR="$STUB_CURL_DIR" \
+    STUB_ENGINE_DIR="$STUB_ENGINE_DIR" STUB_LAUNCHCTL_DIR="$STUB_LAUNCHCTL_DIR" STUB_PS_TABLE="$STUB_PS_TABLE" \
+    STUB_NOTIFY_LOG="$STUB_NOTIFY_LOG" STUB_CMD_DIR="$STUB_CMD_DIR" STUB_ALERT_LOG="$STUB_ALERT_LOG" STUB_CLIP="$STUB_CLIP" \
+    "$H/Applications/Auster.app/Contents/MacOS/Auster" > "$W/out" 2>&1 < /dev/null
+  RC=$?
 }
 
 snapshot() { # DIR -> every path under it, sorted, one a line: mode (octal, with the file type), then

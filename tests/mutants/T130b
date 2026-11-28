@@ -1,0 +1,3 @@
+# file: common/auster
+# follow the link: an Auster.app that is a link is taken for Auster's own app
+/^au_app_ours() {/,/^}/s/^  \[ -d "\$d" \] && \[ ! -L "\$d" \] && /  [ -d "$d" ] \&\& /

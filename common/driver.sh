@@ -74,9 +74,19 @@
 #
 # jobs/previous/ (B3 step 6): the programs in use before an update changed them, each of AU_PROGRAMS under the last part
 # of its path in the data root (auster, auster-engine, auster-check, registry-lib.js, capability-lib.js, capability.js,
-# registry.js, mint-id) with its mode; a folder of mode 0700, made whole under another name and renamed. It exists from
-# just before the new programs are renamed into place until a server check passes (au_server_check deletes it), or until
-# `auster rollback` puts them back from it and deletes it (common/auster, au_rollback_programs).
+# registry.js, mint-id, clipboard.js) with its mode; a folder of mode 0700, made whole under another name and renamed. It
+# exists from just before the new programs are renamed into place until a server check passes (au_server_check deletes
+# it), or until `auster rollback` puts them back from it and deletes it (common/auster, au_rollback_programs).
+#
+# The app (2026-11-28, docs/plans/app.md, section 5): its own step (au_step_app), never part of B3 step 6, never a reason
+# to restart the server, and nothing of it in AU_PROGRAMS or jobs/previous/. It copies this tree's common/app/ into the
+# data root's app/, from which `auster app` writes the app again, and then writes ~/Applications/Auster.app as
+# common/auster's au_app_put does, a whole bundle replaced by rename. At a first install it runs between step 14 and
+# step 15, so only after a passed server check; in the update just before step 15, a point that every run writing the
+# stamp reaches and that a no, a refusal, a failed repair and exit 4 never reach, so that a release changing only the
+# app updates it with no question. On an update a missing app is not put back, unless the Mac had no stamp when the run
+# began (an install that never finished: it is written as at a first install). The install's question names it (T129
+# to T133).
 #
 # Exit codes (B3): 0 done; 1 refused or answered no, and nothing of this run is left; 2 usage; 3 not
 # everything was updated (D3.6: a recipe passed over, before its question, at its download or before its test; a new
@@ -259,12 +269,14 @@ au_bd14() { # -> refuses when the Mac already serves another recipe (BD14), befo
 
 # Auster's own programs (B3 steps 3 and 6), each `tree path:data-root path:mode`: bin/auster, the two jobs'
 # programs, the check job's section C (capability.js and the two files it loads from its own folder, B5 step 4),
-# registry.js, which _update/updates.sh runs from jobs/ for each recipe's line (U3, D3.3), and the id minter for
-# `auster key add` (B7, A2). An update compares them (au_programs_differ) and changes none before its yes.
+# registry.js, which _update/updates.sh runs from jobs/ for each recipe's line (U3, D3.3), the id minter for
+# `auster key add` (B7, A2), and clipboard.js for `auster key copy` (docs/plans/app.md, section 6). An update compares
+# them (au_programs_differ) and changes none before its yes. The app's files (common/app/) are none of them: the app has
+# its own step (au_step_app), and nothing of it goes into jobs/previous/.
 AU_PROGRAMS="common/auster:bin/auster:755 common/auster-engine:jobs/auster-engine:644
 common/auster-check:jobs/auster-check:644 common/registry-lib.js:jobs/registry-lib.js:644
 common/capability-lib.js:jobs/capability-lib.js:644 common/capability.js:jobs/capability.js:644
-common/registry.js:jobs/registry.js:644 tools/mint-id:jobs/mint-id:644"
+common/registry.js:jobs/registry.js:644 tools/mint-id:jobs/mint-id:644 common/clipboard.js:jobs/clipboard.js:644"
 
 au_step3_root() { # -> the data root (made at a first install), its folders, the lock, and no record of a newer format;
   # the same for an install and an update, which writes no program here (au_step3_programs is a first install's). Last,
@@ -585,7 +597,8 @@ au_download_bytes() { # -> what is still to download for the chosen build: its m
 au_facts() { # -> what the question says (B3 step 6), in fixed words with this Mac's figures. Its Backups line says what
   # step 3 recorded (AU_TM; docs/plans/backup.md, sections 4 and 5): that Time Machine leaves out the model and the
   # engine, or that it could not be told to, with the chosen build's model and archive sizes (fields 29 and 22), "about"
-  # since the unpacked engine is not in the registry; never the first after a failure (T135)
+  # since the unpacked engine is not in the registry; never the first after a failure (T135). Its App line names the app
+  # the install writes outside the data root, which is the person's direction to write it (docs/plans/app.md, section 5)
   local dl file repo l rb tm
   dl=$(au_download_bytes)
   file=$(au_build_field "$AU_CH_BUILD" 28); repo=$(au_build_field "$AU_CH_BUILD" 26)
@@ -631,6 +644,8 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
     au_say "  Backups     Time Machine could not be told to leave out the model and the engine, so it may back them up"
     au_say "              (about $tm)."
   fi
+  au_say "  App         The install adds an app named Auster in the Applications folder of your home folder, which"
+  au_say "              opens the chat page on this Mac."
   while IFS= read -r l; do
     au_split "$l"
     rb=$(au_build_field "${AU_F[1]}" 28)
@@ -1014,6 +1029,27 @@ au_step14_show() { # each new device's key as a QR code (B7), only after a passe
     au_say "A key is made for the device ${AU_NEW_DEVICES[$i]}."
     au_qr_show "${AU_NEW_DEVICES[$i]}" "${AU_NEW_KEYS[$i]}" || true
   done
+}
+
+au_step_app() { # [update] -> the app's step (docs/plans/app.md, section 5; the header's paragraph): this tree's common/app/
+  # copied into the data root's app/ (au_put, skipped when equal), then the app written in ~/Applications by au_app_put,
+  # with KIND install at a first install and update otherwise. A failure says one sentence and the run goes on: the
+  # server is the same either way
+  local p kind=${1:-install}
+  if ! au_mkdir "$AU_DATA/app"; then
+    au_say "$AU_DATA/app could not be made, so \`auster app\` has no app to write."
+  else
+    for p in $AU_APP_FILES; do
+      au_put "$AU_TREE/common/app/${p%%:*}" "$AU_DATA/app/${p%%:*}" "${p##*:}" ||
+        { au_say "$AU_DATA/app could not be written, so \`auster app\` has no app to write."; break; }
+    done
+  fi
+  au_app_put "$AU_TREE/common/app" "$kind" || return 0
+  case "$AU_APP:$kind" in
+    written:*|replaced:install|same:install)
+      au_say "An app named Auster is in the Applications folder of your home folder: double-clicked, it opens the chat page on this Mac." ;;
+    replaced:update) au_say "The app Auster in the Applications folder of your home folder is replaced by this version's." ;;
+  esac
 }
 
 au_step15_stamp() { # the stamp (D3.1): the line followed, the version, the commit and the time, by rename;
@@ -2098,6 +2134,7 @@ au_update() { # -> the update (D3.6; the comment above): exits. 0 done, or nothi
   [ "$AU_RP_BAD" = 0 ] || au_repair_end   # D3.6: no restart, no server check, no program changed and no step 15
   au_update_check
   [ "$AU_HAD_STAMP" = 1 ] || au_update_keys
+  if [ "$AU_HAD_STAMP" = 1 ]; then au_step_app update; else au_step_app; fi   # the app's own step (docs/plans/app.md, section 5)
   au_step15_stamp
   [ "$AU_STAMP_NEW" = 0 ] || au_update_known
   au_say ""
@@ -2304,6 +2341,7 @@ au_main() {
   au_step12_switch
   au_step13_check
   au_step14_show
+  au_step_app
   au_step15_stamp
   au_say ""
   if [ -n "$AU_HOSTNAME" ]; then
