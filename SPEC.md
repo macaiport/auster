@@ -76,7 +76,7 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 2. The D12 checks that need the owner: the iPad reading the QR
    code, a launchd job for the engine's speeds, and `auster update` opening its `.command` file in
    Terminal at the Mac's screen (the tests replace `open`, so no test opens Terminal).
-3. Build the rest of the update: withdrawn builds (U8), and the release gate (U9).
+3. Cut v0.1.0 by `docs/release.md` (the two rulesets first), then build withdrawn builds (U8) as v0.1.1.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. v0.1 puts nothing there yet; the first thing to carry it would be a
