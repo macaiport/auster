@@ -31,6 +31,8 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   PATH of what macOS ships less `timeout`, `jq`, `git`, `brew`, `base32` and `python3` (T98).
   `tests/run.sh 47` runs one test's file; `tests/run.sh --mutants` applies each mutant in
   `tests/mutants/` to a copy of the source and requires its test to turn red.
+- **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
+  T145 to T150 test it. Deploying is done from the website's repository, never from here.
 - **Phase 1 and 2 measurements by hand:** `scripts/phase-1/` (see `docs/phase-1.md`, `docs/phase-2.md`).
 
 ## Siblings

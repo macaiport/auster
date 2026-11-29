@@ -58,7 +58,8 @@ built-in update. In order: a real install from zero on the Studio (done 2026-11-
 and the first `release` branch and tag (public, on the owner's word); the D12 checks at the Mac; U8 as
 v0.1.1, taken by the Studio as the first real update; auster.build's how-to, the guide the program already
 names ([`docs/plans/site.md`](docs/plans/site.md), checked build-ready-with-fixes 2026-11-28: a preview to discuss
-first, then launched after v0.1.0; it closes v0.1's exit criterion 4). Also before v0.1.0: the model and
+first, then launched after v0.1.0; it closes v0.1's exit criterion 4. The preview's pages are built, 2026-11-29; its
+upload waits for the website's side, tracked in that repository's issue 5). Also before v0.1.0: the model and
 the engine kept out of Time Machine ([`docs/plans/backup.md`](docs/plans/backup.md); built), and the Auster app
 ([`docs/plans/app.md`](docs/plans/app.md); built; v0.1.0 carries it (owner, 2026-11-28), since an update never adds it to a Mac
 that does not have it, once its checks at the Mac pass at the release's step 5); both checked 2026-11-28, and Auster's conventions
