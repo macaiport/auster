@@ -58,12 +58,12 @@ matched
 cap 3 "figures|53084|$OK|$P|$DISK|$FROM" 'refused|room' "room|$IB1|20000000000|70000000000"
 drive ''
 same "$RC" 1 "refused room, the free disk no number: exit 1"
-says "There is not room on this Mac's disk for the smallest download that fits (Auster keeps the larger of 20 GB and 5% of the disk free). Nothing was fetched." "  ...the room refusal, naming no figure"
+says "There is not room on this Mac's disk for the smallest download that fits (Auster keeps the larger of 21.5 GB and 5% of the disk free). Nothing was fetched." "  ...the room refusal, naming no figure"
 matched
 cap 3 "figures|53084|$OK|$FREE|$DISK|$FROM" 'refused|room' "room|$IB1|20000000000|$P"
 drive ''
 same "$RC" 1 "refused room, the free bytes needed no number: exit 1"
-says "There is not room on this Mac's disk for the smallest download that fits (Auster keeps the larger of 20 GB and 5% of the disk free). Nothing was fetched." "  ...the room refusal, naming no figure"
+says "There is not room on this Mac's disk for the smallest download that fits (Auster keeps the larger of 21.5 GB and 5% of the disk free). Nothing was fetched." "  ...the room refusal, naming no figure"
 matched
 
 # --- a choice, and the question's Room line

@@ -555,9 +555,9 @@ au_refusal() { # -> section C's refusal, in this Mac's figures; exit 1. A figure
     room)
       l=$(awk -F'\t' '$1 == "room"' "$AU_RUN/choice.out" | tail -n 1); au_split "$l"
       if au_whole "$AU_FREE" "${AU_F[2]:-}" "${AU_F[3]:-}"; then
-        au_refuse "There is not room on this Mac's disk: it has $(au_bytes "$AU_FREE") free, and the smallest download that fits, $(au_bytes "${AU_F[2]}"), needs $(au_bytes "${AU_F[3]}") free (Auster keeps the larger of 20 GB and 5% of the disk free). Nothing was fetched."
+        au_refuse "There is not room on this Mac's disk: it has $(au_bytes "$AU_FREE") free, and the smallest download that fits, $(au_bytes "${AU_F[2]}"), needs $(au_bytes "${AU_F[3]}") free (Auster keeps the larger of 21.5 GB and 5% of the disk free). Nothing was fetched."
       fi
-      au_refuse "There is not room on this Mac's disk for the smallest download that fits (Auster keeps the larger of 20 GB and 5% of the disk free). Nothing was fetched." ;;
+      au_refuse "There is not room on this Mac's disk for the smallest download that fits (Auster keeps the larger of 21.5 GB and 5% of the disk free). Nothing was fetched." ;;
     figures)   # capability.js's codes, each in fixed words, never printed as they came (T102)
       case "$detail" in
         gpu,*)
@@ -1365,7 +1365,7 @@ au_repair_room() { # RECIPE -> 0 when C6's disk rule leaves room for AU_RP_DL wi
   au_split "$l"
   [[ ${AU_F[2]:-} =~ $AU_RE_SIZE ]] && [[ ${AU_F[3]:-} =~ $AU_RE_SIZE ]] || return 0
   [ $((AU_F[3] - AU_RP_DL)) -lt "${AU_F[2]}" ] || return 0
-  AU_RP_SAY="There is not room on this Mac's disk to fetch it again: it has $(au_bytes "${AU_F[3]}") free, and the download, $(au_bytes "$AU_RP_DL"), needs $(au_bytes $((AU_RP_DL + AU_F[2]))) free (Auster keeps the larger of 20 GB and 5% of the disk free). \`auster cleanup\` lists what it can remove."
+  AU_RP_SAY="There is not room on this Mac's disk to fetch it again: it has $(au_bytes "${AU_F[3]}") free, and the download, $(au_bytes "$AU_RP_DL"), needs $(au_bytes $((AU_RP_DL + AU_F[2]))) free (Auster keeps the larger of 21.5 GB and 5% of the disk free). \`auster cleanup\` lists what it can remove."
   return 1
 }
 
