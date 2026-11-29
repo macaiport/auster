@@ -1,0 +1,3 @@
+# file: site/build
+# an <out> that holds files is not refused
+/^  \[ -z "\$(ls -A "\$out")" \] || fail/d

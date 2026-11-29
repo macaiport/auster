@@ -1,0 +1,3 @@
+# file: site/build
+# the line taken from the copy typed in site/build, not from install.sh's header
+s/^filled=\${raw\/"<recipe id>"\/\$ID}$/filled=$EXACT$ID/

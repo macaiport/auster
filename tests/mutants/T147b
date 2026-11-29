@@ -1,0 +1,3 @@
+# file: site/_headers
+# the Content-Security-Policy dropped
+/^  Content-Security-Policy: /d

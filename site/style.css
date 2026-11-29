@@ -1,0 +1,155 @@
+/* The guide's one stylesheet (docs/plans/site.md, SD7 and section 6). Its colours are the website's (auster.works),
+   whose stylesheet is the original: a change there is copied here. Links are the mark's pearl, as there.
+   System fonts only, and nothing fetched: no other stylesheet, no web font, no image. Light and dark follow the
+   system, with no switch. Contrast, WCAG 2 (the site plan's design lens, 2026-11-28): text 16.18 light and 13.80
+   dark, muted text 6.60 and 6.54, links 6.76 and 9.24; on the code colour, text 14.55 and 11.94, muted 5.94 and
+   5.66, links 6.08 and 8.00. A link against text is 2.39 and 1.49, below 3:1, so links in text keep their
+   underline. */
+
+:root {
+  color-scheme: light dark;
+  --paper: #fbfaf7;
+  --ink: #1d1d1b;
+  --muted: #5c5a55;
+  --link: #1f5f7a;
+  --tile: #f0eee8;
+  --rule: #dedad1;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15191c;
+    --ink: #e6e3dc;
+    --muted: #a19d94;
+    --link: #8fc3d9;
+    --tile: #20262a;
+    --rule: #2e353a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 100%;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 44rem;
+  padding: 0 1rem 2rem;
+}
+
+a { color: var(--link); text-decoration: underline; text-underline-offset: 0.15em; }
+a:focus-visible, pre.line:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -10rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+}
+.skip:focus { top: 0.5rem; }
+
+.preview {
+  margin: 0 -1rem;
+  padding: 0.6rem 1rem;
+  background: var(--tile);
+  border-bottom: 1px solid var(--rule);
+  font-weight: 600;
+}
+
+header.site {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+header.site .home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+header.site .home img { display: block; width: 2rem; height: 2rem; }
+header.site ul, footer.site ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[aria-current="page"] { font-weight: 700; text-decoration-thickness: 2px; }
+header.site .home[aria-current="page"] { text-decoration: none; }
+
+main { padding: 1rem 0 2rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 1rem 0; }
+h2 { font-size: 1.3rem; line-height: 1.3; margin: 2rem 0 0.5rem; }
+p, ul, ol, table { margin: 0 0 1rem; }
+li { margin-bottom: 0.35rem; }
+
+.status { padding: 0.75rem 1rem; background: var(--tile); border-left: 4px solid var(--link); }
+
+code, pre {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  font-variant-ligatures: none;
+}
+code { overflow-wrap: anywhere; }
+pre {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--tile);
+  border: 1px solid var(--rule);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+pre.line {
+  padding-left: 2.5rem;
+  text-indent: -1.5rem;
+  -webkit-user-select: all;
+  user-select: all;
+  cursor: text;
+}
+
+table { border-collapse: collapse; width: 100%; }
+caption { text-align: left; font-weight: 700; padding-bottom: 0.4rem; }
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.4rem 0.6rem 0.4rem 0;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+th { font-weight: 600; }
+
+.next { margin-top: 2.5rem; font-weight: 600; }
+
+footer.site {
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+footer.site nav { margin-bottom: 0.75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

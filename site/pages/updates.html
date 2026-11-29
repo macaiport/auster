@@ -1,0 +1,23 @@
+<h1>Updates</h1>
+<p>Auster looks for a newer version by itself, and installs one only when you say yes.</p>
+
+<h2 id="daily-check">The daily check</h2>
+<p>Once a day, soon after the Mac starts and then at one of its regular times, Auster asks GitHub whether a newer version is out. When one is, the Mac shows a notification, in words Auster ships, at most twice for each version. The check downloads and installs nothing, and it never stops or restarts the server.</p>
+<p>In Terminal, <code>auster status</code> says whether an update is waiting, what it would change, how large its download is, and whether this Mac can run it.</p>
+
+<h2 id="update">Updating</h2>
+<p>In Terminal, <code>auster update</code> opens a Terminal window that shows every step. It says what would change and how large the download is, and asks before it downloads or installs anything. A new model is put beside the one in use and tested on this Mac before it takes its place; if anything fails, the Mac goes on serving what it served before. Where the Mac has the memory, the old model keeps answering during the test; where it has not, the server is down for the length of the test. Pasting the installer line again updates Auster too.</p>
+
+<h2 id="going-back">Going back</h2>
+<p data-obligation="go-back"><strong><code>auster rollback</code> goes back,</strong> with no download. When an update changed Auster's own programs and the server then failed its check, it puts the earlier programs back; otherwise it lists the earlier models and settings this Mac still keeps, and asks which to go back to.</p>
+<p>A model you went back from is not put back by a later update. <code>auster unhold</code> lets it be offered again.</p>
+
+<h2 id="check-off">Switching the check off</h2>
+<p data-obligation="check-off">In Finder, choose Go, then Go to Folder, paste <code>~/Library/Application Support/Auster/</code> and press Return, then move the folder <code>_update</code> to the Trash. Pasting the installer line again turns the check back on.</p>
+<p>With the check off, the Mac asks GitHub nothing. The check job then does nothing at all: it no longer tells you when the server stops answering, when the Mac's address changes, or when the model no longer fits this Mac. <code>auster status</code> says that checks are off.</p>
+
+<h2 id="not-told">What nobody is told</h2>
+<p data-obligation="unattended"><strong>A Mac that nobody sits at tells nobody.</strong> A notification shows only to someone logged in at the Mac. If nobody looks at its screen, nobody hears that an update is waiting, or that the server has stopped answering. A window of Auster's own and an item in the menu bar, planned for later, are to close that gap.</p>
+<p data-obligation="named-version"><strong>A Mac installed from a named version is never offered an update.</strong> That is a Mac whose installer line was changed to fetch one version in place of the newest. It never checks, and never says that a newer version is out.</p>
+<p data-obligation="off-not-told"><strong>A Mac whose check is switched off is never told</strong> of a newer version either.</p>
+<p data-obligation="no-news"><strong>No update for months does not mean all is well.</strong> The check may be off, the Mac may have been asleep or away from the home network, or a notification may have come while nobody was there. <code>auster status</code> says whether checks are on, and what the last one found.</p>

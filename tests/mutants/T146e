@@ -1,0 +1,3 @@
+# file: site/build
+# U+200B let through: the check for printable ASCII gone
+/^\[\[ \$filled =~ \$RE_PRINT \]\] || fail/d

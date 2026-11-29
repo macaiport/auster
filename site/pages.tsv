@@ -1,0 +1,10 @@
+# The guide's pages (docs/plans/site.md, section 6), in the order of the header, the footer and the "Next" links.
+# Five fields separated by single tabs: path, title, the header's label (- for none), body file in site/pages/,
+# obligation ids (section 9; - for none). A path ending / is a page; /404.html is the "not found" page, linked nowhere.
+/	Home	-	index.html	-
+/install/	Install	Install	install.html	install-engine-first,never-by-hand
+/devices/	Phones and iPads	Phones and iPads	devices.html	router-address,plain-http,local-name
+/updates/	Updates	Updates	updates.html	check-off,go-back,unattended,no-news,named-version,off-not-told
+/network/	What leaves the Mac	What leaves the Mac	network.html	what-is-sent,never-asked
+/measured/	Measured	-	measured.html	-
+/404.html	Not found	-	404.html	-

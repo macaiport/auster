@@ -1,0 +1,3 @@
+# file: site/build
+# the dark mark not copied, though the header and the tab icon name it
+s/^MARKS='auster-mark-side-bold-light.svg auster-mark-side-bold-dark.svg'$/MARKS='auster-mark-side-bold-light.svg'/

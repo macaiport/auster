@@ -1,0 +1,3 @@
+# file: site/build
+# the version taken from registry.tsv's first line, not from CHANGELOG.md's heading
+s/version=\${BASH_REMATCH\[1\]}/version=$(awk -F'\\t' 'NR == 1 { print $3 }' "$R")/

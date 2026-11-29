@@ -1,0 +1,4 @@
+# file: README.md
+# a README line that differs from the build's: it fetches a tag
+$a\
+/bin/bash -c "$(curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/macaiport/auster/refs/tags/v0.1.0/install.sh)" auster-install rmmsi4vdvxsr4

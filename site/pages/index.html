@@ -1,0 +1,47 @@
+<h1>Auster: local AI on a Mac at home</h1>
+<p class="status"><strong>{{status}}.</strong></p>
+<!--unreleased-->
+<p>So nothing can be installed yet. This guide describes the first release, v0.1.0, as it is being built.</p>
+<!--/unreleased-->
+<!--released-->
+<p><a href="/install/">Install</a> says what your Mac needs, and gives the line that installs it.</p>
+<!--/released-->
+<p>The free pieces for running AI at home already exist: the programs that run a model, the models themselves, and the apps that talk to them. Putting them together takes a weekend in Terminal. Auster does that assembly once, as curated recipes. One line pasted into Terminal installs a recipe, and the result is something a household can leave running.</p>
+<p>It all runs on the Mac. Nothing about your household, its questions or its answers is sent anywhere: <a href="/network/">What leaves the Mac</a> lists everything that is.</p>
+
+<h2 id="can">What it can and cannot do</h2>
+<ul>
+<li><strong>It answers questions and writes,</strong> in a chat page that opens in a browser on the household's phones, iPads and computers. Up to four people can use it at once.</li>
+<li><strong>Its answers can be wrong.</strong> On a quiz of 56 household questions, read by hand, the larger of its two models made 2 mistakes and the smaller made 4 (2026-11-26). Check what matters.</li>
+<li><strong>It does not search the web.</strong> It answers from what its model learnt when it was made: the engine, the program that runs the model, is started with its offline setting, so it fetches nothing from the internet, and Auster gives it no tools for the web.</li>
+<li><strong>It works at home only.</strong> It answers only at the Mac's address on the home network it was installed on, and not on another Wi-Fi. (A device that joins your home network from outside, through a VPN into your router, counts as at home.)</li>
+<li><strong>How fast it is depends on the Mac.</strong> On the one Mac measured so far, with 64 GB of memory, it writes about 81 tokens a second for one person (a token is a word or a piece of one). <a href="/measured/">Measured</a> has the figures.</li>
+</ul>
+
+<h2 id="first-release">What the first release does</h2>
+<!--unreleased-->
+<p>The first release, v0.1.0, is to install one recipe, the household assistant. Along with it, Auster:</p>
+<!--/unreleased-->
+<!--released-->
+<p>Version {{version}} installs one recipe, the household assistant. Along with it, Auster:</p>
+<!--/released-->
+<ul>
+<li>works out on your Mac which of the recipe's two models fits, and how many people it can serve at once;</li>
+<li>fetches each file from the source Auster's list names (the engine from the llama.cpp project, the models from Hugging Face), and uses it only once it has checked that it is exactly the file chosen;</li>
+<li>gives each phone, iPad or computer a key of its own (<a href="/devices/">Phones and iPads</a>);</li>
+<li>updates itself on your word: one small check a day, a plain account of what changed, and nothing downloaded or installed without a yes (<a href="/updates/">Updates</a>);</li>
+<li>adds an app named Auster, which opens the chat page on the Mac.</li>
+</ul>
+
+<h2 id="planned">Planned</h2>
+<p>In this order, with no dates promised:</p>
+<ul>
+<li>a second recipe, for writing code;</li>
+<li>a window of Auster's own on the Mac, and an item in the menu bar;</li>
+<li>a recipe for children's homework, and one whose model is open down to its training data, for larger Macs;</li>
+<li>a front door of Auster's own for the server, with limits for each person.</li>
+</ul>
+<p>An encrypted connection between your devices and the Mac is planned for a later version too (<a href="/devices/#risks">Phones and iPads</a> says why it matters).</p>
+
+<h2 id="who">Who can install it</h2>
+<p>Anyone whose Mac has Apple Silicon, 32 GB of memory or more and macOS 27 or later, and can stay on at home. <a href="/install/">Install</a> says where to check each of these.</p>

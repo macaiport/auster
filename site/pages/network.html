@@ -1,0 +1,29 @@
+<h1>What leaves the Mac</h1>
+<p>Nothing about your household, its questions or its answers is ever sent to anyone outside your home. The model runs on the Mac, and the engine that runs it is started with its offline setting, so it fetches nothing itself; it is not sandboxed, as the install's question says. Between your devices and the Mac, questions and answers cross your home network unencrypted: <a href="/devices/#risks">Phones and iPads</a> says what that means. This page lists everything Auster does send, and who sees it.</p>
+
+<h2 id="sent">What is sent</h2>
+<ul>
+<li data-obligation="what-is-sent"><strong>Each daily check makes two requests to GitHub,</strong> for two small files of the newest release: its list of changes, and its list of the models Auster may install. They are the same two whether or not anything is waiting. Each request names curl, the program that comes with macOS for fetching files, and its version, and nothing of Auster's.</li>
+<li><strong>GitHub sees the Mac's network address and the time,</strong> which is shortly after the Mac starts, or one of the check's regular times.</li>
+<li><strong>At install and at each update,</strong> one more request to GitHub learns which version is the newest, and the installer then fetches that version's files from GitHub.</li>
+<li><strong>At install, after your yes, and before an update asks you,</strong> Auster asks about each file the Mac does not yet hold, without downloading it: the model at Hugging Face, and a new engine at GitHub. Each sees the same as for a download.</li>
+<li><strong>A download</strong> is seen by Hugging Face, where the models are kept, or by GitHub for the engine, and by the servers they hand the download to: they see the Mac's address, the file and the time, with no login.</li>
+<li><strong>The app named Auster sends nothing.</strong> It opens the chat page on this Mac.</li>
+</ul>
+
+<h2 id="never-asked">Who is never asked</h2>
+<p data-obligation="never-asked">A Mac whose check is switched off (<a href="/updates/#check-off">Updates</a> says how), and a Mac installed from a named version, make no daily check: until the installer line is pasted again, GitHub is never asked anything by them.</p>
+
+<h2 id="hosts">Where Auster fetches from</h2>
+<table>
+<caption>Every address the installer, the daily check and an update reach</caption>
+<thead><tr><th scope="col">Address</th><th scope="col">What for</th></tr></thead>
+<tbody>
+<tr><td>raw.githubusercontent.com/macaiport/auster</td><td>The installer itself, and the two small files each daily check reads.</td></tr>
+<tr><td>api.github.com</td><td>Which version is the newest, at install and at each update.</td></tr>
+<tr><td>codeload.github.com</td><td>That version's files, as one archive.</td></tr>
+<tr><td>github.com, and the servers it hands the download to</td><td>The engine, from the llama.cpp project's own release.</td></tr>
+<tr><td>huggingface.co, and the servers it hands the download to</td><td>The model, from the repository Auster's list names: Mistral's own for the smaller model, and Unsloth's for the larger.</td></tr>
+</tbody>
+</table>
+<p>Nothing else, and nothing large before your yes. Every one of these is reached over an encrypted connection.</p>
