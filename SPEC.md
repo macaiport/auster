@@ -78,8 +78,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    code, a launchd job for the engine's speeds, and `auster update` opening its `.command` file in
    Terminal at the Mac's screen (the tests replace `open`, so no test opens Terminal); and the app's seven checks
    and its look at the screen (`docs/plans/app.md` section 8 and exit criterion 4).
-3. Cut v0.1.0 by `docs/release.md` (the two rulesets first; the app's checks at its step 5), then build withdrawn
-   builds (U8) as v0.1.1.
+3. Cut v0.1.0 by `docs/release.md` (its two rulesets set 2026-11-28; the app's checks at its step 5), then build
+   withdrawn builds (U8) as v0.1.1.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

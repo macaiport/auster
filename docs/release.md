@@ -22,7 +22,8 @@ These hold before `release` first moves, and need doing only once.
    stop `release` moving forward or a new tag being made (D3.10): that is the gate's job, and the owner's.
 
    In the repository's settings on GitHub, under Rules, then Rulesets, two new rulesets, each with its
-   enforcement **Active** and **nobody** on its bypass list:
+   enforcement **Active** and **nobody** on its bypass list. **Done 2026-11-28,** on the owner's word, with the
+   project's account and the commands below; the read-back is at the foot of `docs/plans/v0.1.md`.
 
    | Ruleset | Kind and target | Rules |
    |---|---|---|

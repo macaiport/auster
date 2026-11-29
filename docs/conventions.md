@@ -32,7 +32,8 @@ since Auster runs as the person and nothing in it runs as root (AD15); iCloud Dr
 
 - **Identifiers:** the jobs' labels `local.auster.engine` and `local.auster.check`, which, like the data
   root's path and the `.zprofile` line, can never change once anyone has installed (D3.9); and the app's
-  `local.auster.app` (`docs/plans/app.md`), which joins that list when the app ships.
+  `local.auster.app` (`docs/plans/app.md` section 12; kept by the owner, 2026-11-28, for a signed app too),
+  which joins that list when the app ships.
 - **Ids in records:** minted, opaque, never reused; a person sees a label and a date (A1, A2, D3.1).
 - **Files a person sees:** plain English with spaces and capitals (`Update Auster.command`, `Auster.app`);
   files only Auster reads: lower case with hyphens.

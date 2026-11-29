@@ -325,9 +325,10 @@ day (sources at the end); **none of it is measured yet**. It is the start of the
    be blocked by a notarized app. The likely way is for the signed launcher to make the replacement itself
    when `bin/auster` asks it to.
 4. **The identifier becomes part of the app's identity,** in its signature and in macOS's privacy permissions;
-   changing it later makes it a different app to macOS. Whether it stays `local.auster.app` or becomes one
-   under auster.build is the owner's to decide before v0.1.0 ships the app, since every Mac that takes v0.1.0
-   then carries it.
+   changing it later makes it a different app to macOS. **It stays `local.auster.app`** (owner, 2026-11-28),
+   beside the jobs' `local.auster.` labels, so that no permanent name depends on keeping a domain; nothing in
+   Apple's documentation rejects it for a Developer ID or notarization. Registering it in Apple's developer
+   portal, which only the App Store and services such as iCloud need, has not been tried.
 5. **A standard download** becomes possible: a notarized disk image, downloaded in a browser, opens after
    macOS's dialog saying Apple checked it for malicious software, and an app whose first open runs the
    installer in Terminal (as `Update Auster.command` does for an update) could sit beside the one-line install.
