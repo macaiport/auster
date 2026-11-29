@@ -1,0 +1,4 @@
+# file: site/pages/index.html
+# an image from another site
+$a\
+<p><img src="https://example.com/a.png" alt=""></p>

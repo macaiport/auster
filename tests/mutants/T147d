@@ -1,0 +1,3 @@
+# file: site/build
+# no X-Robots-Tag under a preview's /*
+s/^awk -v preview="\$preview" /awk -v preview=0 /

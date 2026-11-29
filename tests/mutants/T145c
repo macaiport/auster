@@ -1,0 +1,4 @@
+# file: site/build
+# {{footer}} left unreplaced, and the check for a leftover {{ gone
+/^  page=\${page\/\/"{{footer}}"\/\$footer}$/d
+/^  case "\$page" in \*"{{"\*) fail/d

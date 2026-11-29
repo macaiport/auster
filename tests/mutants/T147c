@@ -1,0 +1,3 @@
+# file: site/_headers
+# Strict-Transport-Security dropped
+/^  Strict-Transport-Security: /d

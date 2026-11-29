@@ -1,0 +1,3 @@
+# file: site/build
+# one page built without the frame: /measured/ is its body alone
+s/^  page=\${page\/\/"{{body}}"\/\$body}$/&; [ "$p" = \/measured\/ ] \&\& page=$body/

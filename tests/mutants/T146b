@@ -1,0 +1,3 @@
+# file: site/build
+# a refs/tags/ line accepted: the ref taken from install.sh's line itself
+s/^REF=refs\/heads\/release .*$/REF=${raw#*\/macaiport\/auster\/} REF=${REF%%\/install.sh*}/

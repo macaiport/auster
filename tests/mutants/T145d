@@ -1,0 +1,3 @@
+# file: site/build
+# the home link marked current on every page
+s/^  \[ "\${PATHS\[\$i\]}" = \/ \] && cur=/  cur=/
