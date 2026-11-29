@@ -67,7 +67,7 @@ Each links to the other, and to auster.works.
 
 **Decided 2026-11-28** (the owner: "Go ahead"): SD1 to SD10 as recommended below. Still to give, before Help is
 built: SD6's name of who reads the mail and the provider that hosts the mailbox. SD11 was raised on 2026-11-29,
-after the check, and is open.
+after the check, and **decided the same day by the owner: one token, as today.**
 
 | # | Question | Recommended | Why |
 |---|---|---|---|
@@ -81,7 +81,7 @@ after the check, and is open.
 | SD8 | A preview to show a reader before launch | **A preview build of `main`, uploaded to the same project under the branch name `preview`,** answering at `preview.<the project's subdomain>.pages.dev` (Cloudflare's documented branch alias, confirmed at the first upload), never indexed, with a note at the top of every page. **It is public:** anyone with the address can read it, and every upload stays reachable at its own address until deleted. Cloudflare Access could make it private, at the cost of a sign-in for the reader | The owner wants to discuss the site with a reader before it is public (2026-11-28). A preview costs no domain change |
 | SD9 | HSTS preload for `auster.build` | **Decide after measuring** whether `.build` is already on browsers' preload list as a whole; if not, whether to submit it. Production sends `Strict-Transport-Security: max-age=31536000; includeSubDomains` either way | A first visit over plain HTTP, before Cloudflare's redirect to HTTPS, is where a network attacker could change the line. Preloading closes it and is slow to undo |
 | SD10 | One Cloudflare account for both sites, or one each | **One, for the beta,** with every read of the deploy token asking the owner first. **Measured 2026-11-29 by the website's session: it does not ask today** (two reads ran with no prompt); the owner is choosing between making it ask and accepting it | A separate account is the only way that no other site's deploy can reach this one. The cost is a second account and its own tokens; revisit if the website's build grows dependencies |
-| SD11 | Which token Wrangler is given | **A token limited to uploading to Pages,** for every upload of either site, made by the owner and kept outside both repositories; any broader token stays with `cf:apply`, which reaches Cloudflare's API with Node's own `fetch` and no third-party package | Wrangler is an npm package with dependencies of its own. No token that can change `auster.build`'s DNS should pass through it, since that domain serves the line households paste into Terminal (section 8) |
+| SD11 | Which token Wrangler is given | **A token limited to uploading to Pages,** for every upload of either site, made by the owner and kept outside both repositories; any broader token stays with `cf:apply`, which reaches Cloudflare's API with Node's own `fetch` and no third-party package | Wrangler is an npm package with dependencies of its own. No token that can change `auster.build`'s DNS should pass through it, since that domain serves the line households paste into Terminal (section 8). **Decided 2026-11-29: one token.** What then guards the line is the outside check after every deploy, the guide's build run in the website's sandbox, and Wrangler pinned to one version |
 
 ## 4. The pages, and what each must say
 
