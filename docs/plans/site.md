@@ -5,10 +5,18 @@
 > Updates, What leaves the Mac, Measured and Not found pages; T145, T146, T147, T149 and T150, each with the mutants
 > section 11 lists; `tests/run.sh`'s mutant copy list. Not built: Daily use, Help, Removing it and T148 (step 3), the
 > website's half, and the README's line (the launch). Deviations: the frame has a sixth placeholder, `{{robots}}`,
-> since the robots meta belongs in `<head>` and the preview note in `<body>`; the colours are the mark's, from
-> `docs/brand/README.md`, since the website's stylesheet was not read for this cut; `/404.html` is a line of
+> since the robots meta belongs in `<head>` and the preview note in `<body>`; the colours were first the mark's, then
+> changed to the website's, as SD7 says; `/404.html` is a line of
 > `pages.tsv`, linked from nowhere, so it has no `aria-current`; the footer leaves auster.works out until that site is
-> live. Verify against: `site/`, `tests/site-helpers.sh`, `tests/t145-site-build.sh` to `tests/t150-site-links.sh`.
+> live. After the build: a fact-check of every page against the code corrected eleven sentences (the engine is
+> started offline, not cut off from the network; the larger model comes from Unsloth's repository; `auster rollback`
+> puts programs back only after a failed server check; the check job runs every four hours, and does nothing at all
+> with `_update` gone), and found the installer saying "20 GB" for a floor of 20 GiB, now "21.5 GB" in
+> `common/driver.sh` and T144. Looked at in a browser, phone width and desktop, light and dark: the line wraps
+> whole, and copies as 191 bytes with no newline, equal to `install.sh`'s. Still to confirm before the launch: an
+> iPad reading the key's code from Terminal (the beta's first gate) and `key copy` keeping the key off other
+> devices (the app plan's section 8). Verify against: `site/`, `tests/site-helpers.sh`, `tests/t145-site-build.sh`
+> to `tests/t150-site-links.sh`.
 >
 > **Triple-checked 2026-11-28 — build-ready-with-fixes, corrections folded (pass 1 and its fitted re-check).**
 > Asked for by the owner on 2026-11-28 ("Yes, write it and check it"), who wants a preview he can show a
@@ -58,7 +66,8 @@ Each links to the other, and to auster.works.
 ## 3. Decisions for the owner
 
 **Decided 2026-11-28** (the owner: "Go ahead"): SD1 to SD10 as recommended below. Still to give, before Help is
-built: SD6's name of who reads the mail and the provider that hosts the mailbox.
+built: SD6's name of who reads the mail and the provider that hosts the mailbox. SD11 was raised on 2026-11-29,
+after the check, and is open.
 
 | # | Question | Recommended | Why |
 |---|---|---|---|
@@ -72,6 +81,7 @@ built: SD6's name of who reads the mail and the provider that hosts the mailbox.
 | SD8 | A preview to show a reader before launch | **A preview build of `main`, uploaded to the same project under the branch name `preview`,** answering at `preview.<the project's subdomain>.pages.dev` (Cloudflare's documented branch alias, confirmed at the first upload), never indexed, with a note at the top of every page. **It is public:** anyone with the address can read it, and every upload stays reachable at its own address until deleted. Cloudflare Access could make it private, at the cost of a sign-in for the reader | The owner wants to discuss the site with a reader before it is public (2026-11-28). A preview costs no domain change |
 | SD9 | HSTS preload for `auster.build` | **Decide after measuring** whether `.build` is already on browsers' preload list as a whole; if not, whether to submit it. Production sends `Strict-Transport-Security: max-age=31536000; includeSubDomains` either way | A first visit over plain HTTP, before Cloudflare's redirect to HTTPS, is where a network attacker could change the line. Preloading closes it and is slow to undo |
 | SD10 | One Cloudflare account for both sites, or one each | **One, for the beta,** with every read of the deploy token asking the owner first (whether it does today is measured first: the website's plan, S2) | A separate account is the only way that no other site's deploy can reach this one. The cost is a second account and its own tokens; revisit if the website's build grows dependencies |
+| SD11 | Which token Wrangler is given | **A token limited to uploading to Pages,** for every upload of either site, made by the owner and kept outside both repositories; any broader token stays with `cf:apply`, which reaches Cloudflare's API with Node's own `fetch` and no third-party package | Wrangler is an npm package with dependencies of its own. No token that can change `auster.build`'s DNS should pass through it, since that domain serves the line households paste into Terminal (section 8) |
 
 ## 4. The pages, and what each must say
 
@@ -189,9 +199,10 @@ opened alone.
 These are the website's changes, made there under its own plan and check, and listed here so that this plan
 says everything the site needs:
 
-1. **The project, before any upload:** created once by the owner with production branch `release`
-   (`wrangler pages project create auster-build --production-branch release`), and read back. When the first
-   upload names a project that does not exist, Wrangler's own code offers the current folder's git branch as
+1. **The project, before any upload:** declared in the website's settings file with production branch `release`,
+   created by its `cf:apply` once its dry run has been read with the owner, and read back (the owner's decision,
+   2026-11-29: the website's methods and gates, not a command by hand; tracked in the website's issue 5). When the
+   first upload names a project that does not exist, Wrangler's own code offers the current folder's git branch as
    the production branch, which from the website's repository is `main`; and a Direct Upload project's
    production branch can afterwards be changed only through the API. The project's subdomain is read once and
    recorded, since it is `auster-build` only if that name is free. **A Direct Upload project can never switch to
@@ -214,8 +225,8 @@ says everything the site needs:
    apply: the custom domain `auster.build` attached; the apex's placeholder `A` and `AAAA` moved to `absent` and
    its `CNAME` listed under `managed_elsewhere`, as the website's own apex is; the redirect rule replaced by one
    for `www.auster.build` alone, a 301 to `https://auster.build` (writing the entry point replaces every rule in
-   it); `www`'s placeholders kept for it. Whether attaching the domain through the API makes the `CNAME` by
-   itself is the website's open S1, and decides who makes it. Expect a few minutes while the certificate is
+   it); `www`'s placeholders kept for it. Attaching the domain through the API makes no DNS record (measured by
+   the website's session, 2026-11-29), so the `CNAME` is declared by hand. Expect a few minutes while the certificate is
    issued. `email_obfuscation` off and `always_use_https` on are already declared for the zone.
 4. **DNS and transport:** DNSSEC on (the `DS` record at the registrar, the owner's step), minimum TLS 1.2,
    `CAA` records for the authorities Cloudflare uses (measured, not guessed), and `_dmarc.auster.build` `TXT`
@@ -293,7 +304,7 @@ and the `report-page` id join the table in the version that ships `auster report
 
 ## 10. Build order
 
-1. **SD1 to SD10 decided** by the owner.
+1. **SD1 to SD11 decided** by the owner.
 2. **The preview, for the owner's reader:** in this repository `site/build`, the frame, `style.css`, `_headers`,
    and the Home, Install, Phones and iPads, Updates, What leaves the Mac, Measured and Not found pages, with T145 to T147,
    T149 and T150 and `tests/run.sh`'s copy list (section 11); in the website's repository the project made with
@@ -342,7 +353,7 @@ first runs also measure what is still only documented: the branch alias, that `/
 
 ## 12. Exit criteria
 
-1. SD1 to SD10 decided.
+1. SD1 to SD11 decided.
 2. T145 to T150 pass with every mutant red, and the whole suite is green.
 3. Every obligation in section 9 is on its page, and the owner has read each page.
 4. The design audit gate passes, its results recorded in `docs/phase-2.md` and the new parts (header and
