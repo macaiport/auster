@@ -1,6 +1,22 @@
 # The Auster app: a double-clickable Auster with its icon
 
-> **Status: planned, 2026-11-28; check-it'd 2026-11-28 — build-ready-with-fixes (pass 2), fixes folded.**
+> **🔧 As-built (2026-11-28): built, not yet released.** Code and tests `360b81f`, the v0.1 plan's sections
+> `485a133`, merged into main in `0da2223`; the whole suite green and every mutant of T129 to T134, T70, T84 and
+> T98 observed red. Deviations from this plan: (1) the data root keeps `app/`, a copy of the tree's `common/app/`
+> refreshed at a first install and at every update that reaches its stamp, and `auster app` writes the app from it
+> (the plan named no source, and `bin/auster` has no tree); (2) the question's words are an `App` line of their
+> own, after `Backups`; (3) an update with no `Auster.app` and no `.Auster.app.old.*` says nothing, even when
+> `~/Applications/` would fail `au_dir_ok`, so that no sentence comes back at each update about an app the person
+> removed; (4) `auster app` takes the lock, `key copy` exits 2 for a name Auster does not give and 3 when the
+> clipboard could not be cleared. **Still open:** section 8's measurements and exit criterion 4, both at the Mac
+> and the owner's; the release that carries the app waits for them. An update never adds the app to a Mac that does
+> not have it (section 5), so a Mac installed before the app gets it from `auster app`, and testers get it at
+> install only if v0.1.0 carries it. Verify against: `common/app/`, `common/clipboard.js`, `common/auster`
+> (`au_app_put`, `au_app_tidy`, `au_app_ours`, `au_app_same`, `au_app_build`, `au_app_remove`, `au_cmd_app`,
+> `au_cmd_open`, `au_cmd_key_copy`, `auster_main`), `common/driver.sh` (`au_step_app`, `AU_PROGRAMS`, `au_facts`),
+> `common/auster-engine` (the third origin), `tests/t129` to `t134`.
+
+> **Status: planned and built 2026-11-28 (the header above); check-it'd 2026-11-28 — build-ready-with-fixes (pass 2), fixes folded.**
 > Its first check found it needed rework and it was rewritten; the re-check of the rewrite found one blocker
 > and mechanical fixes, all folded. What is left to settle is settled by building it against section 9. Asked for by the owner on 2026-11-28 ("yes plan it"), after his
 > word that the app icon in `docs/brand/app-icon/` is to be Auster's icon on the Mac. For the beta: in
@@ -121,16 +137,23 @@ The app's own step, never part of B3 step 6, and never a reason to restart the s
   alone, with one sentence. On an update, an app that is missing is not put back (the person moved it to the
   Trash, and `auster app` puts it back), except when the Mac had no stamp when the run began
   (`AU_HAD_STAMP=0`: an install that never finished), when it is written as at a first install.
-- **How, when there is none:** the four files are written into `~/Applications/.Auster.app.new.<pid>`, each
-  written with `cat` into a file made by `mktemp` (never `cp`, which would carry a quarantine mark), then the
-  folder renamed to `Auster.app`.
-- **How, when Auster's is there:** each of the four files that differs from the tree's is written with `cat`
-  into `.<name>.new.<pid>` beside it and renamed into place, then the bundle's folder is touched so that a
-  changed icon shows. The folder keeps its identity,
-  so a Dock item pointing at it is not broken (to be measured: section 8). An interruption leaves each file
-  either old or new, every one whole.
-- **Leftovers:** each run deletes `~/Applications/.Auster.app.new.*` folders that are not links and whose
-  `Info.plist` names `local.auster.app`, and inside Auster's app any `.*.new.*` file that is not a link.
+- **The whole bundle, always** (changed 2026-11-28, before the build, at the owner's direction toward a
+  signed app: section 12). A signed bundle's signature seals every file in it, so a signed app can only be
+  replaced whole, as Mac updaters such as Sparkle do; rewriting files one by one inside it would not survive
+  signing. So the unsigned app is replaced the same way from the start, and there is one way to write it.
+- **How, when there is none:** the bundle is built complete in `~/Applications/.Auster.app.new.<pid>`, each
+  file written with `cat` (never `cp`, which would carry a quarantine mark), then the folder renamed to
+  `Auster.app`.
+- **When Auster's is there and its four files equal the tree's** (`cmp`): nothing is written, and no folder
+  is made.
+- **When it differs:** the new bundle is built as above, `Auster.app` is renamed to `.Auster.app.old.<pid>`,
+  the new one is renamed to `Auster.app`, the old one is deleted, and the bundle is touched so that a changed
+  icon shows. Whether a Dock item survives the replacement is section 8's item 4.
+- **An interruption between the two renames** leaves no `Auster.app` and an `.Auster.app.old.<pid>`. Each run
+  starts by renaming such a folder back to `Auster.app` when `Auster.app` is missing and the old folder is
+  Auster's (the checks above), so that an update does not take it for an app the person moved to the Trash.
+- **Leftovers:** each run then deletes `~/Applications/.Auster.app.new.*` and `.Auster.app.old.*` folders that
+  are not links and whose `Info.plist` names `local.auster.app`, and leaves any other.
 - **The question** (B3 step 6) names it: "...and an app named Auster in the Applications folder of your home
   folder." No new question is asked.
 - **`auster remove`** deletes the app at its **first** yes, with the two jobs, since without them it opens
@@ -203,14 +226,16 @@ the `127.0.0.1` origin today; the host-only, concealed clipboard write works on 
    does not arrive there; and Spotlight's clipboard history on macOS 27, if it is on, does not list it.
 2. The clear on Return empties the clipboard.
 3. The app is listed by Spotlight and Launchpad.
-4. Kept in the Dock, the app survives an update that changes its icon, and shows the new one.
-5. Renaming files inside the app from Terminal is not stopped by macOS's App Management protection.
+4. Kept in the Dock, the app survives an update that replaces the bundle, and shows the new icon.
+5. Renaming the bundle and its replacement from Terminal is not stopped by macOS's App Management protection.
 6. Started by a real double-click, the alert shows in front.
 7. With the third origin added, the page at `http://127.0.0.1:<port>/` answers a question.
 
-A measurement that fails stops the part of the plan it carries: 1 sends AP6 to its alternative; 4 or 5 sends
-section 5 back to the whole-bundle rename, measured to show a new icon at once; 7 stops the app until the
-origin is understood.
+A measurement that fails stops the part of the plan it carries: 1 sends AP6 to its alternative; 4 is
+recorded, and a Dock item lost at an update is weighed against signing, which needs the whole bundle
+replaced; 5 stops the app's update until it is understood; 7 stops the app until the origin is understood.
+**The code was built before these were made** (owner, 2026-11-28: "build now"), so none of them is yet
+reflected in it; the release that carries the app waits for them.
 
 ## 9. Tests
 
@@ -230,7 +255,7 @@ well, so that T129 compares with it in a mutant's copy too.
 | T129 | A first install writes `~/Applications/Auster.app`: the four files byte for byte the tree's `common/app/`, `Info.plist` passing `plutil -lint`, the program mode 0755 by `stat`, no file carrying `com.apple.quarantine`, the folder made 0700 when it was missing, after the server check passed; a failed check (as T107 stages one) writes no app and no `.Auster.app.new.*`. `common/app/Auster.icns` equals the file AP3 names in `docs/brand/app-icon/`; `LSMinimumSystemVersion` equals `AUSTER_MACOS_FLOOR` by major version; the tree's app files hold no address, `.local` name or 32-hex string. The failed check is staged with the stub engine set to open before the install | (a) write it before the check; (b) the program not executable; (c) `CFBundleIconFile` naming another file; (d) a floor that differs |
 | T130 | Staged before the install or `auster app`: a link at `Auster.app` to a folder holding a sentinel; an `Auster.app` whose identifier is another's; `Contents/Info.plist` a link to a genuine Auster plist elsewhere; `~/Applications` a link, and group-writable: each is left as it is, the sentinel too, with one sentence, and the install goes on to its end. Leftovers: an Auster `.Auster.app.new.<pid>` is deleted; one that is not Auster's, and a link, are left | (a) replace an app that is not Auster's; (b) follow the link; (c) accept a group-writable folder; (d) trust a linked `Info.plist` |
 | T131 | `auster open` opens exactly `http://127.0.0.1:<serving's port>/` (the whole URL) and nothing else, exit 0, while `/health` answers; not installed, stopped, `not-home`, `no-network` and not answering each open nothing, print their one sentence and exit 1; over SSH (`SSH_CONNECTION`, then `SSH_TTY`) nothing is opened and the address is given. `auster open --app` and `app_run` do the same with each sentence as one `display alert` and nothing printed; plain `auster open` never alerts. With `bin/auster` missing, and with one that does not know `open` (exit 2), the app shows its own fixed alert; with `au_identity` failing, `--app` shows one alert and prints nothing | (a) the home address in place of 127.0.0.1; (b) open while stopped; (c) open while `not-home`; (d) a key in the address; (e) the alert from the plain command; (f) the words printed from the app; (g) the sentence written into the script; (h) `au_ready`'s own words shown |
-| T132 | An update with only `common/app/` changed asks no question, rewrites only the files that differ (each file's inode compared before and after), touches the bundle (its mtime, set old with `touch -t` beforehand, moves), and makes no engine restart (the kickstarts counted); with it unchanged no file's inode and not the bundle's mtime moves; with the app removed nothing is put back and `~/Applications/` is not made, but a second paste after an install that never finished writes it; `auster rollback` of the programs leaves the app and `jobs/previous/auster` is byte for byte the old `bin/auster`; `auster app` puts back a removed app and refuses when Auster is not installed | (a) count the app as a program (a restart logged); (b) put back an app the person removed; (c) rewrite every file on every update; (d) no touch after a changed icon; (e) run the app's step only after a yes |
+| T132 | An update with only `common/app/` changed asks no question, leaves an `Auster.app` with a new inode whose files equal the tree's and no `.Auster.app.new.*` or `.Auster.app.old.*`, and makes no engine restart (the kickstarts counted); with it unchanged neither the bundle's inode nor its mtime (set old with `touch -t` beforehand) nor any file's inode moves; an interrupted swap staged (no `Auster.app`, an Auster `.Auster.app.old.<pid>`) is put back and then updated; with the app removed nothing is put back and `~/Applications/` is not made, but a second paste after an install that never finished writes it; `auster rollback` of the programs leaves the app and `jobs/previous/auster` is byte for byte the old `bin/auster`; `auster app` puts back a removed app and refuses when Auster is not installed | (a) count the app as a program (a restart logged); (b) put back an app the person removed; (c) replace the bundle on every update; (d) leave the old bundle behind, or not put back an interrupted swap; (e) run the app's step only after a yes |
 | T133 | `auster remove` deletes Auster's app at its first yes and names it in that yes's sentence; a foreign `Auster.app` and a link named `Auster.app` are left, the link's target's sentinel too; `~/Applications/` is never deleted, even empty; a missing app is not an error | (a) delete an app that is not Auster's; (b) delete `~/Applications/` when empty; (c) delete the app only at the second yes |
 | T134 | `auster key copy <name>` with two devices: `STUB_CLIP` equals the named device's `keys/<id>` less its newline, byte for byte; `clipboard.js` got it on standard input, and no argument, no output and no stub log holds it; an unknown name, a revoked one and a path refuse with nothing written; over SSH it refuses without running `clipboard.js`; a failing write is reported, exit 1. T84's run gains `key copy` and `auster open`, with the positive control that `STUB_CLIP` holds the key, while its search of every output and log finds none; `clipboard.js clear` is called with the count `write` printed, after Return; `auster key add`'s words name `auster key copy` | (a) print the key; (b) pass it as an argument; (c) copy the wrong device's key; (d) claim it is on the clipboard when the write failed; (e) no host-only option (`clipboard.js`'s source); (f) no clear on Return |
 | T98 | Its source check skips anything under `common/` that is not a file, and reads `common/app/Auster` and `common/app/Info.plist` | (c) `python3` in the app's program, red |
@@ -268,14 +293,77 @@ words; `AU_PROGRAMS` and its header's `jobs/previous/` list gain `clipboard.js`)
 (B3, B4 step 8, B6, B7, B8, D3.1, D3.10); `docs/phase-2.md`; `SPEC.md`; `CHANGELOG.md`; this plan's
 as-built header.
 
+## 12. Toward a signed app
+
+Added 2026-11-28, when the owner asked for the app to be built "with an eye to a more standardized osx install
+process with a registered developer in a couple days". What follows is what Apple documents, gathered the same
+day (sources at the end); **none of it is measured yet**. It is the start of the plan of its own that
+`docs/conventions.md` names, not that plan.
+
+**What this build already keeps open:**
+- The app holds no logic: `auster open --app` does the work, so a signed app needs a new launcher, not new
+  behaviour.
+- The bundle is replaced whole, never file by file (section 5). Apple's staff advise exactly that for updating
+  a signed app (build a complete new bundle and move it into place), and Apple documents that changing a file
+  inside a signed bundle breaks its seal.
+- Apple neither registers nor checks the identifier for Developer ID signing or notarization, and nothing it
+  documents rejects one beginning `local.`.
+
+**What a signed app changes:**
+1. **A compiled launcher.** Apple's documentation treats a script in a bundle as a resource, not as code; a
+   script as the main executable keeps its signature in extended attributes, which copying often drops, and
+   Apple's staff advise against it and for a small compiled launcher (one they posted is about 40 lines of C).
+   macOS 27 runs only on Apple silicon, so it is built for arm64 alone, compiled and signed on the build Mac or
+   in CI, never on the household's Mac, and it runs `bin/auster open --app` as the script does now.
+2. **It comes as a file, not from the tree.** A signature is made where the certificate is, after the commit,
+   so the signed app is a release file (a zip of the stapled app, or a disk image) that the installer fetches
+   and checks against a fixed sha256, as it does the engine.
+3. **Updating it needs something of the same developer.** Notarizing an app brings it under App Management
+   (macOS 13 and later): only software signed by the same developer team, or processes and packages its
+   `NSUpdateSecurityPolicy` names by team, may change or delete it, and macOS tells the person when anything
+   else tries. `bin/auster` is bash, which has no team, run by Terminal or by launchd, so section 5's step would
+   be blocked by a notarized app. The likely way is for the signed launcher to make the replacement itself
+   when `bin/auster` asks it to.
+4. **The identifier becomes part of the app's identity,** in its signature and in macOS's privacy permissions;
+   changing it later makes it a different app to macOS. Whether it stays `local.auster.app` or becomes one
+   under auster.build is the owner's to decide before v0.1.0 ships the app, since every Mac that takes v0.1.0
+   then carries it.
+5. **A standard download** becomes possible: a notarized disk image, downloaded in a browser, opens after
+   macOS's dialog saying Apple checked it for malicious software, and an app whose first open runs the
+   installer in Terminal (as `Update Auster.command` does for an update) could sit beside the one-line install.
+   A per-user installer package exists on paper but is poorly maintained, and is not proposed.
+6. **What it needs from the owner:** a Developer ID Application certificate, which only the account holder can
+   make; credentials for Apple's notary service, of which an App Store Connect API key is the kind a CI runner
+   can hold as secrets. An expired certificate does not stop apps signed with a secure timestamp; a revoked one
+   does.
+
+**To measure once the account exists:**
+1. Whether a notarized app in `~/Applications` is under App Management, and from when (its writing, or its
+   first open).
+2. With the app notarized, which step of a replacement is blocked (the old bundle renamed away, the new one
+   renamed in, the old one deleted) when run by bash in Terminal, by bash under launchd, and by a signed
+   launcher of the same team; and what the person sees.
+3. How macOS attributes the launcher's permissions when it hands on to bash, by replacing itself or by starting
+   bash as a child.
+4. Whether Gatekeeper checks an unquarantined notarized app again when a file in it changes, at every open or
+   the first only.
+5. What changes in LaunchServices, preferences and privacy permissions when the identifier changes.
+
+Sources: Apple's "Placing content in a bundle", "Updating Mac software", "Notarizing macOS software before
+distribution" and the `CFBundleIdentifier` and `NSUpdateSecurityPolicy` references; technotes TN3125, TN3126,
+TN3147 and TN3161; WWDC22 session 10096, "What's new in privacy"; Apple staff's answers on the developer forums,
+threads 720057 (the launcher) and 779326 (replacing a whole bundle).
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Models | Read against | Verdict |
 |---|---|---|---|---|---|---|
 | 2026-11-28 | 1, the whole plan | platform and builder (a bundle built and opened in a scratch folder, its icon rendered, the alert and the clipboard tried); security, privacy and architecture; test plan | three agents; the engine's origins measured by hand on the real install (no key used) | Opus for platform and security, Sonnet for the test plan; fold by Opus 5.5 | Auster `de6b9f4` | needs-rework from two lenses, build-ready-with-fixes from one; rewritten: the app out of Auster's programs, the key to this Mac's clipboard only, `--app`, open only when the page can answer, the engine's third origin (found by measurement), the stubs and mutants |
 | 2026-11-28 | 2, the rewrite | one fitted lens: every name against the code, the design's consistency, each test and mutant, anything private | one agent | Opus; fold by Opus 5.5 | Auster `5860c6a` | build-ready-with-fixes; folded: the app's step before the stamp (the blocker: an update changing only the app never reached it), `clipboard.js` in `jobs/`, Return-to-clear specified, the app's fallback by exit code, `au_ready`'s words discarded, `app_run` keeping the stubs, the copier, T132's inodes and mtime, T70 and T98 in place of T135. **check-it'd 2026-11-28 — build-ready-with-fixes (pass 2)** |
+| 2026-11-28 | 3, just before the build | staleness: the plan's names against main since `5860c6a`; then the bundle replaced whole (section 5) and Apple's requirements for a signed app (section 12) | inline; one research agent for section 12, from Apple's documentation and staff answers, nothing measured | Opus 5.5; research by Opus | Auster `93c9981` | still build-ready-with-fixes; section 5 rewritten for the whole bundle, T132's mutants with it, section 12 added. Built the same day (the as-built header) |
 
 Key paths: `common/auster` (`au_status`, `au_ssh`, `au_ready`, the key commands, `au_qr_show`, `au_remove`,
-`au_rollback_programs`), `common/auster-engine` (its launch line and origins), `common/driver.sh`
+`au_rollback_programs`, and since the build `au_app_*`, `au_cmd_open`, `au_cmd_key_copy`), `common/app/`,
+`common/clipboard.js`, `common/auster-engine` (its launch line and origins), `common/driver.sh`
 (`AU_PROGRAMS`, B3 step 6), `install.sh` (how the tree is fetched), `docs/brand/app-icon/`,
 `docs/plans/v0.1.md` B3, B4, B6, B7, B8, D3.1, D3.10.
