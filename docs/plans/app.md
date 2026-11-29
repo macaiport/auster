@@ -10,8 +10,8 @@
 > removed; (4) `auster app` takes the lock, `key copy` exits 2 for a name Auster does not give and 3 when the
 > clipboard could not be cleared. **Still open:** section 8's measurements and exit criterion 4, both at the Mac
 > and the owner's; the release that carries the app waits for them. An update never adds the app to a Mac that does
-> not have it (section 5), so a Mac installed before the app gets it from `auster app`, and testers get it at
-> install only if v0.1.0 carries it. Verify against: `common/app/`, `common/clipboard.js`, `common/auster`
+> not have it (section 5), so a Mac installed before the app gets it from `auster app`. **v0.1.0 carries it**
+> (owner, 2026-11-28), its checks made at the release's step 5 (`docs/release.md`). Verify against: `common/app/`, `common/clipboard.js`, `common/auster`
 > (`au_app_put`, `au_app_tidy`, `au_app_ours`, `au_app_same`, `au_app_build`, `au_app_remove`, `au_cmd_app`,
 > `au_cmd_open`, `au_cmd_key_copy`, `auster_main`), `common/driver.sh` (`au_step_app`, `AU_PROGRAMS`, `au_facts`),
 > `common/auster-engine` (the third origin), `tests/t129` to `t134`.
@@ -20,8 +20,8 @@
 > Its first check found it needed rework and it was rewritten; the re-check of the rewrite found one blocker
 > and mechanical fixes, all folded. What is left to settle is settled by building it against section 9. Asked for by the owner on 2026-11-28 ("yes plan it"), after his
 > word that the app icon in `docs/brand/app-icon/` is to be Auster's icon on the Mac. For the beta: in
-> v0.1.0 if it is built and checked in time, otherwise a v0.1.x through the built-in update (`SPEC.md`,
-> "First beta"). The concept's "double-clickable results" (`docs/concept.md`) in their smallest form; phase
+> v0.1.0 (owner, 2026-11-28: carry it), so that testers get it at install, since an update never adds it to a
+> Mac that does not have it (section 5) (`SPEC.md`, "First beta"). The concept's "double-clickable results" (`docs/concept.md`) in their smallest form; phase
 > 4's launcher window is the larger one. Code is cited by function name at `de6b9f4`.
 
 ## 1. What it is

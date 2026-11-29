@@ -58,8 +58,8 @@ built-in update. In order: a real install from zero on the Studio (done 2026-11-
 and the first `release` branch and tag (public, on the owner's word); the D12 checks at the Mac; U8 as
 v0.1.1, taken by the Studio as the first real update; auster.build's how-to. Also before v0.1.0: the model and
 the engine kept out of Time Machine ([`docs/plans/backup.md`](docs/plans/backup.md); built), and the Auster app
-([`docs/plans/app.md`](docs/plans/app.md); built, and waiting for its checks at the Mac; an update never adds it to a Mac
-that does not have it, so testers get it only if v0.1.0 carries it); both checked 2026-11-28, and Auster's conventions
+([`docs/plans/app.md`](docs/plans/app.md); built; v0.1.0 carries it (owner, 2026-11-28), since an update never adds it to a Mac
+that does not have it, once its checks at the Mac pass at the release's step 5); both checked 2026-11-28, and Auster's conventions
 are on one page ([`docs/conventions.md`](docs/conventions.md)). Then `auster report`, a report
 a tester reads and emails to reports@auster.build ([`docs/plans/report.md`](docs/plans/report.md), checked
 build-ready-with-fixes 2026-11-28), as a v0.1.x; the owner sets that address up with the domain. A tester's Mac, by section C:
@@ -78,7 +78,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    code, a launchd job for the engine's speeds, and `auster update` opening its `.command` file in
    Terminal at the Mac's screen (the tests replace `open`, so no test opens Terminal); and the app's seven checks
    and its look at the screen (`docs/plans/app.md` section 8 and exit criterion 4).
-3. Cut v0.1.0 by `docs/release.md` (the two rulesets first), then build withdrawn builds (U8) as v0.1.1.
+3. Cut v0.1.0 by `docs/release.md` (the two rulesets first; the app's checks at its step 5), then build withdrawn
+   builds (U8) as v0.1.1.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

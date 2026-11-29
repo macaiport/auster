@@ -82,6 +82,11 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
    T=$(mktemp -d) && git archive vX.Y.Z | tar -x -C "$T"
    /bin/bash "$T/common/driver.sh" update --commit "$(git rev-parse 'vX.Y.Z^{commit}')" --line release --version vX.Y.Z
    ```
+
+   **For v0.1.0, the app's checks come here too** (`docs/plans/app.md`, section 8 and exit criterion 4). An update
+   never writes an app the Mac does not have, so `auster app` writes it after the update; then the checks, and the
+   look at the screen. One that fails is handled as section 8 says, before the tag is pushed. Its item 4 (the Dock
+   through a replacement) needs an update that changes the app, so it waits for the first one that does.
 6. **Publish,** in this order:
 
    ```bash
