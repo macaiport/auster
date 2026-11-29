@@ -1,12 +1,14 @@
 # T98, the source's half (U2): the bare PATH of tests/run.sh cannot reach a program that sets its own PATH (the rule
-# file does, D3.2), so a gate on the source: no file the household's Mac runs -- common/, install.sh and
+# file does, D3.2), so a gate on the source: no file the household's Mac runs -- common/, the app's program and
+# Info.plist in common/app/ (anything else under common/ that is not a file is passed over), install.sh and
 # tools/mint-id -- runs timeout, jq, python3, git, brew or base32 (BD15, BD17). A run is the name in a command's place
 # (where a command starts -- a line, after ; | & ( { ` $( or the quote of bash -c and osascript -e -- then keywords and
 # assignments; or after env and its options; with or without a path or quotes), any path that names one, and in
 # JavaScript a string that is one or a doShellScript that holds one.
 # Comments are not code; prose that names them in a string is not a run. The gate first proves itself on two files
 # made here: one of mentions only, which it passes, and one of calls, each of which it finds. Mutant:
-# tests/mutants/T98b, a call to timeout in the rule file, which runs under its own PATH (T98a is the runner's).
+# tests/mutants/T98b, a call to timeout in the rule file, which runs under its own PATH (T98a is the runner's); T98c,
+# python3 in the app's program, which runs with launchd's PATH.
 . "$TESTS/lib.sh"
 W=$(mktemp -d "${TMPDIR%/}/t98.XXXXXX")
 TOOL='(timeout|jq|python3?|git|brew|base32)'
@@ -66,12 +68,13 @@ for f in mentions.sh mentions.js; do same "$(runs "$W/$f")" "" "the gate on $f, 
 same "$(runs "$W/calls.sh" | cut -d: -f2 | paste -sd, -)" "1,2,3,4,5,6,7,8,9" "the gate on calls.sh: each of its nine calls found"
 same "$(runs "$W/calls.js" | cut -d: -f2 | paste -sd, -)" "1,2,3" "the gate on calls.js: each of its three calls found"
 
-# --- the files the household's Mac runs
+# --- the files the household's Mac runs: anything under common/ that is not a file (common/app/, a folder) is passed over,
+# and the app's program and Info.plist are read in it (docs/plans/app.md, section 3)
 n=0
-for f in "$ROOT"/common/* "$ROOT/install.sh" "$ROOT/tools/mint-id"; do
+for f in "$ROOT"/common/* "$ROOT/common/app/Auster" "$ROOT/common/app/Info.plist" "$ROOT/install.sh" "$ROOT/tools/mint-id"; do
   [ -f "$f" ] || continue
   n=$((n + 1))
   same "$(runs "$f")" "" "${f#"$ROOT"/} runs none of timeout, jq, python3, git, brew and base32"
 done
-[ "$n" -ge 12 ] && ok "$n files read" || bad "only $n files read"
+[ "$n" -ge 16 ] && ok "$n files read, the app's program and Info.plist among them" || bad "only $n files read"
 done_

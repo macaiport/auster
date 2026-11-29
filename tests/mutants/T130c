@@ -1,0 +1,3 @@
+# file: common/auster
+# accept a group-writable folder, or a link: ~/Applications need only be a folder
+/^au_app_put() {/,/^}/s/^  if ! au_dir_ok "\$a"; then$/  if [ ! -d "$a" ]; then/

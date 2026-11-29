@@ -11,6 +11,9 @@
 # each value matched, within a bound), and T6 runs each through its table. U7 (2026-11-27): the ownership rule over
 # the whole data root (D3.1, own_tree, common/auster's au_own_tree copied) before it writes `start` or the UI config,
 # in place of V6's check of the data root, builds/ and the recipe's folder; tests T6 (the jobs' half) and T18.
+# The app (2026-11-28, docs/plans/app.md, section 4): a third CORS origin, http://127.0.0.1:<port>, after the home address
+# and the `.local` name, so that the chat page the app opens on this Mac can answer; a page on another port is still
+# refused, its origin differing (T70, T73).
 #
 # Each start, B4's steps in order:
 #   1. waits while builds/paused names a live process of this boot (D3.1), at most 30 minutes;
@@ -299,6 +302,7 @@ case "$(head -c 18 "$B/.ui-config.new.$$" 2>/dev/null)" in
 esac
 cors="http://$ADDR:$port"
 [ -z "$name" ] || cors="$cors,http://$name.local:$port"
+cors="$cors,http://127.0.0.1:$port"   # the chat page on this Mac itself, which the app opens (docs/plans/app.md, section 4)
 cd "$DATA/store" || fault engine-hash "store/ cannot be entered."
 say "starting build $build on 127.0.0.1 and $ADDR, port $port"
 exec env -i PATH="$ENGINE_PATH" "$root/$program" -m "$model" --alias "$build" \

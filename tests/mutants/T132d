@@ -1,0 +1,3 @@
+# file: common/auster
+# leave the old bundle behind after the replacement
+/^au_app_put() {/,/^}/{/^    rm -rf "\$old"$/d;}

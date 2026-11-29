@@ -41,6 +41,13 @@
 # `remove`'s sizes, each in the plain form section 2 gives (au_start_words, au_probe_words; T142). Its second pass
 # (2026-11-28): the server check's reason when it is not answered says the engine job's last start in a fixed sentence
 # for each code au_start_read matches, the code after it in parentheses, as `status` does, never the code alone (T143).
+# The app (2026-11-28, docs/plans/app.md): `open`, which opens the chat page on this Mac at http://127.0.0.1:<port>/ only
+# when the server can answer it, and `open --app`, the same with each sentence as one alert, which the app's program
+# passes (au_cmd_open, au_alert); the app's step, which writes ~/Applications/Auster.app as a whole bundle replaced by
+# rename, never part of B3 step 6 and never a restart (au_app_put, with au_app_ours, au_app_tidy and au_app_build, which the
+# driver calls at a first install and before every stamp); `app`, which writes it again from the data root's app/
+# (au_cmd_app); `key copy`, a device's key on this Mac's clipboard only, through jobs/clipboard.js (au_cmd_key_copy);
+# `key add`'s words naming it; `remove` taking the app out at its first yes (au_app_remove); tests T129 to T134.
 # Still to come, each marked TODO below: U8  the words of each withdrawal's reason in `status` and `rollback`.
 #
 # The readers (D3.1, Reading). Each checks the format first, from the first field of the first 4,096 bytes
@@ -62,8 +69,9 @@
 # the same table.
 #
 # The commands (B6). Exit codes: 0 done; 1 refused; 2 usage; 4 the server is down (`people` gives the installer's own,
-# 3 among them). `start`, `restart`, `key add`, `key revoke` and `rollback` exit 0 when the server check passes and 4
-# otherwise, naming `auster start` after open and `auster status` after not answered.
+# 3 among them; `key copy` gives 3 when it could not clear the clipboard). `start`, `restart`, `key add`, `key revoke`
+# and `rollback` exit 0 when the server check passes and 4 otherwise, naming `auster start` after open and `auster
+# status` after not answered.
 #   status                       what serves, the engine job's last start, the check job's last probe, why
 #                                the engine is stopped, a job macOS has switched off, the devices, a `.local`
 #                                name macOS has changed, the sleep setting, whether update checks are made,
@@ -81,7 +89,12 @@
 #                                served and nothing else, after a question; refused while stopped or locked; its exit
 #                                code is the installer's (0, 1, 3, 4 or 5)
 #   key add|revoke|show <name>   B7, below
-#   remove                       B8, and `install.sh remove`'s through the driver
+#   key copy <name>              that device's key on this Mac's clipboard only, for a browser on this Mac itself, cleared
+#                                when the person presses Return (docs/plans/app.md, section 6); refused over SSH; 0, 1, 2 or 3
+#   open [--app]                 the chat page on this Mac (docs/plans/app.md, section 4); --app, only from the app's program,
+#                                says each refusal in one alert and prints nothing; 0 opened, 1 not
+#   app                          the app written again in ~/Applications (docs/plans/app.md, section 5, AP5); 0 or 1
+#   remove                       B8, and `install.sh remove`'s through the driver; the app at its first yes
 #   update [--retry]             the update (D3.6): its .command file opened in Terminal at the Mac's screen,
 #                                or run in this session over SSH (SSH_CONNECTION or SSH_TTY set); refused
 #                                while stopped or locked and unless the rule file's word is ready. --retry: the
@@ -98,10 +111,11 @@
 #                                (D3.6 step 6, C6): downloads cut short and files no descriptor names, always; the
 #                                recipe's earlier builds only while free disk is below the floor, failed first, then
 #                                the oldest kept; never the build in use, nor a file another descriptor names; 0, 1 or 2
-# Each that stops or starts the engine or writes or deletes a record takes the lock. While builds/stopped exists,
-# whatever it holds and whether or not it can be read, `update`, `people`, `restart`, `key add` and `key
-# revoke` refuse and name `auster start`; `start`, `rollback`, `status`, `key show`, `verify`, `network`,
-# `unhold`, `cleanup` and `remove` work. A `stopped` of a newer format is left as it is: `start` and `stop` then refuse.
+# Each that stops or starts the engine or writes or deletes a record takes the lock, and so does `app`, so that it never
+# meets an update writing the app. While builds/stopped exists, whatever it holds and whether or not it can be read,
+# `update`, `people`, `restart`, `key add` and `key revoke` refuse and name `auster start`; `start`, `rollback`,
+# `status`, `key show`, `key copy`, `app`, `verify`, `network`, `unhold`, `cleanup` and `remove` work, and `open`
+# says that the server is stopped. A `stopped` of a newer format is left as it is: `start` and `stop` then refuse.
 #
 # Records written here (D3.1): the lock `builds/updating` (one line: `auster-record 1`, the process, the
 # boot session, the process's start time); `builds/stopped` (one line: `auster-record 1`, `household` or
@@ -138,6 +152,11 @@
 
 AU_LABEL_ENGINE=local.auster.engine
 AU_LABEL_CHECK=local.auster.check
+AU_RE_APP='^local\.auster\.app$'      # the app's identifier (docs/plans/app.md, section 3), matched whole
+# The app's four files (docs/plans/app.md, section 3), each `name in the tree's common/app/ and the data root's
+# app/:path in the bundle:mode`, Info.plist first, so that a bundle cut short in the making is already Auster's
+AU_APP_FILES="Info.plist:Contents/Info.plist:644 PkgInfo:Contents/PkgInfo:644 Auster:Contents/MacOS/Auster:755 Auster.icns:Contents/Resources/Auster.icns:644"
+AU_OPEN_FAILED="Auster could not open its page. In Terminal, \`auster status\` says why."   # also the app's own, held in it
 AU_ROOT_MARKER=.auster-data-root
 AU_CHECK_SECS=180                     # B3 step 13: the server check's limit from this run's start of the engine
 AU_INSTALL_URL=https://raw.githubusercontent.com/macaiport/auster/refs/heads/release/install.sh   # what `people` runs (B6)
@@ -342,7 +361,7 @@ au_root_check() { # DATA -> 0 when DATA is absent (AU_ROOT_NEW=1) or is Auster's
     au_say "$d is not Auster's data root (it has no $AU_ROOT_MARKER); nothing was changed."
     return 1
   fi
-  for sub in builds store engines keys logs bin jobs _update; do
+  for sub in builds store engines keys logs bin jobs _update app; do
     if [ -e "$d/$sub" ] || [ -L "$d/$sub" ]; then
       au_dir_ok "$d/$sub" || { au_say "$d/$sub must be a folder that only $AU_USER owns and can write; nothing was changed."; return 1; }
     fi
@@ -1757,6 +1776,7 @@ au_cmd_key_add() { # NAME -> a new device's key, the engine's key file written a
   fi
   au_lock_release
   au_qr_show "$name" "$id" || true
+  au_say "For a browser on this Mac itself, \`auster key copy <name>\` puts the key on this Mac's clipboard instead."
   return 0
 }
 
@@ -1787,6 +1807,244 @@ au_cmd_key_show() { # NAME -> that device's key as a QR code. It takes no lock, 
   if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed on this Mac."; return 1; fi
   au_key_find "$name" || { au_say "No device named $name has a key. \`auster status\` lists the devices."; return 1; }
   au_qr_show "$name" "$AU_KEY_ID"
+}
+
+au_cmd_key_copy() { # NAME -> docs/plans/app.md, section 6: that device's key on this Mac's clipboard only, for a browser on
+  # this Mac itself, through jobs/clipboard.js: the key reaches it on its standard input, its 32 characters without the
+  # newline, never an argument, and is never printed. clipboard.js prints the clipboard's change count; after the
+  # person presses Return (au_ask, the terminal) it clears the clipboard if that count is still the same. Like `key
+  # show` it takes no lock and works while the engine is stopped. Refused over SSH before clipboard.js runs (the
+  # clipboard would be the Mac's, with nobody at it), and for a name that is no device's. 0; 1 refused, or the
+  # clipboard could not be written (never claiming the key is there); 2 a name Auster does not give; 3 the key was
+  # copied but the clipboard could not be cleared
+  local name=$1 id count rc r
+  au_name_ok "$name" || return 2
+  if au_ssh; then
+    au_say "Over SSH, the key would go on the clipboard of this Mac, with nobody at it, so no key was copied. At this Mac, \`auster key copy $name\` copies it."
+    return 1
+  fi
+  au_root_check "$AU_DATA" || return 1
+  if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed on this Mac."; return 1; fi
+  au_key_find "$name" || { au_say "No device named $name has a key. \`auster status\` lists the devices."; return 1; }
+  id=$AU_KEY_ID
+  if [ ! -f "$AU_DATA/jobs/clipboard.js" ] || [ -L "$AU_DATA/jobs/clipboard.js" ]; then
+    au_say "Auster's program for the clipboard (jobs/clipboard.js) is missing, so the key for $name was not copied. Pasting the installer line from the guide puts it back."
+    return 1
+  fi
+  count=$(head -c 32 "$AU_DATA/keys/$id" | osascript -l JavaScript "$AU_DATA/jobs/clipboard.js" write 2>/dev/null)
+  rc=$?
+  if [ "$rc" != 0 ] || ! [[ $count =~ ^(0|[1-9][0-9]{0,17})$ ]]; then
+    au_say "This Mac's clipboard could not be written, so the key for $name is not on it."
+    return 1
+  fi
+  au_say "The key for $name is on this Mac's clipboard only, not your other devices'. Paste it into the chat page's settings as its API key, then press Return here and it is cleared. Do not let the browser save it as a password."
+  au_ask "Press Return when it is pasted." || true
+  r=$(osascript -l JavaScript "$AU_DATA/jobs/clipboard.js" clear "$count" 2>/dev/null)
+  rc=$?
+  case "$rc:$r" in
+    0:cleared) au_say "The clipboard is cleared." ;;
+    0:changed) au_say "Something else was copied since, so the clipboard was left as it is." ;;
+    *) au_say "The clipboard could not be cleared: copy something else over the key."; return 3 ;;
+  esac
+}
+
+# --- the app (docs/plans/app.md, sections 3 to 5) --------------------------------------------------------
+
+au_app_ours() { # DIR -> 0 when DIR is Auster's own app: a folder, not a link, whose Contents is a folder, not a link, and
+  # whose Contents/Info.plist is a regular file, not a link, of at most 8 KiB, naming the identifier local.auster.app
+  # (read by plutil, matched whole: AU_RE_APP). Anything else is never written over or deleted
+  local d=$1 id
+  [ -d "$d" ] && [ ! -L "$d" ] && [ -d "$d/Contents" ] && [ ! -L "$d/Contents" ] || return 1
+  [ -f "$d/Contents/Info.plist" ] && [ ! -L "$d/Contents/Info.plist" ] || return 1
+  [ "$(au_size "$d/Contents/Info.plist")" -le 8192 ] || return 1
+  id=$(plutil -extract CFBundleIdentifier raw -o - "$d/Contents/Info.plist" 2>/dev/null) || return 1
+  [[ $id =~ $AU_RE_APP ]]
+}
+
+au_app_same() { # SRC APP -> 0 when each of the app's four files in APP is a regular file, not a link, equal byte for byte
+  # to SRC's, with its mode
+  local p f
+  for p in $AU_APP_FILES; do
+    f=${p#*:}; f="$2/${f%:*}"
+    [ -f "$f" ] && [ ! -L "$f" ] && cmp -s "$1/${p%%:*}" "$f" && [ "$(stat -f %Lp "$f" 2>/dev/null)" = "${p##*:}" ] || return 1
+  done
+}
+
+au_app_build() { # SRC NEW -> NEW, Auster's app whole, made from SRC's four files: the folders made fresh, each file
+  # written with cat (never cp, which would carry a quarantine mark) and given its mode, Info.plist first. 1, with
+  # whatever it made deleted, when it could not be
+  local p f
+  mkdir -m 755 "$2" 2>/dev/null || return 1
+  if mkdir -m 755 "$2/Contents" "$2/Contents/MacOS" "$2/Contents/Resources" 2>/dev/null; then
+    for p in $AU_APP_FILES; do
+      f=${p#*:}; f="$2/${f%:*}"
+      cat "$1/${p%%:*}" > "$f" 2>/dev/null && chmod "${p##*:}" "$f" || { rm -rf "$2"; return 1; }
+    done
+    return 0
+  fi
+  rm -rf "$2"
+  return 1
+}
+
+au_app_tidy() { # APPS -> at the start of every app step, in ~/Applications: a replacement cut short between its two
+  # renames (no Auster.app, and an Auster .Auster.app.old.<pid>) put back as Auster.app first, so that an update does
+  # not take it for an app the person moved to the Trash; then every .Auster.app.new.* and .Auster.app.old.* that is
+  # Auster's (au_app_ours) deleted, and any other left as it is
+  local f
+  if [ ! -e "$1/Auster.app" ] && [ ! -L "$1/Auster.app" ]; then
+    for f in "$1"/.Auster.app.old.*; do
+      if au_app_ours "$f" && mv "$f" "$1/Auster.app" 2>/dev/null; then break; fi
+    done
+  fi
+  for f in "$1"/.Auster.app.new.* "$1"/.Auster.app.old.*; do
+    if au_app_ours "$f"; then rm -rf "$f"; fi
+  done
+}
+
+au_app_put() { # SRC KIND -> the app's step (docs/plans/app.md, section 5): ~/Applications/Auster.app from SRC's four files
+  # (this tree's common/app/, or the data root's app/), always as a whole bundle, built beside it as
+  # .Auster.app.new.<pid> and renamed into place, never a file rewritten inside it, so that an app sealed by a signature
+  # can be put in its place the same way. ~/Applications must pass au_dir_ok; made, mode 0700, when it is missing and
+  # KIND is install, and never deleted. KIND: install writes a missing app (a first install, an update when the Mac
+  # had no stamp, and `auster app`); update leaves a missing app missing (the person moved it to the Trash; `auster app`
+  # puts it back) and makes no ~/Applications. Auster's app equal to SRC's files is left as it is, whatever KIND; one
+  # that differs is renamed .Auster.app.old.<pid>, the new one renamed into its place, the old one deleted, and the new
+  # one touched so that Finder shows a changed icon. An Auster.app that is not Auster's (au_app_ours) is left alone.
+  # AU_APP: written, replaced, same, absent (missing, and not put back) or left (one sentence says why, and 1). It never
+  # restarts the server, and the server is the same whatever comes of it
+  local a="$HOME/Applications" app new old f
+  app="$a/Auster.app" new="$a/.Auster.app.new.$$" old="$a/.Auster.app.old.$$"
+  AU_APP=absent
+  if [ "$2" = update ] && [ ! -e "$app" ] && [ ! -L "$app" ]; then   # nothing to update and nothing to undo: say nothing
+    for f in "$a"/.Auster.app.old.*; do [ -e "$f" ] || [ -L "$f" ] && break; f=; done
+    [ -n "$f" ] || return 0
+  fi
+  if [ ! -e "$a" ] && [ ! -L "$a" ]; then
+    [ "$2" = install ] || return 0
+    if ! mkdir -m 700 "$a" 2>/dev/null; then
+      AU_APP=left
+      au_say "The Applications folder of your home folder could not be made, so the app Auster was not written."
+      return 1
+    fi
+  fi
+  if ! au_dir_ok "$a"; then
+    AU_APP=left
+    au_say "The Applications folder of your home folder is a link, or not yours alone to write, so the app Auster was not written in it."
+    return 1
+  fi
+  au_app_tidy "$a"
+  if [ -e "$app" ] || [ -L "$app" ]; then
+    if ! au_app_ours "$app"; then
+      AU_APP=left
+      au_say "Auster.app in the Applications folder of your home folder is not Auster's own app, so it was left as it is."
+      return 1
+    fi
+    if au_app_same "$1" "$app"; then AU_APP=same; return 0; fi
+    if [ -e "$old" ] || [ -L "$old" ] || ! au_app_build "$1" "$new"; then
+      AU_APP=left
+      au_say "The new app Auster could not be made in the Applications folder of your home folder, so the one there was left as it is."
+      return 1
+    fi
+    if ! mv "$app" "$old" 2>/dev/null; then
+      rm -rf "$new"
+      AU_APP=left
+      au_say "The app Auster in the Applications folder of your home folder could not be replaced, so it was left as it is."
+      return 1
+    fi
+    if ! mv "$new" "$app" 2>/dev/null; then
+      mv "$old" "$app" 2>/dev/null; rm -rf "$new"
+      AU_APP=left
+      au_say "The app Auster in the Applications folder of your home folder could not be replaced, so it was left as it is."
+      return 1
+    fi
+    rm -rf "$old"
+    touch "$app"
+    AU_APP=replaced
+    return 0
+  fi
+  [ "$2" = install ] || return 0
+  if ! au_app_build "$1" "$new" || ! mv "$new" "$app" 2>/dev/null; then
+    [ ! -e "$new" ] || ! au_app_ours "$new" || rm -rf "$new"
+    AU_APP=left
+    au_say "The app Auster could not be written in the Applications folder of your home folder."
+    return 1
+  fi
+  AU_APP=written
+}
+
+au_app_remove() { # -> B8 at its first yes: Auster's app taken out of ~/Applications (and any .Auster.app.new.* or
+  # .Auster.app.old.* of Auster's), never one that is not Auster's, never through a link, and never ~/Applications
+  # itself. A missing app is not an error
+  local a="$HOME/Applications"
+  [ -e "$a" ] || [ -L "$a" ] || return 0
+  if ! au_dir_ok "$a"; then
+    [ -e "$a/Auster.app" ] || [ -L "$a/Auster.app" ] || return 0
+    au_say "The Applications folder of your home folder is a link, or not yours alone to write, so Auster took nothing out of it."
+    return 0
+  fi
+  au_app_tidy "$a"
+  [ -e "$a/Auster.app" ] || [ -L "$a/Auster.app" ] || return 0
+  if au_app_ours "$a/Auster.app"; then rm -rf "$a/Auster.app"; return 0; fi
+  au_say "Auster.app in the Applications folder of your home folder is not Auster's own app, so it was left as it is."
+}
+
+au_cmd_app() { # -> AP5 (docs/plans/app.md, section 5): Auster's app written again in ~/Applications, as a first install
+  # writes it (au_app_put install), from the data root's app/, which the installer and every update that reaches its
+  # stamp keep equal to their tree's common/app/. It takes the lock, so that it never meets an update writing the app,
+  # and works while the engine is stopped. 0; 1 when Auster is not installed, its app's files are not in the data root,
+  # or the app could not be written
+  local p
+  au_ready || return 1
+  au_lock_take || return 1
+  for p in $AU_APP_FILES; do
+    if [ ! -f "$AU_DATA/app/${p%%:*}" ] || [ -L "$AU_DATA/app/${p%%:*}" ]; then
+      au_say "The app's files are not in Auster's data root yet. Pasting the installer line from the guide brings them."
+      return 1
+    fi
+  done
+  au_app_put "$AU_DATA/app" install || return 1
+  case "$AU_APP" in
+    written) au_say "The app Auster is in the Applications folder of your home folder: double-clicked, it opens the chat page on this Mac." ;;
+    replaced) au_say "The app Auster in the Applications folder of your home folder is replaced by this version's." ;;
+    *) au_say "The app Auster in the Applications folder of your home folder is already this version's, so nothing was changed." ;;
+  esac
+}
+
+# --- `auster open` (docs/plans/app.md, section 4) --------------------------------------------------------
+
+au_alert() { # SENTENCE -> one alert (display alert), the sentence passed to osascript as its argument (on run argv),
+  # never written into the script, and no `tell application`, so that no permission is asked; osascript's output and
+  # its standard error, which from inside an app holds a sandbox warning, discarded
+  osascript -e 'on run argv' -e 'display alert "Auster" message (item 1 of argv)' -e 'end run' "$1" > /dev/null 2>&1
+}
+
+au_open_say() { # SENTENCE -> one alert under `open --app` (AU_ALERTS=1), printed otherwise; never both
+  if [ "${AU_ALERTS:-0}" = 1 ]; then au_alert "$1"; else au_say "$1"; fi
+}
+
+au_cmd_open() { # -> docs/plans/app.md, section 4: the chat page on this Mac, http://127.0.0.1:<serving's port>/, opened with
+  # `open` in the person's default browser, never with a key in its address; only when the server can answer it. In
+  # order, each with a fixed sentence and exit 1: not installed, not whole or serving nothing yet (au_ready, its own
+  # words discarded, since they can hold the home folder's path), the engine stopped (builds/stopped), the engine job's
+  # last start not-home or no-network (au_start_read), and no 200 from /health within 5 s. Over SSH it opens nothing
+  # and gives the address. Under --app (AU_ALERTS) each sentence is one alert and nothing is printed. 0 when opened
+  local url code
+  if ! au_ready > /dev/null 2>&1 || ! au_serving_read "$AU_RECIPE"; then au_open_say "Auster is not installed on this Mac."; return 1; fi
+  au_stopped_read
+  if [ "$AU_STOPPED" != no ]; then au_open_say "Auster's server is stopped. In Terminal, \`auster start\` starts it."; return 1; fi
+  if au_start_read "$AU_RECIPE" && { [ "$AU_ST_CODE" = not-home ] || [ "$AU_ST_CODE" = no-network ]; }; then
+    au_open_say "This Mac is not on its home network, and Auster's server only runs there."
+    return 1
+  fi
+  url="http://127.0.0.1:$AU_SV_PORT/"
+  code=$(curl -q -s --max-time 5 -o /dev/null -w '%{http_code}' "${url}health" 2>/dev/null)
+  if [ "$code" != 200 ]; then
+    au_open_say "Auster's server is not answering, or is still starting. In Terminal, \`auster status\` says why."
+    return 1
+  fi
+  if au_ssh; then au_open_say "Open $url in a browser at this Mac."; return 1; fi
+  if ! open "$url" > /dev/null 2>&1; then au_open_say "The chat page could not be opened in a browser on this Mac."; return 1; fi
+  [ "${AU_ALERTS:-0}" = 1 ] || au_say "The chat page opens in this Mac's browser, at $url"
 }
 
 # --- the line in ~/.zprofile (B6) ----------------------------------------------------------------------
@@ -1842,6 +2100,9 @@ au_left() { # -> lists what the data root holds, each with its size as Finder gi
     if [[ $k =~ ^(0|[1-9][0-9]{0,11})$ ]]; then s=$(au_bytes $((k * 1024))); else s="size unknown"; fi
     printf '  %-24s %s\n' "${e##*/}" "$s"
   done
+  if au_dir_ok "$HOME/Applications" && au_app_ours "$HOME/Applications/Auster.app"; then   # docs/plans/app.md, section 5
+    au_say "And the app Auster, in the Applications folder of your home folder."
+  fi
 }
 
 au_root_delete() { # DIR -> DIR deleted, only when it is the data root: the path this home folder gives it, a folder
@@ -1867,7 +2128,7 @@ au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engi
   local l f
   au_root_check "$AU_DATA" || return 1
   if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed in $AU_DATA."; return 1; fi
-  au_say "This stops Auster's server on this Mac, removes its two background jobs and its line in ~/.zprofile."
+  au_say "This stops Auster's server on this Mac, removes its two background jobs, its line in ~/.zprofile and the app Auster in the Applications folder of your home folder."
   au_yes "Remove Auster?" || { au_say "Nothing was changed."; return 1; }
   au_mkdir "$AU_DATA/builds" && au_lock_take || return 1
   for l in "$AU_LABEL_ENGINE" "$AU_LABEL_CHECK"; do
@@ -1878,7 +2139,8 @@ au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engi
   done
   rm -rf "$AU_DATA/builds/stopped"
   au_zprofile_remove
-  au_say "Auster's server is stopped and its jobs are removed."
+  au_app_remove   # docs/plans/app.md, section 5: at the first yes, since without the jobs it opens nothing
+  au_say "Auster's server is stopped, and its jobs and its app are removed."
   au_left
   if ! au_yes "Delete all of it, the models included?"; then
     au_lock_release
@@ -2156,7 +2418,8 @@ au_status() { # -> B6: what serves, the engine job's last start, why the engine 
 au_usage() {
   au_say "usage: auster status | update [--retry] | stop | start | restart | network | verify | people <n> | remove" \
     "              auster rollback [--withdrawn-ok] [<recipe id>] | unhold [<recipe id>] | cleanup [<recipe id>]" \
-    "              auster key add <name> | key revoke <name> | key show <name>" >&2
+    "              auster key add <name> | key revoke <name> | key show <name> | key copy <name>" \
+    "              auster open | app" >&2
   return 2
 }
 
@@ -2164,12 +2427,22 @@ auster_main() {
   set -u
   export LC_ALL=C
   local rc=2
-  au_identity || exit 1
+  # `open --app`, which only the app's program passes, is seen before au_identity, so that every exit 1 under it is one
+  # alert and nothing is printed, a failure of au_identity among them (docs/plans/app.md, section 4)
+  if [ "$#" = 2 ] && [ "$1" = open ] && [ "$2" = --app ]; then
+    AU_ALERTS=1
+    au_identity > /dev/null 2>&1 || { au_alert "$AU_OPEN_FAILED"; exit 1; }
+  else
+    au_identity || exit 1
+  fi
   trap 'au_lock_release; au_qr_leave; au_tmp_clean' EXIT   # and this run's temporary folders (au_tmp; T136, T137)
   trap 'exit 130' INT
   trap 'exit 143' TERM
   case "${1:-}:$#" in
     status:1) au_status; rc=$? ;;
+    open:1) au_cmd_open; rc=$? ;;
+    open:2) if [ "$2" = --app ]; then au_cmd_open; rc=$?; else au_usage; fi ;;
+    app:1) au_cmd_app; rc=$? ;;
     stop:1) au_cmd_stop; rc=$? ;;
     start:1) au_cmd_start; rc=$? ;;
     restart:1) au_cmd_restart; rc=$? ;;
@@ -2182,6 +2455,7 @@ auster_main() {
         add) au_cmd_key_add "$3"; rc=$? ;;
         revoke) au_cmd_key_revoke "$3"; rc=$? ;;
         show) au_cmd_key_show "$3"; rc=$? ;;
+        copy) au_cmd_key_copy "$3"; rc=$? ;;
         *) au_usage ;;
       esac ;;
     update:1) au_cmd_update; rc=$? ;;

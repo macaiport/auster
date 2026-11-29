@@ -3,14 +3,15 @@
 # before: both jobs booted out, their disabled marks cleared (launchctl enable) and their files deleted,
 # builds/stopped gone, the engine stopped, the marked line gone from ~/.zprofile with every other line byte for
 # byte as it was (one of them names Auster too), and the data root otherwise unchanged. No answer at the second
-# question keeps the files too. Answered yes: the home folder equals its snapshot from before the install.
+# question keeps the files too. Answered yes: the home folder equals its snapshot from before the install, the app taken
+# out of ~/Applications, which was there before and stays (T133 has the app's own cases).
 # Mutants: tests/mutants/T85a and T85b.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
 . "$TESTS/job-helpers.sh"
 . "$TESTS/command-helpers.sh"
-install_env
+install_env --applications   # ~/Applications there before: Auster makes it when missing and never deletes it (docs/plans/app.md)
 cmd_hook
 printf '# my own note: Auster serves the family; type auster status to see it\n' >> "$H/.zprofile"
 cp "$H/.zprofile" "$W/zprofile-before"

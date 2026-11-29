@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# count the app as one of Auster's programs: its icon in AU_PROGRAMS, so that a change to it asks and restarts
+s|common/clipboard.js:jobs/clipboard.js:644"$|common/clipboard.js:jobs/clipboard.js:644 common/app/Auster.icns:jobs/Auster.icns:644"|

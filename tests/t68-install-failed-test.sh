@@ -4,12 +4,13 @@
 # engine now passing, tests again without downloading again, and the build leaves failed/. On the way,
 # the two ways to remove that B3 step 3 promises from then on are run once each (their own tests, T85,
 # T86 and T108, are V7's): `install.sh remove` answered no at its second question keeps the files, and
-# `auster remove` answered yes twice leaves the home folder as it was before the install.
+# `auster remove` answered yes twice leaves the home folder as it was before the install (one with ~/Applications
+# already there, since the install makes it when missing and `remove` leaves it: T133).
 # Mutants: tests/mutants/T68a and T68b.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
-install_env
+install_env --applications   # ~/Applications there before: Auster makes it when missing and never deletes it (docs/plans/app.md)
 home0=$(snapshot "$H")
 engine_set 'port=18484' answers "$FX/answers-bad"   # the candidate's port (B3 step 10): every question answered badly
 

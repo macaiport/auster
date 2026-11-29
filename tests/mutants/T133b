@@ -1,0 +1,3 @@
+# file: common/auster
+# delete ~/Applications when taking the app out leaves it empty
+/^au_app_remove() {/,/^}/s/^  if au_app_ours "\$a\/Auster.app"; then rm -rf "\$a\/Auster.app"; return 0; fi$/  if au_app_ours "$a\/Auster.app"; then rm -rf "$a\/Auster.app"; rmdir "$a" 2>\/dev\/null; return 0; fi/

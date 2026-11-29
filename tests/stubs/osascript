@@ -3,7 +3,14 @@
 # (AppleScript `display notification`, or JavaScript `displayNotification`) is not run and nothing is
 # shown: one line is appended to STUB_NOTIFY_LOG instead, the script (its -e parts joined by newlines)
 # and then each argument after it, separated by tabs, each written as tests/stub-lib.sh stub_escape
-# writes it. Every other call passes through to /usr/bin/osascript, so that JavaScript for Automation
+# writes it. A script that shows an alert (`display alert`, docs/plans/app.md section 4) is not run either:
+# one line in the same form goes to STUB_ALERT_LOG, apart from the notifications, which tests count.
+# The app's clipboard program (a script file named clipboard.js, docs/plans/app.md section 6) never runs
+# and never reaches the real clipboard: `write` reads its standard input into the file STUB_CLIP (outside
+# the test's home), never logged, and prints the next change count (42, 43, ..., kept in STUB_CLIP.count);
+# with STUB_CLIP_FAIL=1 it reads its input, writes nothing, prints nothing and exits 1, as a write that
+# fails. `clear <count>` prints `cleared`. Its arguments are logged as every call's are (STUB_LOG).
+# Every other call passes through to /usr/bin/osascript, so that JavaScript for Automation
 # runs for real.
 # Standard input is logged when osascript reads its script from it (no -e and no file); with
 # STUB_OSASCRIPT_INPUT=log it is also read, logged and passed on when a script file is given, for a
@@ -23,7 +30,24 @@ while [ $i -le $# ]; do
   i=$((i + 1))
 done
 [ "$has_e" = 0 ] || { [ -z "$file" ] || argv=("$file" ${argv[@]+"${argv[@]}"}); file=; }
+case "$file" in
+  */clipboard.js)
+    case "${argv[0]:-}:${#argv[@]}" in
+      write:1)
+        if [ "${STUB_CLIP_FAIL:-0}" = 1 ]; then cat > /dev/null; exit 1; fi
+        cat > "${STUB_CLIP:?stub osascript: STUB_CLIP is not set}"
+        n=$(cat "$STUB_CLIP.count" 2>/dev/null || echo 41); n=$((n + 1)); echo "$n" > "$STUB_CLIP.count"
+        echo "$n"; exit 0 ;;
+      clear:2) echo cleared; exit 0 ;;
+      *) stub_untold "clipboard.js with these arguments is not answered" ;;
+    esac ;;
+esac
 case "$script" in
+  *'display alert'*)
+    line=$(stub_escape "$script")
+    for a in ${argv[@]+"${argv[@]}"}; do line+=$'\t'$(stub_escape "$a"); done
+    printf '%s\n' "$line" >> "${STUB_ALERT_LOG:?stub osascript: STUB_ALERT_LOG is not set}"
+    exit 0 ;;
   *'display notification'*|*displayNotification*)
     line=$(stub_escape "$script")
     for a in ${argv[@]+"${argv[@]}"}; do line+=$'\t'$(stub_escape "$a"); done

@@ -1,0 +1,4 @@
+# file: common/driver.sh
+# write the app before the server check
+/^au_main() {/,/^}/s/^  au_step13_check$/  au_step_app; au_step13_check/
+/^au_main() {/,/^}/{/^  au_step_app$/d;}

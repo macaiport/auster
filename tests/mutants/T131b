@@ -1,0 +1,3 @@
+# file: common/auster
+# open while stopped
+/^au_cmd_open() {/,/^}/{/^  if \[ "\$AU_STOPPED" != no \]; then au_open_say/d;}

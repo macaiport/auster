@@ -1,0 +1,3 @@
+# file: common/auster
+# do not put back a replacement cut short between its two renames
+/^au_app_tidy() {/,/^}/s/^      if au_app_ours "\$f" && mv "\$f" "\$1\/Auster.app" 2>\/dev\/null; then break; fi$/      :/

@@ -1,0 +1,3 @@
+# file: common/app/Info.plist
+# a floor that differs from install.sh's
+s/<string>27\.0<\/string>/<string>14.0<\/string>/

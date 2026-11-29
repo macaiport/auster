@@ -1,0 +1,3 @@
+# file: common/auster
+# the program not executable: written mode 0644
+s/Auster:Contents\/MacOS\/Auster:755/Auster:Contents\/MacOS\/Auster:644/
