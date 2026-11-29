@@ -9,12 +9,12 @@
 <p>In Terminal, <code>auster update</code> opens a Terminal window that shows every step. It says what would change and how large the download is, and asks before it downloads or installs anything. A new model is put beside the one in use and tested on this Mac before it takes its place; if anything fails, the Mac goes on serving what it served before. Where the Mac has the memory, the old model keeps answering during the test; where it has not, the server is down for the length of the test. Pasting the installer line again updates Auster too.</p>
 
 <h2 id="going-back">Going back</h2>
-<p data-obligation="go-back"><strong><code>auster rollback</code> goes back,</strong> with no download. When an update has just changed Auster's own programs, it puts the earlier ones back; otherwise it lists the earlier models and settings this Mac still keeps, and asks which to go back to.</p>
+<p data-obligation="go-back"><strong><code>auster rollback</code> goes back,</strong> with no download. When an update changed Auster's own programs and the server then failed its check, it puts the earlier programs back; otherwise it lists the earlier models and settings this Mac still keeps, and asks which to go back to.</p>
 <p>A model you went back from is not put back by a later update. <code>auster unhold</code> lets it be offered again.</p>
 
 <h2 id="check-off">Switching the check off</h2>
 <p data-obligation="check-off">In Finder, choose Go, then Go to Folder, paste <code>~/Library/Application Support/Auster/</code> and press Return, then move the folder <code>_update</code> to the Trash. Pasting the installer line again turns the check back on.</p>
-<p>With the check off, the Mac asks GitHub nothing. Its daily job then does nothing else either: it no longer tells you when the server stops answering. <code>auster status</code> says that checks are off.</p>
+<p>With the check off, the Mac asks GitHub nothing. The check job then does nothing at all: it no longer tells you when the server stops answering, when the Mac's address changes, or when the model no longer fits this Mac. <code>auster status</code> says that checks are off.</p>
 
 <h2 id="not-told">What nobody is told</h2>
 <p data-obligation="unattended"><strong>A Mac that nobody sits at tells nobody.</strong> A notification shows only to someone logged in at the Mac. If nobody looks at its screen, nobody hears that an update is waiting, or that the server has stopped answering. A window of Auster's own and an item in the menu bar, planned for later, are to close that gap.</p>

@@ -1,30 +1,30 @@
-/* The guide's one stylesheet (docs/plans/site.md, SD7 and section 6). Its colours are the mark's, from
-   docs/brand/README.md: lines #1f2a30 and #e8e4da, pearl #1f5f7a and #8fc3d9, tile #f4f1ea and #1f2a30. The website's
-   stylesheet, which SD7 names as the original, was not read for this first cut; compare them before the launch.
+/* The guide's one stylesheet (docs/plans/site.md, SD7 and section 6). Its colours are the website's (auster.works),
+   whose stylesheet is the original: a change there is copied here. Links are the mark's pearl, as there.
    System fonts only, and nothing fetched: no other stylesheet, no web font, no image. Light and dark follow the
-   system, with no switch. Contrast, WCAG 2 (computed 2026-11-28): text 14.66 light and 11.55 dark, links 7.06 and
-   7.66, text in code 13.00 and 13.04, muted text 7.35 and 7.10, the lowest pair 6.26 (a link on the tile colour,
-   light). A link against text is 2.08, below 3:1, so links in text keep their underline. */
+   system, with no switch. Contrast, WCAG 2 (the site plan's design lens, 2026-11-28): text 16.18 light and 13.80
+   dark, muted text 6.60 and 6.54, links 6.76 and 9.24; on the code colour, text 14.55 and 11.94, muted 5.94 and
+   5.66, links 6.08 and 8.00. A link against text is 2.39 and 1.49, below 3:1, so links in text keep their
+   underline. */
 
 :root {
   color-scheme: light dark;
-  --paper: #ffffff;
-  --ink: #1f2a30;
-  --muted: #4b585e;
+  --paper: #fbfaf7;
+  --ink: #1d1d1b;
+  --muted: #5c5a55;
   --link: #1f5f7a;
-  --tile: #f4f1ea;
-  --rule: #d6d1c4;
+  --tile: #f0eee8;
+  --rule: #dedad1;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #1f2a30;
-    --ink: #e8e4da;
-    --muted: #b9b4a9;
+    --paper: #15191c;
+    --ink: #e6e3dc;
+    --muted: #a19d94;
     --link: #8fc3d9;
-    --tile: #172024;
-    --rule: #3b4a52;
+    --tile: #20262a;
+    --rule: #2e353a;
   }
 }
 

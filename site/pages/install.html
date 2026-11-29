@@ -10,13 +10,13 @@
 <li><strong>The home network,</strong> by Wi-Fi or by cable, with any VPN switched off. The installer records your home network, and Auster's server answers only there.</li>
 <li><strong>A Mac that can stay on.</strong> A sleeping Mac does not answer. A laptop has to stay open and plugged in: with its lid closed it sleeps, whatever Auster does. The installer asks whether Auster may keep the Mac awake.</li>
 </ul>
-<p><strong>How long it takes:</strong> on the one Mac measured so far, the first install from zero took 24 min 47 s, nearly all of it the 44.4 GB download, at about 31 MB a second (2026-11-28). Before it asks you anything, the installer says roughly how long the download will take on your connection.</p>
+<p><strong>How long it takes:</strong> on the one Mac measured so far, the first install from zero took 24 min 47 s, nearly all of it the 44.4 GB download, at about 31 MB a second (2026-11-28). Before it asks you anything, the installer says roughly how long the download will take, worked out from how fast the engine came down: on the one Mac measured, it said about 44 minutes for a download that took 24.</p>
 
 <h2 id="terminal">Terminal</h2>
 <p>Terminal is the Mac's window for typing commands. It is in the Utilities folder, inside Applications; or press Command and the space bar, type Terminal, and press Return. To paste the line, click in Terminal's window, press Command and V, then press Return.</p>
 
 <h2 id="line">The line</h2>
-<p data-obligation="install-engine-first">The line first fetches the engine, the program that runs the model, about 17 MB, and runs it to measure this Mac, before it asks you anything.</p>
+<p data-obligation="install-engine-first">Before it asks you anything, the line fetches Auster's own files from GitHub, then the engine, the program that runs the model, about 17 MB, and runs the engine to measure this Mac.</p>
 <!--unreleased-->
 <p><strong>It does not work yet.</strong> Nothing is released, so until the first release Terminal answers with an error that ends in 404 (not found), and nothing is installed. The same line works from the first release.</p>
 <!--/unreleased-->
@@ -27,16 +27,15 @@
 <p data-obligation="never-by-hand"><strong>Never download the engine by hand,</strong> in a browser: macOS would block it, since its makers do not sign it with Apple. The installer fetches it for you, and checks that it is exactly the file chosen.</p>
 
 <h2 id="question">The question, and what a yes writes</h2>
-<p>Once it has measured the Mac, the installer shows what it would do, in this Mac's own figures, and asks before anything large is downloaded. It says what it will download and how large; how much of the Mac's memory it will hold; how many people at once; the address your devices will use; that the connection to them is not encrypted; that the engine runs as your account, with your files; the Mac's sleep setting and its firewall; and what Time Machine will leave out. It asks whether to keep the Mac awake, how many people to serve, and a name for your first device, such as ipad.</p>
+<p>Once it has measured the Mac, the installer shows what it would do, in this Mac's own figures, and asks before anything large is downloaded. It says what it will download and how large; how much of the Mac's memory it will hold; how many people at once; the address your devices will use; that the connection to them is not encrypted; that the engine runs as your account, with your files and with no sandbox; the Mac's sleep setting and its firewall; what Time Machine will leave out; and that an app named Auster will be added. It asks whether to keep the Mac awake, how many people to serve, and a name for your first device, such as ipad.</p>
 <p>A no removes everything the run made. A yes writes:</p>
 <ul>
 <li><strong>Auster's folder,</strong> <code>~/Library/Application Support/Auster/</code>, which holds everything Auster keeps: its programs, the model and the engine, the devices' keys and its records;</li>
-<li><strong>two background jobs,</strong> in <code>~/Library/LaunchAgents/</code>: one keeps the server running, the other makes the daily check;</li>
+<li><strong>two background jobs,</strong> in <code>~/Library/LaunchAgents/</code>: one keeps the server running, the other checks the server every four hours and looks for an update once a day;</li>
 <li><strong>an app named Auster,</strong> in the Applications folder of your home folder, which opens the chat page on this Mac;</li>
-<li><strong>a mark for Time Machine,</strong> so that it leaves out the model and the engine, which can be downloaded again;</li>
 <li><strong>one line at the end of <code>~/.zprofile</code>,</strong> the settings Terminal reads when it opens, only if you say yes to its own question: it lets Terminal find the command <code>auster</code>. Without it, type the command's whole name, as in <code>"$HOME/Library/Application Support/Auster/bin/auster" status</code>.</li>
 </ul>
-<p>Then it downloads the model, checks it, tests it on this Mac, starts the server and checks that too, and shows your first device's key as a code to scan (<a href="/devices/">Phones and iPads</a>). Its last line gives the address to open on your devices. Nothing else on the Mac is changed, apart from macOS's own record that the two background jobs are switched on.</p>
+<p>Then it downloads the model, checks it, tests it on this Mac, starts the server and checks that too, and shows your first device's key as a code to scan (<a href="/devices/">Phones and iPads</a>). Its last line gives the address to open on your devices. Nothing else on the Mac is changed, apart from macOS's own record that the two background jobs are switched on, and Time Machine's: even before the question, the installer asks Time Machine to leave out the folders that will hold the model and the engine, which can be downloaded again, and the question says whether it could.</p>
 <p>If the install stops part way, pasting the line again goes on from where it stopped.</p>
 
 <h2 id="check">To look first</h2>
