@@ -16,7 +16,12 @@
 > whole, and copies as 191 bytes with no newline, equal to `install.sh`'s. Still to confirm before the launch: an
 > iPad reading the key's code from Terminal (the beta's first gate) and `key copy` keeping the key off other
 > devices (the app plan's section 8). Verify against: `site/`, `tests/site-helpers.sh`, `tests/t145-site-build.sh`
-> to `tests/t150-site-links.sh`.
+> to `tests/t150-site-links.sh`. **The preview is live** since 2026-11-29 at `preview.auster-build.pages.dev`, built
+> from `b64add4` and uploaded by the website's deploy with the owner's approval; checked from outside by the website's
+> session (ten paths byte for byte, the headers, the folder redirects) and again here (200, 404 for an unknown path,
+> the CSP, HSTS and noindex headers, no script, the live line equal to `install.sh`'s). Measured on the way: Cloudflare
+> records Auster's commit on each deployment; `/install` answers 308 to `/install/`; a new deployment's own address
+> answers 522 for about twenty seconds before it serves.
 >
 > **Triple-checked 2026-11-28 — build-ready-with-fixes, corrections folded (pass 1 and its fitted re-check).**
 > Asked for by the owner on 2026-11-28 ("Yes, write it and check it"), who wants a preview he can show a
