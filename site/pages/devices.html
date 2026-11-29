@@ -1,0 +1,26 @@
+<h1>Phones and iPads</h1>
+<p>Any phone, iPad or computer on your home network can use Auster, through its chat page in a browser. In this version that is the only way in.</p>
+
+<h2 id="keys">A key for each device</h2>
+<p>Each device has a key of its own: a code that lets its browser use the server. The install made the first one. For each other device, type in Terminal on the Mac:</p>
+<pre>auster key add &lt;name&gt;</pre>
+<p>with a name for the device: lower-case letters, digits and hyphens, starting with a letter, such as <code>kitchen-ipad</code>. Once the server has restarted and passed its check, Terminal shows the key as a code to scan. Open the camera on the device, point it at the code, and copy the text it reads into the chat page's settings, as its API key. Press Return on the Mac when that is done, and the code is erased from the screen.</p>
+<ul>
+<li><code>auster key show &lt;name&gt;</code> shows a device's key again.</li>
+<li><code>auster key revoke &lt;name&gt;</code> takes a device's key away: for a device that is lost, sold or given away. The server restarts to read its keys, which cuts off any answer in progress. The last key cannot be revoked: add another first.</li>
+</ul>
+<p>On the device, open the address the installer gave on its last line, which looks like <code>http://&lt;the Mac's name&gt;.local:8484/</code> (another number than 8484 if something on the Mac was already using it), and paste the key into the chat page's settings.</p>
+
+<h2 id="this-mac">This Mac's own browser</h2>
+<p>A browser on the Mac itself needs a key too. Make one with <code>auster key add &lt;name&gt;</code>, then <code>auster key copy &lt;name&gt;</code> puts it on this Mac's clipboard only, not on your other devices'. Paste it into the chat page's settings as its API key, then press Return in Terminal, and the clipboard is cleared. Do not let the browser save the key as a password. The app named Auster, in the Applications folder of your home folder, opens the chat page on this Mac.</p>
+
+<h2 id="home-network">At home only</h2>
+<p>The server answers only on the home network it was installed on, which it knows by your router. On another Wi-Fi, through a VPN, or away from home, it does not answer. If you change your router, run <code>auster network</code> at the Mac on the new one, then <code>auster restart</code>.</p>
+<p data-obligation="router-address"><strong>Ask your router to keep the Mac's address.</strong> If the router gives the Mac a new address, your devices stop reaching it until someone runs <code>auster restart</code> at the Mac; Auster sends one notification when it sees the change. Most routers call this a reserved address, in their settings.</p>
+
+<h2 id="risks">The risks, plainly</h2>
+<ul>
+<li data-obligation="plain-http"><strong>The connection is not encrypted.</strong> The address begins http://, not https://, so anyone on your Wi-Fi who sets out to can read a device's key and what it sends. An encrypted connection needs a certificate your devices trust, which is planned for a later version.</li>
+<li data-obligation="local-name"><strong>Another device could pass itself off as the Mac.</strong> A device on your network that answers for the Mac's network name, the part of the address that ends .local, can show its own page in place of Auster's, and read the key and the conversations a browser has saved. <code>auster status</code> says when macOS has given the Mac another name.</li>
+<li><strong>A browser that saves a key keeps it.</strong> The chat page keeps its key in the browser, so anyone who can use that browser can use Auster. Revoke the key of a device you no longer trust.</li>
+</ul>

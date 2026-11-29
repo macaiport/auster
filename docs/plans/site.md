@@ -1,5 +1,15 @@
 # auster.build: the guide, as a site
 
+> **🔧 As-built (2026-11-28):** partial. Section 10's step 2, this repository's half, is built: `site/build`,
+> `site/frame.html`, `site/pages.tsv`, `site/style.css`, `site/_headers`, and the Home, Install, Phones and iPads,
+> Updates, What leaves the Mac, Measured and Not found pages; T145, T146, T147, T149 and T150, each with the mutants
+> section 11 lists; `tests/run.sh`'s mutant copy list. Not built: Daily use, Help, Removing it and T148 (step 3), the
+> website's half, and the README's line (the launch). Deviations: the frame has a sixth placeholder, `{{robots}}`,
+> since the robots meta belongs in `<head>` and the preview note in `<body>`; the colours are the mark's, from
+> `docs/brand/README.md`, since the website's stylesheet was not read for this cut; `/404.html` is a line of
+> `pages.tsv`, linked from nowhere, so it has no `aria-current`; the footer leaves auster.works out until that site is
+> live. Verify against: `site/`, `tests/site-helpers.sh`, `tests/t145-site-build.sh` to `tests/t150-site-links.sh`.
+>
 > **Triple-checked 2026-11-28 — build-ready-with-fixes, corrections folded (pass 1 and its fitted re-check).**
 > Asked for by the owner on 2026-11-28 ("Yes, write it and check it"), who wants a preview he can show a
 > reader and discuss before the site is launched. Phase 2: the guide is the v0.1 plan's exit criterion 4, and

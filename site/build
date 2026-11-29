@@ -1,0 +1,220 @@
+#!/bin/bash
+# site/build: puts the guide, auster.build, together from site/ (docs/plans/site.md, sections 5 and 6; T145 to
+# T150). Bash 3.2, awk and sed, like tools/release-gate. It reads only site/, docs/brand/, install.sh, registry.tsv
+# and CHANGELOG.md of the tree it sits in, makes no network request and runs no git.
+#
+#   site/build <out> [--preview]
+#
+# <out> is made when it is missing and refused, untouched, when it holds anything. Every page is built in a
+# temporary folder first, and copied into <out> only when all of them are whole, so a failed build writes nothing
+# there. Each page in site/pages.tsv is its body from site/pages/ inside site/frame.html, with the header, the
+# footer and a "Next" link made from pages.tsv. The values that must come from the code are filled in here, never
+# typed: the installer line, from install.sh's header with the household recipe's id from registry.tsv; the version
+# and its date, from CHANGELOG.md's first heading; the engine's version, from the registry. With --preview: the
+# preview note first in every <body>, "Preview · " before every <title>, a robots meta of noindex, and
+# X-Robots-Tag: noindex for every path (SD8).
+#
+# Placeholders are replaced literally, by bash's own ${var//"{{name}}"/$value}, never by sed or awk, which would
+# read & / and \ in a value: in site/frame.html {{title}}, {{robots}}, {{preview}}, {{nav}}, {{footer}} and
+# {{body}}; in a page body {{install-line}}, {{recipe-id}}, {{status}}, {{version}}, {{date}} and {{engine}}. A
+# {{ left anywhere fails the build. A body may hold <!--released--> ... <!--/released--> and <!--unreleased--> ...
+# <!--/unreleased-->, each marker on a line of its own: the first kept only when a version is released, the second
+# only when none is.
+#
+# Exit 0 built; 1 refused or failed, with `site/build:` and the reason on standard error; 2 usage.
+usage() { echo "usage: site/build <out> [--preview]" >&2; exit 2; }
+fail() { echo "site/build: $1" >&2; exit 1; }
+set -u
+export LC_ALL=C
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+SITE="$ROOT/site"
+GUIDE='Auster, the guide'
+NOTE='Preview, not the published guide: it describes work not yet released, and may change.'
+RE_HEAD='^## (v[0-9]+\.[0-9]+\.[0-9]+) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$'
+RE_PATH='^/(([a-z0-9-]+/)*|[a-z0-9-]+\.html)$'
+RE_WORDS="^[A-Za-z0-9][A-Za-z0-9 ,.'-]*$"
+RE_BODY='^[a-z0-9-]+\.html$'
+RE_IDS='^(-|[a-z-]+(,[a-z-]+)*)$'
+RE_ENGINE='^b[0-9]{4,7}$'
+RE_PRINT='^[ -~]+$'
+MARKS='auster-mark-side-bold-light.svg auster-mark-side-bold-dark.svg'
+
+out= preview=0
+for a in "$@"; do
+  case "$a" in
+    --preview) [ "$preview" = 0 ] || usage; preview=1 ;;
+    -*) usage ;;
+    *) [ -z "$out" ] || usage; out=$a ;;
+  esac
+done
+[ -n "$out" ] || usage
+if [ -e "$out" ] || [ -L "$out" ]; then
+  [ -d "$out" ] || fail "$out is not a folder, so nothing was written"
+  [ -z "$(ls -A "$out")" ] || fail "$out holds files already, so nothing was written: give a folder that is empty or missing"
+fi
+
+W=$(mktemp -d "${TMPDIR:-/tmp}/auster-site.XXXXXX") || fail "a temporary folder could not be made"
+trap 'rm -rf "$W"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+S="$W/site"
+mkdir "$S" || fail "a temporary folder could not be made"
+for f in install.sh registry.tsv CHANGELOG.md site/pages.tsv site/frame.html site/style.css site/_headers; do
+  [ -f "$ROOT/$f" ] || fail "$f is missing"
+done
+
+# --- the installer line (section 5): install.sh's one header line, with the household recipe's id in it
+I="$ROOT/install.sh"
+n=$(grep -c '^#   /bin/bash -c "' "$I")
+[ "$n" = 1 ] || fail "install.sh has $n lines that begin '#   /bin/bash -c \"', not one"
+raw=$(grep '^#   /bin/bash -c "' "$I"); raw=${raw#"#   "}
+REF=refs/heads/release   # the newest release, never a tag: a Mac installed from a tag is never offered an update (B2)
+case "$raw" in
+  *"/macaiport/auster/$REF/install.sh)"*) ;;
+  *) fail "install.sh's line does not fetch $REF/install.sh from macaiport/auster" ;;
+esac
+EXACT="/bin/bash -c \"\$(curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/macaiport/auster/$REF/install.sh)\" auster-install "
+[ "$(grep -c "^AUSTER_RE_RECIPE='" "$I")" = 1 ] || fail "install.sh does not set AUSTER_RE_RECIPE on one line"
+re=$(sed -n "s/^AUSTER_RE_RECIPE='\(.*\)'\$/\1/p" "$I")
+[ -n "$re" ] || fail "install.sh's AUSTER_RE_RECIPE cannot be read"
+
+R="$ROOT/registry.tsv"
+ids=$(awk -F'\t' '$1 == "recipe" { lab[$2] = $3 } END { for (i in lab) if (lab[i] == "household-assistant") print i }' "$R")
+case "$ids" in
+  '') fail "registry.tsv has no recipe labelled household-assistant" ;;
+  *$'\n'*) fail "registry.tsv has more than one recipe labelled household-assistant" ;;
+esac
+ID=$ids
+[[ $ID =~ $re ]] || fail "the household recipe's id in registry.tsv does not match install.sh's AUSTER_RE_RECIPE"
+filled=${raw/"<recipe id>"/$ID}
+[ "$filled" = "$EXACT$ID" ] || fail "install.sh's line, with the id filled in, is not the line's one exact form"
+[[ $filled =~ $RE_PRINT ]] || fail "the installer line holds a byte that is not printable ASCII"
+LINE=$filled
+
+# --- the engine's version (section 5): every build of the household recipe's latest order names one engine
+builds=$(awk -F'\t' -v r="$ID" '$1 == "order" && $2 == r { b = ""; for (i = 3; i <= NF; i++) b = b " " $i } END { print b }' "$R")
+[ -n "${builds// /}" ] || fail "registry.tsv has no order line for the household recipe"
+engine_id=
+for b in $builds; do
+  e=$(awk -F'\t' -v b="$b" '$1 == "build" && $2 == b { print $3; exit }' "$R")
+  [ -n "$e" ] || fail "the build $b in the household recipe's order is not in registry.tsv"
+  [ -z "$engine_id" ] || [ "$e" = "$engine_id" ] || fail "the household recipe's builds name different engines"
+  engine_id=$e
+done
+engine=$(awk -F'\t' -v e="$engine_id" '$1 == "engine" && $2 == e { print $4; exit }' "$R")
+[ -n "$engine" ] || fail "the engine $engine_id is not in registry.tsv"
+[[ $engine =~ $RE_ENGINE ]] || fail "the engine $engine_id's numbered build in registry.tsv is not of the form b<digits>"
+
+# --- the version and its date (section 5): CHANGELOG.md's first heading, or in a preview the one below Unreleased
+heads=$(grep '^## ' "$ROOT/CHANGELOG.md")
+first=$(printf '%s\n' "$heads" | sed -n 1p)
+[ "$preview" = 1 ] && [ "$first" = "## Unreleased" ] && first=$(printf '%s\n' "$heads" | sed -n 2p)
+version= date=
+if [[ $first =~ $RE_HEAD ]]; then version=${BASH_REMATCH[1]} date=${BASH_REMATCH[2]}; fi
+if [ -n "$version" ]; then status="Version $version of $date, a beta" keep=released
+else status="Nothing is released yet" keep=unreleased; fi
+
+# --- the preview's marks (SD8)
+[ "$preview" = 1 ] && robots=$'<meta name="robots" content="noindex">\n' || robots=
+[ "$preview" = 1 ] && note="<p class=\"preview\">$NOTE</p>"$'\n' || note=
+[ "$preview" = 1 ] && mark='Preview · ' || mark=
+
+# --- the pages
+P="$SITE/pages.tsv"
+awk -F'\t' '!/^#/ && NF > 0 { if (NF != 5) exit 1; for (i = 1; i <= 5; i++) if ($i == "") exit 1 }' "$P" ||
+  fail "site/pages.tsv: every line is five fields, none empty (- for none)"
+PATHS=() TITLES=() NAVS=() BODIES=() n=0
+while IFS=$'\t' read -r p t v b o || [ -n "$p" ]; do
+  case "$p" in ''|'#'*) continue ;; esac
+  [[ $p =~ $RE_PATH ]] || fail "site/pages.tsv: $p is not a path the build makes"
+  [[ $t =~ $RE_WORDS ]] || fail "site/pages.tsv: the title for $p is not plain words"
+  [ "$v" = - ] || [[ $v =~ $RE_WORDS ]] || fail "site/pages.tsv: the header's label for $p is not plain words"
+  [[ $b =~ $RE_BODY ]] || fail "site/pages.tsv: the body for $p is not a file name in site/pages/"
+  [[ $o =~ $RE_IDS ]] || fail "site/pages.tsv: the obligations for $p are not ids"
+  [ -f "$SITE/pages/$b" ] || fail "site/pages.tsv names $b for $p, and site/pages/$b is missing"
+  for q in ${PATHS[@]+"${PATHS[@]}"}; do [ "$q" != "$p" ] || fail "site/pages.tsv names $p twice"; done
+  PATHS[n]=$p TITLES[n]=$t NAVS[n]=$v BODIES[n]=$b; n=$((n + 1))
+done < "$P"
+[ "$n" -gt 0 ] || fail "site/pages.tsv names no page"
+
+label() { [ "${NAVS[$1]}" = - ] && printf '%s' "${TITLES[$1]}" || printf '%s' "${NAVS[$1]}"; }
+linked() { case "${PATHS[$1]}" in */) return 0 ;; esac; return 1; }   # a page, not 404.html
+
+nav_html() { # INDEX -> the header: the home link with the mark, then each page that has a label for it
+  local i=$1 j cur
+  cur=
+  [ "${PATHS[$i]}" = / ] && cur=' aria-current="page"'
+  printf '%s\n' "<a class=\"home\" href=\"/\"$cur><picture><source srcset=\"/assets/auster-mark-side-bold-dark.svg\" media=\"(prefers-color-scheme: dark)\"><img src=\"/assets/auster-mark-side-bold-light.svg\" alt=\"\" width=\"32\" height=\"32\"></picture>$GUIDE</a>"
+  printf '%s\n' '<nav aria-label="The guide"><ul>'
+  for ((j = 0; j < n; j++)); do
+    [ "${NAVS[$j]}" != - ] || continue
+    cur=; [ "$j" = "$i" ] && cur=' aria-current="page"'
+    printf '%s\n' "<li><a href=\"${PATHS[$j]}\"$cur>${NAVS[$j]}</a></li>"
+  done
+  printf '%s' '</ul></nav>'
+}
+
+footer_html() { # INDEX -> the footer's list of every page; its own link is marked only when the header has none
+  local i=$1 j cur
+  printf '%s\n' '<ul>'
+  for ((j = 0; j < n; j++)); do
+    linked "$j" || continue
+    cur=; [ "$j" = "$i" ] && [ "${NAVS[$j]}" = - ] && [ "${PATHS[$j]}" != / ] && cur=' aria-current="page"'
+    printf '%s\n' "<li><a href=\"${PATHS[$j]}\"$cur>$(label "$j")</a></li>"
+  done
+  printf '%s' '</ul>'
+}
+
+next_html() { # INDEX -> the "Next" link to the next page in pages.tsv, or nothing for the last
+  local j
+  linked "$1" || return 0
+  for ((j = $1 + 1; j < n; j++)); do
+    linked "$j" || continue
+    printf '\n%s' "<p class=\"next\"><a href=\"${PATHS[$j]}\">Next: $(label "$j")</a></p>"
+    return 0
+  done
+}
+
+blocks() { # FILE -> its text with the released or the unreleased blocks kept ($keep) and the other dropped
+  awk -v keep="$keep" '
+    $0 == "<!--released-->" || $0 == "<!--unreleased-->" { if (in_ != "") bad = 1; in_ = substr($0, 5, length($0) - 7); next }
+    $0 == "<!--/released-->" || $0 == "<!--/unreleased-->" { if (in_ != substr($0, 6, length($0) - 8)) bad = 1; in_ = ""; next }
+    index($0, "released-->") { bad = 1 }
+    in_ == "" || in_ == keep { print }
+    END { if (in_ != "" || bad) exit 1 }' "$1"
+}
+
+frame=$(cat "$SITE/frame.html")
+for ((i = 0; i < n; i++)); do
+  p=${PATHS[$i]}
+  f=${p#/}; case "$f" in ''|*/) f="${f}index.html" ;; esac
+  body=$(blocks "$SITE/pages/${BODIES[$i]}") ||
+    fail "site/pages/${BODIES[$i]}: a released or unreleased block is not closed, is inside another, or shares its line"
+  body=${body//"{{install-line}}"/$LINE}
+  body=${body//"{{recipe-id}}"/$ID}
+  body=${body//"{{status}}"/$status}
+  body=${body//"{{engine}}"/$engine}
+  if [ -n "$version" ]; then body=${body//"{{version}}"/$version}; body=${body//"{{date}}"/$date}; fi
+  body="$body$(next_html "$i")"
+  [ "$p" = / ] && title="$mark$GUIDE" || title="$mark${TITLES[$i]} · $GUIDE"
+  nav=$(nav_html "$i") footer=$(footer_html "$i")
+  page=$frame
+  page=${page//"{{title}}"/$title}
+  page=${page//"{{robots}}"/$robots}
+  page=${page//"{{preview}}"/$note}
+  page=${page//"{{nav}}"/$nav}
+  page=${page//"{{footer}}"/$footer}
+  page=${page//"{{body}}"/$body}
+  case "$page" in *"{{"*) fail "$p: $(printf '%s\n' "$page" | grep -o '{{[^}]*}*' | head -n 1) is left in it" ;; esac
+  mkdir -p "$(dirname "$S/$f")" && printf '%s\n' "$page" > "$S/$f" || fail "$p could not be written"
+done
+
+mkdir "$S/assets" || fail "the assets could not be written"
+for a in $MARKS; do
+  cp "$ROOT/docs/brand/mark/$a" "$S/assets/$a" || fail "docs/brand/mark/$a could not be copied"
+done
+cp "$SITE/style.css" "$S/style.css" || fail "site/style.css could not be copied"
+awk -v preview="$preview" '{ print } preview == 1 && $0 == "/*" { print "  X-Robots-Tag: noindex" }' "$SITE/_headers" \
+  > "$S/_headers" || fail "site/_headers could not be copied"
+
+mkdir -p "$out" && cp -R "$S/." "$out/" || fail "$out could not be written"

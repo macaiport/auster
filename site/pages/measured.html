@@ -1,0 +1,33 @@
+<h1>Measured</h1>
+<p>Every figure here comes from one Mac only, so far: a Mac Studio with an Apple M5 Max and 64 GB of memory, on macOS 27, measured from 2026-11-26 to 2026-11-28 with llama.cpp's engine {{engine}}, the one this version installs. Another Mac will be faster or slower. Auster measures the Mac it is installed on, and its check of the server says the speed it found there.</p>
+<p>Speeds are in tokens a second: a token is a word or a piece of one. The context is how much of the conversation the model holds at once, also counted in tokens; 16K is about 16,000.</p>
+
+<h2 id="builds">The household assistant's two models</h2>
+<p>Auster tries them in this order, and takes the first that fits the Mac.</p>
+<table>
+<caption>First: Mistral Small 4, Unsloth's UD-IQ3_S</caption>
+<tbody>
+<tr><th scope="row">Download</th><td>44.4 GB</td></tr>
+<tr><th scope="row">Writing, one person, at the start of a conversation</th><td>81 tokens a second</td></tr>
+<tr><th scope="row">Writing, one person, with 16K of context</th><td>50 tokens a second</td></tr>
+<tr><th scope="row">Two people at once, each</th><td>60 tokens a second</td></tr>
+<tr><th scope="row">Memory, with 32K of context</th><td>about 41.8 GB</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Second: Magistral Small 2509, Mistral's Q4_K_M</caption>
+<tbody>
+<tr><th scope="row">Download</th><td>14.3 GB</td></tr>
+<tr><th scope="row">Writing, one person, at the start of a conversation</th><td>38 tokens a second</td></tr>
+<tr><th scope="row">Writing, one person, with 16K of context</th><td>31 tokens a second</td></tr>
+<tr><th scope="row">Two people at once, each</th><td>31 tokens a second</td></tr>
+<tr><th scope="row">Memory, with 32K of context</th><td>about 18.3 GB</td></tr>
+</tbody>
+</table>
+<p>Memory is given as About This Mac gives it.</p>
+
+<h2 id="first-install">The first install from zero</h2>
+<p>On 2026-11-28 the first install from zero, on the same Mac, took 24 min 47 s with the 44.4 GB download. The recipe's own test passed 12 of 12, and the server answered its check on the home network at 75 tokens a second.</p>
+
+<h2 id="how">How each figure was measured</h2>
+<p>The measurements are written up in the source: <a href="https://github.com/macaiport/auster/blob/main/docs/phase-1.md">the phase 1 log</a> (its table "The three side by side") and <a href="https://github.com/macaiport/auster/blob/main/docs/phase-2.md">the phase 2 log</a> (section 13, the first install).</p>
