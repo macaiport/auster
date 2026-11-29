@@ -202,7 +202,9 @@ says everything the site needs:
 
 1. **The project, before any upload:** declared in the website's settings file with production branch `release`,
    created by its `cf:apply` once its dry run has been read with the owner, and read back (the owner's decision,
-   2026-11-29: the website's methods and gates, not a command by hand; tracked in the website's issue 5). When the
+   2026-11-29: the website's methods and gates, not a command by hand; tracked in the website's issue 5). **Done
+   2026-11-29:** created by `cf:apply` with the owner's approval, Direct Upload, production branch `release`, subdomain
+   `auster-build` (the name was free), nothing deployed yet; so the preview answers at `preview.auster-build.pages.dev`. When the
    first upload names a project that does not exist, Wrangler's own code offers the current folder's git branch as
    the production branch, which from the website's repository is `main`; and a Direct Upload project's
    production branch can afterwards be changed only through the API. The project's subdomain is read once and
