@@ -47,6 +47,9 @@ Each links to the other, and to auster.works.
 
 ## 3. Decisions for the owner
 
+**Decided 2026-11-28** (the owner: "Go ahead"): SD1 to SD10 as recommended below. Still to give, before Help is
+built: SD6's name of who reads the mail and the provider that hosts the mailbox.
+
 | # | Question | Recommended | Why |
 |---|---|---|---|
 | SD1 | How the pages are written and built | **Plain HTML page bodies in `site/`, put together by a bash script, `site/build`,** that adds the shared frame and fills in the values that must come from the code (section 5). No Node, no site generator and no `package.json` in this repository | The repository's own stack (bash 3.2 and what macOS ships), so its tests run in `tests/run.sh` like every other. Anyone with a Mac can build the site from a commit. The script sits in `site/` so that a fix to it can ride a correction (SD2). The alternative, Eleventy as auster.works uses, writes more pleasantly in Markdown but brings Node and a lock file into the public repository and a second test runner |
