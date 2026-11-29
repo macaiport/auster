@@ -23,7 +23,8 @@ These hold before `release` first moves, and need doing only once.
 
    In the repository's settings on GitHub, under Rules, then Rulesets, two new rulesets, each with its
    enforcement **Active** and **nobody** on its bypass list. **Done 2026-11-28,** on the owner's word, with the
-   project's account and the commands below; the read-back is at the foot of `docs/plans/v0.1.md`.
+   project's account and the commands below; the read-back is at the foot of `docs/plans/v0.1.md`. A third, the same
+   rules on `main`, was added 2026-11-29, so ordinary pushes to `main` work and a force-push or a deletion does not.
 
    | Ruleset | Kind and target | Rules |
    |---|---|---|
