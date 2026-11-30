@@ -1,0 +1,3 @@
+# file: site/pages/updates.html
+# the check-off marker deleted, though the page still says how to switch the check off
+s/ data-obligation="check-off"//
