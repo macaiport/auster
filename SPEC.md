@@ -96,6 +96,8 @@ once notarized, a replacement made only by software of the same developer team. 
 - [central-services.md](docs/concepts/central-services.md): a central service that Auster works
   without: a collector of figures shared back, and a relay to data centers that pools households and
   keeps nothing (2026-11-27).
+- [browsing-and-search.md](docs/concepts/browsing-and-search.md): the assistant using a browser the household can
+  see and take over, and searching without one, with the rails both need (2026-11-30).
 
 ---
 
