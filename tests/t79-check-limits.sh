@@ -32,7 +32,10 @@ grep -q 'no _update/updates.sh yet, so no update check' "$W/check.out" && ok "wi
 cat > "$DATA/_update/updates.sh" <<'UPD'
 while :; do /bin/sleep 1; done
 UPD
-t=$(date +%s); check_job; t=$(( $(date +%s) - t ))
+t=$(date +%s); check_job & CJ=$!   # watched (U8: --recipes is asked on every run), so that an ask with no limit fails here
+for i in $(seq 300); do kill -0 "$CJ" 2>/dev/null || break; sleep 0.1; done
+if kill -0 "$CJ" 2>/dev/null; then pkill -P "$CJ"; kill "$CJ" 2>/dev/null; fi
+wait "$CJ" 2>/dev/null; t=$(( $(date +%s) - t ))
 [ "$t" -le 16 ] && ok "updates.sh never ends: the run ends in $t s" || bad "updates.sh never ends: the run took $t s"   # 3 s for the check, 3 s for --recipes (U8)
 grep -q 'update: still running after 3 s, so it is left behind' "$W/check.out" && ok "the update check is left behind at its limit" || bad "check.out: $(tail -n 5 "$W/check.out")"
 same "$(probe_field probe)" ok "and the probe still runs: ok"
