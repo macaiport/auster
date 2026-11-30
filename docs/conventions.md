@@ -99,6 +99,16 @@ The mark, the app icon and their colours, light and dark, are in [`docs/brand/`]
 taken from the website's, which is the original; the lettered logos stay with the website. The mark and the
 icon come under this repository's MIT licence.
 
+**The guide's parts** (`site/`, `docs/plans/site.md` section 6), in the website's colours and system fonts, light
+and dark by the system's setting with no switch:
+- a header with the mark and at most six links, and a footer with every page;
+- "Skip to the text", first in each page, shown when focused;
+- the installer line in its own block, `pre.line`: wrapped rather than scrolled, selected whole by one click, with
+  no newline in what is copied;
+- tables of two columns for figures, so that they fit at 320 pixels;
+- in a preview only, a note at the top of every page in the code colour, and "Preview · " in each title;
+- links in text keep their underline, since a link's colour against the text's is below 3:1.
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Models | Read against | Verdict |
