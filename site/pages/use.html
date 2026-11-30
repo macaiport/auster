@@ -5,7 +5,7 @@
 <h2 id="status">How it is: auster status</h2>
 <p><code>auster status</code> says, in sentences:</p>
 <ul>
-<li>what the server serves: which build, an id beginning with b that stands for the model, the engine and their settings; for how many people at a time; how much of a conversation it holds for each, its context, in tokens; on which port; and, after a change, whether it has passed its check since;</li>
+<li>what the server serves: which build, an id beginning with b that stands for the model, the engine and their settings; for how many people at a time; how much of a conversation it holds for each, its context, in tokens; on which port; and, after a change, if it has not yet passed its check;</li>
 <li>how the engine job's last start went: whether it started the server, and if not, why. The engine job is the background job that keeps the server running, and the engine is the program that runs the model;</li>
 <li>whether the server is stopped, when, and why: by <code>auster stop</code>, or by Auster itself after the server answered a request that carried no key, the code that lets a device's browser use the server;</li>
 <li>whether macOS has switched off one of Auster's two background jobs, in System Settings, General, Login Items, so that it does not start at login;</li>
@@ -16,19 +16,19 @@
 <li>whether update checks are on, what the last one found, and any update that is waiting: what it would change, how large its download is, and whether this Mac can run it (<a href="/updates/">Updates</a>);</li>
 <li>a run of Auster that is installing or updating now, or one that ended before it finished.</li>
 </ul>
-<p>A line about something Auster recorded ends with a word in brackets, such as (starting) or (ok). Quote it if you ask for help.</p>
+<p>The lines about the engine job's last start and the check job's last probe end with a word in brackets, such as (starting) or (ok). Quote it if you ask for help.</p>
 
 <h2 id="server">Stopping, starting and restarting</h2>
 <ul>
-<li><code>auster stop</code> stops the server, and it stays stopped, through logins and restarts of the Mac, until <code>auster start</code>.</li>
+<li><code>auster stop</code> stops the server, and it stays stopped, through logins and restarts of the Mac, until <code>auster start</code>, or <code>auster rollback</code>, which starts it on what it goes back to.</li>
 <li><code>auster start</code> starts it again.</li>
 <li><code>auster restart</code> stops it and starts it at once, which cuts off any answer in progress on a device. It is the way on when your devices stop reaching the Mac because the router gave it a new address (<a href="/devices/#home-network">Phones and iPads</a>).</li>
 </ul>
-<p>After each start, Auster checks the server from this Mac, at its address on the home network, for up to three minutes: the server must answer a question, then refuse a request that carries no key. Terminal says how fast it answered; if the server did not answer in time, Terminal says so, and <code>auster status</code> says how its last start went. A server that answers a request with no key is stopped again at once, and stays stopped until <code>auster start</code>.</p>
-<p>While the server is stopped, <code>auster restart</code>, <code>auster update</code>, <code>auster people</code>, <code>auster key add</code> and <code>auster key revoke</code> refuse, and say to start it first.</p>
+<p>After each start, Auster checks the server from this Mac, at its address on the home network, for up to three minutes: the server must answer a question, then refuse a request that carries no key. Terminal says how fast it answered; if the server did not answer in time, Terminal says so, and <code>auster status</code> says how its last start went. A server that does not refuse a request with no key, by answering it or by giving no answer in time, is stopped again at once, and stays stopped until <code>auster start</code> or <code>auster rollback</code>.</p>
+<p>While the server is stopped, <code>auster restart</code>, <code>auster update</code>, <code>auster people</code>, <code>auster key add</code> and <code>auster key revoke</code> refuse, and so does pasting the installer line again; each says to start it first.</p>
 
 <h2 id="awake">Keeping the Mac awake</h2>
-<p>A sleeping Mac does not answer. The installer asked whether Auster may keep the Mac awake. With a yes, Auster keeps it from going to sleep while the server runs, and while it downloads a model; the screen may still go dark, which does not matter. A laptop has to stay open and plugged in: with its lid closed it sleeps, whatever Auster does. With a no, the Mac sleeps as macOS's own sleep setting says, which <code>auster status</code> gives.</p>
+<p>A sleeping Mac does not answer. The installer asked whether Auster may keep the Mac awake. With a yes, Auster keeps it from going to sleep while the server runs, and while it downloads a model; the screen may still go dark, which does not matter. A laptop has to stay open and plugged in: with its lid closed it sleeps (unless macOS keeps it awake for an external display), whatever Auster does. With a no, the Mac sleeps as macOS's own sleep setting says, which <code>auster status</code> gives.</p>
 <p>This version keeps the answer given at the install, and has no command to change it.</p>
 
 <h2 id="restart">When the Mac restarts</h2>
@@ -36,7 +36,7 @@
 <p>Once that account is logged in, the server starts by itself. Logging out of it stops the server, until the next login.</p>
 
 <h2 id="backups">Backups</h2>
-<p>Time Machine, the Mac's own backup, leaves out the model and the engine: the installer asks it to, since both can be downloaded again, so that your backups do not hold 44.4 GB that can be fetched again (14.3 GB with the smaller model). Everything else in Auster's folder, <code>~/Library/Application Support/Auster/</code>, is backed up: the devices' keys, Auster's records and its programs, which are small, and are what a restored Mac needs. If Time Machine could not be told to leave them out, the installer said so.</p>
+<p>Time Machine, the Mac's own backup, leaves out the two folders that hold the model and the engine: the installer asks it to, since both can be downloaded again, so that your backups do not hold 44.4 GB that can be fetched again (14.3 GB with the smaller model). The rest of Auster's folder, <code>~/Library/Application Support/Auster/</code>, is backed up: the devices' keys, Auster's records, its programs and its logs, which are small, and are what a restored Mac needs. If Time Machine could not be told to leave them out, the installer said so.</p>
 <p>A Mac restored from a backup has Auster's folder without the model and the engine, so the server does not start. Paste the installer line again (<a href="/install/#line">Install</a>): after its question, it fetches them again, and keeps the devices' keys. <code>auster rollback</code> cannot go back to an earlier model on a restored Mac, since that model's files were left out too.</p>
 <p data-obligation="other-backup">Other backup software may not read Time Machine's mark, and may back up the model and the engine all the same.</p>
 
@@ -45,7 +45,7 @@
 <ul>
 <li><code>auster status</code> says how Auster is (above).</li>
 <li><code>auster update</code> installs the update the daily check found. In a Terminal window that shows every step, it says what would change and how large the download is, and asks before it downloads or installs anything (<a href="/updates/">Updates</a>). <code>auster update --retry</code> offers again a model that failed its test on this Mac.</li>
-<li><code>auster stop</code> stops the server until <code>auster start</code> (above).</li>
+<li><code>auster stop</code> stops the server until <code>auster start</code> or <code>auster rollback</code> (above).</li>
 <li><code>auster start</code> starts the server and checks it.</li>
 <li><code>auster restart</code> restarts the server and checks it.</li>
 <li><code>auster network</code> records the network the Mac is on now as its home network, and the Mac's network name there: for a new router. Then <code>auster restart</code> moves the server to it.</li>
@@ -56,7 +56,7 @@
 <li><code>auster unhold</code> lets an update offer again a model you went back from.</li>
 <li><code>auster cleanup</code> lists what Auster could remove to free space on the disk, and removes it only on a yes: downloads cut short and files nothing uses; earlier models only while the disk has less than 21.5 GB or 5% of its space free, whichever is more; never the model in use.</li>
 <li><code>auster key add &lt;name&gt;</code> gives a device a key, and shows it as a code to scan (<a href="/devices/">Phones and iPads</a>).</li>
-<li><code>auster key revoke &lt;name&gt;</code> takes a device's key away.</li>
+<li><code>auster key revoke &lt;name&gt;</code> takes a device's key away. The last device's key stays: add the next device first.</li>
 <li><code>auster key show &lt;name&gt;</code> shows a device's key again.</li>
 <li><code>auster key copy &lt;name&gt;</code> puts a device's key on this Mac's clipboard only, for a browser on this Mac, and clears it when you press Return.</li>
 <li><code>auster open</code> opens the chat page in this Mac's browser, when the server can answer.</li>

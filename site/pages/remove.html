@@ -9,14 +9,14 @@
 <ul>
 <li>stops the server;</li>
 <li>removes its two background jobs from <code>~/Library/LaunchAgents/</code>: the one that keeps the server running, and the one that checks it and looks for updates;</li>
-<li>takes Auster's line out of <code>~/.zprofile</code>, the settings Terminal reads when it opens, and leaves every other line as it was; a file that held nothing else is deleted;</li>
+<li>takes Auster's line out of <code>~/.zprofile</code>, the settings Terminal reads when it opens, and leaves every other line as it was; a file that held nothing else is deleted. If <code>~/.zprofile</code> is a link, or not your own file, it is left as it is, and Terminal shows the line to take out yourself;</li>
 <li>removes the app named Auster from the Applications folder of your home folder, since without the server it would open nothing. An app of that name that is not Auster's own is left as it is, and Terminal says so.</li>
 </ul>
-<p>Then it lists what is left in Auster's folder, <code>~/Library/Application Support/Auster/</code>, each part with its size as Finder gives it. Nearly all of it is the model, in <code>store</code>.</p>
+<p>Then it lists what is left in Auster's folder, <code>~/Library/Application Support/Auster/</code>, each part with its size as Finder gives it. Nearly all of it is the model, in the folder named <code>store</code>.</p>
 
 <h2 id="second">The second yes: Auster's folder</h2>
 <p>Then it asks "Delete all of it, the models included?". A yes deletes Auster's folder: the model and the engine, the program that runs it; the devices' keys, the codes that let their browsers use the server; and Auster's records, programs and logs. It first checks that the folder is Auster's own, and deletes nothing if it is not. Terminal ends with "Auster is removed from this Mac."</p>
-<p>A no keeps the folder, and the model stays on the disk. To delete it later, type the whole name, since <code>auster</code> alone no longer works once its line in <code>~/.zprofile</code> is gone:</p>
+<p>A no keeps the folder, and the model stays on the disk. To delete it later, type the whole name, since in a new Terminal window <code>auster</code> alone no longer works once its line in <code>~/.zprofile</code> is gone:</p>
 <pre>"$HOME/Library/Application Support/Auster/bin/auster" remove</pre>
 <p>It asks the first question again, then the second.</p>
 
@@ -30,4 +30,4 @@
 
 <h2 id="stopped-early">An install that stopped early</h2>
 <p>An install cut short before it had written the command <code>auster</code>, by a power cut for example, cannot be removed with it. Paste the installer line (<a href="/install/#line">Install</a>) with <code>remove</code> in place of the id at its end, so that it ends <code>auster-install remove</code>. It fetches Auster's files from GitHub, as the line always does, then removes the install in the same way, with the same two questions.</p>
-<p>An install that stopped after writing <code>auster</code> says on its last lines what is left, and the command that removes it.</p>
+<p>An install that stopped by itself after writing <code>auster</code> says on its last lines what is left, and the command that removes it. After a power cut, type that command's whole name: <code>"$HOME/Library/Application Support/Auster/bin/auster" remove</code>.</p>
