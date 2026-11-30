@@ -671,6 +671,8 @@ step 6). The check job's first run on v0.1.1 judges the build served and, when i
 
 ## 9. Decisions for the owner
 
+**Decided 2026-11-30** (the owner: "Accept recs. Ok to proceed"): W1 to P1, all nine, as recommended below.
+
 | # | Decision | Recommendation |
 |---|---|---|
 | W1 | The meaning and words of each code (section 2), above all `egress` and `publisher`, which A3 lists without defining | The words in section 2, `publisher` as "a file it is made from is no longer offered by its publisher" |
