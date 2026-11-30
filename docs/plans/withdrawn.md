@@ -1,5 +1,38 @@
 # U8: withdrawn builds, in Auster's own words
 
+> **🔧 As-built (2026-11-30):** built, on a branch of its own held until v0.1.0 is tagged (section 8: v0.1.1 carries
+> it and nothing else). Commits: `880d57d` (the code: `au_wd_words`, `au_wd_reason` and the status, rollback and
+> `au_newer_records` changes in `common/auster`; the judge, the question and the repair's words in `common/driver.sh`;
+> the shared ask, the twelve `S_WD_*` sentences, `withdrawn_note` and its record in `common/auster-check`), `d95ef59`
+> (T13, T21, T151 to T156, U8's clauses in T27, T35, T52, T79 and T95, and every mutant of section 6), and the commit
+> that adds this header (the v0.1 plan's edits of section 5, the guide's sentence of section 4 on
+> `site/pages/updates.html`, `SPEC.md`). No marker of U8 is left in the code; this plan's section 1 and exit criterion
+> 1 still quote it as the code had it at `510fe75`. Measured: one `updates.sh --recipes` on a test install takes 0.17
+> s on the development Mac (Mac Studio, M5 Max, 64 GB), the cost of the shared ask every four hours. Deviations:
+> (1) In Terminal every command keeps the backticks the code gives commands (`` `auster stop` ``, `` `auster
+> unhold` ``, `` `auster rollback --withdrawn-ok` ``, `` `auster remove` ``), as section 2 says; a flag alone
+> (`--withdrawn-ok`) and the notifications carry none. (2) The question's two lines over 120 characters wrap so that the
+> code stays with the words of its reason: `egress` before "by itself (egress).", `publisher` before "publisher
+> (publisher).". (3) The check job takes RECIPE's line when it has at least fifteen fields, as `update_note` and
+> `au_status_recipe` read the rule file's lines (D3.2 lets a later version add fields), not exactly fifteen. (4)
+> `au_rollback_withdrawn` keeps `AU_WD_REASONS` alone (`AU_WD_BUILDS`, which nothing read any more, is gone), read
+> through `au_wd_reason`, which `au_repair_end` shares for "(it may ask for --withdrawn-ok)". (5) Tests beyond section
+> 6: T35's withdrawn clause quoted the old sentences and follows the new ones; T6's and T95's tables gain the record
+> (`tests/records-helpers.sh`, reader `check.withdrawn`); `tests/job-helpers.sh` gains the stand-in rule file of T152
+> and T156; T154 also reads the `ok` sentence of every alarming code, the entry's files failing so that nothing
+> changes, and T155 the guide's sentence, so that a test reads every sentence (exit criterion 2); T79's bound for a run
+> whose two asks hang is 16 s, not 12. T52's update half keeps order 2 in its release's order, after the build that
+> corrects it, as its header said, since rollback knows a withdrawal only of a build in the recipe's order. **Found,
+> not changed:** `auster rollback` marks, refuses or calls calm only a build in the recipe's order in
+> `_update/registry` (registry.js reports the builds of the order alone, U6's reader); a release that withdraws a build
+> and drops it from the order leaves it unmarked, and an alarming one is gone back to with no flag. Open: exit
+> criteria 7 (the words read against `docs/conventions.md` section 2 by the most capable model) and 8 (UL7, the
+> owner's). Verify against: `common/auster` (`au_wd_words`, `au_wd_reason`, `au_status_recipe`,
+> `au_rollback_withdrawn`, `au_cmd_rollback`, `au_newer_records`), `common/driver.sh` (`au_update_judge`,
+> `au_update_question`, `au_repair_ask`, `au_repair_end`), `common/auster-check` (`S_WD_*`, `withdrawn_read`,
+> `withdrawn_write`, `withdrawn_clear`, `withdrawn_note`, step 6), `site/pages/updates.html`, `tests/t13-*.sh`,
+> `tests/t21-*.sh`, `tests/t15[1-6]-*.sh`, `tests/mutants/T13a` to `T156c`.
+
 > **Status: Triple-checked 2026-11-29 — build-ready-with-fixes, corrections folded (pass 1b).** Asked for by the
 > owner: U8 is the one step of the v0.1 plan not built, and is to be built next and released as v0.1.1, the first
 > real update. The v0.1 plan was checked on 2026-11-26 and `main` has moved a long way since, so U8 gets a short plan

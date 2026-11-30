@@ -11,6 +11,7 @@
 <h2 id="going-back">Going back</h2>
 <p data-obligation="go-back"><strong><code>auster rollback</code> goes back,</strong> with no download. When an update changed Auster's own programs and the server then failed its check, it puts the earlier programs back; otherwise it lists the earlier models and settings this Mac still keeps, and asks which to go back to.</p>
 <p>A model you went back from is not put back by a later update. <code>auster unhold</code> lets it be offered again.</p>
+<p>When the publisher of a build no longer offers one of its files, and that file is missing or changed on a Mac (a Mac restored from Time Machine has none of its model files), an update cannot repair it or move past it. <code>auster rollback</code> goes back to an earlier build whose files are whole; otherwise <code>auster remove</code>, answering yes to both its questions, and a fresh install, after which every device needs a new key.</p>
 
 <h2 id="check-off">Switching the check off</h2>
 <p data-obligation="check-off">In Finder, choose Go, then Go to Folder, paste <code>~/Library/Application Support/Auster/</code> and press Return, then move the folder <code>_update</code> to the Trash. Pasting the installer line again turns the check back on.</p>
