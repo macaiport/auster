@@ -312,6 +312,7 @@ exactly from that file, on one line of it; the page; and a word the marked eleme
 | no-news | `docs/plans/v0.1.md` | no update for months does not mean all is well | `/updates/` | all is well |
 | named-version | `docs/plans/v0.1.md` | never told of a withdrawal; the guide says so | `/updates/` | named version |
 | off-not-told | `docs/plans/v0.1.md` | A Mac whose state is `off` or `manual` is not told. The guide says so. | `/updates/` | never told |
+| off-not-told | `docs/plans/withdrawn.md` | it is not told, and the guide says so | `/updates/` | never told |
 
 Rows whose phrase does not hold "guide" (`plain-http`, `local-name`, `never-asked`, both `check-off`, `go-back`,
 the first `unattended`, `no-news`) are this plan's additions, or the rest of a sentence that began on another
