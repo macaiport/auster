@@ -111,7 +111,7 @@ var AU_REG_PATTERNS = {
   commit: /^[0-9a-f]{40}$/,
   modelFile: /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.gguf$/,
   sha256: /^[0-9a-f]{64}$/,
-  licence: /^[a-z0-9.-]{2,30}$/,
+  license: /^[a-z0-9.-]{2,30}$/,
   fraction: /^(0(\.[0-9]{1,3})?|1(\.0{1,3})?)$/,
   reason: /^[a-z]{1,20}$/,
   version: /^v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$/
@@ -119,7 +119,7 @@ var AU_REG_PATTERNS = {
 
 var AU_REG_CEILINGS = { people: 64, context: 1048576, mib: 1048576, cache: 4194304, macos: 99 };
 
-var AU_REG_REASONS = ['security', 'egress', 'quality', 'licence', 'publisher', 'superseded', 'corrected'];
+var AU_REG_REASONS = ['security', 'egress', 'quality', 'license', 'publisher', 'superseded', 'corrected'];
 
 // The record kinds of A3: each field as [name, pattern, ceiling]. An order line is a recipe id and then
 // `each` build ids, from one to `most`
@@ -129,7 +129,7 @@ var AU_REG_KINDS = {
     ['size', 'size'], ['sha256', 'sha256'], ['macos', 'number', 'macos']] },
   model: { family: 'fact', fields: [
     ['id', 'modelId'], ['repository', 'repository'], ['commit', 'commit'], ['file', 'modelFile'],
-    ['size', 'size'], ['sha256', 'sha256'], ['licence', 'licence'], ['tier', 'tier'],
+    ['size', 'size'], ['sha256', 'sha256'], ['license', 'license'], ['tier', 'tier'],
     ['contextLimit', 'number', 'context']] },
   build: { family: 'fact', fields: [
     ['id', 'buildId'], ['engine', 'engineId'], ['model', 'modelId'], ['template', 'sha256'],

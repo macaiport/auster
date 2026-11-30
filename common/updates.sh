@@ -178,7 +178,7 @@ _AUU_UNIT='^(0(\.[0-9]{1,3})?|1(\.0{1,3})?)$'
 _AUU_SPEED='^(0|[1-9][0-9]{0,5})(\.[0-9]{1,3})?$'
 _AUU_DATE='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'
 _AUU_ENTRY='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z-b[a-z2-7]{12}$'
-_AUU_REASONS=' security egress quality licence publisher superseded corrected '
+_AUU_REASONS=' security egress quality license publisher superseded corrected '
 _AUU_HERE=$(cd "$(/usr/bin/dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd -P) || _AUU_HERE=
 
 _auu_is_version() { [ "$1" = - ] || [[ $1 =~ $_AUU_VER ]]; }
