@@ -3,8 +3,16 @@
 > **🔧 As-built (2026-11-28):** partial. Section 10's step 2, this repository's half, is built: `site/build`,
 > `site/frame.html`, `site/pages.tsv`, `site/style.css`, `site/_headers`, and the Home, Install, Phones and iPads,
 > Updates, What leaves the Mac, Measured and Not found pages; T145, T146, T147, T149 and T150, each with the mutants
-> section 11 lists; `tests/run.sh`'s mutant copy list. Not built: Daily use, Help, Removing it and T148 (step 3), the
-> website's half, and the README's line (the launch). Deviations: the frame has a sixth placeholder, `{{robots}}`,
+> section 11 lists; `tests/run.sh`'s mutant copy list. **Step 3 but Help is built too (2026-11-29):** the Daily use and
+> Removing it pages, `pages.tsv`'s two lines (Daily use in the header after Phones and iPads, Removing it in the footer
+> only, after What leaves the Mac), and T148 with its three mutants. Not built: Help (it waits for SD6), step 3's design
+> audit gate and its entry in `docs/conventions.md` section 3, the website's half, and the README's line (the launch).
+> Step 3's deviations: T148 reads the marked elements in two builds, one with a release and one with none, so that a
+> marker inside a released or unreleased block is caught; it requires each phrase on exactly one line of its file, each
+> id marked once in the whole site, by an element closed on the line it opens on, and no marker for an id section 9
+> lacks; a plan's line is covered only by a row naming that plan. T150a's link moved from `/use/`, now built, to
+> `/help/`. Daily use lists the commands in `au_usage`'s order, and says the account that installed Auster must log in,
+> as B9 does. Step 2's deviations: the frame has a sixth placeholder, `{{robots}}`,
 > since the robots meta belongs in `<head>` and the preview note in `<body>`; the colours were first the mark's, then
 > changed to the website's, as SD7 says; `/404.html` is a line of
 > `pages.tsv`, linked from nowhere, so it has no `aria-current`; the footer leaves auster.works out until that site is
@@ -16,7 +24,8 @@
 > whole, and copies as 191 bytes with no newline, equal to `install.sh`'s. Still to confirm before the launch: an
 > iPad reading the key's code from Terminal (the beta's first gate) and `key copy` keeping the key off other
 > devices (the app plan's section 8). Verify against: `site/`, `tests/site-helpers.sh`, `tests/t145-site-build.sh`
-> to `tests/t150-site-links.sh`. **The preview is live** since 2026-11-29 at `preview.auster-build.pages.dev`, built
+> to `tests/t150-site-links.sh`, `common/auster` (`au_usage`, `au_status`, `au_remove`, `au_left`, `au_app_remove`) and
+> `install.sh` for the two new pages. **The preview is live** since 2026-11-29 at `preview.auster-build.pages.dev`, built
 > from `b64add4` and uploaded by the website's deploy with the owner's approval; checked from outside by the website's
 > session (ten paths byte for byte, the headers, the folder redirects) and again here (200, 404 for an unknown path,
 > the CSP, HSTS and noindex headers, no script, the live line equal to `install.sh`'s). Measured on the way: Cloudflare

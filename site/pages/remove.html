@@ -1,0 +1,33 @@
+<h1>Removing it</h1>
+<p>Removing Auster takes one command in Terminal, the Mac's window for typing commands, and two questions:</p>
+<pre>auster remove</pre>
+<p>If Terminal answers that it cannot find the command, type its whole name instead: <code>"$HOME/Library/Application Support/Auster/bin/auster" remove</code>.</p>
+<p>Answer each question by typing yes or no, then Return. Anything else gets the question again, up to five times in all, and then counts as no. A no to the first question changes nothing.</p>
+
+<h2 id="first">The first yes: the server, its jobs and the app</h2>
+<p>Terminal says what the first question does, then asks "Remove Auster?". A yes:</p>
+<ul>
+<li>stops the server;</li>
+<li>removes its two background jobs from <code>~/Library/LaunchAgents/</code>: the one that keeps the server running, and the one that checks it and looks for updates;</li>
+<li>takes Auster's line out of <code>~/.zprofile</code>, the settings Terminal reads when it opens, and leaves every other line as it was; a file that held nothing else is deleted. If <code>~/.zprofile</code> is a link, or not your own file, it is left as it is, and Terminal shows the line to take out yourself;</li>
+<li>removes the app named Auster from the Applications folder of your home folder, since without the server it would open nothing. An app of that name that is not Auster's own is left as it is, and Terminal says so.</li>
+</ul>
+<p>Then it lists what is left in Auster's folder, <code>~/Library/Application Support/Auster/</code>, each part with its size as Finder gives it. Nearly all of it is the model, in the folder named <code>store</code>.</p>
+
+<h2 id="second">The second yes: Auster's folder</h2>
+<p>Then it asks "Delete all of it, the models included?". A yes deletes Auster's folder: the model and the engine, the program that runs it; the devices' keys, the codes that let their browsers use the server; and Auster's records, programs and logs. It first checks that the folder is Auster's own, and deletes nothing if it is not. Terminal ends with "Auster is removed from this Mac."</p>
+<p>A no keeps the folder, and the model stays on the disk. To delete it later, type the whole name, since in a new Terminal window <code>auster</code> alone no longer works once its line in <code>~/.zprofile</code> is gone:</p>
+<pre>"$HOME/Library/Application Support/Auster/bin/auster" remove</pre>
+<p>It asks the first question again, then the second.</p>
+
+<h2 id="left">What is left</h2>
+<ul>
+<li><strong>A mark in macOS's list of background jobs,</strong> saying that Auster's two jobs are switched on. <code>auster remove</code> sets it so that a later install can start them. Auster cannot delete it: only an administrator of the Mac can. With the jobs themselves gone, it starts nothing.</li>
+<li><strong>The Applications folder of your home folder,</strong> if the install made it: it is left, empty.</li>
+<li><strong>What each device's browser saved,</strong> the key and the conversations, until that browser's data for the chat page is cleared. With the server gone, the key opens nothing.</li>
+<li><strong>Backups made while Auster was installed,</strong> which keep their copy of Auster's folder: in those of Time Machine, the Mac's own backup, everything but the model and the engine.</li>
+</ul>
+
+<h2 id="stopped-early">An install that stopped early</h2>
+<p>An install cut short before it had written the command <code>auster</code>, by a power cut for example, cannot be removed with it. Paste the installer line (<a href="/install/#line">Install</a>) with <code>remove</code> in place of the id at its end, so that it ends <code>auster-install remove</code>. It fetches Auster's files from GitHub, as the line always does, then removes the install in the same way, with the same two questions.</p>
+<p>An install that stopped by itself after writing <code>auster</code> says on its last lines what is left, and the command that removes it. After a power cut, type that command's whole name: <code>"$HOME/Library/Application Support/Auster/bin/auster" remove</code>.</p>

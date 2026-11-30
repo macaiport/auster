@@ -8,20 +8,23 @@
 <li><strong>At install and at each update,</strong> one more request to GitHub learns which version is the newest, and the installer then fetches that version's files from GitHub.</li>
 <li><strong>At install, after your yes, and before an update asks you,</strong> Auster asks about each file the Mac does not yet hold, without downloading it: the model at Hugging Face, and a new engine at GitHub. Each sees the same as for a download.</li>
 <li><strong>A download</strong> is seen by Hugging Face, where the models are kept, or by GitHub for the engine, and by the servers they hand the download to: they see the Mac's address, the file and the time, with no login.</li>
+<li><strong><code>auster people</code></strong> fetches as an update does before its question: the installer from GitHub, which version is the newest, and that version's files. It downloads no model and no engine. It fetches the newest release even on a Mac installed from a named version.</li>
+<li><strong>The installer line pasted with remove at its end</strong> (<a href="/remove/#stopped-early">Removing it</a>) fetches the installer, asks GitHub which version is the newest, and fetches that version's files, as an install does, and nothing else.</li>
+<li><strong>The checks of the server,</strong> at each start and every four hours, are the Mac asking itself, and do not leave it.</li>
 <li><strong>The app named Auster sends nothing.</strong> It opens the chat page on this Mac.</li>
 </ul>
 
 <h2 id="never-asked">Who is never asked</h2>
-<p data-obligation="never-asked">A Mac whose check is switched off (<a href="/updates/#check-off">Updates</a> says how), and a Mac installed from a named version, make no daily check: until the installer line is pasted again, GitHub is never asked anything by them.</p>
+<p data-obligation="never-asked">A Mac whose check is switched off (<a href="/updates/#check-off">Updates</a> says how), and a Mac installed from a named version, make no daily check: until the installer line is pasted again or <code>auster people</code> is typed, GitHub is never asked anything by them.</p>
 
 <h2 id="hosts">Where Auster fetches from</h2>
 <table>
-<caption>Every address the installer, the daily check and an update reach</caption>
+<caption>Every address the installer, the daily check, an update and auster people reach</caption>
 <thead><tr><th scope="col">Address</th><th scope="col">What for</th></tr></thead>
 <tbody>
-<tr><td>raw.githubusercontent.com/macaiport/auster</td><td>The installer itself, and the two small files each daily check reads.</td></tr>
-<tr><td>api.github.com</td><td>Which version is the newest, at install and at each update.</td></tr>
-<tr><td>codeload.github.com</td><td>That version's files, as one archive.</td></tr>
+<tr><td>raw.githubusercontent.com/macaiport/auster</td><td>The installer itself, at install, at each update, at auster people and for the line that removes an install that stopped early; and the two small files each daily check reads.</td></tr>
+<tr><td>api.github.com</td><td>Which version is the newest: at install, at each update, at auster people, and for the line that removes an install that stopped early.</td></tr>
+<tr><td>codeload.github.com</td><td>That version's files, as one archive, at those same times.</td></tr>
 <tr><td>github.com, and the servers it hands the download to</td><td>The engine, from the llama.cpp project's own release.</td></tr>
 <tr><td>huggingface.co, and the servers it hands the download to</td><td>The model, from the repository Auster's list names: Mistral's own for the smaller model, and Unsloth's for the larger.</td></tr>
 </tbody>

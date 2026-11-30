@@ -4,7 +4,9 @@
 /	Home	-	index.html	-
 /install/	Install	Install	install.html	install-engine-first,never-by-hand
 /devices/	Phones and iPads	Phones and iPads	devices.html	router-address,plain-http,local-name
+/use/	Daily use	Daily use	use.html	restart,other-backup
 /updates/	Updates	Updates	updates.html	check-off,go-back,unattended,no-news,named-version,off-not-told
 /network/	What leaves the Mac	What leaves the Mac	network.html	what-is-sent,never-asked
+/remove/	Removing it	-	remove.html	-
 /measured/	Measured	-	measured.html	-
 /404.html	Not found	-	404.html	-
