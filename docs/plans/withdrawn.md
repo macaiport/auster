@@ -4,9 +4,14 @@
 > it and nothing else). Commits: `880d57d` (the code: `au_wd_words`, `au_wd_reason` and the status, rollback and
 > `au_newer_records` changes in `common/auster`; the judge, the question and the repair's words in `common/driver.sh`;
 > the shared ask, the twelve `S_WD_*` sentences, `withdrawn_note` and its record in `common/auster-check`), `d95ef59`
-> (T13, T21, T151 to T156, U8's clauses in T27, T35, T52, T79 and T95, and every mutant of section 6), and the commit
-> that adds this header (the v0.1 plan's edits of section 5, the guide's sentence of section 4 on
-> `site/pages/updates.html`, `SPEC.md`). No marker of U8 is left in the code; this plan's section 1 and exit criterion
+> (T13, T21, T151 to T156, U8's clauses in T27, T35, T52, T79 and T95, and every mutant of section 6), `880d967` (the
+> v0.1 plan's edits of section 5, the guide's sentence of section 4 on `site/pages/updates.html`, `SPEC.md`), then
+> `87a92b7` (T79's first hung run watched for 30 s, as its later ones are: with the ask now on every run, T79c's
+> mutant hung that run rather than failing it) and `6c42a8d` (T57a's address follows `AU_WD_REASONS`; the change it
+> makes is the same). Measured at the build: `tests/run.sh` 185 test files, none failed (41 min);
+> `tests/run.sh --mutants` over 13, 21, 27, 35, 52, 79, 95 and 151 to 156, 49 red, 0 not, and over the tests whose
+> mutants address code U8 touched (5, 6, 18, 19, 20, 37, 57, 94, 107, 109, 117, 118), every one red. No marker of U8
+> is left in the code; this plan's section 1 and exit criterion
 > 1 still quote it as the code had it at `510fe75`. Measured: one `updates.sh --recipes` on a test install takes 0.17
 > s on the development Mac (Mac Studio, M5 Max, 64 GB), the cost of the shared ask every four hours. Deviations:
 > (1) In Terminal every command keeps the backticks the code gives commands (`` `auster stop` ``, `` `auster
