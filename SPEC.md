@@ -41,6 +41,12 @@ measurement shows MLX is much better on Mistral Small 4, it moves up to right af
 a fixed choice. How a model is swapped, how many stay loaded and how many earlier builds stay on disk
 are rules evaluated on each Mac. A Mac with room for five models is treated as one.
 
+**Small businesses are a later use case to keep possible (owner, 2026-11-30).** v0.x is for households. Plans for
+phases 4 and 6 keep an office's needs in view: accounts with an admin role and offboarding rather than device keys,
+encryption on the network as a requirement, the server starting at boot, updates on a schedule with notices to an
+admin, recipes whose models' licenses allow commercial use, and more people at once. Office use would be a profile
+of the same server and a recipe of its own, never a second product; the software stays MIT.
+
 **Fewest parts on the household's Mac (owner, 2026-11-26).** "Lean" means few things installed on the
 person's Mac, ahead of little code for us to write. What follows from it, each to be confirmed in the
 plan: v0.1 requires no Homebrew, Python or Docker; the engine's own chat page is tried before a
