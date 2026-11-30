@@ -70,7 +70,7 @@ each figure was measured: [docs/phase-1.md](docs/phase-1.md) ("The three side by
 See also the [security policy](SECURITY.md), the [code of conduct](CODE_OF_CONDUCT.md) and
 [how to contribute](CONTRIBUTING.md).
 
-## Licence
+## License
 
-Auster's own files are under the [MIT licence](LICENSE). Each model and engine has its own licence,
+Auster's own files are under the [MIT license](LICENSE). Each model and engine has its own license,
 which its recipe names.

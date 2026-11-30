@@ -387,6 +387,26 @@ Found, and recorded in the plan's table of what is left:
 Not covered by it: the iPad reading the QR code, `auster update`'s `.command` file, a restart, and two
 devices with one key revoked.
 
+### 14. The guide's design audit (2026-11-30)
+
+The design audit gate of `docs/plans/site.md` (its section 11, "At the screen"), on a `--preview` build of `main`
+served locally, all nine pages (eight and the not-found page):
+
+- **Widths 320, 375 and 1440 pixels, at normal text and at 200% text:** no page wider than the window, after one
+  fix. At 320 the Install page was 344 pixels wide, pushed out by the unbroken address
+  raw.githubusercontent.com/macaiport/auster in its text; `main` now has `overflow-wrap: break-word`, so a word
+  too long for the line breaks, and only then.
+- **Light and dark:** looked at in both. The colours are the website's, whose contrast the site plan's design
+  lens computed (text 16.18 and 13.80, links 6.76 and 9.24, the lowest pair 5.66), all above WCAG AA.
+- **The keyboard:** on every page the first Tab reaches "Skip to the text", which shows, outlined, and leads to
+  `main#main`; no element has a positive `tabindex`; exactly one link is marked as the page's own (none on the
+  not-found page, by design).
+- **Nothing moves,** so the reduced-motion rule has nothing to stop.
+- **The install line,** at 375 pixels: it wraps whole and copies as 191 bytes with no newline (2026-11-29).
+
+Not covered here: the copy of the line in Safari and Chrome by hand (`pbpaste | shasum`), which is the owner's
+at the launch; and Help, not yet written.
+
 ### Still open, and why
 
 These need the owner, another device or another Mac, or a lasting change to this Mac:

@@ -84,6 +84,9 @@ How Auster speaks to a person, in Terminal, in a notification, in an alert or in
   own record, inside the data root, never notified and never put into a report.
 - **Names found in the data root** (a folder's or an entry's name) are printed as found: only this account
   can make them (D3.1, ownership); a name used to find something is matched first.
+- **US English spelling** (owner, 2026-11-30): learned, license, color. **Codes and identifiers are English labels,
+  never translated or respelled:** a translation, when the native apps bring one, changes the words around a code and
+  never the code.
 - **Plain words,** no jargon a household would need to look up. Numbers with commas (`32,768`); sizes as
   Finder gives them (GB of 1,000); memory as About This Mac gives it (GB of 1,024 MiB) (`au_commas`,
   `au_bytes`, `au_memory` in `common/auster`).
@@ -95,9 +98,19 @@ How Auster speaks to a person, in Terminal, in a notification, in an alert or in
 
 ## 3. Look
 
-The mark, the app icon and their colours, light and dark, are in [`docs/brand/`](brand/README.md). Its copy is
+The mark, the app icon and their colors, light and dark, are in [`docs/brand/`](brand/README.md). Its copy is
 taken from the website's, which is the original; the lettered logos stay with the website. The mark and the
-icon come under this repository's MIT licence.
+icon come under this repository's MIT license.
+
+**The guide's parts** (`site/`, `docs/plans/site.md` section 6), in the website's colors and system fonts, light
+and dark by the system's setting with no switch:
+- a header with the mark and at most six links, and a footer with every page;
+- "Skip to the text", first in each page, shown when focused;
+- the installer line in its own block, `pre.line`: wrapped rather than scrolled, selected whole by one click, with
+  no newline in what is copied;
+- tables of two columns for figures, so that they fit at 320 pixels;
+- in a preview only, a note at the top of every page in the code color, and "Preview · " in each title;
+- links in text keep their underline, since a link's color against the text's is below 3:1.
 
 ## Review log
 
