@@ -28,15 +28,19 @@
 > changes, and T155 the guide's sentence, so that a test reads every sentence (exit criterion 2); T79's bound for a run
 > whose two asks hang is 16 s, not 12. T52's update half keeps order 2 in its release's order, after the build that
 > corrects it, as its header said, since rollback knows a withdrawal only of a build in the recipe's order. **Found,
-> not changed:** `auster rollback` marks, refuses or calls calm only a build in the recipe's order in
-> `_update/registry` (registry.js reports the builds of the order alone, U6's reader); a release that withdraws a build
-> and drops it from the order leaves it unmarked, and an alarming one is gone back to with no flag. Open: exit
-> criteria 7 (the words read against `docs/conventions.md` section 2 by the most capable model) and 8 (UL7, the
-> owner's). Verify against: `common/auster` (`au_wd_words`, `au_wd_reason`, `au_status_recipe`,
+> and closed at the gate:** `auster rollback` marks, refuses or calls calm only a build in the recipe's order in
+> `_update/registry` (registry.js reports the builds of the order alone, U6's reader), so a release that withdrew a
+> build and dropped it from the order would leave it unmarked. Since a Mac's reader cannot be changed once it has
+> shipped, the registry gate now fails such a release (`tools/check-registry.js`, T157 and its mutant T157a; the
+> owner's word, 2026-11-30): a withdrawn build that an order named stays in its recipe's latest order, where the
+> chooser skips it. It takes one of the order's 64 places for good. **US spelling** (the owner, 2026-11-30): the code
+> and its words are `license`, merged from `main` before v0.1.0 freezes the code. Exit criterion 7, the words read
+> against `docs/conventions.md` section 2 by the most capable model: done 2026-11-30, nothing changed (the repair's
+> long sentence follows the form T109 and T118 already hold). Open: exit criterion 8 (UL7, the owner's). Verify against: `common/auster` (`au_wd_words`, `au_wd_reason`, `au_status_recipe`,
 > `au_rollback_withdrawn`, `au_cmd_rollback`, `au_newer_records`), `common/driver.sh` (`au_update_judge`,
 > `au_update_question`, `au_repair_ask`, `au_repair_end`), `common/auster-check` (`S_WD_*`, `withdrawn_read`,
 > `withdrawn_write`, `withdrawn_clear`, `withdrawn_note`, step 6), `site/pages/updates.html`, `tests/t13-*.sh`,
-> `tests/t21-*.sh`, `tests/t15[1-6]-*.sh`, `tests/mutants/T13a` to `T156c`.
+> `tests/t21-*.sh`, `tests/t15[1-7]-*.sh`, `tools/check-registry.js`, `tests/mutants/T13a` to `T157a`.
 
 > **Status: Triple-checked 2026-11-29 — build-ready-with-fixes, corrections folded (pass 1b).** Asked for by the
 > owner: U8 is the one step of the v0.1 plan not built, and is to be built next and released as v0.1.1, the first
@@ -116,7 +120,7 @@ owner confirms (decision W1):
 | `security` | a security problem was found in it (the engine or the model) | no |
 | `egress` | it was found to connect to the internet by itself | no |
 | `quality` | it was found to give poor or wrong answers | no |
-| `licence` | its licence no longer lets Auster offer it | no |
+| `license` | its license no longer lets Auster offer it | no |
 | `publisher` | a file it is made from is no longer offered by its publisher | no |
 | `superseded` | it has been replaced by a newer build | yes |
 | `corrected` | it has been replaced by the same files with corrected figures (A3, "Correcting a build") | yes |
@@ -156,7 +160,7 @@ then says `A build held on this Mac is not offered: auster unhold lets it back.`
 | `security` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because a security problem was found in it (security). It keeps serving: auster stop stops the server meanwhile, and auster start starts it again.` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because a security problem was found in it (security). The server is stopped (above).` |
 | `egress` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving: auster stop stops the server meanwhile, and auster start starts it again.` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because it was found to connect to the internet by itself (egress). The server is stopped (above).` |
 | `quality` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving, and auster status says when another build is offered.` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because it was found to give poor or wrong answers (quality). The server is stopped (above).` |
-| `licence` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving, and auster status says when another build is offered.` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because its licence no longer lets Auster offer it (licence). The server is stopped (above).` |
+| `license` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving, and auster status says when another build is offered.` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because its license no longer lets Auster offer it (license). The server is stopped (above).` |
 | `publisher` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving, and auster status says when another build is offered.` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). The server is stopped (above).` |
 | other | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn. It keeps serving, and auster status says when another build is offered.` | `<name>: withdrawn, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been withdrawn. The server is stopped (above).` |
 | `superseded` | `<name>: replaced, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been replaced by a newer build (superseded). It keeps serving, and nothing needs doing.` | `<name>: replaced, and no other build is offered for this Mac now (<reasons>). The build it serves, <b>, has been replaced by a newer build (superseded). The server is stopped (above).` |
@@ -172,7 +176,7 @@ that nothing changes until `auster update` asks. Replaces the line at `common/au
 | `security` | `The build it serves now, <b>, has been withdrawn because a security problem was found in it (security). It keeps serving until the update above is made.` | `The build it serves now, <b>, has been withdrawn because a security problem was found in it (security). The server is stopped (above). auster start starts it, and auster update then moves it to the build above.` |
 | `egress` | `The build it serves now, <b>, has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving until the update above is made.` | `The build it serves now, <b>, has been withdrawn because it was found to connect to the internet by itself (egress). The server is stopped (above). auster start starts it, and auster update then moves it to the build above.` |
 | `quality` | `The build it serves now, <b>, has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving until the update above is made.` | `The build it serves now, <b>, has been withdrawn because it was found to give poor or wrong answers (quality). The server is stopped (above). auster start starts it, and auster update then moves it to the build above.` |
-| `licence` | `The build it serves now, <b>, has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving until the update above is made.` | `The build it serves now, <b>, has been withdrawn because its licence no longer lets Auster offer it (licence). The server is stopped (above). auster start starts it, and auster update then moves it to the build above.` |
+| `license` | `The build it serves now, <b>, has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving until the update above is made.` | `The build it serves now, <b>, has been withdrawn because its license no longer lets Auster offer it (license). The server is stopped (above). auster start starts it, and auster update then moves it to the build above.` |
 | `publisher` | `The build it serves now, <b>, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving until the update above is made.` | `The build it serves now, <b>, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). The server is stopped (above). auster start starts it, and auster update then moves it to the build above.` |
 | other | `The build it serves now, <b>, has been withdrawn. It keeps serving until the update above is made.` | `The build it serves now, <b>, has been withdrawn. The server is stopped (above). auster start starts it, and auster update then moves it to the build above.` |
 | `superseded` | `The build it serves now, <b>, has been replaced by a newer build (superseded). Nothing needs doing before the update above.` | `The build it serves now, <b>, has been replaced by a newer build (superseded). The server is stopped (above). auster start starts it, and auster update then moves it to the build above.` |
@@ -191,7 +195,7 @@ file did not judge that the recipe moves, and `same` cannot serve a withdrawn bu
 | `security` | `The build it serves, <b>, has been withdrawn because a security problem was found in it (security). It keeps serving: auster stop stops the server meanwhile, and auster start starts it again.` | `The build it serves, <b>, has been withdrawn because a security problem was found in it (security). The server is stopped (above).` |
 | `egress` | `The build it serves, <b>, has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving: auster stop stops the server meanwhile, and auster start starts it again.` | `The build it serves, <b>, has been withdrawn because it was found to connect to the internet by itself (egress). The server is stopped (above).` |
 | `quality` | `The build it serves, <b>, has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving.` | `The build it serves, <b>, has been withdrawn because it was found to give poor or wrong answers (quality). The server is stopped (above).` |
-| `licence` | `The build it serves, <b>, has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving.` | `The build it serves, <b>, has been withdrawn because its licence no longer lets Auster offer it (licence). The server is stopped (above).` |
+| `license` | `The build it serves, <b>, has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving.` | `The build it serves, <b>, has been withdrawn because its license no longer lets Auster offer it (license). The server is stopped (above).` |
 | `publisher` | `The build it serves, <b>, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving.` | `The build it serves, <b>, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). The server is stopped (above).` |
 | other | `The build it serves, <b>, has been withdrawn. It keeps serving.` | `The build it serves, <b>, has been withdrawn. The server is stopped (above).` |
 | `superseded` | `The build it serves, <b>, has been replaced by a newer build (superseded). It keeps serving, and nothing needs doing.` | `The build it serves, <b>, has been replaced by a newer build (superseded). The server is stopped (above).` |
@@ -215,7 +219,7 @@ flag `:1307`; a calm build gone back to says its `back` sentence, with or withou
 | `security` | `, withdrawn: a security problem was found in it (security)` | `Build <n> has been withdrawn because a security problem was found in it (security). Auster goes back to it only when told so: auster rollback --withdrawn-ok. Nothing was changed.` | `Build <n> has been withdrawn because a security problem was found in it (security). Auster goes back to it because --withdrawn-ok says so.` | |
 | `egress` | `, withdrawn: it connects to the internet by itself (egress)` | `Build <n> has been withdrawn because it was found to connect to the internet by itself (egress). Auster goes back to it only when told so: auster rollback --withdrawn-ok. Nothing was changed.` | `Build <n> has been withdrawn because it was found to connect to the internet by itself (egress). Auster goes back to it because --withdrawn-ok says so.` | |
 | `quality` | `, withdrawn: it gives poor or wrong answers (quality)` | `Build <n> has been withdrawn because it was found to give poor or wrong answers (quality). Auster goes back to it only when told so: auster rollback --withdrawn-ok. Nothing was changed.` | `Build <n> has been withdrawn because it was found to give poor or wrong answers (quality). Auster goes back to it because --withdrawn-ok says so.` | |
-| `licence` | `, withdrawn: its licence no longer lets Auster offer it (licence)` | `Build <n> has been withdrawn because its licence no longer lets Auster offer it (licence). Auster goes back to it only when told so: auster rollback --withdrawn-ok. Nothing was changed.` | `Build <n> has been withdrawn because its licence no longer lets Auster offer it (licence). Auster goes back to it because --withdrawn-ok says so.` | |
+| `license` | `, withdrawn: its license no longer lets Auster offer it (license)` | `Build <n> has been withdrawn because its license no longer lets Auster offer it (license). Auster goes back to it only when told so: auster rollback --withdrawn-ok. Nothing was changed.` | `Build <n> has been withdrawn because its license no longer lets Auster offer it (license). Auster goes back to it because --withdrawn-ok says so.` | |
 | `publisher` | `, withdrawn: a file it is made from is no longer offered by its publisher (publisher)` | `Build <n> has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). Auster goes back to it only when told so: auster rollback --withdrawn-ok. Nothing was changed.` | `Build <n> has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). Auster goes back to it because --withdrawn-ok says so.` | |
 | other | `, withdrawn` | `Build <n> has been withdrawn, so Auster goes back to it only when told so: auster rollback --withdrawn-ok. Nothing was changed.` (as today) | `Build <n> has been withdrawn; Auster goes back to it because --withdrawn-ok says so.` (as today) | |
 | `superseded` | `, replaced by a newer build (superseded)` | | | `Build <n> has been replaced by a newer build (superseded). Going back to it needs no --withdrawn-ok.` |
@@ -236,7 +240,7 @@ column, as the question's other lines do.
 | `security` | `<name>: the build it serves, <b>, has been withdrawn because a security problem was found in it (security). No other build is offered for this Mac; it keeps serving: auster stop stops the server meanwhile, and auster start starts it again.` | `  Withdrawn   The build it serves now has been withdrawn because a security problem was found in it (security).` |
 | `egress` | `<name>: the build it serves, <b>, has been withdrawn because it was found to connect to the internet by itself (egress). No other build is offered for this Mac; it keeps serving: auster stop stops the server meanwhile, and auster start starts it again.` | `  Withdrawn   The build it serves now has been withdrawn because it was found to connect to the internet by itself (egress).` |
 | `quality` | `<name>: the build it serves, <b>, has been withdrawn because it was found to give poor or wrong answers (quality). No other build is offered for this Mac; it keeps serving.` | `  Withdrawn   The build it serves now has been withdrawn because it was found to give poor or wrong answers (quality).` |
-| `licence` | `<name>: the build it serves, <b>, has been withdrawn because its licence no longer lets Auster offer it (licence). No other build is offered for this Mac; it keeps serving.` | `  Withdrawn   The build it serves now has been withdrawn because its licence no longer lets Auster offer it (licence).` |
+| `license` | `<name>: the build it serves, <b>, has been withdrawn because its license no longer lets Auster offer it (license). No other build is offered for this Mac; it keeps serving.` | `  Withdrawn   The build it serves now has been withdrawn because its license no longer lets Auster offer it (license).` |
 | `publisher` | `<name>: the build it serves, <b>, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). No other build is offered for this Mac; it keeps serving.` | `  Withdrawn   The build it serves now has been withdrawn because a file it is made from is no longer offered by its publisher (publisher).` |
 | other | `<name>: the build it serves, <b>, has been withdrawn, and no other build is offered for this Mac; it keeps serving.` (as today) | `  Withdrawn   The build it serves now has been withdrawn.` (as today) |
 | `superseded` | `<name>: the build it serves, <b>, has been replaced by a newer build (superseded). No other build is offered for this Mac; it keeps serving, and nothing needs doing.` | `  Replaced    The build it serves now has been replaced by a newer build (superseded).` |
@@ -320,7 +324,7 @@ looks at how they show.
 | `security` | `The build Auster serves on this Mac has been withdrawn because a security problem was found in it (security). It keeps serving; auster stop stops the server, and auster status says more.` | `The build Auster serves on this Mac has been withdrawn because a security problem was found in it (security). It keeps serving until auster update moves it to another build.` |
 | `egress` | `The build Auster serves on this Mac has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving; auster stop stops the server, and auster status says more.` | `The build Auster serves on this Mac has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving until auster update moves it to another build.` |
 | `quality` | `The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving, and auster status says more.` | `The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving until auster update moves it to another build.` |
-| `licence` | `The build Auster serves on this Mac has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving, and auster status says more.` | `The build Auster serves on this Mac has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving until auster update moves it to another build.` |
+| `license` | `The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving, and auster status says more.` | `The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving until auster update moves it to another build.` |
 | `publisher` | `The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving, and auster status says more.` | `The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving until auster update moves it to another build.` |
 | other | `The build Auster serves on this Mac has been withdrawn. It keeps serving, and auster status says more.` | `The build Auster serves on this Mac has been withdrawn. It keeps serving until auster update moves it to another build.` |
 
@@ -492,7 +496,7 @@ T27e
 T52c
 # file: common/auster
 # the calm words of corrected lost: corrected is said as an unknown reason
-/^au_wd_words() {/,/^}/s/^  case "\$c" in security|egress|quality|licence|publisher|superseded|corrected) ;; \*) c=other ;; esac$/  case "$c" in security|egress|quality|licence|publisher|superseded) ;; *) c=other ;; esac/
+/^au_wd_words() {/,/^}/s/^  case "\$c" in security|egress|quality|license|publisher|superseded|corrected) ;; \*) c=other ;; esac$/  case "$c" in security|egress|quality|license|publisher|superseded) ;; *) c=other ;; esac/
 
 T79d
 # file: common/auster-check
@@ -502,7 +506,7 @@ s/^  if part "\$L_UPDATE" recipes /  if [ "$FETCHED" = 1 ] \&\& part "$L_UPDATE"
 T151a
 # file: common/auster
 # every code said as an unknown one
-/^au_wd_words() {/,/^}/s/^  case "\$c" in security|egress|quality|licence|publisher|superseded|corrected) ;; \*) c=other ;; esac$/  c=other/
+/^au_wd_words() {/,/^}/s/^  case "\$c" in security|egress|quality|license|publisher|superseded|corrected) ;; \*) c=other ;; esac$/  c=other/
 
 T151b
 # file: common/auster
@@ -612,7 +616,7 @@ T156c
 
 The planned lines these mutants address:
 
-- in `au_wd_words`: `  case "$c" in security|egress|quality|licence|publisher|superseded|corrected) ;; *) c=other ;; esac`;
+- in `au_wd_words`: `  case "$c" in security|egress|quality|license|publisher|superseded|corrected) ;; *) c=other ;; esac`;
 - in `au_status_recipe`: `  [ "$AU_STOPPED" = no ] || st=-stopped`; the withdrawal line's gate,
   `  case "$word" in waiting|passed-over) ...` with `[[ $wd =~ ^[a-z]{1,20}$ ]]` in it; and, in the `withdrawn)` case only,
   `case ",$reasons," in *,held,*) …`, which says section 2.1's `held` sentence;

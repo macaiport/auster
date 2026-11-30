@@ -1204,12 +1204,12 @@ au_wd_words() { # PLACE CODE [BUILD [NAME]] -> the words for a withdrawn build (
   # characters is wrapped at a word under its column, as the question's other lines are
   local p=$1 c=$2 b=${3:-} n=${4:-} why=${AU_WD_WHY:-} w r k
   local stop="It keeps serving: \`auster stop\` stops the server meanwhile, and \`auster start\` starts it again."
-  case "$c" in security|egress|quality|licence|publisher|superseded|corrected) ;; *) c=other ;; esac
+  case "$c" in security|egress|quality|license|publisher|superseded|corrected) ;; *) c=other ;; esac
   case "$c" in   # w, the words after "has been"; r, rollback's mark; k, the kind: stop, alarm, calm or other
     security) w='withdrawn because a security problem was found in it (security)' r='withdrawn: a security problem was found in it (security)' k=stop ;;
     egress) w='withdrawn because it was found to connect to the internet by itself (egress)' r='withdrawn: it connects to the internet by itself (egress)' k=stop ;;
     quality) w='withdrawn because it was found to give poor or wrong answers (quality)' r='withdrawn: it gives poor or wrong answers (quality)' k=alarm ;;
-    licence) w='withdrawn because its licence no longer lets Auster offer it (licence)' r='withdrawn: its licence no longer lets Auster offer it (licence)' k=alarm ;;
+    license) w='withdrawn because its license no longer lets Auster offer it (license)' r='withdrawn: its license no longer lets Auster offer it (license)' k=alarm ;;
     publisher) w='withdrawn because a file it is made from is no longer offered by its publisher (publisher)' r='withdrawn: a file it is made from is no longer offered by its publisher (publisher)' k=alarm ;;
     superseded) w='replaced by a newer build (superseded)' r=$w k=calm ;;
     corrected) w='replaced by the same files with corrected figures (corrected)' r=$w k=calm ;;

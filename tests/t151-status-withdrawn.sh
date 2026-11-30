@@ -23,7 +23,7 @@ case "${1:-}" in --recipes) cat "$d/t151-recipes" ;; *) head -n 1 "$d/t151-recip
 UPD
 bid() { printf 'b%s' "$(printf '%012d' "$1" | tr 0-9 a-j)"; }   # N -> a build id of its own for line N
 T=$'\t'
-CODES="security egress quality licence publisher other superseded corrected"
+CODES="security egress quality license publisher other superseded corrected"
 line() { # N WORD REASONS CODE LABEL -> a recipe line for this Mac's recipe, its build bid N
   case "$2" in
     waiting) printf 'recipe\t%s\twaiting\t%s\t%s\t%s\t%s\t2040\t4\t32768\t45000\t46000\t%s\tstandin-b.gguf\t2026-12-01\n' "$IR" "$3" "$(bid "$1")" "$4" "$IB2" "$5" ;;
@@ -56,8 +56,8 @@ withdrawn	no	egress	@N@: withdrawn, and no other build is offered for this Mac n
 withdrawn	yes	egress	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn because it was found to connect to the internet by itself (egress). The server is stopped (above).
 withdrawn	no	quality	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving, and `auster status` says when another build is offered.
 withdrawn	yes	quality	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn because it was found to give poor or wrong answers (quality). The server is stopped (above).
-withdrawn	no	licence	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving, and `auster status` says when another build is offered.
-withdrawn	yes	licence	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn because its licence no longer lets Auster offer it (licence). The server is stopped (above).
+withdrawn	no	license	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving, and `auster status` says when another build is offered.
+withdrawn	yes	license	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn because its license no longer lets Auster offer it (license). The server is stopped (above).
 withdrawn	no	publisher	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving, and `auster status` says when another build is offered.
 withdrawn	yes	publisher	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). The server is stopped (above).
 withdrawn	no	other	@N@: withdrawn, and no other build is offered for this Mac now (@R@). The build it serves, @B@, has been withdrawn. It keeps serving, and `auster status` says when another build is offered.
@@ -72,8 +72,8 @@ waiting	no	egress	The build it serves now, @B@, has been withdrawn because it wa
 waiting	yes	egress	The build it serves now, @B@, has been withdrawn because it was found to connect to the internet by itself (egress). The server is stopped (above). `auster start` starts it, and `auster update` then moves it to the build above.
 waiting	no	quality	The build it serves now, @B@, has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving until the update above is made.
 waiting	yes	quality	The build it serves now, @B@, has been withdrawn because it was found to give poor or wrong answers (quality). The server is stopped (above). `auster start` starts it, and `auster update` then moves it to the build above.
-waiting	no	licence	The build it serves now, @B@, has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving until the update above is made.
-waiting	yes	licence	The build it serves now, @B@, has been withdrawn because its licence no longer lets Auster offer it (licence). The server is stopped (above). `auster start` starts it, and `auster update` then moves it to the build above.
+waiting	no	license	The build it serves now, @B@, has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving until the update above is made.
+waiting	yes	license	The build it serves now, @B@, has been withdrawn because its license no longer lets Auster offer it (license). The server is stopped (above). `auster start` starts it, and `auster update` then moves it to the build above.
 waiting	no	publisher	The build it serves now, @B@, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving until the update above is made.
 waiting	yes	publisher	The build it serves now, @B@, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). The server is stopped (above). `auster start` starts it, and `auster update` then moves it to the build above.
 waiting	no	other	The build it serves now, @B@, has been withdrawn. It keeps serving until the update above is made.
@@ -88,8 +88,8 @@ passed-over	no	egress	The build it serves, @B@, has been withdrawn because it wa
 passed-over	yes	egress	The build it serves, @B@, has been withdrawn because it was found to connect to the internet by itself (egress). The server is stopped (above).
 passed-over	no	quality	The build it serves, @B@, has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving.
 passed-over	yes	quality	The build it serves, @B@, has been withdrawn because it was found to give poor or wrong answers (quality). The server is stopped (above).
-passed-over	no	licence	The build it serves, @B@, has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving.
-passed-over	yes	licence	The build it serves, @B@, has been withdrawn because its licence no longer lets Auster offer it (licence). The server is stopped (above).
+passed-over	no	license	The build it serves, @B@, has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving.
+passed-over	yes	license	The build it serves, @B@, has been withdrawn because its license no longer lets Auster offer it (license). The server is stopped (above).
 passed-over	no	publisher	The build it serves, @B@, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving.
 passed-over	yes	publisher	The build it serves, @B@, has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). The server is stopped (above).
 passed-over	no	other	The build it serves, @B@, has been withdrawn. It keeps serving.
@@ -152,10 +152,10 @@ for stopped in no yes; do
   grep -q stolen "$W/out" && bad "  ...stolen was printed" || ok "  ...and the code is not printed"
   # a code only in parentheses, directly after the words of its reason, and ending its sentence
   wrong=0
-  for c in security egress quality licence publisher superseded corrected; do
+  for c in security egress quality license publisher superseded corrected; do
     case "$c" in
       security) r='a security problem was found in it' ;; egress) r='it was found to connect to the internet by itself' ;;
-      quality) r='it was found to give poor or wrong answers' ;; licence) r='its licence no longer lets Auster offer it' ;;
+      quality) r='it was found to give poor or wrong answers' ;; license) r='its license no longer lets Auster offer it' ;;
       publisher) r='a file it is made from is no longer offered by its publisher' ;; superseded) r='a newer build' ;;
       corrected) r='the same files with corrected figures' ;;
     esac

@@ -183,8 +183,8 @@ S_WD_EGRESS="The build Auster serves on this Mac has been withdrawn because it w
 S_WD_EGRESS_WAITING="The build Auster serves on this Mac has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving until auster update moves it to another build."
 S_WD_QUALITY="The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving, and auster status says more."
 S_WD_QUALITY_WAITING="The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving until auster update moves it to another build."
-S_WD_LICENCE="The build Auster serves on this Mac has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving, and auster status says more."
-S_WD_LICENCE_WAITING="The build Auster serves on this Mac has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving until auster update moves it to another build."
+S_WD_LICENSE="The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving, and auster status says more."
+S_WD_LICENSE_WAITING="The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving until auster update moves it to another build."
 S_WD_PUBLISHER="The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving, and auster status says more."
 S_WD_PUBLISHER_WAITING="The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving until auster update moves it to another build."
 S_WD_OTHER="The build Auster serves on this Mac has been withdrawn. It keeps serving, and auster status says more."
@@ -576,7 +576,7 @@ withdrawn_note() { # RECIPES -> B5 step 6 for a withdrawn build (docs/plans/with
     security) s=$S_WD_SECURITY w=$S_WD_SECURITY_WAITING ;;
     egress) s=$S_WD_EGRESS w=$S_WD_EGRESS_WAITING ;;
     quality) s=$S_WD_QUALITY w=$S_WD_QUALITY_WAITING ;;
-    licence) s=$S_WD_LICENCE w=$S_WD_LICENCE_WAITING ;;
+    license) s=$S_WD_LICENSE w=$S_WD_LICENSE_WAITING ;;
     publisher) s=$S_WD_PUBLISHER w=$S_WD_PUBLISHER_WAITING ;;
     *) s=$S_WD_OTHER w=$S_WD_OTHER_WAITING ;;
   esac

@@ -33,8 +33,8 @@ W_EGRESS="The build Auster serves on this Mac has been withdrawn because it was 
 W_EGRESS_WAITING="The build Auster serves on this Mac has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving until auster update moves it to another build."
 W_QUALITY="The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving, and auster status says more."
 W_QUALITY_WAITING="The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving until auster update moves it to another build."
-W_LICENCE="The build Auster serves on this Mac has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving, and auster status says more."
-W_LICENCE_WAITING="The build Auster serves on this Mac has been withdrawn because its licence no longer lets Auster offer it (licence). It keeps serving until auster update moves it to another build."
+W_LICENSE="The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving, and auster status says more."
+W_LICENSE_WAITING="The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving until auster update moves it to another build."
 W_PUBLISHER="The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving, and auster status says more."
 W_PUBLISHER_WAITING="The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving until auster update moves it to another build."
 W_OTHER="The build Auster serves on this Mac has been withdrawn. It keeps serving, and auster status says more."
@@ -79,7 +79,7 @@ run yes "$(wd_line withdrawn security "$IB2")"
 same "$NEW:$(told)" "0:none" "(vii) the line's build not the one serving names: nothing notified, nothing recorded"
 
 # --- (viii) each code, with and without a build waiting
-for c in security egress quality licence publisher other stolen; do
+for c in security egress quality license publisher other stolen; do
   case "$c" in other|stolen) v=W_OTHER ;; *) v=W_$(printf '%s' "$c" | tr a-z A-Z) ;; esac
   for f in withdrawn waiting; do
     rm -f "$U/withdrawn"
