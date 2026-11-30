@@ -1,0 +1,3 @@
+# file: common/auster
+# the code taken from the verdict field: every withdrawn entry gets the words of an unknown reason
+/^au_rollback_withdrawn() {/,/^}/s/AU_WD_REASONS+="\${AU_F\[4\]}:\${AU_F\[3\]} "/AU_WD_REASONS+="${AU_F[4]}:${AU_F[2]} "/

@@ -27,6 +27,16 @@
 #                       of VERSION, as the check job's update check fetches them
 #   update_notes        how many notifications of an update waiting the stub notifier has had
 #   last_update_note    the sentence of the last of them
+# and for the notification of a withdrawn build (U8: T152, T156; docs/plans/withdrawn.md, section 3):
+#   wd_standin          the deployed rule file replaced by a stand-in whose --refresh, --recipes and --noted print the files
+#                       wd-refresh, wd-recipes and wd-noted beside it (nothing for one that is missing)
+#   wd_says FETCHED LINE...   the stand-in's --refresh says that it fetched (yes) or not (no), and its --recipes gives a
+#                       state line and then each LINE
+#   wd_line WORD WITHDRAWAL [SERVED]   one recipe line for $IR of fifteen fields, as updates.sh --recipes gives it: WORD,
+#                       SERVED (order 1 by default) and WITHDRAWAL; for waiting, order 2 waiting with its figures
+#   wd_notes            how many notifications of a withdrawn build the stub notifier has had
+#   last_wd_note        the sentence of the last of them
+#   told                _update/withdrawn as it is, or none
 UIDN=501
 
 job_install() {
@@ -149,3 +159,38 @@ release_says() {
 
 update_notes() { grep -c ' is out' "$STUB_NOTIFY_LOG"; }
 last_update_note() { grep ' is out' "$STUB_NOTIFY_LOG" | tail -n 1 | cut -f2; }
+
+wd_standin() {
+  cat > "$DATA/_update/updates.sh" <<'UPD'
+# U8's stand-in for the rule file (tests/job-helpers.sh): each option prints the file beside it
+d=${0%/*}
+case "${1:-}" in
+  --refresh) cat "$d/wd-refresh" 2>/dev/null ;;
+  --recipes) cat "$d/wd-recipes" 2>/dev/null ;;
+  --noted) cat "$d/wd-noted" 2>/dev/null ;;
+esac
+exit 0
+UPD
+  : > "$DATA/_update/wd-noted"
+}
+
+wd_says() {
+  local f=$1 l
+  shift
+  if [ "$f" = yes ]; then printf 'ready\tv0.1.0\tv0.2.0\t-\tfetched\n'; else printf 'ready\tv0.1.0\tv0.2.0\t-\tskipped\n'; fi > "$DATA/_update/wd-refresh"
+  { printf 'ready\tv0.1.0\tv0.2.0\t-\n'; for l in "$@"; do printf '%s\n' "$l"; done; } > "$DATA/_update/wd-recipes"
+}
+
+wd_line() {
+  local served=${3:-$IB1}
+  case "$1" in
+    waiting) printf 'recipe\t%s\twaiting\t-\t%s\t%s\t%s\t2040\t4\t32768\t45000\t46000\thousehold\tstandin-b.gguf\t2026-12-01' "$IR" "$served" "$2" "$IB2" ;;
+    withdrawn) printf 'recipe\t%s\twithdrawn\twithdrawn\t%s\t%s\t-\t-\t-\t-\t-\t-\thousehold\t-\t2026-12-01' "$IR" "$served" "$2" ;;
+    passed-over) printf 'recipe\t%s\tpassed-over\troom\t%s\t%s\t-\t-\t-\t-\t-\t-\thousehold\t-\t2026-12-01' "$IR" "$served" "$2" ;;
+    *) printf 'recipe\t%s\t%s\t-\t%s\t%s\t-\t-\t-\t-\t-\t-\thousehold\t-\t2026-12-01' "$IR" "$1" "$served" "$2" ;;
+  esac
+}
+
+wd_notes() { grep -c 'The build Auster serves on this Mac has been withdrawn' "$STUB_NOTIFY_LOG"; }
+last_wd_note() { grep 'The build Auster serves on this Mac has been withdrawn' "$STUB_NOTIFY_LOG" | tail -n 1 | cut -f2; }
+told() { cat "$DATA/_update/withdrawn" 2>/dev/null || echo none; }

@@ -1,0 +1,3 @@
+# file: common/auster-check
+# the shared ask of --recipes only after a check that fetched
+s/^  if part "\$L_UPDATE" recipes /  if [ "$FETCHED" = 1 ] \&\& part "$L_UPDATE" recipes /

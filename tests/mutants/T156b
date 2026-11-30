@@ -1,0 +1,3 @@
+# file: common/auster
+# _update/withdrawn not among the records whose newer format makes this version refuse
+/^au_newer_records() {/,/^}/s| "\$AU_DATA"/_update/withdrawn||

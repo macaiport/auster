@@ -1,14 +1,18 @@
 # T27 (U6; D3.6, D3.7, AD8, AD13): `auster rollback` from kept/. With nothing in kept/ and no jobs/previous, it says so
 # and exits 1. On a Mac serving order 1 for four at 32,768 with order 2 in kept/: a kept model changed at the same size
 # is caught, nothing changes and the server keeps answering a household key; an entry whose build failed its test here
-# is marked and refused; one that _update/registry withdraws is marked and refused without --withdrawn-ok, and with it
-# goes back, saying that it was withdrawn and printing nothing of the registry's own; that rollback's passed check holds
-# order 1, the build left behind. Going back onto a held build (order 1) takes it off the list and holds the one left
-# (order 2). A rollback whose server check fails (the stub engine answering HTTP 500 for order 2) exits 4, naming
-# `auster status` and another rollback, with order 2 serving at a speed of 0: nothing switches back, no hold is written
-# and nothing goes in failed/. (The words of each withdrawal's reason are U8's.)
+# is marked and refused. One that _update/registry withdraws, in Auster's own words (U8; docs/plans/withdrawn.md, section
+# 2.4): withdrawn `security`, it is marked ", withdrawn: a security problem was found in it (security)", the code ending
+# the line, and refused without --withdrawn-ok in section 2.4's sentence; withdrawn `stolen`, a code this version does not
+# know, it is marked ", withdrawn", refused and gone back to with --withdrawn-ok in `other`'s sentences, and `stolen` is
+# printed nowhere; that rollback's passed check holds order 1, the build left behind. Going back onto a held build (order
+# 1) takes it off the list and holds the one left (order 2). Withdrawn `superseded`, a calm code, it is marked with its
+# calm words and gone back to without the flag, saying its `back` sentence (exit 0). A rollback whose server check fails
+# (the stub engine answering HTTP 500 for order 2, withdrawn `security` and gone back to with --withdrawn-ok, which says
+# section 2.4's sentence) exits 4, naming `auster status` and another rollback, with order 2 serving at a speed of 0:
+# nothing switches back, no hold is written and nothing goes in failed/.
 # Mutants: tests/mutants/T27a (go back without hashing), T27b (write hold before the server check), T27c (put the build
-# in failed/).
+# in failed/), T27d (the code taken from the verdict field), T27e (the words of the reason not chosen with the flag).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -58,18 +62,31 @@ outsays "Build $IB2 failed its test on this Mac (builds/$IR/failed), so Auster d
 unchanged "a failed build"
 rm -f "$F"/*
 
-# --- a withdrawn build
-{ cat "$FX/registry.tsv"; printf 'withdraw\t%s\tsecurity\n' "$IB2"; } > "$DATA/_update/registry"   # as the last check fetched it
+# --- a withdrawn build, in Auster's own words (U8; docs/plans/withdrawn.md, section 2.4)
+wd() { { cat "$FX/registry.tsv"; printf 'withdraw\t%s\t%s\n' "$IB2" "$1"; } > "$DATA/_update/registry"; }   # as the last check fetched it
+entry() { grep -F "  1  build $IB2 (standin-b.gguf), 4 people at 32,768 tokens each, served until " "$W/out"; }
+wd security
 mark
 ANSWERS=$'1\n' auster rollback
-same "$RC" 1 "an entry withdrawn, without --withdrawn-ok: exit 1"
-outsays "  1  $E2, withdrawn" "  ...marked"
-outsays "Build $IB2 has been withdrawn, so Auster goes back to it only when told so: \`auster rollback --withdrawn-ok\`." "  ...and refused"
-unchanged "a withdrawn build"
+same "$RC" 1 "an entry withdrawn security, without --withdrawn-ok: exit 1"
+outsays "  1  $E2, withdrawn: a security problem was found in it (security)" "  ...marked with its reason, in words"
+same "$(entry | grep -c ', withdrawn: a security problem was found in it (security)$')" 1 "  ...the code ending the line"
+outsays "Build $IB2 has been withdrawn because a security problem was found in it (security). Auster goes back to it only when told so: \`auster rollback --withdrawn-ok\`. Nothing was changed." \
+  "  ...and refused, in section 2.4's words"
+unchanged "a build withdrawn security"
+wd stolen
+mark
+ANSWERS=$'1\n' auster rollback
+same "$RC" 1 "an entry withdrawn stolen (a code this version does not know), without --withdrawn-ok: exit 1"
+same "$(entry)" "  1  $E2, withdrawn" "  ...marked \", withdrawn\" and nothing more"
+outsays "Build $IB2 has been withdrawn, so Auster goes back to it only when told so: \`auster rollback --withdrawn-ok\`. Nothing was changed." \
+  "  ...and refused in other's words"
+says_not stolen "  ...stolen nowhere in the output"
+unchanged "a build withdrawn stolen"
 ANSWERS=$'1\n' auster rollback --withdrawn-ok
 same "$RC" 0 "with --withdrawn-ok: exit 0"
-outsays "Build $IB2 has been withdrawn; Auster goes back to it because --withdrawn-ok says so." "  ...it says the build was withdrawn"
-grep -q security "$W/out" && bad "  ...it printed the registry's reason as it came" || ok "  ...and prints nothing of the registry's own"
+outsays "Build $IB2 has been withdrawn; Auster goes back to it because --withdrawn-ok says so." "  ...in other's words"
+says_not stolen "  ...stolen nowhere in the output: nothing of the registry's own is printed"
 same "$(build) $(launch)" "$IB2 launch	4	32768	8484	36.9" "  ...order 2 serves, with the speed its check measured"
 same "$(ls "$K" | sed -E 's/^[0-9T:-]{19}Z-//')" "$IB1" "  ...order 1 in kept/, the entry gone back to taken out"
 same "$(hold_ids)" "$IB1" "  ...order 1, the build left behind, held"
@@ -83,11 +100,27 @@ outsays "Build $IB1 was held on this Mac; going back to it takes it off the list
 same "$(build)" "$IB1" "  ...order 1 serves"
 same "$(hold_ids)" "$IB2" "  ...order 1 off the list, order 2, the build left behind, on it"
 
-# --- a rollback whose server check fails
+# --- a build withdrawn superseded (a calm code): no flag needed (W2)
+wd superseded
+ANSWERS=$'1\n' auster rollback
+same "$RC" 0 "an entry withdrawn superseded, without --withdrawn-ok: exit 0"
+case "$(entry)" in
+  *" UTC, replaced by a newer build (superseded)") ok "  ...marked with its calm words, the code ending the line" ;;
+  *) bad "  ...the entry: [$(entry)]" ;;
+esac
+outsays "Build $IB2 has been replaced by a newer build (superseded). Going back to it needs no --withdrawn-ok." "  ...and its back sentence"
+same "$(build)" "$IB2" "  ...order 2 serves"
+ANSWERS=$'1\n' auster rollback
+same "$RC:$(build)" "0:$IB1" "  ...(and back onto order 1)"
+wd security
+
+# --- a rollback whose server check fails (order 2 withdrawn security, gone back to with --withdrawn-ok)
 engine_set "alias=$IB2,port=8484" behaviour http500
 h0=$(cat "$DATA/builds/$IR/hold") f0=$(failed)
 AU_SERVER_CHECK_SECS=4 ANSWERS=$'1\n' auster rollback --withdrawn-ok
 same "$RC" 4 "a rollback whose server check fails: exit 4"
+outsays "Build $IB2 has been withdrawn because a security problem was found in it (security). Auster goes back to it because --withdrawn-ok says so." \
+  "  ...after going back to order 2, withdrawn security, in section 2.4's words for --withdrawn-ok"
 outsays "The server did not answer its check within 4 s" "  ...it says the server did not answer"
 outsays "\`auster status\` says how the engine's last start went." "  ...it names auster status"
 outsays "Another \`auster rollback\` goes further back, with no download." "  ...and another rollback"

@@ -1,0 +1,3 @@
+# file: common/auster
+# a withdrawal field out of form taken as an unknown reason
+/^au_status_recipe() {/,/^}/s/\[\[ \$wd =~ ^\[a-z\]{1,20}\$ \]\]/[ -n "$wd" ]/

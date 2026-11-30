@@ -1,0 +1,3 @@
+# file: common/auster
+# no withdrawal line beside a build waiting
+/^au_status_recipe() {/,/^}/s/^  case "\$word" in waiting|passed-over) /  case "$word" in passed-over) /

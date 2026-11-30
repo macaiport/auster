@@ -1,8 +1,9 @@
 # T95, the readers' half and bin/auster's (U2): an older version meeting a record of a newer format -- `auster-record 2`
 # (`auster-descriptor 2` for a descriptor) with format 1's fields, with a field more, and beyond its bound (a one-line
 # record over 4,096 bytes) -- reads the format first and never as its own. Each reader of common/auster's, the rule
-# file's and section C's says newer; the jobs' own readers take it as absent (the check job's record of its own,
-# _update/engine, as newer); and none rewrites it. Then on an installed Mac: every command of bin/auster that writes
+# file's and section C's says newer; the jobs' own readers take it as absent (the check job's records of its own,
+# _update/engine and, since U8, _update/withdrawn, as newer); and none rewrites it. Then on an installed Mac: every
+# command of bin/auster that writes
 # refuses while any record is of a newer format, says how to update or remove, and changes nothing; `status` names
 # each such record and says the same; `remove` still works. The driver's half is t95-install-newer.sh.
 # Mutants: tests/mutants/T95c, T95d and T95e (T95a and T95b are the lock's, T95f the driver's).
@@ -18,7 +19,7 @@ for rec in $RECORDS; do
     newer_of "$rec" "$c" "$p"
     was=$(shasum -a 256 < "$p")
     for r in $(readers_of "$rec"); do
-      case "$r" in auster.*|updates.*|js.*|check.state) want=newer ;; *) want=absent ;; esac
+      case "$r" in auster.*|updates.*|js.*|check.state|check.withdrawn) want=newer ;; *) want=absent ;; esac
       same "$(read_with "$r" "$p")" "$want" "$rec in format 2, $c, $r: $want"
     done
     same "$(shasum -a 256 < "$p")" "$was" "$rec in format 2, $c: as it was"

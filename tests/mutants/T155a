@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# a publisher that no longer offers the file not told apart: the words after it say a paste fetches it again
+/^au_repair_ask() {/,/^}/s/AU_RP_GONE=1/AU_RP_GONE=0/g

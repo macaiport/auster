@@ -1,0 +1,3 @@
+# file: common/auster
+# every withdrawn entry marked the same way
+/^au_cmd_rollback() {/,/^}/s/m+=", \$(au_wd_words mark "\$wr")"/m+=", withdrawn"/

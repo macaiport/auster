@@ -1,0 +1,3 @@
+# file: common/auster-check
+# notified while the server is stopped
+/^withdrawn_note() {/,/^}/s/^  \[ ! -e "\$DATA\/builds\/stopped" \] && \[ ! -L "\$DATA\/builds\/stopped" \] || return 0$/  :/

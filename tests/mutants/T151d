@@ -1,0 +1,3 @@
+# file: common/auster
+# the held sentence never said
+/^au_status_recipe() {/,/^}/s/\*,held,\*)/*,nothing,*)/

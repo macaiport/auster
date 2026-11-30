@@ -1,0 +1,3 @@
+# file: common/auster-check
+# the count kept for another build
+/^withdrawn_note() {/,/^}/s/^  \[ "\$WD_BUILD" = "\$SV_BUILD" \] || WD_COUNT=0$/  :/

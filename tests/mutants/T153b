@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the question's line for a withdrawn build without its reason
+/^au_update_question() {/,/^}/s/au_wd_words question "\$AU_JWD"/au_wd_words question other/

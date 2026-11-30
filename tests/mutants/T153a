@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the judge's sentence for a withdrawn build without its reason
+/^au_update_judge() {/,/^}/s/au_wd_words update "\$AU_JWD"/au_wd_words update other/

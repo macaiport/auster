@@ -1,0 +1,3 @@
+# file: common/auster-check
+# a word not judged clears the record
+/^withdrawn_note() {/,/^}/s/^  case "\$word" in same|waiting|withdrawn|passed-over) ;; \*) return 0 ;; esac$/  :/

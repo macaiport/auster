@@ -9,7 +9,8 @@
 #   good REC FILE       REC in its form, as Auster writes it, into FILE
 #   readers_of REC      the readers of REC: `auster.*` common/auster's (the driver's and bin/auster's), `engine.*` and
 #                       `check.*` the jobs', `updates.*` the rule file's (its descriptor and hold readers since U3),
-#                       `js.mac` section C's (capability-lib.js)
+#                       `js.mac` section C's (capability-lib.js); `check.withdrawn`, the check job's reader of its record
+#                       of a withdrawal told (U8), whose absent and damaged both read as told nothing
 #   read_with READER FILE   one word: ok (read, and equal to what `good` wrote), absent, newer, unreadable (a hold
 #                       that passes its recipe over), unknown (stopped, the reason unknown), or other
 #   make_case REC CASE FILE   FILE as one of T6's cases: link (to a good copy), folder, big (beyond its bound),
@@ -19,7 +20,7 @@
 #   cases_of REC        T6's cases for REC, one a line
 #   newer_of REC CASE FILE   FILE as one of T95's: same (format 2, format 1's fields), field (format 2 with a field
 #                       more, a one-line record), big (format 2, beyond the bound)
-RECORDS="serving kept failed hold start mac updating paused stopped scripts offer tried noted engine local-name"
+RECORDS="serving kept failed hold start mac updating paused stopped scripts offer tried noted engine local-name withdrawn"
 HOSTILE='a[$(touch f)]'
 
 records_env() {
@@ -37,7 +38,7 @@ records_env() {
   RL=$(au_trim "$(ps -p $$ -o lstart=)")   # the test's own shell: a lock or paused naming it names a live process
   for b in engine check; do
     sed -n -E -e '/^RE_[A-Z0-9_]+=/p' -e '/^T=/p' -e '/^(split|trim|size|sha|ends_in_newline)\(\) \{.*\}$/p' \
-      -e '/^(live|paused_live|read_serving|mac_read|start_address|state_read)\(\) \{/,/^\}/p' "$ROOT/common/auster-$b" > "$W/$b-readers.sh"
+      -e '/^(live|paused_live|read_serving|mac_read|start_address|state_read|withdrawn_read)\(\) \{/,/^\}/p' "$ROOT/common/auster-$b" > "$W/$b-readers.sh"
   done
   printf '%s\n' 'ObjC.import("Foundation");' \
     'function auLoad(p) { return ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null)); }' \
@@ -56,7 +57,7 @@ path_of() {
     kept) printf '%s' "$D/builds/$IR/kept/2026-11-20T10:00:00Z-$IB1" ;;
     failed) printf '%s' "$D/builds/$IR/failed/2026-11-21T10:00:00Z-$IB1" ;;
     mac|updating|paused|stopped|local-name) printf '%s' "$D/builds/$1" ;;
-    scripts|offer|tried|noted|engine) printf '%s' "$D/_update/$1" ;;
+    scripts|offer|tried|noted|engine|withdrawn) printf '%s' "$D/_update/$1" ;;
   esac
 }
 
@@ -80,6 +81,7 @@ good() {
     noted) printf 'auster-record 1\tv0.2.0\t2\n' ;;
     engine) printf 'auster-record 1\nprobe\tok\t36.9\t1799999000\nfailures\t0\naddress\t10.0.0.5\ntold-probe\t-\ntold-address\t-\ntold-fit\tno\n' ;;
     local-name) printf 'auster-record 1\ttest-mac\t2026-11-27T10:00:00Z\n' ;;
+    withdrawn) printf 'auster-record 1\t%s\t1\n' "$IB1" ;;
   esac > "$2"
 }
 
@@ -99,6 +101,7 @@ readers_of() {
     noted) echo updates.noted ;;
     engine) echo auster.probe check.state ;;
     local-name) echo auster.localname ;;
+    withdrawn) echo check.withdrawn ;;
   esac
 }
 
@@ -136,6 +139,10 @@ read_with() {
     check.paused) _job check live "$f" 1800 || rc=1; _tok $rc ;;
     engine.paused) _job engine paused_live || rc=1; _tok $rc ;;
     check.state) ( . "$W/check-readers.sh"; DATA=$D; state_read || exit 2; [ "$ST_RESULT:$ST_SPEED" = ok:36.9 ] ) > /dev/null 2>&1 || rc=$?; _tok $rc ;;
+    check.withdrawn)   # U8: what was told, or nothing (- and 0) for absent and damaged alike
+      ( . "$W/check-readers.sh"; DATA=$D; withdrawn_read || exit 2
+        [ "$WD_BUILD:$WD_COUNT" = "$IB1:1" ] && exit 0; [ "$WD_BUILD:$WD_COUNT" = -:0 ] && exit 1; exit 3 ) > /dev/null 2>&1 || rc=$?
+      case "$rc" in 0) echo ok ;; 1) echo absent ;; 2) echo newer ;; *) echo other ;; esac ;;
     js.mac) osascript -l JavaScript "$W/mac.js" "$ROOT" "$f" 2>/dev/null ;;
     updates.scripts)
       o=$(_upd eval '_auu_state versions; printf "%s:%s" "$AUU_INSTALLED" "$AUU_DETAIL"')

@@ -1,0 +1,3 @@
+# file: common/registry-lib.js
+# print the reason field: registry.js reports a withdrawal's reason as the registry gives it
+s/^    var w = e\.withdrawn ? (e\.withdrawn\.known ? e\.withdrawn\.reason : 'other') : '-';$/    var w = e.withdrawn ? e.withdrawn.reason : '-';/

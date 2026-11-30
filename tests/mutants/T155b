@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# any refusal told as gone: a host that could not be reached is said to offer the file no longer
+/^au_repair_ask() {/,/^}/s/case "\$AU_PUB_WHY" in gone|size|sha) AU_RP_GONE=1 ;; esac/AU_RP_GONE=1/g

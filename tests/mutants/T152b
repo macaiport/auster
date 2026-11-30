@@ -1,0 +1,3 @@
+# file: common/auster-check
+# the second at the next run, not at the next run whose update check fetched
+/^withdrawn_note() {/,/^}/s/^  elif \[ "\$WD_COUNT" = 1 \] && \[ "\$FETCHED" = 1 \]; then WD_COUNT=2$/  elif [ "$WD_COUNT" = 1 ]; then WD_COUNT=2/

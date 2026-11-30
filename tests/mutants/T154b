@@ -1,0 +1,3 @@
+# file: common/auster
+# a calm code refused without the flag
+/^au_cmd_rollback() {/,/^}/s/^    superseded|corrected) au_say "\$(au_wd_words back/    nothing) au_say "$(au_wd_words back/

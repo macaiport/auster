@@ -1,0 +1,3 @@
+# file: common/auster
+# the words of the reason not chosen: going back with --withdrawn-ok says the words of an unknown reason
+/^au_cmd_rollback() {/,/^}/s/au_wd_words ok "\$wr" "\$n"/au_wd_words ok other "$n"/
