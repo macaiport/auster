@@ -115,7 +115,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    v0.1.2, once reports@auster.build has received a test message and a report made on the Studio has been read line
    by line (the report plan's exit criterion 4).
 4. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it); Help once the owner
-   answers SD6; the launch after v0.1.0 (`docs/plans/site.md` section 10).
+   answers SD6 and mail works (Email Routing to receive, Resend to send replies: SD6 as amended 2026-12-01); the
+   launch after v0.1.0 (`docs/plans/site.md` section 10).
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
