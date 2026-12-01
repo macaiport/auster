@@ -515,8 +515,8 @@ What it means for the plan:
 |---|---|
 | The three agnostic replacements | Before a second engine: phase 3, or folded into phase 2 if cheap |
 | The evaluation tool (C1) and the curation policy (C2) | Phase 3: the second recipe needs both |
-| Health history (T) | With the launcher window, phase 4, which shows it |
-| The front door, people's keys, usage figures | Earlier than phase 6 if memory is wanted sooner (LD1) |
+| Health history (T) | With the launcher window, which shows it: phase 7, with the clients |
+| The front door, people's keys, usage figures | Phases 4 and 5 since 2026-12-01 (`SPEC.md`, the server before the clients; LD1) |
 | Memory v1: what people say, topics with private and household scopes, measured budgets, the review | After the front door |
 | Documents, embeddings, model-written memory | Later, after v1 is measured in use |
 
@@ -524,7 +524,7 @@ What it means for the plan:
 
 | | Question |
 |---|---|
-| LD1 | When the front door comes: kept in phase 6, with memory after it, or brought forward |
+| LD1 | When the front door comes. **Decided (owner, 2026-12-01): brought forward,** to phases 4 and 5, before the recipes of the concept's v0.3 and the clients (`SPEC.md`); memory after it |
 | LD2 | Keys per person rather than per device, and how a shared device tells people apart |
 | LD3 | Who may write a memory in v1: people only, or the model too (and for which builds) |
 | LD4 | Whether a private topic may show as busy to the household (M7, case 1) |
