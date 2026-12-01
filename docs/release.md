@@ -63,7 +63,9 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
 
 1. **The release commit, on `main`.** In `CHANGELOG.md`, the heading `## Unreleased` becomes
    `## vX.Y.Z (YYYY-MM-DD)`, the date the tag is made, and each change under it opens with one bold sentence
-   saying what a household will notice. The first line of `registry.tsv` names `vX.Y.Z`, and so does
+   saying what a household will notice. The gate reads a change's first line only: the bold sentence stands whole
+   on it and ends in a full stop, `!` or `?` (not a colon, a comma or a semicolon), and an opening paragraph is a
+   change too. The first line of `registry.tsv` names `vX.Y.Z`, and so does
    `AUSTER_SELF_VERSION` in `install.sh`. A fact line that the last release holds is never edited or removed,
    and a later judgement is added below the earlier ones (A3). Commit.
 2. **The tests:** `tests/run.sh` ends with `test files failed: 0`.
@@ -109,6 +111,13 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
 
 8. **After the move:** one installed Mac is looked at within the day (D3.9); after the first move, UL11 as well.
    On `main`, a new `## Unreleased` heading goes back on top for the next changes.
+
+**Rehearsed for v0.1.0 on 2026-12-01,** steps 1 to 3, on a commit of `main` (`704d351`) that was never pushed, with
+the changelog's section dated 2026-12-02: the gate (`tools/release-gate v0.1.0 --first-release`) first refused the
+section's form, which gave step 1 its sentence on the first line; with that put right it passed every question but
+the tag, the publishers among them (both models at Hugging Face, and the engine's archive fetched from GitHub with
+the registry's sha256), and `tests/run.sh` ended with `test files failed: 0` over 177 test files. No tag was made,
+since tags are shared by every worktree of a checkout. Steps 4 to 8 are untried.
 
 ## What the gate asks
 

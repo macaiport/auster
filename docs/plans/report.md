@@ -184,7 +184,8 @@ number, says:
 - **What the mail carries beyond the report:** the sender's address and display name, and headers that
   give the exact time and time zone and may give the household's public address. None of it is used, and
   it is kept only as the mail service keeps it.
-- **Who else holds the mail:** the mail host of the project's address, and any forwarding service.
+- **Who else holds the mail:** the mail host of the project's address, any forwarding service, and, for a reply
+  written back, the service it is sent through (Resend; `docs/plans/site.md`, SD6 as amended 2026-12-01).
 - **How long:** until the end of the beta, then deleted; sooner on request.
 - **Not published one by one, not shared or sold, and never combined with other data** such as a GitHub
   account. During the beta no figures are published, since with few testers a figure for one chip can
