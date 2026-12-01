@@ -33,7 +33,16 @@ What follows from it, each to be settled in the front door's plan, which is not 
 - **Encryption needs each device to trust the Mac's certificate,** which on an iPhone or iPad is a step the household
   takes by hand; the plan has to design it.
 - **Phase 7 starts once the server's design is stable** (a draft criterion): what a client talks to, which is pairing,
-  credentials, the API and how it is versioned, is written down as one document and has held through a release.
+  credentials, the API and how it is versioned, is written down as one document and has held through a release, in use
+  and not only on paper. A client depends on that interface and not on the server's insides: the registry, the update
+  and the engine can change without reaching it.
+- **So the front door is used by a test client before its design counts as stable** (agreed with the owner,
+  2026-12-01; a draft, to settle in the front door's plan). An interface that nothing has used is usually wrong
+  somewhere, and the first real client would then change the server: the same double work, the other way round. So the
+  front door's phase builds a small test client, a script and not a product, which pairs, keeps a credential, chats
+  over the encrypted connection and is refused once its access is revoked. It is a test in the suite, and what a
+  client's author reads beside the document. An app on an iPhone or iPad meets rules of iOS that a browser and a
+  script on the Mac do not, so the plan decides whether pairing is tried from an app on a real device before phase 7.
 
 **Phase 3 stays before the front door, narrowed to a test of the server's design (owner, 2026-12-01).** Its place
 was inherited from the order of 2026-11-26; the owner asked for its rationale and kept it there, narrowed, for what
