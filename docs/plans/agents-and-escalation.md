@@ -80,7 +80,7 @@ A run that reaches a limit stops and reports; it never borrows from tomorrow.
 ### E1. What it is
 
 Sending a question, or one step of an agent, to a larger model run by a provider, through the same
-OpenAI-style API. The concept places it as an optional hook in phase 6. Auster runs no data center of its
+OpenAI-style API. The concept places it as an optional hook in its v0.4, which is phase 5 here. Auster runs no data center of its
 own and relays nothing: the household's Mac talks to the provider the household chose.
 
 ### E2. Ease of use
@@ -219,7 +219,7 @@ parked outside this plan, in `docs/concepts/central-services.md`.
 | AE6 | The first providers on the curated list, and the criteria |
 | AE7 | Monthly money caps: their defaults, and whether each person has one |
 | AE8 | Whether a household can add its own endpoint, and how it is marked |
-| AE9 | When the data-center link comes: with the front door, or in phase 6 as the concept says |
+| AE9 | When the data-center link comes: with the front door's first part (phase 4), or with its second (phase 5), where `SPEC.md`'s order of 2026-12-01 puts the escalation hook |
 | AE10 | Whether to use a provider's referral link where one exists (E3a: Infomaniak's covers its AI Services; the large providers offer none), and whether the first rule loosens to "the list is chosen by its criteria alone, before any referral is looked at" |
 
 ## Tests to plan

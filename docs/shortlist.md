@@ -20,7 +20,7 @@
 have to run what Windows and Linux will run later. "Best" is decided by measurement.
 
 **Order on the Mac (agreed 2026-11-26):** v0.1 ships on llama.cpp alone. MLX is measured once in
-phase 1 on model A, and its builds are added once Auster has its own front door for keys (phase 6),
+phase 1 on model A, and its builds are added once Auster has its own front door for keys (phase 4; MLX builds in phase 5),
 or right after v0.1 if that measurement shows MLX is much better on model B.
 
 | Engine | Licence | For | Against | Verdict |
@@ -85,7 +85,7 @@ All are Apache 2.0 on Hugging Face. Sizes are the published files.
 What that means here:
 
 - **It already has the shape "fewest parts" points to:** the engine inside one native app. Before Auster
-  builds a native app or adds MLX (phases 4 and 6), `vmlx-swift` and Osaurus are read as possible parts
+  builds a native app or adds MLX (phases 7 and 5), `vmlx-swift` and Osaurus are read as possible parts
   to build on, not only as neighbours.
 - **It is not built for what Auster is for:** a server for a household with a key for each person, models
   from a short list pinned by checksum to their publishers, nothing sent anywhere by default, updates
@@ -116,7 +116,7 @@ Ways to use it, from least to most:
    through Python's `mlx-lm`, since "fewest parts" rules Python out of anything Auster would ship.
 2. **Borrow parts under MIT when their time comes:** chat-template handling, the signing and release
    scripts, the personal-data filter, and the distributed modules for a later `brain-cluster`.
-3. **Build Auster's native app on `vmlx-swift`** (phases 4 and 6), writing only the household front door.
+3. **Build Auster's native app on `vmlx-swift`** (the front door in phases 4 and 5, the window in phase 7), writing only the household front door.
 4. **Make Osaurus itself the engine of a recipe.** Against: analytics on by default in its releases, cloud
    models in the same app, its own updater, and its own model builds.
 
