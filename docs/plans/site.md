@@ -317,7 +317,7 @@ exactly from that file, on one line of it; the page; and a word the marked eleme
 Rows whose phrase does not hold "guide" (`plain-http`, `local-name`, `never-asked`, both `check-off`, `go-back`,
 the first `unattended`, `no-news`) are this plan's additions, or the rest of a sentence that began on another
 line. **The test's reach:** it catches obligations written as "the guide says, asks, never" or "said in the
-guide". The report plan's ("auster.build publishes", "what the support page says") are not caught; their rows
+guide". The report plan's ("auster.build publishes", "what the Help page says") are not caught; their rows
 and the `report-page` id join the table in the version that ships `auster report`.
 
 ## 10. Build order
