@@ -87,6 +87,10 @@ How Auster speaks to a person, in Terminal, in a notification, in an alert or in
 - **US English spelling** (owner, 2026-11-30): learned, license, color. **Codes and identifiers are English labels,
   never translated or respelled:** a translation, when the native apps bring one, changes the words around a code and
   never the code.
+  Left in British spelling on purpose (the sweep of 2026-12-01, issue #1): identifiers in code and tests (the stub
+  engine's `behaviour` setting, `COLOURS` in `tests/qr-read.js`), the registry's term `judgement` (a family in
+  `common/registry-lib.js`), fixture file names, the recipe's test questions in `assets/` (pinned by sha256, so a released
+  version reads them) and the measured inputs in `scripts/` and their copies in `tests/fixtures/`, as they were run.
 - **Plain words,** no jargon a household would need to look up. Numbers with commas (`32,768`); sizes as
   Finder gives them (GB of 1,000); memory as About This Mac gives it (GB of 1,024 MiB) (`au_commas`,
   `au_bytes`, `au_memory` in `common/auster`).

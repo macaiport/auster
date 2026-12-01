@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stub arp: `arp [-n] ADDRESS` knows one neighbour, the router STUB_NET_GATEWAY (10.0.0.1) at
+# Stub arp: `arp [-n] ADDRESS` knows one neighbor, the router STUB_NET_GATEWAY (10.0.0.1) at
 # STUB_NET_ROUTER_MAC (0:0:5e:0:53:1) on STUB_NET_IF. Any other address, or STUB_NET_ROUTER_MAC set
 # empty: "-- no entry", exit 1. `arp -a` / `arp -an` lists the router.
 . "$(dirname "$0")/../stub-lib.sh"

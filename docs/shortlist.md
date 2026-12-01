@@ -1,6 +1,6 @@
 # Phase 1 shortlist: engine and models for the household assistant
 
-> **Researched 2026-11-26** for the Mac Studio (M5 Max, 64 GB). Sizes, licences and access rules were
+> **Researched 2026-11-26** for the Mac Studio (M5 Max, 64 GB). Sizes, licenses and access rules were
 > read from the Hugging Face API that day. **Nothing here has been run yet.** Speeds marked "estimate"
 > are arithmetic from the Devstral trial's bandwidth measurement, not measurements. Criteria, in order:
 > privacy and security, then the owner's interest in Mistral and Apertus, then fit on this Mac.
@@ -23,7 +23,7 @@ have to run what Windows and Linux will run later. "Best" is decided by measurem
 phase 1 on model A, and its builds are added once Auster has its own front door for keys (phase 6),
 or right after v0.1 if that measurement shows MLX is much better on model B.
 
-| Engine | Licence | For | Against | Verdict |
+| Engine | License | For | Against | Verdict |
 |---|---|---|---|---|
 | **llama.cpp** | MIT | Already installed (0.3.0; 1.0.0 is current in Homebrew). Keys from a file with one per line, TLS, parallel slots and an offline flag are all in the installed `llama-server --help`. The Devstral trial ran it with every network route denied except its own port. Mistral publishes its own GGUF files for models A and E. | Not the fastest on Apple Silicon by reputation; not measured here. | **The v0.1 engine.** The only one with access control built in |
 | **MLX** (`mlx-lm`) | MIT | Apple's own framework, built for this hardware. Its server can store context at fewer bits (`--kv-bits`), which matters when memory is tight. Apertus's card names MLX for on-device use. | **Its server has no keys and no TLS**, and its own source says it "is not recommended for production" (read from `mlx_lm/server.py` on 2026-11-26). A household server on MLX needs a front door that Auster would have to write. It also brings a Python runtime and packages to pin. No MLX build comes from a model's publisher at these sizes. | **Later.** One measurement in phase 1 |
@@ -68,7 +68,7 @@ All are Apache 2.0 on Hugging Face. Sizes are the published files.
 
 ## A nearby project: Osaurus (read 2026-11-26)
 
-`osaurus-ai/osaurus` is a native Swift app for Apple Silicon under the MIT licence (8,211 stars; release
+`osaurus-ai/osaurus` is a native Swift app for Apple Silicon under the MIT license (8,211 stars; release
 1.0.13 on 2026-11-25). From its README:
 
 - It runs local models through MLX inside the app, on its own Swift stack (`osaurus-ai/vmlx-swift`, MIT).
@@ -86,7 +86,7 @@ What that means here:
 
 - **It already has the shape "fewest parts" points to:** the engine inside one native app. Before Auster
   builds a native app or adds MLX (phases 4 and 6), `vmlx-swift` and Osaurus are read as possible parts
-  to build on, not only as neighbours.
+  to build on, not only as neighbors.
 - **It is not built for what Auster is for:** a server for a household with a key for each person, models
   from a short list pinned by checksum to their publishers, nothing sent anywhere by default, updates
   only on a yes, and choices worked out on each Mac.
@@ -124,7 +124,7 @@ v0.1 stays on llama.cpp: it needs no server written, and it has model files made
 
 ## Proposed order of measurement
 
-1. Model A on llama.cpp 1.0.0 with Mistral's GGUF: keys, a client, restart behaviour. Then the same
+1. Model A on llama.cpp 1.0.0 with Mistral's GGUF: keys, a client, restart behavior. Then the same
    model once on MLX with a 4-bit build, same questions and context size, to record the difference.
    Preferably through the Swift stack described above rather than Python's.
 2. Model B on llama.cpp: is the flagship at about 3 bits better than the small model at 8 bits? Run it

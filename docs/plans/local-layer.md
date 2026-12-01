@@ -25,7 +25,7 @@ discussed before a design is fixed. Its open decisions are at the end (LD1 to LD
    It is never kept in a model's weights (fine-tuning) or in an engine's saved caches, which only one
    model can read. So a model can be replaced, or an engine, and nothing is lost.
 3. **Auster decides what a model sees.** A small model treats whatever is in front of it as relevant and
-   cannot reliably ignore an odd fact once it is there. The main defence is not asking the model to weigh
+   cannot reliably ignore an odd fact once it is there. The main defense is not asking the model to weigh
    memories but choosing which ones reach it, and how many. All weighting happens before the request.
 4. **Privacy is enforced by Auster, never by the model.** A request carries only what its sender may
    see. No model, however good, is trusted to keep two people's private matters apart inside one context.
@@ -509,7 +509,7 @@ What it means for the plan:
 - **M5: "lighter" is not a size.** The 24B build matched or beat the 119B build in every condition. The
   build that needs Auster's fetching alone is the larger one, so M5's limits belong to a build by its
   measurements, not by its parameter count. The memory test that gates the "remember this" tool should
-  include an out-of-date fact and its position; both builds would fail it, so the defence there is
+  include an out-of-date fact and its position; both builds would fail it, so the defense there is
   Auster's replacement, not the choice of build.
 - **Not yet measured:** Auster's own matching (here the script named the right topic), several
   out-of-date versions of one fact, pronouns and nicknames, long lists, and repeated runs of the

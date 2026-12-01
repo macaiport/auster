@@ -302,7 +302,7 @@ day (sources at the end); **none of it is measured yet**. It is the start of the
 
 **What this build already keeps open:**
 - The app holds no logic: `auster open --app` does the work, so a signed app needs a new launcher, not new
-  behaviour.
+  behavior.
 - The bundle is replaced whole, never file by file (section 5). Apple's staff advise exactly that for updating
   a signed app (build a complete new bundle and move it into place), and Apple documents that changing a file
   inside a signed bundle breaks its seal.

@@ -10,7 +10,7 @@ which Mac, and what happened. Disagree about the evidence, not about the person.
 
 - Harassment, insults or slurs, and sexual language or imagery.
 - Posting anyone's private information.
-- Asking for or sharing ways around a model's licence or its publisher's access terms.
+- Asking for or sharing ways around a model's license or its publisher's access terms.
 
 **Where it applies.** Issues, Discussions, pull requests, and anywhere else someone speaks for the
 project.

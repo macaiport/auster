@@ -146,7 +146,7 @@
 #
 # The QR code (B7). AU_QR_JS, run by JavaScript for Automation, reads the key on its standard input (never
 # its command line) and draws it with Core Image's CIQRCodeGenerator, correction level M, in half-block
-# characters, black on white whatever the terminal's colours, with a quiet zone of four modules. It is drawn
+# characters, black on white whatever the terminal's colors, with a quiet zone of four modules. It is drawn
 # on the terminal's alternate screen (AU_SCREEN), never on standard output, which may be a log; the screen
 # and the scrollback are erased once the person says the device has read it, or on an interrupt.
 #
