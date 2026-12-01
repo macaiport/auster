@@ -18,6 +18,18 @@ Product name Auster (decided 2026-11-25), repo `macaiport/auster`. Concept, road
 
 This order was agreed on 2026-11-26 (household first) and replaces the order of the concept's roadmap.
 
+**An option to decide once phase 3 is done (owner, 2026-12-01): a slim first front door, pulled forward.** The
+client keys the owner wants to revisit, auster.chat as a client, and office use all wait on phase 6's front door. A
+first part of it could come before phase 5, or beside phase 4:
+- pairing in place of pasted keys, with credentials kept in each device's Keychain;
+- encryption on the home network;
+- accounts with an admin.
+
+MLX and per-person limits would stay in a later part of phase 6, and phase 5's recipes would wait. Estimated
+2026-12-01, from phase 2's pace and with the uncertainty that grows with each later phase: on the current order,
+phase 6 starts around February to March 2027 and ends around April to June; pulled forward, the keys and
+encryption land around March. Not decided: it is weighed when phase 3 closes.
+
 **Required from the first release (owner, 2026-11-26):** a built-in update. Starting the model checks whether a newer Auster is
 out, and Auster can move a recipe to a newer model when one is available and appropriate. It is part
 of phase 2 and is designed in the v0.1 plan, so no version is ever installed without it.
