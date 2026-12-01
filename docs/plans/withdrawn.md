@@ -730,7 +730,7 @@ step 6). The check job's first run on v0.1.1 judges the build served and, when i
 ## 10. Not in this plan
 
 - O3 and O4 (section 4).
-- A notification for a Mac nobody is logged in at (D3.5's accepted gap; phase 4's window fills it).
+- A notification for a Mac nobody is logged in at (D3.5's accepted gap; the launcher window, with the clients in phase 7, fills it).
 - A withdrawal told to a Mac that is `off` or `manual` (D3.8: it is not told, and the guide says so).
 - A notification for a second recipe's withdrawal (BD14: one recipe on a Mac; `auster status` names it).
 - New reason codes. Words for a new code are added by a later version; until then it shows as "withdrawn". **A new

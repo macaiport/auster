@@ -171,7 +171,7 @@ Two more things the page does:
   reset a device whose browser has saved settings of its own.
 - **One key for each device, not each person,** since the page stores it on the device in plain text.
   Whether that is good enough for a household is a decision for section B.
-- **Revoking a key restarts the engine.** About 1.3 s with the model in memory. Phase 6's front door
+- **Revoking a key restarts the engine.** About 1.3 s with the model in memory. The front door (phase 4)
   could avoid it.
 - **Hashing uses `openssl`,** four to five times faster than `shasum` here.
 
@@ -317,7 +317,7 @@ What the recipe needs from this step:
 
 - **A way to hand a device its key:** a QR code in a window Auster opens and closes, shown only on the
   Mac, never sent anywhere.
-- **A QR that signs the device in, not just gives it the key, needs phase 6's front door.** Checked the
+- **A QR that signs the device in, not just gives it the key, needs the front door (phase 4).** Checked the
   same day: the chat page reads only `q`, `model` and `load` from its address, never a key. Serving a
   pairing page of Auster's own through the engine (`--path`) removes the engine's chat page (`/` answers
   404) and puts the pairing page behind the key (401). A pairing page on another port is another origin

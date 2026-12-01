@@ -10,7 +10,7 @@ local memory for this project, which is never committed.
 - Stack (v0.1 plan): llama.cpp's `llama-server` as the engine; bash 3.2 and JavaScript for Automation on the
   household's Mac, nothing else installed; tests in `tests/run.sh` with mutants. US English spelling (2026-11-30)
 - Phase: 2, v0.1, nearly complete: the app and U8 built, the guide's preview live; v0.1.0 to cut, U8 held for
-  v0.1.1 on the branch `u8-withdrawn` — see [SPEC.md](../SPEC.md)
+  v0.1.1 on the branch `u8-withdrawn`, `auster report` for v0.1.2 on the branch `report` — see [SPEC.md](../SPEC.md)
 - Required from the first release: a built-in update, for Auster itself and for its models
 - Remote: `macaiport/auster`, public since 2026-11-26
 

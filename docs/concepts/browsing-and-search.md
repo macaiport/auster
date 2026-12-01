@@ -1,8 +1,8 @@
 # The assistant on the web: a browser you can see, and search
 
 **Status: parked, unscheduled.** Noted 2026-11-30 at the owner's word ("Food for thought. Let's note it and
-discuss more later"). Not phased and not planned. It depends on the native app (phase 4) and Auster's own front
-door (phase 6), and would come to the household as part of the client, auster.chat.
+discuss more later"). Not phased and not planned. It depends on Auster's own front door (phases 4
+and 5) and belongs with the clients (phase 7): it would come to the household as part of auster.chat.
 
 ## A browser the household can see and take over
 
