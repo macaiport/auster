@@ -51,6 +51,30 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 
 ## Testing
 
+### A `while read` loop leaves its last variable empty, so a line kept that way is lost (2026-12-01)
+- **Symptom:** `auster report`'s free disk always read `unreadable`, though `df -k` printed its two lines normally.
+- **Root cause:** `while IFS= read -r l2; do n=$((n + 1)); [ "$n" = 1 ] && l1=$l2; done` keeps line 1 in `l1` and
+  meant line 2 to stay in `l2`; but the read that ends the loop fails at the end of input and sets `l2` to empty.
+- **Prevention:** keep each wanted line in a variable of its own inside the loop (`case "$n" in 1) l1=$l ;; 2) l2=$l
+  ;; esac`), never in the variable `read` writes. A test that reads a real command's output catches it; a stub alone
+  may not.
+
+### macOS's regex library misses some whole-line matches that it should find (2026-12-01)
+- **Symptom:** `[[ $line =~ ^[^[:space:]].*[ ]+N[ ]+N[ ]+N[ ]+[0-9]{1,3}%( …)?[ ]+/.*$ ]]` failed on a `df -k` line it
+  matches by eye, and each shorter form of it matched; `^[^[:space:]]+[ ]+…` in place of `.*` matched too.
+- **Root cause:** bash 3.2 on macOS uses the system's regex library, which (measured 2026-12-01) finds no match
+  for that combination of a leading `.*`, an optional group and a trailing `.*$`. Not investigated further.
+- **Prevention:** search rather than anchor both ends: test the line's start on its own (`^[^[:space:]]`) and
+  match the rest unanchored at its left (`common/auster`'s `au_rep_disk`). Try each regex on real input under
+  `/bin/bash` before trusting it.
+
+### An install makes `kept/` but not `failed/` (2026-12-01)
+- **Symptom:** T128 copied a failed entry into `builds/<recipe>/failed/` after an install, and `cp` said no such
+  folder.
+- **Root cause:** the first install makes the recipe's folder and `kept/` (`au_mkdir`); `failed/` is made only when
+  a test fails.
+- **Prevention:** a test that plants a failed entry makes `failed/` first, mode 0700, as the driver does.
+
 ### A test kept an old rule that a later convention reversed (2026-11-29)
 - **Symptom:** T27 failed if rollback's output held the word `security`; the conventions' rule that a record code
   ends its sentence, in parentheses, needs exactly that word there.

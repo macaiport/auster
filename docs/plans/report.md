@@ -1,5 +1,21 @@
 # `auster report`: a report the person reads and sends
 
+> **🔧 As-built (2026-12-01):** built, on the branch `report`, made from `u8-withdrawn` (with `main`'s documents) and
+> held until v0.1.1 is out, then released as v0.1.2 (RD5). Commits: `3593734` (this plan's re-check folded), `3d064f0`
+> (the command in `common/auster`: `au_cmd_report` and its `au_rep_*` helpers, `report:1`, `au_usage`, the EXIT trap's
+> `au_rep_clean`, the header's lists; `docs/report-fields.tsv`; T121 to T128 and their 39 mutants; `tests/run.sh`'s copy
+> of the field list; `tests/stubs/df` and the chip's name in `tests/stubs/sysctl`), then the documents of exit criterion
+> 1, `docs/conventions.md` and the guide's Daily use and What leaves the Mac pages. Deviations: the field list has a
+> third column, its block (`mac` or `recipe`), so that the tests can hold each block to its order; `df`'s volume line is
+> searched rather than matched whole, since macOS's regex library finds no match for the whole-line form
+> (`memory/gotchas.md`, 2026-12-01), and its start is tested apart; the guide's home page and What leaves the Mac now
+> say what Auster sends, where they said what is sent. T123 reads its hostile cases as the code has them: a link to a
+> file, or a folder, in a record's place gives `unreadable`; a link to a folder fails `au_root_check` (exit 1). Not yet
+> done: exit criteria 3 (the Help page, with SD6), 4 (a run on the development Mac, read line by line, and
+> reports@auster.build receiving mail) and 5 (the release). Verify against: `common/auster` (`au_cmd_report`,
+> `au_rep_mac`, `au_rep_recipe`, `au_rep_write`, `au_rep_disk`), `docs/report-fields.tsv`, `tests/t121-report.sh` to
+> `tests/t128-report-recipes.sh`, `tests/report-helpers.sh`.
+
 > **Status: planned, 2026-11-28; check-it'd 2026-11-28 — build-ready-with-fixes (pass 1b), fixes folded.
 > Re-checked after the code moved: check-it'd 2026-12-01 — build-ready-with-fixes (pass 2), its fixes folded.**
 > For the beta, as a v0.1.x update taken through the built-in update after v0.1.1, so v0.1.2 at the earliest (RD5;

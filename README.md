@@ -36,7 +36,9 @@ belong to them.
 
 - Each platform gets the engine that is best on it, decided by measurement.
 - Fewest parts on the household's Mac.
-- Nothing is fetched or installed without a yes, and nothing about the household is sent anywhere.
+- Nothing is fetched or installed without a yes. Auster's own requests carry nothing about the household beyond what
+  any download shows, and a report leaves the Mac only when a person sends it themselves, after Auster has shown it to
+  them in full.
 - A claim about what runs where is a measurement, with the Mac it was measured on.
 
 ## Measured so far

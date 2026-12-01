@@ -1,5 +1,5 @@
 <h1>What leaves the Mac</h1>
-<p>Nothing about your household, its questions or its answers is ever sent to anyone outside your home. The model runs on the Mac, and the engine that runs it is started with its offline setting, so it fetches nothing itself; it is not sandboxed, as the install's question says. Between your devices and the Mac, questions and answers cross your home network unencrypted: <a href="/devices/#risks">Phones and iPads</a> says what that means. This page lists everything Auster does send, and who sees it.</p>
+<p>Auster never sends anything about your household, its questions or its answers to anyone outside your home. The model runs on the Mac, and the engine that runs it is started with its offline setting, so it fetches nothing itself; it is not sandboxed, as the install's question says. Between your devices and the Mac, questions and answers cross your home network unencrypted: <a href="/devices/#risks">Phones and iPads</a> says what that means. This page lists everything Auster does send, and who sees it.</p>
 
 <h2 id="sent">What is sent</h2>
 <ul>
@@ -12,6 +12,7 @@
 <li><strong>The installer line pasted with remove at its end</strong> (<a href="/remove/#stopped-early">Removing it</a>) fetches the installer, asks GitHub which version is the newest, and fetches that version's files, as an install does, and nothing else.</li>
 <li><strong>The checks of the server,</strong> at each start and every four hours, are the Mac asking itself, and do not leave it.</li>
 <li><strong>The app named Auster sends nothing.</strong> It opens the chat page on this Mac.</li>
+<li><strong><code>auster report</code> sends nothing.</strong> It shows a short report and puts it in a file in your home folder. The report leaves the Mac only if you email that file yourself, and holds only a fixed list of lines (<a href="/use/#commands">Daily use</a>).</li>
 </ul>
 
 <h2 id="never-asked">Who is never asked</h2>

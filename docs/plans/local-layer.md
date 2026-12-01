@@ -18,6 +18,8 @@ discussed before a design is fixed. Its open decisions are at the end (LD1 to LD
 
 1. **Nothing leaves the Mac.** Auster collects nothing about a household: no analytics, no crash reports,
    no usage figures sent anywhere. v0.1 already says exactly what is sent and to whom (v0.1 plan, D3.10).
+   A report the person reads and sends themselves is the one way out, in the words of `README.md`'s principle
+   (`docs/plans/report.md`, RD1; `auster report`, built 2026-12-01).
 2. **Everything lives in Auster's own layer.** The engine and the model only ever see a request in the
    OpenAI-style API that every engine offers. Memory is plain data on the Mac, put into each request.
    It is never kept in a model's weights (fine-tuning) or in an engine's saved caches, which only one
@@ -73,7 +75,9 @@ These are small, and best replaced before a second engine (MLX) arrives:
 
 The owner asked (2026-11-27) whether households could share figures back, so that the project could say,
 for example, which builds send the most requests on to a data center. **It would change principle 1,**
-from "nothing leaves the Mac" to "nothing leaves the Mac unless a person has read it and sent it" (LD15).
+from "nothing leaves the Mac" to "nothing leaves the Mac unless a person has read it and sent it" (LD15). Its
+smallest form is built (`docs/plans/report.md`, 2026-12-01), from the records v0.1 already writes, with the
+principle's words of that plan's RD1, which reach less far than these.
 
 **Why it is worth it.** Every figure behind the curated list was measured on one development Mac. Reports
 from real Macs would show which builds fit where section C says they do, how fast they really are, how
@@ -83,7 +87,9 @@ often they fail their test or their server check, and where the local model fall
 - **A report, not a stream.** `auster report` writes one plain file from the local telemetry (T). The
   person reads all of it, then sends it, or not. Nothing is sent by Auster itself, and nothing on a
   schedule.
-- **No install id.** Two reports from one Mac cannot be joined by anything Auster puts in them.
+- **No install id.** Auster puts nothing in a report made to join it to another. Reports from one Mac can still be
+  matched by its figures and by the sender's address, and the project does not try to (`docs/plans/report.md`
+  section 5).
 - **Counts and buckets only, from a fixed, published list of fields.** Memory as the standard sizes,
   speeds rounded, dates to the week, usage in bands. A field not on the list is never added on the Mac.
 - **Never:** the text of a question, an answer or a memory; names of people or devices; keys; addresses;
@@ -538,7 +544,7 @@ What it means for the plan:
 | LD12 | The channel for ticklers that speak up unprompted, if any: a notification on a device, a calendar entry, nothing |
 | LD13 | Whether night work may make a cross reference itself when the match is exact (the same name and date), or always proposes |
 | LD14 | Mulling it over (M4b): whether it comes at all; off for each person until they turn it on; "mull this over" on one conversation first, mulling over any recent conversation only after measurement |
-| LD15 | Sharing a report back (T1): whether principle 1 becomes "nothing leaves the Mac unless a person has read it and sent it"; the list of fields; and the first way to send it (an issue form or email, or a server later) |
+| LD15 | Sharing a report back (T1): whether principle 1 becomes "nothing leaves the Mac unless a person has read it and sent it"; the list of fields; and the first way to send it (an issue form or email, or a server later). **For the first report, decided by `docs/plans/report.md`** (RD1 to RD3: the principle's words, `docs/report-fields.tsv`, email to reports@auster.build) |
 
 ## Tests to plan (outcome-based, as in v0.1)
 
