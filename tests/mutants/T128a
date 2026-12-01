@@ -1,0 +1,3 @@
+# file: common/auster
+# only folders that hold serving reported
+s/^    for k in serving kept failed hold; do$/    for k in serving; do/

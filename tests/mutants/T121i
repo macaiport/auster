@@ -1,0 +1,3 @@
+# file: common/auster
+# the lock taken
+s/^  if \[ "\$AU_ROOT_NEW" = 1 \]; then au_say "Auster is not installed on this Mac, so there is nothing to report\."; return 1; fi$/&; au_lock_take || return 1/

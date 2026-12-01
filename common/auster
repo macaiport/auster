@@ -75,7 +75,7 @@
 # the same table.
 #
 # The commands (B6). Exit codes: 0 done; 1 refused; 2 usage; 4 the server is down (`people` gives the installer's own,
-# 3 among them; `key copy` gives 3 when it could not clear the clipboard). `start`, `restart`, `key add`, `key revoke`
+# 3 among them; `key copy` gives 3 when it could not clear the clipboard, and `report` when it could not write its file). `start`, `restart`, `key add`, `key revoke`
 # and `rollback` exit 0 when the server check passes and 4 otherwise, naming `auster start` after open and `auster
 # status` after not answered.
 #   status                       what serves, the engine job's last start, the check job's last probe, why
@@ -84,6 +84,10 @@
 #                                each recipe's line (same, waiting with what would change, passed over and
 #                                why, withdrawn), a run that holds the lock or one that died holding it, and every
 #                                record of a newer format
+#   report                       a report of fixed fields (docs/report-fields.tsv) shown in full and written to
+#                                ~/auster-report.txt for the person to read and send, or not; it sends nothing, takes no
+#                                lock and writes nothing in the data root (docs/plans/report.md); 0, 1 when nothing was
+#                                read, or 3 when the report was shown but its file not written
 #   stop                         launchctl disable, then bootout; builds/stopped says `household`
 #   start                        enable, then bootstrap (kickstart -k if it is loaded); builds/stopped
 #                                deleted, whatever the check then gives; the server check
@@ -120,7 +124,7 @@
 # Each that stops or starts the engine or writes or deletes a record takes the lock, and so does `app`, so that it never
 # meets an update writing the app. While builds/stopped exists, whatever it holds and whether or not it can be read,
 # `update`, `people`, `restart`, `key add` and `key revoke` refuse and name `auster start`; `start`, `rollback`,
-# `status`, `key show`, `key copy`, `app`, `verify`, `network`, `unhold`, `cleanup` and `remove` work, and `open`
+# `status`, `report`, `key show`, `key copy`, `app`, `verify`, `network`, `unhold`, `cleanup` and `remove` work, and `open`
 # says that the server is stopped. A `stopped` of a newer format is left as it is: `start` and `stop` then refuse.
 #
 # Records written here (D3.1): the lock `builds/updating` (one line: `auster-record 1`, the process, the
@@ -2517,8 +2521,250 @@ au_status() { # -> B6: what serves, the engine job's last start, why the engine 
   return 0
 }
 
+# --- the report (docs/plans/report.md): a fixed list of fields, docs/report-fields.tsv, shown in full and written to
+# ~/auster-report.txt for the person to read and send, or not. It sends nothing, opens nothing, takes no lock and writes
+# nothing in the data root; every record is read through its reader and every value matched before it is used, and the
+# report's lines are made by this code alone, from a matched value, a count or a band, never from a record's bytes ------
+
+AU_REP=       # the report as it is made, one field a line: the key, a tab, the value
+AU_REP_TMP=   # the temporary file in the home folder, until it is moved into place; the EXIT trap removes it (au_rep_clean)
+AU_RE_WEEK='^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$'   # an ISO week, as date's %G-W%V gives it
+AU_REP_FILE=auster-report.txt
+
+au_rep_add() { AU_REP+="$1$AU_T$2"$'\n'; }   # KEY VALUE -> one line of the report
+
+au_rep_clean() { [ -z "$AU_REP_TMP" ] || rm -f "$AU_REP_TMP"; AU_REP_TMP=; }   # the EXIT trap's part, and a failed write's
+
+au_rep_not() { # FILE RC -> the value of a field whose record does not read (section 3, rule 2): none when there is nothing
+  # by that name, not even a link; newer for a reader's 2; unreadable for anything else
+  if [ ! -e "$1" ] && [ ! -L "$1" ]; then printf none
+  elif [ "$2" = 2 ]; then printf newer
+  else printf unreadable; fi
+}
+
+au_rep_week() { # SECONDS -> the ISO week of that moment in UTC, `2026-W48`; 1 when date gives none
+  local w
+  w=$(date -u -r "$1" +%G-W%V 2>/dev/null) && [[ $w =~ $AU_RE_WEEK ]] || return 1
+  printf '%s' "$w"
+}
+
+au_rep_round() { # SPEED -> a writing speed as A5 keeps it (AU_RE_SPEED, matched by its reader), half up to whole tokens a
+  # second, and at least 1: rounded on its decimal string, so that nothing is lost to arithmetic
+  local i=${1%%.*} f=
+  case "$1" in *.*) f=${1#*.} ;; esac
+  case "$f" in [5-9]*) i=$((i + 1)) ;; esac
+  [ "$i" -ge 1 ] || i=1
+  printf '%s' "$i"
+}
+
+au_rep_memory() { # BYTES -> the nearest of the memory sizes Macs are sold with, in GB of 1,024 MiB as About This Mac gives
+  # them (a tie goes up), compared in whole bytes; other below 6 GB or above 768 GB
+  local b=$1 g=1073741824 c best= bd= d
+  if [ "$b" -lt $((6 * g)) ] || [ "$b" -gt $((768 * g)) ]; then printf other; return 0; fi
+  for c in 8 16 18 24 32 36 48 64 96 128 192 256 512; do
+    d=$((b - c * g)); [ "$d" -ge 0 ] || d=$((-d))
+    if [ -z "$bd" ] || [ "$d" -le "$bd" ]; then best=$c bd=$d; fi
+  done
+  printf '%s' "$best"
+}
+
+au_rep_gpu() { # GPU-MIB MEMORY-BYTES -> the GPU limit as the nearest whole percent of the memory, half up; unreadable when
+  # either is 0 or the limit exceeds the memory
+  local g=$1 m=$2
+  if [ "$g" = 0 ] || [ "$m" = 0 ] || [ $((g * 1048576)) -gt "$m" ]; then printf unreadable; return 0; fi
+  printf '%s' $(((g * 1048576 * 200 + m) / (2 * m)))
+}
+
+au_rep_disk() { # -> the free disk of the data root's volume as a band of GB of 1,000,000,000, as au_bytes counts (each band
+  # includes its lower edge): the Available column of `df -k`, in macOS's own form, read as capability-lib.js's auCapDf
+  # reads it; unreadable otherwise
+  local out l l1= l2= n=0 k='(0|[1-9][0-9]{0,11})' re b
+  out=$(df -k "$AU_DATA" 2>/dev/null) || { printf unreadable; return 0; }
+  while IFS= read -r l; do n=$((n + 1)); case "$n" in 1) l1=$l ;; 2) l2=$l ;; esac; done <<< "$out"
+  # the volume's line, searched rather than matched from its start: macOS's regex library finds no match for the
+  # whole-line form ^[^[:space:]].*[ ]+... when it ends in [ ]+/.*$ (measured 2026-12-01, bash 3.2), and the device's name
+  # may hold spaces; so the line must start with a name, and the first run of three figures and a percent is the one read
+  re="[ ]+$k[ ]+$k[ ]+$k[ ]+[0-9]{1,3}%([ ]+[0-9]+[ ]+[0-9]+[ ]+[0-9]{1,3}%)?[ ]+/"
+  if [ "$n" != 2 ] || ! [[ $l1 =~ ^Filesystem\ +1024-blocks\ +Used\ +Available\ +Capacity(\ +iused\ +ifree\ +%iused)?\ +Mounted\ on$ ]] ||
+     [[ $l2 == *[[:cntrl:]]* ]] || ! [[ $l2 =~ ^[^[:space:]] ]] || ! [[ $l2 =~ $re ]]; then
+    printf unreadable; return 0
+  fi
+  b=$((BASH_REMATCH[3] * 1024))
+  if [ "$b" -lt 50000000000 ]; then printf 'under 50 GB'
+  elif [ "$b" -lt 100000000000 ]; then printf '50 to 99 GB'
+  elif [ "$b" -lt 250000000000 ]; then printf '100 to 249 GB'
+  else printf '250 GB or more'; fi
+}
+
+au_rep_count() { # DIR -> AU_REP_N, AU_REP_BAD, AU_REP_NEW: the entries of kept/ or failed/ that read, that cannot be read, and
+  # that are of a newer format (au_entry_read); and AU_REP_IDS, each that reads as `build@week` (the ISO week of its
+  # name's date), in the order of their names. A name whose date `date` refuses (a month of 13, an hour of 24) counts as
+  # one that cannot be read
+  local e rc w
+  AU_REP_N=0 AU_REP_BAD=0 AU_REP_NEW=0 AU_REP_IDS=()
+  for e in "$1"/*; do
+    [ -e "$e" ] || [ -L "$e" ] || continue
+    rc=0; au_entry_read "$e" || rc=$?
+    case "$rc" in
+      0)
+        w=${e##*/}; w=${w%%Z-*}Z
+        w=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$w" +%G-W%V 2>/dev/null) && [[ $w =~ $AU_RE_WEEK ]] ||
+          { AU_REP_BAD=$((AU_REP_BAD + 1)); continue; }
+        AU_REP_N=$((AU_REP_N + 1)) AU_REP_IDS+=("$AU_SV_BUILD@$w") ;;
+      2) AU_REP_NEW=$((AU_REP_NEW + 1)) ;;
+      *) AU_REP_BAD=$((AU_REP_BAD + 1)) ;;
+    esac
+  done
+}
+
+au_rep_counted() { # -> AU_REP_N's count as the report gives it, then `, N unreadable` and `, N newer` when any are
+  local v=$AU_REP_N
+  [ "$AU_REP_BAD" = 0 ] || v+=", $AU_REP_BAD unreadable"
+  [ "$AU_REP_NEW" = 0 ] || v+=", $AU_REP_NEW newer"
+  printf '%s' "$v"
+}
+
+au_rep_mac() { # -> the Mac's block (section 4), once, in the order of docs/report-fields.tsv
+  local f rc v s g m i ka=
+  au_rep_add report 'auster-report 1'
+  f="$AU_DATA/_update/scripts"; rc=0; au_line_read "$f" 4 || rc=$?
+  if [ "$rc" = 0 ]; then
+    if [[ ${AU_LF[0]} =~ ^(release|tag)$ ]] && [[ ${AU_LF[1]} =~ $AU_RE_VERSION ]]; then v="${AU_LF[1]} ${AU_LF[0]}"; else v=unreadable; fi
+  else v=$(au_rep_not "$f" "$rc"); fi
+  au_rep_add auster "$v"
+  v=$(date -u +%G-W%V 2>/dev/null) && [[ $v =~ $AU_RE_WEEK ]] || v=unreadable
+  au_rep_add week "$v"
+  if s=$(pmset -g batt 2>/dev/null); then   # the installer's own rule (au_step4_measure)
+    case "$s" in *InternalBattery*) v=laptop ;; *) v=desktop ;; esac
+  else v=unreadable; fi
+  au_rep_add mac "$v"
+  v=$(sysctl -n machdep.cpu.brand_string 2>/dev/null)
+  s='^Apple M[1-9][0-9]?( Pro| Max| Ultra)?$'
+  [[ $v =~ $s ]] || v=other
+  au_rep_add chip "$v"
+  au_mac_read
+  g= m=
+  case "$AU_MAC" in
+    ok)
+      for ((i = 1; i < ${#AU_MAC_LINES[@]}; i++)); do
+        au_split "${AU_MAC_LINES[$i]}"
+        case "${AU_F[0]}" in gpu-mib) g=${AU_F[1]} ;; memory-bytes) m=${AU_F[1]} ;; keep-awake) ka=${AU_F[1]} ;; esac
+      done
+      au_rep_add memory "$(au_rep_memory "$m")"
+      au_rep_add gpu-limit "$(au_rep_gpu "$g" "$m")" ;;
+    newer) au_rep_add memory newer; au_rep_add gpu-limit newer; ka=newer ;;
+    *) ka=$(au_rep_not "$AU_DATA/builds/mac" 1); au_rep_add memory "$ka"; au_rep_add gpu-limit "$ka" ;;
+  esac
+  if v=$(sw_vers -productVersion 2>/dev/null) && [[ $v =~ $AU_RE_MACOS ]]; then v=${v%%.*}; else v=unreadable; fi
+  au_rep_add macos "$v"
+  au_rep_add keep-awake "$ka"
+  s=$(pmset -g 2>/dev/null | awk '$1 == "sleep" { print $2; exit }')   # as au_status reads it
+  case "$s" in 0) v=never ;; ''|*[!0-9]*) v=unreadable ;; *) v=allowed ;; esac
+  au_rep_add sleep "$v"
+  au_rep_add disk-free "$(au_rep_disk)"
+  au_key_list
+  case "${#AU_KEY_IDS[@]}" in 0|1) v=${#AU_KEY_IDS[@]} ;; 2|3) v='2 to 3' ;; 4|5|6|7) v='4 to 7' ;; *) v='8 or more' ;; esac
+  au_rep_add devices "$v"
+  rc=0; au_probe_read || rc=$?
+  if [ "$rc" = 0 ]; then
+    if [ "$AU_PR_RESULT" = - ]; then v=none
+    elif [ "$AU_PR_SPEED" = - ]; then v=$AU_PR_RESULT
+    else v="$AU_PR_RESULT $(au_rep_round "$AU_PR_SPEED")"; fi
+  else v=$(au_rep_not "$AU_DATA/_update/engine" "$rc"); fi
+  au_rep_add probe "$v"
+  au_stopped_read
+  case "$AU_STOPPED:$AU_STOPPED_WHY" in
+    no:*) v=no ;; newer:*) v=newer ;; yes:household) v=household ;; yes:open) v=open ;; *) v=unreadable ;;
+  esac
+  au_rep_add stopped "$v"
+  f="$AU_DATA/_update/offer"; rc=0; au_line_read "$f" 2 || rc=$?
+  if [ "$rc" = 0 ]; then
+    if [[ ${AU_LF[0]} =~ $AU_RE_VERSION ]]; then v=${AU_LF[0]}; else v=unreadable; fi
+  else v=$(au_rep_not "$f" "$rc"); fi
+  au_rep_add newest-known "$v"
+  f="$AU_DATA/_update/tried"; rc=0; au_line_read "$f" 1 || rc=$?
+  if [ "$rc" = 0 ]; then   # matched as updates.sh matches its times; the end of the year 9999 at most
+    if [[ ${AU_LF[0]} =~ ^(0|[1-9][0-9]{0,11})$ ]] && [ "${AU_LF[0]}" -le 253402300799 ] && v=$(au_rep_week "${AU_LF[0]}"); then :; else v=unreadable; fi
+  else v=$(au_rep_not "$f" "$rc"); fi
+  au_rep_add last-check "$v"
+  f="$AU_DATA/_update/withdrawn"; rc=0; au_line_read "$f" 2 || rc=$?   # the check job's record of U8's notification
+  if [ "$rc" = 0 ]; then
+    if [[ ${AU_LF[0]} =~ $AU_RE_BUILD ]] && [[ ${AU_LF[1]} =~ ^[12]$ ]]; then v="${AU_LF[0]} ${AU_LF[1]}"; else v=unreadable; fi
+  else v=$(au_rep_not "$f" "$rc"); fi
+  au_rep_add withdrawn-told "$v"
+  if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then v=yes; else v=no; fi
+  au_rep_add unchecked-programs "$v"
+}
+
+au_rep_recipe() { # RECIPE -> that recipe's block (section 4), in the order of docs/report-fields.tsv
+  local r=$1 d="$AU_DATA/builds/$1" rc v i
+  au_rep_add recipe "$r"
+  rc=0; au_desc_read "$d/serving" || rc=$?
+  if [ "$rc" = 0 ]; then
+    au_rep_add build "$AU_SV_BUILD"
+    au_rep_add setting "$AU_SV_PEOPLE $AU_SV_CONTEXT"
+    if [ "$AU_SV_SPEED" = 0 ]; then v=unchecked; else v=$(au_rep_round "$AU_SV_SPEED"); fi   # A5: not yet checked, as au_status reads it
+    au_rep_add speed "$v"
+  else
+    v=$(au_rep_not "$d/serving" "$rc")
+    au_rep_add build "$v"; au_rep_add setting "$v"; au_rep_add speed "$v"
+  fi
+  rc=0; au_start_read "$r" || rc=$?
+  if [ "$rc" = 0 ]; then v=$AU_ST_CODE; else v=$(au_rep_not "$d/start" "$rc"); fi
+  au_rep_add start "$v"
+  au_rep_count "$d/kept"
+  au_rep_add kept "$(au_rep_counted)"
+  au_rep_count "$d/failed"
+  v=$(au_rep_counted)
+  for ((i = 0; i < ${#AU_REP_IDS[@]} && i < 16; i++)); do v+=" ${AU_REP_IDS[$i]}"; done
+  [ "${#AU_REP_IDS[@]}" -le 16 ] || v+=" and $((${#AU_REP_IDS[@]} - 16)) more"
+  au_rep_add failed "$v"
+  au_hold_read "$r"
+  case "$AU_HOLD" in ok) v=${#AU_HOLD_IDS[@]} ;; absent) v=none ;; newer) v=newer ;; *) v=unreadable ;; esac
+  au_rep_add held "$v"
+}
+
+au_rep_write() { # -> ~/auster-report.txt holds AU_REP alone, replacing an earlier one by rename (section 3, rule 5): a
+  # hidden temporary file beside it, .auster-report.txt.XXXXXX, made by mktemp (0600 from its creation) and moved into place
+  # with mv -h, so that a link at that name is replaced and never followed; 0, or 1 with AU_REP_WHY, the reason rule 8's
+  # words give
+  local f="$HOME/$AU_REP_FILE"
+  AU_REP_WHY=
+  if ! au_dir_ok "$HOME"; then AU_REP_WHY="Auster does not write into this home folder"; return 1; fi
+  if [ -d "$f" ] && [ ! -L "$f" ]; then AU_REP_WHY="a folder has that name"; return 1; fi   # mv would move the file into it
+  AU_REP_TMP=$(mktemp "$HOME/.$AU_REP_FILE.XXXXXX" 2>/dev/null) && [ -f "$AU_REP_TMP" ] &&
+    printf '%s' "$AU_REP" > "$AU_REP_TMP" 2>/dev/null && mv -f -h "$AU_REP_TMP" "$f" 2>/dev/null ||
+    { AU_REP_TMP=${AU_REP_TMP:-}; au_rep_clean; AU_REP_WHY="the file could not be written"; return 1; }
+  AU_REP_TMP=
+}
+
+au_cmd_report() { # -> docs/plans/report.md: the report shown in full, then a blank line and the words of section 3, rule 6
+  # (or rule 8's when the file cannot be written); works while the engine is stopped. 0 shown and written; 1 nothing read
+  # (no data root, or one that fails au_root_check); 3 shown, but the file not written
+  local d r k
+  au_root_check "$AU_DATA" || return 1
+  if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed on this Mac, so there is nothing to report."; return 1; fi
+  AU_REP=
+  au_rep_mac
+  for d in "$AU_DATA"/builds/r*; do   # each recipe that holds anything, so a first install whose test failed is reported
+    r=${d##*/}
+    [[ $r =~ $AU_RE_RECIPE ]] && [ -d "$d" ] && [ ! -L "$d" ] || continue
+    for k in serving kept failed hold; do
+      if [ -e "$d/$k" ] || [ -L "$d/$k" ]; then au_rep_recipe "$r"; break; fi
+    done
+  done
+  if au_rep_write; then
+    printf '%s\n' "$AU_REP"
+    au_say "Nothing was sent. The report above is in the file $AU_REP_FILE in your home folder (in Finder: Go, Home). If you want to share it with the Auster project, read it first, then email that file to reports@auster.build. It holds only the lines above."
+    return 0
+  fi
+  printf '%s\n' "$AU_REP"
+  au_say "Nothing was sent, and the report could not be written to the file $AU_REP_FILE in your home folder: $AU_REP_WHY. If you want to share it with the Auster project, copy the lines above into an email to reports@auster.build."
+  return 3
+}
+
 au_usage() {
-  au_say "usage: auster status | update [--retry] | stop | start | restart | network | verify | people <n> | remove" \
+  au_say "usage: auster status | report | update [--retry] | stop | start | restart | network | verify | people <n> | remove" \
     "              auster rollback [--withdrawn-ok] [<recipe id>] | unhold [<recipe id>] | cleanup [<recipe id>]" \
     "              auster key add <name> | key revoke <name> | key show <name> | key copy <name>" \
     "              auster open | app" >&2
@@ -2537,11 +2783,12 @@ auster_main() {
   else
     au_identity || exit 1
   fi
-  trap 'au_lock_release; au_qr_leave; au_tmp_clean' EXIT   # and this run's temporary folders (au_tmp; T136, T137)
+  trap 'au_lock_release; au_qr_leave; au_tmp_clean; au_rep_clean' EXIT   # and this run's temporary folders (au_tmp; T136, T137) and file (au_rep_write)
   trap 'exit 130' INT
   trap 'exit 143' TERM
   case "${1:-}:$#" in
     status:1) au_status; rc=$? ;;
+    report:1) au_cmd_report; rc=$? ;;
     open:1) au_cmd_open; rc=$? ;;
     open:2) if [ "$2" = --app ]; then au_cmd_open; rc=$?; else au_usage; fi ;;
     app:1) au_cmd_app; rc=$? ;;

@@ -1,0 +1,3 @@
+# file: common/auster
+# the Mac's block repeated for each recipe
+s/then au_rep_recipe "\$r"; break; fi$/then au_rep_mac; au_rep_recipe "$r"; break; fi/

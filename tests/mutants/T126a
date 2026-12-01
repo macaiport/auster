@@ -1,0 +1,3 @@
+# file: common/auster
+# an argument accepted: report with anything after it runs
+s/^    report:1) au_cmd_report; rc=\$? ;;$/    report:*) au_cmd_report; rc=$? ;;/

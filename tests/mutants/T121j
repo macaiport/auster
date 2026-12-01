@@ -1,0 +1,3 @@
+# file: common/auster
+# a second copy written elsewhere in the home folder
+s/^  AU_REP_TMP=$/  AU_REP_TMP=; printf %s "$AU_REP" > "$HOME\/.auster-last-report"/

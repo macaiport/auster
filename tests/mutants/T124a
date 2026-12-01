@@ -1,0 +1,3 @@
+# file: common/auster
+# exit 0 when the file is not written
+s/^  return 3$/  return 0/

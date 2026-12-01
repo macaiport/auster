@@ -1,0 +1,3 @@
+# file: common/auster
+# a field missing: the sleep line never added
+s/^  au_rep_add sleep "\$v"$/  :/

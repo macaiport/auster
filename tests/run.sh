@@ -44,7 +44,7 @@ if [ "${1:-}" = --mutants ]; then
     for p in tools tests common assets install.sh registry.tsv site CHANGELOG.md README.md; do
       [ -e "$ROOT/$p" ] && cp -R "$ROOT/$p" "$copy/"
     done
-    mkdir -p "$copy/docs" && cp -R "$ROOT/docs/brand" "$ROOT/docs/plans" "$copy/docs/"   # T129's icon, the site's mark, the plans T148 reads
+    mkdir -p "$copy/docs" && cp -R "$ROOT/docs/brand" "$ROOT/docs/plans" "$ROOT/docs/report-fields.tsv" "$copy/docs/"   # T129's icon, the site's mark, the plans T148 reads, the report's fields (T121 to T128)
     sed -f "$m" "$copy/$file" > "$copy/$file.new" && cat "$copy/$file.new" > "$copy/$file" && rm "$copy/$file.new"
     if cmp -s "$ROOT/$file" "$copy/$file"; then echo "REFUSED  $id: it no longer applies to $file"; other=$((other + 1)); continue; fi
     if [ "$num" = 98 ]; then tf=$(files_for "$copy"); else tf=$(files_for "$copy" "$num"); fi

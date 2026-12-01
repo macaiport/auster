@@ -1,0 +1,3 @@
+# file: common/auster
+# the file written into the data root, not the home folder
+s/^  local f="\$HOME\/\$AU_REP_FILE"$/  local f="$AU_DATA\/$AU_REP_FILE"/

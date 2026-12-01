@@ -1,0 +1,3 @@
+# file: common/auster
+# the words written into the file too
+s/printf '%s' "\$AU_REP" > "\$AU_REP_TMP" 2>\/dev\/null/printf '%s\\nNothing was sent.\\n' "$AU_REP" > "$AU_REP_TMP" 2>\/dev\/null/

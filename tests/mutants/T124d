@@ -1,0 +1,3 @@
+# file: common/auster
+# the temporary file left when the write fails
+s/^au_rep_clean() { \[ -z "\$AU_REP_TMP" \] || rm -f "\$AU_REP_TMP"; AU_REP_TMP=; }/au_rep_clean() { AU_REP_TMP=; }/

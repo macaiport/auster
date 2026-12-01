@@ -1,0 +1,3 @@
+# file: common/auster
+# %Y for %G: the calendar year with the ISO week
+s/^  v=\$(date -u +%G-W%V 2>\/dev\/null)/  v=$(date -u +%Y-W%V 2>\/dev\/null)/

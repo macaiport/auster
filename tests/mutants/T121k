@@ -1,0 +1,4 @@
+# file: common/auster
+# two keys swapped: keep-awake before macos
+s/^  au_rep_add macos "\$v"$/  au_rep_add keep-awake "$ka" # swapped/
+s/^  au_rep_add keep-awake "\$ka"$/  au_rep_add macos "$v"/

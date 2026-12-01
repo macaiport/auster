@@ -1,0 +1,3 @@
+# file: common/auster
+# mv without -h: a link to a folder followed
+s/mv -f -h "\$AU_REP_TMP"/mv -f "$AU_REP_TMP"/
