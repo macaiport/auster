@@ -35,8 +35,8 @@ discussed before a design is fixed. Its open decisions are at the end (LD1 to LD
 
 Today the chat page talks straight to `llama-server` (v0.1 plan, BD1). Per-person usage figures and
 memory both need Auster between the household's devices and the engine: a small server of Auster's own
-that speaks the OpenAI-style API on both sides. The concept and the v0.1 plan call it the front door and
-place it in phase 6.
+that speaks the OpenAI-style API on both sides. The concept and the v0.1 plan call it the front door;
+since 2026-12-01 it is phases 4 and 5 (`SPEC.md`, the server before the clients).
 
 It would:
 

@@ -80,7 +80,7 @@ A run that reaches a limit stops and reports; it never borrows from tomorrow.
 ### E1. What it is
 
 Sending a question, or one step of an agent, to a larger model run by a provider, through the same
-OpenAI-style API. The concept places it as an optional hook in phase 6. Auster runs no data center of its
+OpenAI-style API. The concept places it as an optional hook in its v0.4, which is phase 5 here. Auster runs no data center of its
 own and relays nothing: the household's Mac talks to the provider the household chose.
 
 ### E2. Ease of use
