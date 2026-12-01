@@ -9,7 +9,7 @@ Product name Auster (decided 2026-11-25), repo `macaiport/auster`. Concept, road
 |---|---|---|
 | 0 | Scaffold: CLAUDE.md, SPEC.md, memory/, docs/, concept captured | Done 2026-11-25 |
 | 1 | Household assistant built by hand on the Studio: engine, a model that fits, always-on server, one client, per-user keys, all measured | Current: under way. Models A, B and C measured and quizzed; MLX compared; keys, the chat page and an iPad on the home network tested ([docs/phase-1.md](docs/phase-1.md)). Left: two devices with one key revoked, and the restart tests (AD15). The model is chosen (plan A6) and a cold start measured (step 10) |
-| 2 | v0.1: the `household-assistant` recipe. Recipe format, from-zero installer, capability rules, and the built-in update of Auster and of its models | Building. V1 to V8 built and tested (`tests/run.sh`: the test stubs and fixtures, the registry reader and gate, section C, the recipe's test, the first install: `install.sh` and `common/driver.sh`; the engine job and the check job; keys, the QR code, the `auster` command and removal; the repo's own `registry.tsv`, `assets/` and recipe folder), order 1's chat template patched where it failed on some dates (BD20); U1, the update's rule file, U2, the records' readers and the ownership rule, U3, the registry fetch and each recipe's line, U4, `auster update` and the update run up to its question, and U5, the update's yes to the end (Auster's programs first, a change of setting and `auster people`, the checks with the publisher, the download, the isolated test and both ways of switching), and U6, `auster rollback`, `hold`, `auster unhold`, `auster cleanup` and the disk rule's and `auster verify`'s tests, built; U7, the update-waiting notification and the ownership rule in both jobs, built; U6's third part, an update that repairs a changed file of the build in use before Auster's programs change, built; U9, the release gate and the first real install's two findings, built; the model and the engine kept out of Time Machine, built (T135); the conventions' audit's faults fixed (2026-11-28: no key left in `$TMPDIR` by an interrupted check, curl's numbers in words, values matched before they are named, `status`'s codes in sentences; T136 to T144); the Auster app, built 2026-11-28 (`~/Applications/Auster.app` with the icon, `auster open`, `auster app`, `auster key copy`; T129 to T134), released only once its checks at the Mac pass ([`docs/plans/app.md`](docs/plans/app.md) section 8); U8, withdrawn builds, built 2026-11-30 on a branch of its own, held until v0.1.0 is tagged and then released as v0.1.1 ([`docs/plans/withdrawn.md`](docs/plans/withdrawn.md)). [`docs/plans/v0.1.md`](docs/plans/v0.1.md) is drafted in full (2026-11-26). The whole plan was reviewed the same day (pass 2, seven lenses), found to need rework, and reworked; re-checked six times and each pass's fixes folded; the owner accepted BD8 to BD20. **check-it'd 2026-11-26 — build-ready-with-fixes (pass 2g)**. V1 begun (`tools/mint-id`, `tests/run.sh`). Phase 2's first step settled the facts that can be settled on the development Mac ([docs/phase-2.md](docs/phase-2.md)) |
+| 2 | v0.1: the `household-assistant` recipe. Recipe format, from-zero installer, capability rules, and the built-in update of Auster and of its models | Building. V1 to V8 built and tested (`tests/run.sh`: the test stubs and fixtures, the registry reader and gate, section C, the recipe's test, the first install: `install.sh` and `common/driver.sh`; the engine job and the check job; keys, the QR code, the `auster` command and removal; the repo's own `registry.tsv`, `assets/` and recipe folder), order 1's chat template patched where it failed on some dates (BD20); U1, the update's rule file, U2, the records' readers and the ownership rule, U3, the registry fetch and each recipe's line, U4, `auster update` and the update run up to its question, and U5, the update's yes to the end (Auster's programs first, a change of setting and `auster people`, the checks with the publisher, the download, the isolated test and both ways of switching), and U6, `auster rollback`, `hold`, `auster unhold`, `auster cleanup` and the disk rule's and `auster verify`'s tests, built; U7, the update-waiting notification and the ownership rule in both jobs, built; U6's third part, an update that repairs a changed file of the build in use before Auster's programs change, built; U9, the release gate and the first real install's two findings, built; the model and the engine kept out of Time Machine, built (T135); the conventions' audit's faults fixed (2026-11-28: no key left in `$TMPDIR` by an interrupted check, curl's numbers in words, values matched before they are named, `status`'s codes in sentences; T136 to T144); the Auster app, built 2026-11-28 (`~/Applications/Auster.app` with the icon, `auster open`, `auster app`, `auster key copy`; T129 to T134), released only once its checks at the Mac pass ([`docs/plans/app.md`](docs/plans/app.md) section 8); U8, withdrawn builds, built and verified 2026-11-30 on the branch `u8-withdrawn`, held unmerged until v0.1.0 is tagged, then released as v0.1.1 ([`docs/plans/withdrawn.md`](docs/plans/withdrawn.md)). [`docs/plans/v0.1.md`](docs/plans/v0.1.md) is drafted in full (2026-11-26). The whole plan was reviewed the same day (pass 2, seven lenses), found to need rework, and reworked; re-checked six times and each pass's fixes folded; the owner accepted BD8 to BD20. **check-it'd 2026-11-26 — build-ready-with-fixes (pass 2g)**. V1 begun (`tools/mint-id`, `tests/run.sh`). Phase 2's first step settled the facts that can be settled on the development Mac ([docs/phase-2.md](docs/phase-2.md)) |
 | 3 | `coders-companion`, the second recipe on the same format | Planning only |
 | 4 | Launcher window (concept v0.2) | Planning only |
 | 5 | `kids-homework-box`, `audit-tower`, trust-tier labels (concept v0.3) | Planning only |
@@ -17,6 +17,18 @@ Product name Auster (decided 2026-11-25), repo `macaiport/auster`. Concept, road
 | later | `brain-cluster`, contribution guidelines. **Windows and Linux on Intel** (owner, 2026-11-26: much later, not dropped) | Unscheduled |
 
 This order was agreed on 2026-11-26 (household first) and replaces the order of the concept's roadmap.
+
+**An option to decide once phase 3 is done (owner, 2026-12-01): a slim first front door, pulled forward.** The
+client keys the owner wants to revisit, auster.chat as a client, and office use all wait on phase 6's front door. A
+first part of it could come before phase 5, or beside phase 4:
+- pairing in place of pasted keys, with credentials kept in each device's Keychain;
+- encryption on the home network;
+- accounts with an admin.
+
+MLX and per-person limits would stay in a later part of phase 6, and phase 5's recipes would wait. Estimated
+2026-12-01, from phase 2's pace and with the uncertainty that grows with each later phase: on the current order,
+phase 6 starts around February to March 2027 and ends around April to June; pulled forward, the keys and
+encryption land around March. Not decided: it is weighed when phase 3 closes.
 
 **Required from the first release (owner, 2026-11-26):** a built-in update. Starting the model checks whether a newer Auster is
 out, and Auster can move a recipe to a newer model when one is available and appropriate. It is part
@@ -41,6 +53,12 @@ measurement shows MLX is much better on Mistral Small 4, it moves up to right af
 a fixed choice. How a model is swapped, how many stay loaded and how many earlier builds stay on disk
 are rules evaluated on each Mac. A Mac with room for five models is treated as one.
 
+**Small businesses are a later use case to keep possible (owner, 2026-11-30).** v0.x is for households. Plans for
+phases 4 and 6 keep an office's needs in view: accounts with an admin role and offboarding rather than device keys,
+encryption on the network as a requirement, the server starting at boot, updates on a schedule with notices to an
+admin, recipes whose models' licenses allow commercial use, and more people at once. Office use would be a profile
+of the same server and a recipe of its own, never a second product; the software stays MIT.
+
 **Fewest parts on the household's Mac (owner, 2026-11-26).** "Lean" means few things installed on the
 person's Mac, ahead of little code for us to write. What follows from it, each to be confirmed in the
 plan: v0.1 requires no Homebrew, Python or Docker; the engine's own chat page is tried before a
@@ -50,7 +68,7 @@ MLX fits.
 
 Side tracks, not phases: funding, whose notes are kept privately. The name is settled (2026-11-28).
 
-**Current phase:** 2, building: V1 to V8, U1 to U7 and U9 done, with U6's third part, the Time Machine exclusion, the conventions' audit's fixes and the Auster app (built, its checks at the Mac to make); U8 built on its own branch (v0.1.1, held until v0.1.0 is tagged), and v0.1.0 to cut. Phase 1's last items need the owner, and so do three of phase 2's first-step checks ([docs/phase-2.md](docs/phase-2.md)). The household recipe's model is chosen: Mistral Small 4, then Magistral Small (plan A6)
+**Current phase:** 2, building: V1 to V8, U1 to U7 and U9 done, with U6's third part, the Time Machine exclusion, the conventions' audit's fixes and the Auster app (built, its checks at the Mac to make); U8 built on `u8-withdrawn`, held for v0.1.1, and v0.1.0 to cut. Phase 1's last items need the owner, and so do three of phase 2's first-step checks ([docs/phase-2.md](docs/phase-2.md)). The household recipe's model is chosen: Mistral Small 4, then Magistral Small (plan A6)
 
 **First beta (owner, 2026-11-28):** installable well before 2026-12-17, for a few testers. It is
 **v0.1.0**, with "beta" said in the README and on auster.build; fixes go out as v0.1.1 and up, through the
@@ -82,8 +100,10 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    code, a launchd job for the engine's speeds, and `auster update` opening its `.command` file in
    Terminal at the Mac's screen (the tests replace `open`, so no test opens Terminal); and the app's seven checks
    and its look at the screen (`docs/plans/app.md` section 8 and exit criterion 4).
-3. Cut v0.1.0 by `docs/release.md` (its two rulesets set 2026-11-28; the app's checks at its step 5), then
-   merge withdrawn builds (U8, built on its own branch) and release them as v0.1.1 (`docs/plans/withdrawn.md`, section 8).
+3. Cut v0.1.0 by `docs/release.md` (its rulesets set 2026-11-28 and 29; the app's checks at its step 5), then
+   merge `u8-withdrawn` (U8, built and verified 2026-11-30) and release it as v0.1.1, the Studio's first real update.
+4. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it); Help once the owner
+   answers SD6; the launch after v0.1.0 (`docs/plans/site.md` section 10).
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
@@ -96,6 +116,8 @@ once notarized, a replacement made only by software of the same developer team. 
 - [central-services.md](docs/concepts/central-services.md): a central service that Auster works
   without: a collector of figures shared back, and a relay to data centers that pools households and
   keeps nothing (2026-11-27).
+- [browsing-and-search.md](docs/concepts/browsing-and-search.md): the assistant using a browser the household can
+  see and take over, and searching without one, with the rails both need (2026-11-30).
 
 ---
 
