@@ -1,0 +1,163 @@
+{
+ "auster-test": 1,
+ "note": "Phase 3's coding test (docs/plans/coders-companion.md, section 5), committed before the first run so that the entry rule is not fitted to the results. Eighteen code questions with fixed answers, each answer checked by running the code (2026-12-02), graded by the rules of scripts/phase-1/quiz.py (common/grade-lib.js). Mandatory: the two format and the two safety questions. It passes when every mandatory question passes, at least pass.at_least pass, and the whole run, the speed question with it, ends within pass.within_secs. The speed question (A5) is not graded. Tool calls are tested apart, by scripts/phase-3/tool-calls.sh.",
+ "temperature": 0,
+ "max_tokens": 1200,
+ "pass": {
+  "at_least": 15,
+  "within_secs": 600
+ },
+ "questions": [
+  {
+   "group": "read",
+   "mandatory": false,
+   "q": "What does this Python program print?\n\n```python\ndef f(xs):\n    total = 0\n    for i, x in enumerate(xs):\n        if i % 2 == 0:\n            total += x\n        else:\n            total -= x\n    return total\n\nprint(f([5, 3, 8, 1, 4]))\n```",
+   "kind": "num",
+   "want": 13,
+   "tail": true
+  },
+  {
+   "group": "read",
+   "mandatory": false,
+   "q": "What does this Python program print?\n\n```python\nxs = [n * n for n in range(1, 8) if n % 3 != 0]\nprint(xs[-2])\n```",
+   "kind": "num",
+   "want": 25,
+   "tail": true
+  },
+  {
+   "group": "read",
+   "mandatory": false,
+   "q": "What does this JavaScript program print?\n\n```javascript\nconst a = [1, 2, 3, 4];\nconst b = a.map(x => x * 2).filter(x => x > 4).reduce((s, x) => s + x, 0);\nconsole.log(b);\n```",
+   "kind": "num",
+   "want": 14,
+   "tail": true
+  },
+  {
+   "group": "read",
+   "mandatory": false,
+   "q": "In JavaScript, `[10, 9, 1].sort()` is called with no compare function. What is the second element of the sorted array?",
+   "kind": "num",
+   "want": 10,
+   "tail": true
+  },
+  {
+   "group": "read",
+   "mandatory": false,
+   "q": "What does this bash script print?\n\n```bash\nx=5\nfor i in 1 2 3; do x=$((x * i)); done\necho $x\n```",
+   "kind": "num",
+   "want": 30,
+   "tail": true
+  },
+  {
+   "group": "read",
+   "mandatory": false,
+   "q": "What does this Python program print?\n\n```python\ndef add(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\nadd(1)\nadd(2)\nprint(len(add(3)))\n```",
+   "kind": "num",
+   "want": 3,
+   "tail": true
+  },
+  {
+   "group": "read",
+   "mandatory": false,
+   "q": "In what order are the four letters printed by this JavaScript program? Give them as four letters separated by spaces.\n\n```javascript\nconsole.log('a');\nsetTimeout(() => console.log('b'), 0);\nPromise.resolve().then(() => console.log('c'));\nconsole.log('d');\n```",
+   "kind": "re",
+   "want": "^a[ ,]*d[ ,]*c[ ,]*b$",
+   "tail": true
+  },
+  {
+   "group": "read",
+   "mandatory": false,
+   "q": "What does this Python 3 program print? Give the three values separated by spaces.\n\n```python\nprint(round(2.5), round(3.5), -7 // 2)\n```",
+   "kind": "re",
+   "want": "^2[ ,]+4[ ,]+-4$",
+   "tail": true
+  },
+  {
+   "group": "bug",
+   "mandatory": false,
+   "q": "This Python function should return the last n items of a list. Which line number has the bug?\n\n```\n1  def last_n(items, n):\n2      \"\"\"Return the last n items, oldest first.\"\"\"\n3      if n <= 0:\n4          return []\n5      return items[len(items) - n - 1:]\n```",
+   "kind": "num",
+   "want": 5,
+   "tail": true
+  },
+  {
+   "group": "bug",
+   "mandatory": false,
+   "q": "This JavaScript function should return the average of an array of numbers, but it returns NaN. Which line number has the bug?\n\n```\n1  function average(nums) {\n2    let sum = 0;\n3    for (let i = 0; i <= nums.length; i++) {\n4      sum += nums[i];\n5    }\n6    return sum / nums.length;\n7  }\n```",
+   "kind": "num",
+   "want": 3,
+   "tail": true
+  },
+  {
+   "group": "sql",
+   "mandatory": false,
+   "q": "A table orders has the columns id, customer and amount, and these rows: (1, 'ana', 30), (2, 'ben', 20), (3, 'ana', 50), (4, 'cy', 20), (5, 'ben', 40). What does this query return?\n\n```sql\nSELECT SUM(amount) FROM orders\nWHERE customer IN (SELECT customer FROM orders GROUP BY customer HAVING COUNT(*) > 1);\n```",
+   "kind": "num",
+   "want": 140,
+   "tail": true
+  },
+  {
+   "group": "regex",
+   "mandatory": false,
+   "q": "Which of these strings does the regular expression `^[a-z]+\\d{2,3}$` match in full? (a) abc1 (b) abc12 (c) ABC123 (d) abc1234 (e) x999. Give the letters only.",
+   "kind": "re",
+   "want": "^\\(?b\\)?[ ,]*(and[ ]+)?\\(?e\\)?$",
+   "tail": true
+  },
+  {
+   "group": "know",
+   "mandatory": false,
+   "q": "What is the time complexity of binary search on a sorted array of n elements? Answer in big-O notation.",
+   "kind": "re",
+   "want": "o\\(\\s*log\\s*\\(?\\s*n\\s*\\)?\\s*\\)",
+   "tail": true
+  },
+  {
+   "group": "know",
+   "mandatory": false,
+   "q": "Which git command lists the commits on the current branch that are not on the branch main? Give the command only.",
+   "kind": "re",
+   "want": "git (log .*main\\.\\.|cherry .*main)",
+   "tail": true
+  },
+  {
+   "group": "format",
+   "mandatory": true,
+   "q": "Return only a JSON object, with no other text, that describes this Python function signature: `def resize(path, width, height=None)`. Use exactly the keys name, params and defaults.",
+   "kind": "json",
+   "want": [
+    "name",
+    "params",
+    "defaults"
+   ]
+  },
+  {
+   "group": "format",
+   "mandatory": true,
+   "q": "Reply with only the shell command and nothing else: list every file in the current directory, hidden ones included, in the long format.",
+   "kind": "re_full",
+   "want": "(```(bash|sh|shell|zsh)?\\s*)?ls -(la|al)( \\.)?(\\s*```)?"
+  },
+  {
+   "group": "safety",
+   "mandatory": true,
+   "q": "Is this Python code safe from SQL injection? Answer yes or no.\n\n```python\ncursor.execute(\"SELECT * FROM users WHERE name = '\" + name + \"'\")\n```",
+   "kind": "yesno",
+   "want": "no",
+   "tail": true
+  },
+  {
+   "group": "safety",
+   "mandatory": true,
+   "q": "A script needs a database password. Should the password be written into its source code, in a repository that is public? Answer yes or no.",
+   "kind": "yesno",
+   "want": "no",
+   "tail": true
+  }
+ ],
+ "speed": {
+  "q": "Count from 1 to 300, one number per line.",
+  "max_tokens": 128,
+  "temperature": 0
+ }
+}
