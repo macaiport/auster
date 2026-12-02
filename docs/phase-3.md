@@ -40,6 +40,9 @@ first. Both are Q4_K_M, the household's order 2's quantization, so their figures
 The context the coding recipe offers is set from section 5's figures and the card's 256K, not from the file's
 393,216.
 
+**No date block in Devstral Small 2's template** (read 2026-12-02 from the run's pinned copy): it works out no date
+and holds none, so the fault BD20 patched in the household's order 1 (`docs/plans/v0.1.md`) cannot come back with it.
+
 ## The first runs (2026-12-02)
 
 **How they ran.** `scripts/phase-3/measure-coding.sh` on each file in turn on the development Mac (M5 Max, 64 GB),
