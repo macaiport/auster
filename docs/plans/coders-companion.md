@@ -59,7 +59,8 @@ estimates, measured in section 5. So on a 64 GB Mac the coding model does not fi
 person: the coding recipe's minimum context, set from section 5, decides whether option 3 helps a 64 GB Mac at all. A
 128 GB Mac would hold it beside order 1 if its GPU limit is in the same proportion as the development Mac's, which is
 not measured. An engine cannot see another engine's memory, and a pair over the limit broke both (`docs/phase-2.md`,
-section 6), so section C's sum is the only guard.
+section 6), so section C's sum is the only guard. **Measured 2026-12-02** (`docs/phase-3.md`): both Devstrals need
+18,686 MiB on the GPU for one person at 32K; beside order 2 they miss by 1,073 MiB at 32K and fit at 25,600 a person.
 
 | | Option | What it costs | Decided |
 |---|---|---|---|

@@ -39,3 +39,84 @@ first. Both are Q4_K_M, the household's order 2's quantization, so their figures
 
 The context the coding recipe offers is set from section 5's figures and the card's 256K, not from the file's
 393,216.
+
+## The first runs (2026-12-02)
+
+**How they ran.** `scripts/phase-3/measure-coding.sh` on each file in turn on the development Mac (M5 Max, 64 GB),
+engine `b12359`, one person, on the loopback address, each model's own chat template taken from its file and
+pinned. The household's engine was stopped for them (`auster stop`, at the owner's word) and started again after;
+the three runs took about a quarter of an hour. **The script first ran without `-lv 4`,** at which `b12359` does
+not print its buffer sizes, so its figures came out empty; they were taken in a second pass of about two minutes,
+the household's engine stopped again, with the script as fixed (`-lv 4`, as phase 1 measured, and `FIGURES_ONLY=1`).
+Everything else is from the first pass. The runs' folders are `runs/p3-20261202-*` in the measuring workspace.
+
+**Figures,** from the engine's own report (MiB; section C's sum, `docs/plans/v0.1.md` C2):
+
+| | Devstral Small 2507 | Devstral Small 2 | Mistral Small 4 (control) |
+|---|---|---|---|
+| Weights on the GPU | 13,302 | 13,302 | 41,923 |
+| Outside the GPU, at 32K: model + working buffer | 360 + 72 | 360 + 72 | 420 + 64 |
+| Cache per token | 160 KiB | 160 KiB | 22.5 KiB |
+| Working buffers on the GPU at 32K / 64K / 128K | 264 / 386 / 706 | 264 / 386 / 706 | 176 / 228 / 333 |
+| **On the GPU in all at 32K / 64K / 128K** | **18,686 / 23,928 / 34,488** | **18,686 / 23,928 / 34,488** | 42,819 / 43,591 / 45,136 |
+
+The two Devstrals report the same figures to the MiB, and the same weights as Magistral Small (`docs/phase-1.md`):
+one shape of 24B model. Mistral Small 4 at one person × 128K gives 45,136 MiB, the same as phase 1's four people ×
+32K, as C2's sum says it should. Ready (`/health` 200, the file already in memory): 1.3 to 3.5 s for the Devstrals,
+2 to 12 s for Mistral Small 4.
+
+**Beside order 2 on the development Mac** (C3: order 2 at four people × 32K is 34,447 MiB; the GPU limit 53,084; the
+margin 1,024): a Devstral for one person at 32K misses by 1,073 MiB. It fits at **25,600 a person**, the GPU rule
+binding; the rule for the rest of the Mac then leaves 12,659 MiB of the 12,288 it asks. The plan's estimate was
+about 22K, with order 2's working buffers (665 MiB) in place of the 264 measured here.
+
+**Speeds** (no prompt cache; 128 tokens written after each prompt). The prompts came to 5,833 and 23,306 tokens,
+not the 8K and 32K aimed at: the script's estimate of tokens per word was low (1.29 measured), corrected in the
+script for the next runs.
+
+| | Read 5,833 tokens | Then wrote | Read 23,306 tokens | Then wrote |
+|---|---|---|---|---|
+| Devstral Small 2507 | 887 tok/s | 35.6 tok/s | 714 tok/s | 29.4 tok/s |
+| Devstral Small 2 | 883 tok/s | 34.5 tok/s | 712 tok/s | 27.5 tok/s |
+| Mistral Small 4 (control) | 1,124 tok/s | 67.0 tok/s | 557 tok/s | 43.3 tok/s |
+
+**Tool calls and the coding test.** Each tool-call verdict below was checked by hand against its kept reply, and
+agrees with the script's.
+
+| | Ten tool calls | Coding test, run 1 and run 2 | Mandatory | Time | The engine's connections |
+|---|---|---|---|---|---|
+| Devstral Small 2507 | **0 of 10** | fail, 16 of 18 both times, the same verdicts | **3 of 4** | 108 s, 107 s | one socket, its own port, both times |
+| Devstral Small 2 | **10 of 10** | pass, 16 of 18 both times, the same verdicts | 4 of 4 | 100 s, 99 s | the same |
+| Mistral Small 4 (control) | **9 of 10** | pass, 16 of 18 both times, the same verdicts | 4 of 4 | 39 s, 38 s | the same |
+
+- **Devstral Small 2507 made no tool call.** Its file's own template never puts the tools in the prompt: the word
+  appears only in its default system message, which describes the scaffold it was trained for. Shown no tools, it
+  wrote calls as text with names of its own (`shell_execute`, `list_files_in_directory`), or said it could not open
+  files. With a template from elsewhere it might, but that is a build its publisher did not make; it was not tried.
+- **Devstral Small 2** made ten well-formed calls, each with the right function and arguments (`ls -la src/` for
+  the listing; a glob of its own, `**/*.{js,ts,jsx,tsx}`, for the search). bartowski's file, made before
+  llama.cpp's fix for its architecture, ran correctly on `b12359` by every measure here.
+- **Mistral Small 4** answered "List the files in the src folder" by calling `read_file` on `src`: a folder is not
+  a file, and `run_command` was the tool. The other nine were right.
+- **The questions missed.** All three missed the mutable default argument (the answer, 3, checked again by running
+  the code): Devstral Small 2507 answered 4, the other two 1. Devstral Small 2507 failed the mandatory JSON object for
+  a signature: its last line was a JSON object, but the reply as a whole did not parse as one, and the runner keeps
+  only the last line, so why is not known. Devstral Small 2 answered "b" to the regular expression, missing "e".
+  Mistral Small 4's reply to the SQL question ended in a code fence, and the grader found no 140 after its last
+  "Answer:".
+
+**Against the entry rule** (`docs/plans/coders-companion.md`, section 5), on this one run:
+
+| | Devstral Small 2507 | Devstral Small 2 | Mistral Small 4 (control) |
+|---|---|---|---|
+| Stable | **no:** no tool calls | yes | **no:** 9 of 10 tool calls |
+| Good at its job | **no:** a mandatory question | yes | yes |
+| Operable on the hardware | figures above; 25,600 beside order 2 | the same | serves the household today |
+| Not malicious | `publisher`, sha256 | `endorsed`, sha256 | the household's order 1 |
+| Licensed for its use | Apache-2.0 | Apache-2.0 | Apache-2.0 |
+| Private | yes | yes | yes |
+
+**So on the development Mac, Devstral Small 2 passes the entry rule's smallest form, and the other two do not.**
+Option 5 (the household's build serving the coding use) does not hold as measured, by one call in ten. Devstral
+Small 2507, as its publisher ships it, cannot be offered for tool use. One run is not many: CD4's later runs, and the
+iMac's, are still to come.
