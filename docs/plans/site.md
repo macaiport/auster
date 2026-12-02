@@ -246,21 +246,36 @@ says everything the site needs:
    it); `www`'s placeholders kept for it. Attaching the domain through the API makes no DNS record (measured by
    the website's session, 2026-11-29), so the `CNAME` is declared by hand. Expect a few minutes while the certificate is
    issued. `email_obfuscation` off and `always_use_https` on are already declared for the zone.
-4. **DNS and transport:** DNSSEC on (the `DS` record at the registrar, the owner's step), minimum TLS 1.2,
-   `CAA` records for the authorities Cloudflare uses (measured, not guessed), and `_dmarc.auster.build` `TXT`
-   `v=DMARC1; p=reject`. Until 2026-12-01 its reason was that the domain sends no mail of its own; since replies go
-   out through Resend (SD6), the policy holds only with Resend's DKIM record in place, signing as `auster.build`, so
-   that a reply passes DMARC: `p=reject` is declared in the same apply as Resend's records or after it, never before.
-   Resend's records (by its documentation, DKIM at `resend._domainkey` and an `MX` and an SPF `TXT` on its sending
-   subdomain, `send`) are copied from Resend's Domains page when the owner adds the domain, never guessed, and
-   declared in the settings file with their content; they stand beside Email Routing's and replace none of them.
-   Email Routing writes its own `MX`, SPF and DKIM records when the owner turns it on (SD6); the file lists the `MX` and DKIM records by name under
-   `managed_elsewhere`, and declares the SPF `TXT` with its content, since `managed_elsewhere` matches on type and
-   name only and would accept any apex `TXT`.
-5. **Web Analytics stays off.** The website's plan reads Cloudflare's automatic setup as on by default for
-   proxied sites, and a dashboard switch for a Pages project; this plan's platform lens read it as opt-in. Either
-   way the API that reads it needs a permission too broad to give, so the owner turns it off and confirms it in
-   the dashboard, and the outside check fails on any `<script` or `cloudflareinsights`.
+4. **DNS and transport,** in the launch apply: DNSSEC on (the `DS` record at the registrar, the owner's step),
+   minimum TLS 1.2, and `CAA` records for the authorities Cloudflare uses (measured, not guessed).
+5. **Mail's records, declared when the owner turns mail on, not at the launch** (corrected 2026-12-01, from the
+   website's session). Email Routing writes its own `MX`, SPF and DKIM records the moment the owner turns it on
+   (SD6), and from then the website's `cf:check` reports them as undeclared on `auster.build`. Mail may well come
+   before the launch: `reports@` must receive a test message before the version that ships `auster report`, and
+   Help waits for the addresses. So each record is declared as it appears, through the website's dry run and the
+   owner's approval:
+   - **Email Routing's,** when it is turned on: the `MX` and DKIM records by name under `managed_elsewhere`, and
+     the SPF `TXT` with its content, since `managed_elsewhere` matches on type and name only and would accept any
+     apex `TXT`.
+   - **Resend's** (by its documentation, DKIM at `resend._domainkey` and an `MX` and an SPF `TXT` on its sending
+     subdomain, `send`), when the owner adds the domain there: copied from Resend's Domains page, never guessed,
+     and declared with their content. They stand beside Email Routing's and replace none of them.
+   - **`_dmarc.auster.build` `TXT` `v=DMARC1; p=reject`,** in the same apply as Resend's DKIM record or after it,
+     never before. Until 2026-12-01 its reason was that the domain sends no mail of its own; since replies go out
+     through Resend (SD6), the policy holds only with Resend's DKIM record in place, signing as `auster.build`, so
+     that a reply passes DMARC.
+6. **Web Analytics stays off, by a Configuration Rule** (corrected 2026-12-01, from the website's session). This
+   plan had the owner turn it off in the dashboard, since the API for the account's switch needs a permission too
+   broad to give. On 2026-11-29 the website found the zone's automatic setup injecting the beacon into its pages
+   (so it is on by default, as the website's plan read it, not opt-in, as this plan's platform lens did), and
+   turned it off with a zone Configuration Rule instead (its plan's D10): phase `http_config_settings`, action
+   `set_config`, expression `true`, `disable_rum: true`, declared as `config_rules` in the settings file and
+   written by `cf:apply`. It needs Config Settings Read on the read token and Config Settings Write on the deploy
+   token, on the zone it is written to; a missing one shows in `cf:check` as a 403 naming the call. After that
+   apply no beacon was served on `auster.works`, its 404 page included. So the launch apply that attaches the
+   domain declares the same rule for `auster.build`, and the outside check's test for `<script` and
+   `cloudflareinsights` stays as the backstop. Until the launch `auster.build` only redirects, so nothing is
+   injected there yet.
 
 ## 8. Security and privacy
 
@@ -340,7 +355,8 @@ and the `report-page` id join the table in the version that ships `auster report
 3. **The rest:** Daily use, Help (once SD6 is set up) and Removing it; every obligation in section 9;
    T148; the design audit gate; the new parts recorded in `docs/conventions.md` section 3.
 4. **Launch,** after v0.1.0 is released (SD5): the production upload from `release`; the website's settings for
-   the domain and DNS, applied with the owner; the outside check; the accounts' two-factor sign-in read back;
+   the domain, DNS and the Configuration Rule, applied with the owner (mail's records come earlier, when mail is
+   turned on: section 7, item 5); the outside check; the accounts' two-factor sign-in read back;
    the README's line and its link to `auster.build`; the website's "three sites" row; and a new step in
    `docs/release.md`, after the move: deploy the guide from the release commit, then the outside check. All the
    same day.
