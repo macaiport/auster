@@ -7,6 +7,8 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
+## Unreleased
+
 ## v0.1.0 (2026-12-02)
 
 **The first alpha, with one recipe: the household assistant.** It is in use in one home for now, and not yet

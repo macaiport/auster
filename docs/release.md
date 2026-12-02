@@ -119,6 +119,12 @@ the tag, the publishers among them (both models at Hugging Face, and the engine'
 the registry's sha256), and `tests/run.sh` ended with `test files failed: 0` over 177 test files. No tag was made,
 since tags are shared by every worktree of a checkout. Steps 4 to 8 are untried.
 
+**Cut on 2026-12-02:** v0.1.0 at `8b03a53`, an alpha, steps 1 to 7 as written. The whole suite green (177 test files)
+and the gate passing every question but the tag; then the tag, the gate passing every question; step 5 on the
+development Mac, with the app's checks (`docs/phase-2.md`, section 17); `main`, the tag and `release` pushed; the
+release page made with the project's account (`GH_CONFIG_DIR` set to its `gh` folder), its text the changelog's
+section. Step 8 follows.
+
 ## What the gate asks
 
 `tools/release-gate` prints its questions with `tools/release-gate` and no arguments, and its test is
