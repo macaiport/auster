@@ -415,7 +415,10 @@ These need the owner, another device or another Mac, or a lasting change to this
 - Whether `launchctl enable` after `bootout` leaves a label in launchd's list of overrides: the check
   itself writes a lasting entry into this Mac's launchd settings.
 - The engine's speeds and start times under launchd with `ProcessType` `Interactive`: a launchd job on
-  this Mac, with the owner's word.
+  this Mac, with the owner's word. `scripts/phase-2/measure-launchd.sh` (2026-12-01) measures them on the
+  installed engine, which runs at phase 1's setting for this model (131,072 tokens shared by four slots), with
+  phase 1's requests word for word, so its figures compare directly; with `--restart` it times `auster restart`
+  to `/health` 200 too. The owner runs it; it was tried here against a stand-in only.
 - The firewall's questions, a `.local` name with IPv6 from an iPad, `launchctl` over SSH, FileVault over
   SSH, the GPU in a daemon, a first notification on a fresh account, and older macOS versions.
 - The 12 GiB left for the rest of the Mac, on the 36 GB MacBook (UL6).

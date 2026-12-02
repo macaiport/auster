@@ -33,7 +33,7 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   `tests/mutants/` to a copy of the source and requires its test to turn red.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
-- **Phase 1 and 2 measurements by hand:** `scripts/phase-1/` (see `docs/phase-1.md`, `docs/phase-2.md`).
+- **Phase 1 and 2 measurements by hand:** `scripts/phase-1/` and `scripts/phase-2/` (see `docs/phase-1.md`, `docs/phase-2.md`).
 
 ## Siblings
 - **1launcher** (`macgameport/1launcher`) is where the method came from: per-item folders, an installer
