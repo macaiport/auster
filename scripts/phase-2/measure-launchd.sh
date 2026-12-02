@@ -50,8 +50,12 @@ health() { curl -s -o /dev/null -w '%{http_code}' --max-time 2 "$URL/health"; }
 post() {  # $1 path, $2 body file, $3 output file; prints the HTTP code
   curl -s -o "$3" -w '%{http_code}' --max-time 900 -H @"$T/h" -H 'Content-Type: application/json' -d @"$2" "$URL$1"
 }
-engine() {  # -> PID, PPID_, PORT, CTX, NP, BUILD of the engine job's process, read from launchd and ps
-  PID=$(launchctl list "$LABEL" 2>/dev/null | sed -n 's/^[[:space:]]*"PID" = \([0-9][0-9]*\);$/\1/p')
+engine() {  # -> PID, PPID_, PORT, CTX, NP, BUILD of the engine job's process, read from launchd and ps. The job is
+  # found in the gui domain by `launchctl print`, as Auster's own commands find it (au_job_loaded), so that a run
+  # over SSH sees what `auster restart` sees
+  local p
+  p=$(launchctl print "gui/$(id -u)/$LABEL" 2>&1) || { LAUNCHCTL_SAYS=$(echo "$p" | head -2 | tr '\n' ' '); return 2; }
+  PID=$(echo "$p" | sed -n 's/^[[:space:]]pid = \([0-9][0-9]*\)$/\1/p' | head -1)
   [ -n "$PID" ] || return 1
   local a; a=" $(ps -o args= -p "$PID") "
   PPID_=$(ps -o ppid= -p "$PID" | tr -d ' ')
@@ -62,7 +66,12 @@ engine() {  # -> PID, PPID_, PORT, CTX, NP, BUILD of the engine job's process, r
   [ -n "$PORT" ]
 }
 
-engine || { echo "launchd shows no running process for $LABEL (or launchctl cannot be asked from here)" >&2; exit 1; }
+engine; rc=$?
+case $rc in
+  0) ;;
+  2) echo "launchctl print gui/$(id -u)/$LABEL failed$( [ -n "${SSH_CONNECTION:-}" ] && echo ' over SSH'): $LAUNCHCTL_SAYS" >&2; exit 1 ;;
+  *) echo "launchd knows the job $LABEL but shows no running engine process for it" >&2; exit 1 ;;
+esac
 URL="http://127.0.0.1:$PORT"
 PT=$(/usr/libexec/PlistBuddy -c 'Print :ProcessType' "$HOME/Library/LaunchAgents/$LABEL.plist" 2>/dev/null)
 
