@@ -170,6 +170,13 @@ For each candidate, at one person:
 4. The coding test twice at temperature 0, for repeatability (the household's test gave the same verdicts twice).
 5. Mistral Small 4, the household's build, on the same test: option 5 holds when it passes the entry rule.
 
+**Side by side** (owner, 2026-12-02): two candidates may run at once, when section C's sum fits and the household's
+engine is stopped, to compare their answers on the same questions (quality, tool calls, repeatability), since one
+engine's answers do not depend on the other's. Speeds and figures are taken one engine at a time, since each slows
+the other (`docs/phase-2.md`, section 6). Comparing settings this way (context, quant, temperature, prompt, template)
+is for the evaluation tool, later. Changing a model's weights (fine-tuning) would make a build no publisher made, and
+is not in this plan.
+
 On the iMac (M6, 32 GB), when it arrives: the same, for the smallest Mac Auster installs on (SPEC: 32 GB, 24 GB is
 refused), which is also the concept's target for this recipe.
 
