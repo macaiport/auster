@@ -523,16 +523,56 @@ Proposed for v0.1.0. The owner chose the first three, kept small, and they are b
    settings.
 3. **Built:** the page's tools off, by `customJson` `{"tools":[]}` in the UI config the engine job writes (T70,
    mutant T70e). It reaches only browsers that open the page for the first time, so the guide also says to Deny.
-   It needs one look in a fresh browser once the Mac runs it.
+   It needs one look in a fresh browser once the Mac runs it: **looked at 2026-12-02** (section 17).
 
 Not chosen for now:
 4. A second code beside the key's, holding the chat page's address, which the Camera offers to open, so that nobody
    types it.
 5. A plain label for the model on the page, in place of the build id.
 
+### 17. v0.1.0's release at the Mac (2026-12-02)
+
+**The run before the move (UL10).** The tag's driver, from a clean copy of its tree, as `docs/release.md` step 5
+says, on the development Mac. It measured the Mac with the engine already there, checked every file of build
+`b7275bkg6tizv` against its sha256, found the recipe OK for 4 people at 32,768 tokens each, and asked before
+changing Auster's programs (a `y` was refused for `yes`, as designed). On the yes it put them in place and restarted
+the server once, which answered at 75.3 tokens a second and refused a request with no key. It said "from v0.1.0 to
+v0.1.0", because this Mac's first install was given that name before the release existed (section 13); a Mac
+installed from the release does not see it.
+
+**The app's checks** (`docs/plans/app.md`, section 8), after `auster app`:
+
+| | Check | Result |
+|---|---|---|
+| 1 | A key put on the clipboard by `key copy` stays off an iPhone nearby (Handoff), and out of Spotlight's clipboard history | **Deferred** (owner, 2026-12-02): no iPhone by the Mac. To make before anyone else installs (phase 6) |
+| 2 | The clear on Return empties the clipboard | Passed: `pbpaste` printed nothing |
+| 3 | Listed by Spotlight and Launchpad | Apps lists it. Spotlight indexes it as an application (`mdls`, `mdfind`) but did not show it, even once it had been opened, among the many files named "auster" on this Mac. To look again in a fresh account (UL11) |
+| 4 | Kept in the Dock, it survives an update that replaces it | Waits for the first update that changes the app; it is kept in the Dock |
+| 5 | Renaming the bundle is not stopped by App Management | Passed: no notice |
+| 6 | A real double-click shows the alert in front | Passed, with the server stopped |
+| 7 | The page at `127.0.0.1` answers | Passed: the key from `key copy` accepted, and a question answered |
+
+**Exit criterion 4.** The page and the Dock show no home address, `.local` name, device name or key; the address bar
+shows `127.0.0.1:<port>`, by design. No key and no `.local` name is in the installed app or in `logs/`, counted
+without printing a value. The home address is in 26 lines of `logs/engine.log`: the engine's own lines naming the
+addresses it listens on, which the conventions allow in logs (`docs/conventions.md`, Logs). The criterion had asked
+for none in `logs/`; it now follows the conventions.
+
+**The page's tools off** (section 16, the third change): in a browser that had never opened the page, "what time is
+it?", the question the page's time tool answers, was answered by the model, with no tool asked for.
+
+**Noticed, for later:**
+- "The Applications folder of your home folder" was taken for the Mac's own Applications folder, the one in Finder's
+  sidebar. `open ~/Applications` found it.
+- On a Mac that said no to the `~/.zprofile` line, Terminal does not find `auster`, while the app's alert and the
+  guide say to type `auster start`. The full path works, or the line added later.
+- An update's words go only to its Terminal window, so nothing on the Mac says later how one ended (issue #4).
+
 ### Still open, and why
 
 These need the owner, another device or another Mac, or a lasting change to this Mac:
+
+- The app's Handoff check (section 17, check 1), with an iPhone by the Mac.
 
 - Whether `launchctl enable` after `bootout` leaves a label in launchd's list of overrides: the check
   itself writes a lasting entry into this Mac's launchd settings.
