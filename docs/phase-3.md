@@ -28,3 +28,14 @@ explained. bartowski's declares Apache-2.0, as the model's own card does, but wa
 before llama.cpp's fix for this architecture (pull request 17945, merged 2025-12-12): whether `b12359` runs it
 correctly is the first thing its run shows. If it does not, unsloth's is the fallback, with its license asked about
 first. Both are Q4_K_M, the household's order 2's quantization, so their figures compare with Magistral Small's.
+
+**Fetched the same day, both sha256 matching,** at the sizes above. Their headers, read without loading them
+(`scripts/phase-2/gguf-template.py`):
+
+| File | Architecture | The file's context limit | Its chat template |
+|---|---|---|---|
+| Devstral Small 2507 | `llama` | 131,072 | 7,595 bytes, sha256 `9de879b9…` |
+| Devstral Small 2 (bartowski) | `mistral3` | 393,216, above the card's 256K | 5,320 bytes, sha256 `ed825380…` |
+
+The context the coding recipe offers is set from section 5's figures and the card's 256K, not from the file's
+393,216.
