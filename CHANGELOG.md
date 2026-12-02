@@ -7,7 +7,24 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
-## Unreleased
+## v0.1.1 (2026-12-02)
+
+**An update to Auster's own programs only: no model or engine is downloaded.** It is the first update to go
+through the built-in update (`auster update`).
+
+- **When the build your Mac serves is withdrawn, Auster's regular check now tells you, and says why.** Its
+  notification gives the reason: a security problem found in it, a connection to the internet by itself, poor or
+  wrong answers, a license that no longer lets Auster offer it, or a file its publisher no longer offers. It comes at
+  most twice for one build. The assistant keeps serving, since nothing Auster does from a distance stops it; the
+  notification names `auster update` when another build is offered, and `auster stop` for a security problem or a
+  connection to the internet when none is.
+- **`auster status`, `auster rollback` and the update give the same reason, in the same words.** A build replaced by a
+  newer one, or by the same files with corrected figures, is called replaced, not withdrawn, and `auster rollback`
+  goes back to it without `--withdrawn-ok`.
+- **An update that cannot fetch again a file its publisher no longer offers now says what will work.** It used to
+  say that pasting the installer line again would fetch it, which cannot work. It now names `auster rollback` when an
+  earlier build is kept on the Mac, and otherwise `auster remove` and a fresh install, after which every device
+  needs a new key.
 
 ## v0.1.0 (2026-12-02)
 
