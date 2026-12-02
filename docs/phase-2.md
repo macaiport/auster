@@ -407,6 +407,40 @@ served locally, all nine pages (eight and the not-found page):
 Not covered here: the copy of the line in Safari and Chrome by hand (`pbpaste | shasum`), which is the owner's
 at the launch; and Help, not yet written.
 
+### 15. The engine under launchd (2026-12-01)
+
+D12 asked whether the engine's speeds and start times change under launchd with `ProcessType` `Interactive`,
+against phase 1's figures from a shell. `scripts/phase-2/measure-launchd.sh` sends phase 1's requests word for
+word to the installed engine, with Auster's probe key, and with `--restart` times `auster restart` to `/health`
+200. The owner ran it twice, twelve minutes apart, on the development Mac. Phase 1 measured the same engine
+build (`b12359`) and the same model file; its run at four slots had the installed engine's setting, 131,072
+tokens shared by four slots, and its run at one slot and 32K gives the spread of phase 1's own figures.
+
+| | Phase 1, from a shell (2026-11-26) | Under launchd, run 1 | Run 2 |
+|---|---|---|---|
+| Ready after a restart, the file in memory | 2.6 s (both runs) | 10.2 s | **3.9 s** |
+| A ~1K prompt (1,034 tokens) read | 1,208 to 1,473 tok/s | 1,400 tok/s | 1,467 tok/s |
+| 128 tokens written after it | 77.9 tok/s (both runs) | 72.8 tok/s | 75.2 tok/s |
+| A ~8K prompt (8,349 tokens) read | 977 tok/s (both runs) | 943 tok/s | 975 tok/s |
+| 128 tokens written after it | 60.9 to 62.3 tok/s | 58.6 tok/s | 59.7 tok/s |
+| Two people at once, each | 59.6 tok/s | 54.5 tok/s | 56.5 tok/s |
+| Auster's server check after the restart | | 74.3 tok/s | 77.1 tok/s |
+
+- **Reading a prompt is unchanged:** run 2 is within 0.5 % of phase 1 at both sizes.
+- **Writing is 2 to 9 % slower:** 2 to 7 % for one person, 5 to 9 % for two at once. The few percent are not
+  separated: the engine's options differ from phase 1's (`--fit off`, `-ngl all`, `--jinja`, the chat template,
+  `--no-slots`), and the Mac had other programs open (the GPU read 23 % and 58 % busy just before the runs, a
+  single reading that says little). A run from a shell on the same night would separate them. No decision in v0.1
+  turns on it: the baseline a Mac is judged against is measured by Auster's own server check, under launchd,
+  and `slow` is below half of it (BD8, A5).
+- **A restart takes 3.9 s with the model file in memory,** `auster restart`'s own steps included: phase 1's
+  2.6 s plus about a second. Run 1 took 10.2 s. The engine job's log shows it started the engine within a
+  second or two of the command, so the rest was the engine loading; most likely part of the 44 GB file had
+  left memory, which nothing here measured. Every `auster key add` and `revoke` restarts the engine, so a
+  household can wait that long.
+- **The job is launchd's** (the engine's parent process is 1) and its `ProcessType` is `Interactive`.
+- Neither run was over SSH, so whether `launchctl` works from an SSH session stays open.
+
 ### Still open, and why
 
 These need the owner, another device or another Mac, or a lasting change to this Mac:
@@ -414,11 +448,6 @@ These need the owner, another device or another Mac, or a lasting change to this
 - Whether an iPad's camera reads the QR code from Terminal (section 7).
 - Whether `launchctl enable` after `bootout` leaves a label in launchd's list of overrides: the check
   itself writes a lasting entry into this Mac's launchd settings.
-- The engine's speeds and start times under launchd with `ProcessType` `Interactive`: a launchd job on
-  this Mac, with the owner's word. `scripts/phase-2/measure-launchd.sh` (2026-12-01) measures them on the
-  installed engine, which runs at phase 1's setting for this model (131,072 tokens shared by four slots), with
-  phase 1's requests word for word, so its figures compare directly; with `--restart` it times `auster restart`
-  to `/health` 200 too. The owner runs it; it was tried here against a stand-in only.
 - The firewall's questions, a `.local` name with IPv6 from an iPad, `launchctl` over SSH, FileVault over
   SSH, the GPU in a daemon, a first notification on a fresh account, and older macOS versions.
 - The 12 GiB left for the rest of the Mac, on the 36 GB MacBook (UL6).

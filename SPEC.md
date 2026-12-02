@@ -129,7 +129,7 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 1. Phase 1's last items: the restart tests for AD15 (they need the owner at the Mac and an administrator),
    and two devices at once with one key revoked.
 2. The D12 checks that need the owner: the iPad reading the QR
-   code, a launchd job for the engine's speeds, and `auster update` opening its `.command` file in
+   code and `auster update` opening its `.command` file in
    Terminal at the Mac's screen (the tests replace `open`, so no test opens Terminal); and the app's seven checks
    and its look at the screen (`docs/plans/app.md` section 8 and exit criterion 4).
 3. Cut v0.1.0 by `docs/release.md` (its rulesets set 2026-11-28 and 29; the app's checks at its step 5), then
