@@ -56,11 +56,11 @@ behind it anyway once MLX builds come in phase 5, since MLX's server is a differ
 | 4 | One engine loading models on demand (router mode, `docs/phase-2.md` section 8) | a household's question can wait for a model to load (3.9 s for order 1 in memory, much longer from disk), and the two uses contend | no |
 | 5 | The coding use served by the household's own build, when it codes well enough | a key and the editor's settings only; no second model in memory | **if section 5 shows it** |
 
-**Proposed (CD1):** a Mac may serve several recipes when section C says they fit together (option 3). The front
-door's plan therefore routes each request by its model to an engine from the start, with one route in phase 4. The
-plumbing, an engine job and a port for each recipe, is built in phase 5 with MLX, which needs the same. Phase 3
-keeps one recipe per Mac (option 1) and builds the second recipe only; if section 5 shows the household's build
-codes well enough (option 5), households are told so, if it is released, and the coding recipe is for a Mac that serves no household.
+**Proposed (CD1):** a Mac may serve several recipes when section C says they fit together (option 3). The front door's
+plan therefore routes each request by its model to an engine from the start, with one route in phase 4. The plumbing,
+an engine job and a port for each recipe, is built in phase 5 with MLX, which needs the same. Phase 3 keeps one recipe
+per Mac (option 1) and builds the second recipe only; if section 5 shows the household's build codes well enough
+(option 5), that is recorded for households, and the coding recipe is for a Mac that serves no household.
 
 ## 4. What changes in Auster
 
