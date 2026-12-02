@@ -120,3 +120,6 @@ agrees with the script's.
 Option 5 (the household's build serving the coding use) does not hold as measured, by one call in ten. Devstral
 Small 2507, as its publisher ships it, cannot be offered for tool use. One run is not many: CD4's later runs, and the
 iMac's, are still to come.
+
+**Decided (owner, 2026-12-02): Devstral Small 2 is the coding recipe's order 1,** bartowski's file above, with no
+order 2 for now (`docs/plans/coders-companion.md`, section 2).
