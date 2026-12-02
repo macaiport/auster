@@ -88,6 +88,16 @@ function run(argv) {
     }
   }
 
+  // A withdrawn build stays in its recipe's latest order (U8, docs/plans/withdrawn.md): a Mac's rollback sees a
+  // withdrawal only for a build in the order it reads, and a Mac's reader cannot be changed once it has shipped
+  for (var wb in reg.withdrawn) {
+    if (!reg.withdrawn.hasOwnProperty(wb) || !recipeOfBuild[wb]) continue;
+    var latest = reg.orders[recipeOfBuild[wb].recipe];
+    if (latest && latest.builds.indexOf(wb) < 0)
+      fail('line ' + reg.withdrawn[wb].line + ': build ' + wb + ' is withdrawn, and the latest order of recipe ' +
+        recipeOfBuild[wb].recipe + ' (line ' + latest.line + ') no longer names it: a withdrawn build stays in its order');
+  }
+
   if (tag !== null) {
     if (!AU_REG_PATTERNS.version.test(tag)) fail('the tag is not of the form vX.Y.Z');
     else if (reg.version !== tag) fail('line 1: the version ' + reg.version + ' is not the tag ' + tag);

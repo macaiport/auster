@@ -67,6 +67,11 @@
 # it or a sum takes it, at step 5 and in its refusals, in the question's Room lines, and in the choice of an update and of
 # `people`; one that does not match gets a sentence that names no figure, or the choice is taken as not worked out (T144).
 # The server check's reason when it is not answered, which this driver prints too, says each start code in words (T143).
+# U8 (2026-11-30, docs/plans/withdrawn.md): the judge's sentence and the question's line for a withdrawn build are
+# common/auster's au_wd_words, by the code of its reason, calm for superseded and corrected (T153); and the repair's known
+# limit (section 4, O1): au_repair_ask's keep says that the recipe stays on its build, true whether the server is up or
+# not, and after a publisher that no longer offers the file as the registry names it (AU_RP_GONE) au_repair_end names
+# only the ways that would work, and says first that a move waiting cannot be made either (T155).
 #
 # builds/paused (D3.1, B4 step 1): one line, `auster-record 1`, the process, the boot session and the process's start time,
 # as the lock names this run; written by rename just before an update in turn stops the engine for its test, and removed
@@ -117,7 +122,7 @@ AU_AWAKE=no AU_DEVICE= AU_LOCKED=0 AU_ROOT_NEW=0 AU_MADE_ROOT=0 AU_CANDIDATE= AU
 AU_FETCH_SECS=0 AU_FETCH_BYTES=0 AU_WITHDRAWALS= AU_MEASURED_ENGINE=
 AU_PROGRAMS_CHANGE=0 AU_PROGRAMS_DONE=0 AU_MAC_DONE=0 AU_CHANGED=0 AU_JGPUL= AU_JGPUFROM=
 AU_UPDATING=0 AU_RETRY=0 AU_JFAILED= AU_PAUSED=0
-AU_RP= AU_RP_RECIPE= AU_RP_BAD=0 AU_RP_DONE=0 AU_RP_WAIT= AU_REPAIRING=0 AU_PROGRAMS_IN=0 AU_JMOVEOFF=0   # the repair (D3.6; U6)
+AU_RP= AU_RP_RECIPE= AU_RP_BAD=0 AU_RP_GONE=0 AU_RP_DONE=0 AU_RP_WAIT= AU_REPAIRING=0 AU_PROGRAMS_IN=0 AU_JMOVEOFF=0   # the repair (D3.6; U6)
 AU_TM=   # ok or failed: whether Time Machine was told to leave out store/ and engines/ (step 3; docs/plans/backup.md)
 
 au_usage() {
@@ -1256,8 +1261,8 @@ au_update_judge() { # RECIPE -> AU_J: ok, held, passed, withdrawn or change, wit
       else
         AU_J_SAY="$AU_JNAME: what an update would change cannot be worked out, so it is not updated: it keeps serving build $AU_JNOW."
       fi ;;
-    withdrawn)   # TODO(U8): the words of the reason, calm for superseded and corrected (D3.8)
-      AU_J=withdrawn AU_J_SAY="$AU_JNAME: the build it serves, $AU_JNOW, has been withdrawn, and no other build is offered for this Mac; it keeps serving." ;;
+    withdrawn)   # the words of its reason, calm for superseded and corrected (D3.8; docs/plans/withdrawn.md, section 2.5)
+      AU_J=withdrawn AU_J_SAY=$(au_wd_words update "$AU_JWD" "$AU_JNOW" "$AU_JNAME") ;;
     passed-over) AU_J_SAY="$AU_JNAME: passed over ($(au_reason_words "${lf[4]:-}")), so it is not updated: it keeps serving build $AU_JNOW." ;;
     unreadable) AU_J_SAY="$AU_JNAME: passed over (cannot be read), so it is not updated: it keeps serving build $AU_JNOW." ;;
     *) AU_J_SAY="$AU_JNAME: section C gave no answer for it, so it is not updated: it keeps serving build $AU_JNOW." ;;
@@ -1374,10 +1379,12 @@ au_repair_ask() { # RECIPE -> 0 when the repair can be asked; 1 with AU_RP_SAY, 
   # lines other than serving's (the registry contradicts itself); a changed template, system prompt or test is in no
   # assets/ of this tree (au_update_assets); the publisher's HEAD refuses a changed model or archive (au_publisher_ask);
   # or the download fails C6's disk rule with the disk as it is (au_repair_room). serving is read again first; AU_REGOUT
-  # is the tree's report on entry and on return
+  # is the tree's report on entry and on return. AU_RP_GONE is 1 once the publisher no longer offers the file as the
+  # registry names it (gone, size or sha: a paste cannot fetch it either), and not after unreached, none or another
+  # code, after which a paste may well work (docs/plans/withdrawn.md, section 4)
   local r=$1 tree=$AU_REGOUT k l keep url file
   if ! au_serving_read "$r"; then AU_RP_SAY="What $AU_JNAME serves (builds/$r/serving) cannot be read, so nothing was fetched."; return 1; fi
-  keep="$AU_JNAME keeps serving build $AU_SV_BUILD, and nothing was fetched."
+  keep="$AU_JNAME stays on build $AU_SV_BUILD, and nothing was fetched."   # true whether the server is up or not (U8)
   if [ -n "$(au_build_field "$AU_SV_BUILD" 5)" ]; then
     for k in 1:build 2:engine 3:model; do
       l=$(au_raw "$AU_SV_BUILD" "${k#*:}")
@@ -1394,6 +1401,7 @@ au_repair_ask() { # RECIPE -> 0 when the repair can be asked; 1 with AU_RP_SAY, 
   case " $AU_RP " in *" model "*)
     url="$AU_MODEL_HOST/$(au_build_field "$AU_SV_BUILD" 26)/resolve/$(au_build_field "$AU_SV_BUILD" 27)/$AU_SV_MODEL_FILE"
     if ! au_publisher_ask "$url" "$AU_SV_MODEL_SIZE" "$AU_SV_MODEL"; then
+      case "$AU_PUB_WHY" in gone|size|sha) AU_RP_GONE=1 ;; esac
       AU_REGOUT=$tree AU_RP_SAY="$(au_publisher_said "$AU_SV_MODEL_FILE" "Hugging Face"), so it cannot be fetched again. $keep"
       return 1
     fi ;;
@@ -1401,6 +1409,7 @@ au_repair_ask() { # RECIPE -> 0 when the repair can be asked; 1 with AU_RP_SAY, 
   case " $AU_RP " in *" engine "*)
     file=$(au_build_field "$AU_SV_BUILD" 21) url="$AU_ENGINE_HOST/$(au_build_field "$AU_SV_BUILD" 20)/$(au_build_field "$AU_SV_BUILD" 21)"
     if ! au_publisher_ask "$url" "$AU_SV_ENGINE_SIZE" "$AU_SV_ENGINE"; then
+      case "$AU_PUB_WHY" in gone|size|sha) AU_RP_GONE=1 ;; esac
       AU_REGOUT=$tree AU_RP_SAY="$(au_publisher_said "$file" "GitHub"), so it cannot be fetched again. $keep"
       return 1
     fi ;;
@@ -1488,13 +1497,40 @@ au_repair() { # RECIPE -> D3.6, "After the yes", for a repair: steps 7 to 9 for 
 au_repair_end() { # -> after a repair passed over or failed (D3.6, "Order against B3 step 6"): this run restarts
   # nothing, makes no server check (au_update_check's included, whatever jobs/previous/ or the engine job's last start
   # say), changes none of Auster's programs and shows no device key, and has no step 15, so _update/updates.sh and the
-  # stamp are left as they were; then the words by state, as au_update_unfinished's are, and the closing line. Exit 3
-  local s="Pasting the installer line again fetches it again."
+  # stamp are left as they were; then the words by state, as au_update_unfinished's are, and the closing line. Exit 3.
+  # The repair's known limit (docs/plans/withdrawn.md, section 4, O1): after a publisher that no longer offers the file as
+  # the registry names it (AU_RP_GONE), a paste cannot fetch it either, so the words name the ways that would work: `auster
+  # rollback` when kept/ holds an entry (it may ask for --withdrawn-ok when one is withdrawn for a reason that is not
+  # calm, by the same _update/registry rollback reads), or `auster remove` and a fresh install; and, when the judge had a
+  # move to another build, that the move cannot be made either
+  local s="Pasting the installer line again fetches it again." f wr wd=0
+  local remove="\`auster remove\`, answering yes to both its questions, then the installer line from the guide, installs the build offered now from the start, and every device then needs a new key."
   au_say ""
   [ "$AU_PROGRAMS_CHANGE" = 0 ] ||
     au_say "Auster's own programs of $AU_VERSION are not put in place while a file of the build this Mac serves cannot be fetched again."
   if [ "$AU_HAD_STAMP" = 0 ]; then
     au_say "The install is not finished: paste the line again to fetch it again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
+  elif [ "$AU_RP_GONE" = 1 ]; then
+    s="Pasting the installer line again will not fetch it either."
+    if [ -n "$(ls -A "$AU_DATA/builds/$AU_RP_RECIPE/kept" 2>/dev/null)" ]; then
+      au_rollback_withdrawn "$AU_RP_RECIPE"
+      for f in "$AU_DATA/builds/$AU_RP_RECIPE"/kept/*; do
+        { [ -e "$f" ] || [ -L "$f" ]; } && au_entry_read "$f" || continue
+        wr=$(au_wd_reason "$AU_SV_BUILD")
+        case "$wr" in ''|superseded|corrected) ;; *) wd=1 ;; esac
+      done
+      s+=" \`auster rollback\` goes back to what it served before, with no download"
+      [ "$wd" = 0 ] || s+=" (it may ask for --withdrawn-ok)"
+      if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then
+        s+=" (run it twice: the first time puts Auster's previous programs back)"
+      fi
+      s+=", if that build's files are still whole on this Mac, and the next paste moves on from there; otherwise $remove"
+    else
+      s+=" $remove"
+    fi
+    [ "$AU_J:$AU_JK" != change:build ] ||
+      s="So the update cannot move it to build $AU_JPICK either: the build it serves is made whole before anything restarts it. $s"
+    au_say "$s"
   else
     if [ -n "$(ls -A "$AU_DATA/builds/$AU_RP_RECIPE/kept" 2>/dev/null)" ]; then
       s+=" \`auster rollback\` goes back to what it served before, with no download"
@@ -1593,7 +1629,7 @@ au_update_question() { # -> 0 on a yes, 1 on a no (D3.6 step 2), for the recipe 
       au_say "              up to about 3 minutes, and then restarts on it."
     fi
   fi
-  [ "$AU_JWD" = - ] || au_say "  Withdrawn   The build it serves now has been withdrawn."
+  [ "$AU_JWD" = - ] || au_wd_words question "$AU_JWD"   # its reason in words, Replaced for the calm codes (U8)
   [ "$AU_JK" != build ] || [ -z "$AU_JFAILED" ] || au_say "  Tried again Build $AU_JPICK failed its test on this Mac on $AU_JFAILED; it is tested again before it serves."
   if [ "$AU_PROGRAMS_CHANGE" = 1 ] && [ -n "$AU_RP" ]; then
     au_say "  Programs    Auster's own programs change too (${AU_FROM:+from $AU_FROM }to $AU_VERSION): they are put in place once the files"

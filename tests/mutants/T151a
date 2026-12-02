@@ -1,0 +1,3 @@
+# file: common/auster
+# every code said as an unknown one
+/^au_wd_words() {/,/^}/s/^  case "\$c" in security|egress|quality|license|publisher|superseded|corrected) ;; \*) c=other ;; esac$/  c=other/

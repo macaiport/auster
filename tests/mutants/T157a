@@ -1,0 +1,3 @@
+# file: tools/check-registry.js
+# the rule removed: a withdrawn build may leave its recipe's order
+s/^    if (latest \&\& latest.builds.indexOf(wb) < 0)$/    if (false)/

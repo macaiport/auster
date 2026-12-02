@@ -1,0 +1,4 @@
+# file: common/registry-lib.js
+# pass over a withdrawal whose reason is unknown
+s/^    if (why) auRegPass(l, why); else reg\.withdrawn\[l\.fields\[1\]\] = auRegFact(l);$/    if (!why \&\& AU_REG_REASONS.indexOf(l.fields[2]) < 0) why = 'unknown reason';\
+&/

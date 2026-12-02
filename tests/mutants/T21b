@@ -1,0 +1,3 @@
+# file: common/capability-lib.js
+# the reason as it came reaches the rule file: capability.js's line gives the registry's reason, not `other`
+s/^  var w = line\.withdrawn ? (line\.withdrawn\.known ? line\.withdrawn\.reason : 'other') : '-';$/  var w = line.withdrawn ? line.withdrawn.reason : '-';/

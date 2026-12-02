@@ -1,0 +1,3 @@
+# file: common/auster
+# the stopped forms never chosen
+/^au_status_recipe() {/,/^}/s/^  \[ "\$AU_STOPPED" = no \] || st=-stopped$/  :/

@@ -6,7 +6,10 @@
 # file loads.
 #
 # Built by V6 (2026-11-26); its tests are T77 to T80 and T105, and T107's file for the probe's half of the
-# rule that the check fails closed. U8 joins it to withdrawn builds (TODO(U8)).
+# rule that the check fails closed. U8 (2026-11-30, docs/plans/withdrawn.md, section 3) joins it to withdrawn builds: the
+# one ask of `updates.sh --recipes` at step 6 of every run, which the notification of an update waiting and of a
+# withdrawn build share (WORK/recipes), and the notification of the build served withdrawn, at most twice for one build,
+# counted in its own record, _update/withdrawn (withdrawn_note). Its tests: T13, T21, T79's shared ask, T152 and T156.
 # U2 (2026-11-27): its readers of `serving`, `mac`, `start`, `updating`, `paused` and `_update/engine` follow D3.1
 # as common/auster's do (whole records, each value matched, within a bound), and T6 runs each through its table.
 # U7 (2026-11-27): the ownership rule over the whole data root (D3.1, own_tree, common/auster's au_own_tree copied),
@@ -43,7 +46,7 @@
 # and a part still running at its limit is left behind and counted as failed. Nothing here signals it: when
 # the job ends, launchd ends what is left of its process group (launchd.plist, AbandonProcessGroup). Limits:
 # /health 10 s, the speed question 120 s, the request with no key 30 s, the probe 170 s in all; the update
-# check 60 s, and each of the two asks of updates.sh for an update's notification (--noted, --recipes) the same;
+# check 60 s, and each of the two asks of updates.sh at step 6 (--recipes, on every run, and --noted) the same;
 # the address 30 s, the figures 60 s, the logs 60 s, a notification 30 s. Test variable: AU_CHECK_LIMIT, a whole
 # number of seconds from 1, replaces the probe's three limits and the update check's, and the probe's slack, so
 # that a test of a hang ends in seconds.
@@ -66,11 +69,39 @@
 #            by its watchdog, and /health 200 with HTTP 500 while the speed is 0.
 #
 # Notifications (B5 step 6), each one fixed sentence passed to osascript as an argument: an update waiting;
-# `open` and `broken` at once; `failed` or `down` on the second run in a row, or at once while the speed is 0,
-# in a sentence that names `auster rollback` when kept/ holds an entry and `auster status` when it does not; the
-# address changed; the build no longer fits. Each once for each change of state: `ok` or `slow` (and `stopped`)
-# clear the probe's, an address equal to `start`'s clears the address's, a build that fits clears the
+# the build served withdrawn; `open` and `broken` at once; `failed` or `down` on the second run in a row, or at once
+# while the speed is 0, in a sentence that names `auster rollback` when kept/ holds an entry and `auster status` when it
+# does not; the address changed; the build no longer fits. Each once for each change of state: `ok` or `slow` (and
+# `stopped`) clear the probe's, an address equal to `start`'s clears the address's, a build that fits clears the
 # figures'.
+#
+# The rule file's recipe lines (U8): at step 6, after the exit for a newer `_update/engine`, not while builds/updating
+# names a live run, and only while `_update/updates.sh` is a regular file, `updates.sh --recipes` is asked once on every
+# run, with the update check's limit, and its answer copied to WORK/recipes for both notifications below. On every run,
+# not only after a check that fetched, since the build served changes without a fetch (an update, `auster rollback`).
+#
+# A build withdrawn (D3.8; docs/plans/withdrawn.md, section 3): judged only when serving was read whole (SERVING=1), never
+# while builds/stopped exists (the record is then left as it is, and the count resumes once the stop is gone), from the
+# line of RECIPE in WORK/recipes, of at least fifteen fields, whose served build (field 5) is SV_BUILD and whose word is
+# same, waiting, withdrawn or passed-over; anything else changes nothing, so a rule file that has not judged (the Mac off
+# or manual, the word unknown even with a code) never clears what was told. Its withdrawal (field 6): `-`, `superseded`
+# or `corrected` delete the record (unless it is a newer format's) and notify nothing; any other value matching
+# ^[a-z]{1,20}$ (the five alarming codes, `other`, or a code a newer rule file knows) notifies at most twice for one
+# build: the first at the first run that sees it, the second at the next run whose update check fetched (a day later),
+# never a third; another build withdrawn starts again at the first. The record is written before the notification, as
+# `noted` is, so a notification that is lost still counts; a record that cannot be written sends none. The sentences are
+# constants (S_WD_*), one for each of the five alarming codes and one for any other value, each with a form for a build
+# waiting (the word waiting): no value goes into them.
+#
+# `_update/withdrawn` (D3.1, U8), the shape of `_update/noted`: one line, `auster-record 1<TAB><build id><TAB><1 or 2>`,
+# what was told and how often. Written only here, by withdrawn_write, as the rule file's _auu_put writes (a folder in its
+# place refuses the write; otherwise the line and a newline go into a temporary file beside it, a link in its place is
+# removed, never followed, and the file is renamed into place); read only here, by withdrawn_read, by the rule file's
+# _auu_read rules, copied since the jobs source nothing: absent; damaged, which counts as absent (a link, a folder or
+# anything not a regular file, over 4,096 bytes, a second line, a first field other than `auster-record 1` that is not a
+# newer format's, `auster-record 0` among them, not exactly three fields, a build out of its pattern, a count other than 1
+# or 2); or newer (`auster-record` and a number above 1), left byte for byte, never deleted or rewritten, and no
+# withdrawal notified while it is there. common/auster's au_newer_records lists it (T95, T156).
 #
 # An update waiting (D3.3, D3.5): a notification is for a new version, never for a build that waits for a reason
 # on the Mac itself, and at most two for one version. The rule file keeps that count: `updates.sh --noted`
@@ -144,6 +175,20 @@ S_NEW_KEPT="Auster's server on this Mac has not answered since its last change, 
 S_NEW_ALONE="Auster's server on this Mac has not answered since it was installed or changed, and has not passed a check yet. auster status says how the engine's last start went."
 S_ADDRESS="This Mac's address on the home network has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address."
 S_FIT="The build Auster serves no longer fits this Mac's memory. auster update chooses one that does."
+# A build withdrawn (U8; docs/plans/withdrawn.md, section 3): one sentence for each of the five alarming codes and one for
+# any other value, each in a form for no other build offered and one for a build waiting. The code in each is a literal.
+S_WD_SECURITY="The build Auster serves on this Mac has been withdrawn because a security problem was found in it (security). It keeps serving; auster stop stops the server, and auster status says more."
+S_WD_SECURITY_WAITING="The build Auster serves on this Mac has been withdrawn because a security problem was found in it (security). It keeps serving until auster update moves it to another build."
+S_WD_EGRESS="The build Auster serves on this Mac has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving; auster stop stops the server, and auster status says more."
+S_WD_EGRESS_WAITING="The build Auster serves on this Mac has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving until auster update moves it to another build."
+S_WD_QUALITY="The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving, and auster status says more."
+S_WD_QUALITY_WAITING="The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving until auster update moves it to another build."
+S_WD_LICENSE="The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving, and auster status says more."
+S_WD_LICENSE_WAITING="The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving until auster update moves it to another build."
+S_WD_PUBLISHER="The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving, and auster status says more."
+S_WD_PUBLISHER_WAITING="The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving until auster update moves it to another build."
+S_WD_OTHER="The build Auster serves on this Mac has been withdrawn. It keeps serving, and auster status says more."
+S_WD_OTHER_WAITING="The build Auster serves on this Mac has been withdrawn. It keeps serving until auster update moves it to another build."
 
 log() { printf '%s auster-check: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
 split() { local rest=$1; F=(); while :; do case "$rest" in *"$T"*) F+=("${rest%%"$T"*}"); rest=${rest#*"$T"} ;; *) F+=("$rest"); break ;; esac; done; }
@@ -399,21 +444,21 @@ notify() { # SENTENCE -> one notification: a fixed sentence, passed as an argume
 
 update_note() { # NOTED -> one notification of an update waiting (B5 step 6, D3.5), NOTED being the file that holds
   # what updates.sh --noted printed (not empty). The version goes in only when NOTED is one line, ending in a newline,
-  # within 4,096 bytes, whose first field is a version; the label only when --recipes, asked now, gives exactly one
-  # recipe line whose word is waiting, and its label (the line's 13th field) matches A3's pattern. Either one failing
-  # is left out, and the sentence is the one without it (T20)
+  # within 4,096 bytes, whose first field is a version; the label only when --recipes, asked once this run
+  # (WORK/recipes, U8), gives exactly one recipe line whose word is waiting, and its label (the line's 13th field)
+  # matches A3's pattern. Either one failing is left out, and the sentence is the one without it (T20)
   local f=$1 v= label= n=0 l s i=0
   if [ "$(size "$f")" -le 4096 ] && [ "$(wc -l < "$f" | tr -d ' ')" = 1 ] && ends_in_newline "$f"; then
     IFS= read -r l < "$f"; split "$l"
     [[ ${F[0]} =~ $RE_VER ]] && v=${F[0]}
   fi
-  if part "$L_UPDATE" recipes /bin/bash "$DATA/_update/updates.sh" --recipes && [ "$(size "$PART_DIR/out")" -le 65536 ]; then
+  if [ -f "$WORK/recipes" ] && [ "$(size "$WORK/recipes")" -le 65536 ]; then
     while IFS= read -r l; do
       i=$((i + 1))
       [ "$i" -gt 1 ] || continue   # the state line
       split "$l"
       if [ "${#F[@]}" -ge 15 ] && [ "${F[0]}" = recipe ] && [ "${F[2]}" = waiting ]; then n=$((n + 1)); s=${F[12]}; fi
-    done < "$PART_DIR/out"
+    done < "$WORK/recipes"
     [ "$n" = 1 ] && [[ $s =~ $RE_LABEL ]] && label=$s
   fi
   if [ -n "$v" ] && [ -n "$label" ]; then printf -v s "$S_UPDATE_FOR" "$v" "$label"
@@ -460,6 +505,85 @@ state_write() { # -> _update/engine from ST_*, by rename
     mv -f "$t" "$DATA/_update/engine"
 }
 
+# --- a build withdrawn, and `_update/withdrawn` (U8) ----------------------------------------------------------
+
+withdrawn_read() { # -> WD_BUILD and WD_COUNT from _update/withdrawn, what was told (the header gives the rules), and 0;
+  # absent or damaged, told nothing (- and 0), and 0; 1 when it is a newer format's, which is left as it is
+  local f="$DATA/_update/withdrawn" first line= more= r2=0
+  WD_BUILD=- WD_COUNT=0
+  [ -f "$f" ] && [ ! -L "$f" ] || return 0
+  first=$(head -c 4096 "$f" | head -n 1); first=${first%%"$T"*}   # the format first: its first field (D3.1)
+  case "$first" in
+    'auster-record 1') ;;
+    'auster-record '*) [[ ${first#auster-record } =~ ^[1-9][0-9]{0,8}$ ]] || return 0
+      [ "${first#auster-record }" -gt 1 ] && return 1
+      return 0 ;;
+    *) return 0 ;;
+  esac
+  [ "$(size "$f")" -le 4096 ] || return 0
+  { IFS= read -r line || true; IFS= read -r more || r2=1; } < "$f" 2>/dev/null || return 0
+  [ "$r2" = 1 ] && [ -z "$more" ] || return 0
+  split "$line"
+  [ "${#F[@]}" -eq 3 ] && [ "${F[0]}" = 'auster-record 1' ] && [[ ${F[1]} =~ $RE_BUILD ]] && [[ ${F[2]} =~ ^[12]$ ]] || return 0
+  WD_BUILD=${F[1]} WD_COUNT=${F[2]}
+}
+
+withdrawn_write() { # -> _update/withdrawn from WD_BUILD and WD_COUNT, as the rule file's _auu_put writes; 1 when it is not
+  local f="$DATA/_update/withdrawn" t="$DATA/_update/.withdrawn.new.$$"
+  if [ -d "$f" ] && [ ! -L "$f" ]; then return 1; fi
+  rm -f "$t"
+  if printf 'auster-record 1\t%s\t%s\n' "$WD_BUILD" "$WD_COUNT" > "$t" 2>/dev/null && { [ ! -L "$f" ] || rm -f "$f"; } &&
+     mv -f "$t" "$f" 2>/dev/null; then return 0; fi
+  rm -f "$t"
+  return 1
+}
+
+withdrawn_clear() { # -> _update/withdrawn deleted, unless it is a newer format's (left as it is) or a folder
+  local f="$DATA/_update/withdrawn"
+  [ -f "$f" ] || [ -L "$f" ] || return 0
+  withdrawn_read || return 0
+  rm -f "$f"
+}
+
+withdrawn_note() { # RECIPES -> B5 step 6 for a withdrawn build (docs/plans/withdrawn.md, section 3; the header gives the rules)
+  local b= word= wd= l s w found=0 i=0
+  [ ! -e "$DATA/builds/stopped" ] && [ ! -L "$DATA/builds/stopped" ] || return 0
+  [ -f "$1" ] && [ "$(size "$1")" -le 65536 ] || return 0
+  while IFS= read -r l; do   # the line of RECIPE, the first that names it; the first line is the state line
+    i=$((i + 1))
+    [ "$i" -gt 1 ] || continue
+    split "$l"
+    [ "${#F[@]}" -ge 15 ] && [ "${F[0]}" = recipe ] && [ "${F[1]}" = "$RECIPE" ] || continue
+    b=${F[4]} word=${F[2]} wd=${F[5]} found=1
+    break
+  done < "$1"
+  [ "$found" = 1 ] || return 0
+  [ "$b" = "$SV_BUILD" ] || return 0
+  case "$word" in same|waiting|withdrawn|passed-over) ;; *) return 0 ;; esac
+  case "$wd" in
+    -) withdrawn_clear; return 0 ;;
+    superseded|corrected) withdrawn_clear; return 0 ;;
+  esac
+  [[ $wd =~ ^[a-z]{1,20}$ ]] || return 0
+  withdrawn_read || return 0
+  [ "$WD_BUILD" = "$SV_BUILD" ] || WD_COUNT=0
+  if [ "$WD_COUNT" = 0 ]; then WD_COUNT=1
+  elif [ "$WD_COUNT" = 1 ] && [ "$FETCHED" = 1 ]; then WD_COUNT=2
+  else return 0; fi
+  WD_BUILD=$SV_BUILD
+  withdrawn_write || return 0
+  case "$wd" in
+    security) s=$S_WD_SECURITY w=$S_WD_SECURITY_WAITING ;;
+    egress) s=$S_WD_EGRESS w=$S_WD_EGRESS_WAITING ;;
+    quality) s=$S_WD_QUALITY w=$S_WD_QUALITY_WAITING ;;
+    license) s=$S_WD_LICENSE w=$S_WD_LICENSE_WAITING ;;
+    publisher) s=$S_WD_PUBLISHER w=$S_WD_PUBLISHER_WAITING ;;
+    *) s=$S_WD_OTHER w=$S_WD_OTHER_WAITING ;;
+  esac
+  [ "$word" != waiting ] || s=$w
+  notify "$s"
+}
+
 # --- the run ------------------------------------------------------------------------------------------------
 
 [[ $ME =~ ^[1-9][0-9]*$ ]] || { log "it does not run as root, nor as an account it cannot name"; exit 0; }
@@ -483,7 +607,7 @@ NEWER=0
 state_read || NEWER=1
 
 # 1. The update check (D3.3), U1's rule file. Its exit code is not used; its state line's fifth field says whether
-# it fetched, which step 6 reads for an update waiting (U7). TODO(U8): a build withdrawn, notified from the same.
+# it fetched, which step 6 reads for an update waiting (U7) and for the second notification of a withdrawn build (U8).
 # U4: not while builds/updating names a live run, so that a check never changes `offer` during an update (T26);
 # `tried` is then left as it is, and the next firing checks.
 FETCHED=0
@@ -543,10 +667,14 @@ if [ "$NEWER" = 1 ]; then
   log "_update/engine was written by a newer version of Auster, so this one leaves it as it is and notifies nothing"
   exit 0
 fi
+if ! live "$DATA/builds/updating" 0 && [ -f "$DATA/_update/updates.sh" ] && [ ! -L "$DATA/_update/updates.sh" ]; then   # U8
+  if part "$L_UPDATE" recipes /bin/bash "$DATA/_update/updates.sh" --recipes; then cp "$PART_DIR/out" "$WORK/recipes"; fi
+fi
 if [ "$FETCHED" = 1 ] && [ -f "$DATA/_update/updates.sh" ] && [ ! -L "$DATA/_update/updates.sh" ] &&
    part "$L_UPDATE" noted /bin/bash "$DATA/_update/updates.sh" --noted && [ -s "$PART_DIR/out" ]; then
   update_note "$PART_DIR/out"   # an update waiting, at most twice for one version (D3.5; the header gives the rule)
 fi
+[ "$SERVING" = 0 ] || withdrawn_note "$WORK/recipes"
 if [ "$probed" = 1 ]; then
   case "$ST_RESULT" in
     ok|slow|stopped) ST_FAILURES=0 ST_TOLD_PROBE=- ;;

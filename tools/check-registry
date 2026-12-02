@@ -16,7 +16,8 @@ Fails, naming each failure on its own line, when:
   - an id is defined twice, by lines of the same kind or of two kinds;
   - a build, order or withdraw names an id no line defines, or one whose own line fails (so every order
     names builds whose engine and model exist); an order names a build twice, or a build already in
-    another recipe's order; a build is withdrawn twice;
+    another recipe's order; a build is withdrawn twice; a withdrawn build that an order named is not in its
+    recipe's latest order (a Mac's rollback sees a withdrawal only for a build in the order);
   --tag     the first line's version is not the tag, or the format is not 1;
   --release a fact or judgement line of FILE, the registry the last release holds, is missing, changed or
             moved; a new recipe or order line sits above the release's line for the same recipe; or the

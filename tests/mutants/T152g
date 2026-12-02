@@ -1,0 +1,3 @@
+# file: common/auster-check
+# judged without serving: SV_BUILD unset under set -u, or the build line of a descriptor read_serving refused
+s/^\[ "\$SERVING" = 0 \] || withdrawn_note "\$WORK\/recipes"$/withdrawn_note "$WORK\/recipes"/

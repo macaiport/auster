@@ -8,7 +8,8 @@
 # run; t35-update-again.sh answers it no) and after another check that finds the same version, status still shows
 # it, and --noted names nothing (D3.3: no notification for a build that waits for a reason on the Mac). With a newer
 # version, the version and its date are named. A build that no longer waits says `the same`; a hold that cannot be
-# read, passed over (held); a build served that is withdrawn, with nothing else offered, withdrawn.
+# read, passed over (held); a build served that is withdrawn, with nothing else offered, withdrawn, in the words of its
+# reason (U8; docs/plans/withdrawn.md, sections 2.1 and 2.2, which T151 reads whole).
 # Mutant: tests/mutants/T35a (call a Mac current when its scripts are).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
@@ -65,10 +66,12 @@ auster status; outsays "The recipe household: passed over (held). No update is o
 rmdir "$DATA/builds/$IR/hold"; printf 'auster-record 1\n%s\n' "$IB1" > "$DATA/builds/$IR/hold"
 { cat "$FX/registry.tsv"; printf 'withdraw\t%s\tquality\n' "$IB2"; } > "$U/registry"
 auster status
-outsays "The recipe household: withdrawn. The build it serves, $IB2, has been withdrawn, and no other build is offered for this Mac; it keeps serving." \
-  "the build served withdrawn, order 1 held: withdrawn"
+outsays "The recipe household: withdrawn, and no other build is offered for this Mac now (held, withdrawn). The build it serves, $IB2, has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving, and \`auster status\` says when another build is offered." \
+  "the build served withdrawn (quality), order 1 held: withdrawn, in the words of its reason (U8)"
+outsays "A build held on this Mac is not offered: \`auster unhold\` lets it back." "  ...and how to let the held build back"
 rm -f "$DATA/builds/$IR/hold"
 auster status
 outsays "The recipe household: waiting. An update would move it from build $IB2 to build $IB1" "  ...with order 1 free again: waiting"
-outsays "The build it serves, $IB2, has been withdrawn." "  ...and status adds that the build it serves is withdrawn (A3)"
+outsays "The build it serves now, $IB2, has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving until the update above is made." \
+  "  ...and status adds that the build it serves is withdrawn, and why (A3, U8)"
 done_

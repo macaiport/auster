@@ -1,0 +1,3 @@
+# file: common/auster-check
+# a folder in the record's place written into: notified at every run
+/^withdrawn_write() {/,/^}/s/^  if \[ -d "\$f" \] && \[ ! -L "\$f" \]; then return 1; fi$/  :/

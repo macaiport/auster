@@ -48,7 +48,13 @@
 # driver calls at a first install and before every stamp); `app`, which writes it again from the data root's app/
 # (au_cmd_app); `key copy`, a device's key on this Mac's clipboard only, through jobs/clipboard.js (au_cmd_key_copy);
 # `key add`'s words naming it; `remove` taking the app out at its first yes (au_app_remove); tests T129 to T134.
-# Still to come, each marked TODO below: U8  the words of each withdrawal's reason in `status` and `rollback`.
+# U8 (2026-11-30, docs/plans/withdrawn.md): a withdrawn build in Auster's own words, by the code of its reason, in `status`,
+# `rollback` and the driver's update (au_wd_words: a fixed text for each of A3's seven codes, and `other`'s for any other
+# value, so that nothing read is printed); `status` says the stopped forms while builds/stopped exists, the reasons the
+# other builds are ruled out, and the withdrawal line only beside `waiting` and `passed-over`; `rollback` marks each
+# withdrawn entry with its reason, and goes back to a `superseded` or `corrected` build with no flag (au_rollback_withdrawn
+# keeps each build's code); au_newer_records lists the check job's new record, _update/withdrawn (T13, T21, T27, T52, T151,
+# T153 to T156).
 #
 # The readers (D3.1, Reading). Each checks the format first, from the first field of the first 4,096 bytes
 # (au_format): `auster-record 1` (`auster-descriptor 1` for a descriptor) is read on; the same word with a
@@ -427,7 +433,7 @@ au_newer_records() { # -> AU_NEWER: every record of D3.1 in the data root of a n
   AU_NEWER=()
   for f in "$AU_DATA"/builds/updating "$AU_DATA"/builds/paused "$AU_DATA"/builds/stopped "$AU_DATA"/builds/mac \
     "$AU_DATA"/builds/local-name "$AU_DATA"/_update/scripts "$AU_DATA"/_update/offer "$AU_DATA"/_update/tried \
-    "$AU_DATA"/_update/noted "$AU_DATA"/_update/engine "$AU_DATA"/builds/r*/start "$AU_DATA"/builds/r*/hold \
+    "$AU_DATA"/_update/noted "$AU_DATA"/_update/engine "$AU_DATA"/_update/withdrawn "$AU_DATA"/builds/r*/start "$AU_DATA"/builds/r*/hold \
     "$AU_DATA"/builds/r*/serving "$AU_DATA"/builds/r*/kept/* "$AU_DATA"/builds/r*/failed/*; do
     if au_newer "$f"; then AU_NEWER+=("$f"); fi
   done
@@ -1185,21 +1191,106 @@ au_rollback_hold() { # RECIPE LEFT BACK -> after rollback's passed check (D3.6, 
     au_say "builds/$r/hold could not be written, so the holds stay as they were."
 }
 
-au_rollback_withdrawn() { # RECIPE -> AU_WD_BUILDS, ` BUILD ` for each build of the recipe that the registry the last update
-  # check fetched (_update/registry) withdraws, by jobs/registry.js (U3 copies it there), and AU_WD_KNOWN, 1 when that
-  # registry was read. Only its withdrawals are taken from it, never a size or a sha256 (D3.6), and nothing is fetched:
-  # going back works offline (T57), and without the registry no entry is known to be withdrawn
+au_wd_words() { # PLACE CODE [BUILD [NAME]] -> the words for a withdrawn build (docs/plans/withdrawn.md, section 2), each line
+  # printed, and 0; nothing, and 1, for a PLACE it does not know (`same` among them) and for a cell the plan leaves empty:
+  # `refuse` and `ok` for the calm codes, `back` for the others. CODE is taken for itself when it is one of A3's seven
+  # codes and for `other` otherwise, whose words name no code; a code in a sentence is a literal of that sentence, never
+  # the value read, so nothing read from a record is printed, and a code a newer Auster knows shows as withdrawn here.
+  # BUILD is a build id that has matched its pattern, and ", BUILD," is left out when it is empty; NAME is "The recipe
+  # <label>" or "This Mac's recipe". PLACE: `status`, `waiting` and `passed` (auster status, beside the words withdrawn,
+  # waiting and passed-over), each with a `-stopped` form for a server stopped; `mark`, `refuse`, `ok` and `back`
+  # (rollback, BUILD being the entry's); `update` and `question` (the driver's judge and question). For `status`,
+  # AU_WD_WHY holds the reasons the other builds are ruled out, in words, or nothing. A question line over 120
+  # characters is wrapped at a word under its column, as the question's other lines are
+  local p=$1 c=$2 b=${3:-} n=${4:-} why=${AU_WD_WHY:-} w r k
+  local stop="It keeps serving: \`auster stop\` stops the server meanwhile, and \`auster start\` starts it again."
+  case "$c" in security|egress|quality|license|publisher|superseded|corrected) ;; *) c=other ;; esac
+  case "$c" in   # w, the words after "has been"; r, rollback's mark; k, the kind: stop, alarm, calm or other
+    security) w='withdrawn because a security problem was found in it (security)' r='withdrawn: a security problem was found in it (security)' k=stop ;;
+    egress) w='withdrawn because it was found to connect to the internet by itself (egress)' r='withdrawn: it connects to the internet by itself (egress)' k=stop ;;
+    quality) w='withdrawn because it was found to give poor or wrong answers (quality)' r='withdrawn: it gives poor or wrong answers (quality)' k=alarm ;;
+    license) w='withdrawn because its license no longer lets Auster offer it (license)' r='withdrawn: its license no longer lets Auster offer it (license)' k=alarm ;;
+    publisher) w='withdrawn because a file it is made from is no longer offered by its publisher (publisher)' r='withdrawn: a file it is made from is no longer offered by its publisher (publisher)' k=alarm ;;
+    superseded) w='replaced by a newer build (superseded)' r=$w k=calm ;;
+    corrected) w='replaced by the same files with corrected figures (corrected)' r=$w k=calm ;;
+    *) w=withdrawn r=withdrawn k=other ;;
+  esac
+  case "$p:$k" in
+    status:*|status-stopped:*)
+      if [ "$k" = calm ]; then printf '%s: replaced' "$n"; else printf '%s: withdrawn' "$n"; fi
+      printf ', and no other build is offered for this Mac now%s. The build it serves%s has been %s.' "${why:+ ($why)}" "${b:+, $b,}" "$w"
+      case "$p:$k" in
+        status-stopped:*) printf ' The server is stopped (above).\n' ;;
+        *:stop) printf ' %s\n' "$stop" ;;
+        *:calm) printf ' It keeps serving, and nothing needs doing.\n' ;;
+        *) printf ' It keeps serving, and `auster status` says when another build is offered.\n' ;;
+      esac ;;
+    waiting:*|waiting-stopped:*)
+      printf 'The build it serves now%s has been %s.' "${b:+, $b,}" "$w"
+      case "$p:$k" in
+        waiting-stopped:*) printf ' The server is stopped (above). `auster start` starts it, and `auster update` then moves it to the build above.\n' ;;
+        *:calm) printf ' Nothing needs doing before the update above.\n' ;;
+        *) printf ' It keeps serving until the update above is made.\n' ;;
+      esac ;;
+    passed:*|passed-stopped:*)
+      printf 'The build it serves%s has been %s.' "${b:+, $b,}" "$w"
+      case "$p:$k" in
+        passed-stopped:*) printf ' The server is stopped (above).\n' ;;
+        *:stop) printf ' %s\n' "$stop" ;;
+        *:calm) printf ' It keeps serving, and nothing needs doing.\n' ;;
+        *) printf ' It keeps serving.\n' ;;
+      esac ;;
+    mark:*) printf '%s\n' "$r" ;;
+    refuse:other) printf 'Build %s has been withdrawn, so Auster goes back to it only when told so: `auster rollback --withdrawn-ok`. Nothing was changed.\n' "$b" ;;
+    refuse:stop|refuse:alarm) printf 'Build %s has been %s. Auster goes back to it only when told so: `auster rollback --withdrawn-ok`. Nothing was changed.\n' "$b" "$w" ;;
+    ok:other) printf 'Build %s has been withdrawn; Auster goes back to it because --withdrawn-ok says so.\n' "$b" ;;
+    ok:stop|ok:alarm) printf 'Build %s has been %s. Auster goes back to it because --withdrawn-ok says so.\n' "$b" "$w" ;;
+    back:calm) printf 'Build %s has been %s. Going back to it needs no --withdrawn-ok.\n' "$b" "$w" ;;
+    update:other) printf '%s: the build it serves%s has been withdrawn, and no other build is offered for this Mac; it keeps serving.\n' "$n" "${b:+, $b,}" ;;
+    update:*)
+      printf '%s: the build it serves%s has been %s. No other build is offered for this Mac; ' "$n" "${b:+, $b,}" "$w"
+      case "$k" in
+        stop) printf 'it keeps serving: `auster stop` stops the server meanwhile, and `auster start` starts it again.\n' ;;
+        calm) printf 'it keeps serving, and nothing needs doing.\n' ;;
+        *) printf 'it keeps serving.\n' ;;
+      esac ;;
+    question:calm) printf '  Replaced    The build it serves now has been %s.\n' "$w" ;;
+    question:*)
+      case "$c" in   # over 120 characters: wrapped at a word under the column, the code with the words of its reason
+        egress) printf '  Withdrawn   The build it serves now has been withdrawn because it was found to connect to the internet\n              by itself (egress).\n' ;;
+        publisher) printf '  Withdrawn   The build it serves now has been withdrawn because a file it is made from is no longer offered by its\n              publisher (publisher).\n' ;;
+        *) printf '  Withdrawn   The build it serves now has been %s.\n' "$w" ;;
+      esac ;;
+    *) return 1 ;;
+  esac
+}
+
+au_rollback_withdrawn() { # RECIPE -> AU_WD_REASONS, ` BUILD:CODE ` for each build of the recipe that the registry the
+  # last update check fetched (_update/registry) withdraws, by jobs/registry.js (U3 copies it there): CODE is the
+  # withdrawal it gives, one of A3's seven, `other`, or a code a newer registry.js knows, matched before it is kept and
+  # said by au_wd_words, which names no code it does not know (U8); and AU_WD_KNOWN, 1 when that registry was read. Only
+  # its withdrawals are taken from it, never a size or a sha256 (D3.6), and nothing is fetched: going back works offline
+  # (T57), and without the registry no entry is known to be withdrawn. A `build` line's fields: the kind, the position
+  # in the order, the verdict, the withdrawal (or -) and the build id
   local l
-  AU_WD_BUILDS=' ' AU_WD_KNOWN=0
+  AU_WD_REASONS=' ' AU_WD_KNOWN=0
   [ -f "$AU_DATA/jobs/registry.js" ] && [ ! -L "$AU_DATA/jobs/registry.js" ] || return 0
   [ -f "$AU_DATA/_update/registry" ] && [ ! -L "$AU_DATA/_update/registry" ] || return 0
   while IFS= read -r l; do
     au_split "$l"
     case "${AU_F[0]}" in
       registry) AU_WD_KNOWN=1 ;;
-      build) [ "${AU_F[3]:-}" != - ] && [[ ${AU_F[3]:-} =~ ^[a-z]{1,20}$ ]] && [[ ${AU_F[4]:-} =~ $AU_RE_BUILD ]] && AU_WD_BUILDS+="${AU_F[4]} " ;;
+      build)
+        [ "${AU_F[3]:-}" != - ] && [[ ${AU_F[3]:-} =~ ^[a-z]{1,20}$ ]] && [[ ${AU_F[4]:-} =~ $AU_RE_BUILD ]] || continue
+        AU_WD_REASONS+="${AU_F[4]}:${AU_F[3]} " ;;
     esac
   done < <(osascript -l JavaScript "$AU_DATA/jobs/registry.js" "$AU_DATA/_update/registry" "$1" 2>/dev/null)
+}
+
+au_wd_reason() { # BUILD -> the code au_rollback_withdrawn kept for BUILD (AU_WD_REASONS), or nothing when it is not withdrawn
+  case "$AU_WD_REASONS" in *" $1:"*) ;; *) return 0 ;; esac
+  local c=${AU_WD_REASONS#*" $1:"}
+  printf '%s' "${c%% *}"
 }
 
 au_desc_files() { # -> 0 when every file the descriptor read last (AU_SV_*) names is whole (AD13): the model and the engine's
@@ -1247,7 +1338,9 @@ au_rollback_programs() { # -> B3 step 6's way back (D3.6, BD18, T94): the progra
 au_cmd_rollback() { # WITHDRAWN-OK RECIPE -> D3.6, B6: back with no download. While jobs/previous/ exists, Auster's previous
   # programs (au_rollback_programs). Otherwise kept/ is listed, newest first, each entry a build at a setting, those never
   # checked (a speed of 0), failed here (failed/) or withdrawn (_update/registry) marked, and the person picks one by its
-  # number. A failed build is refused, and a withdrawn one unless WITHDRAWN-OK is 1 (--withdrawn-ok); then the chosen
+  # number, a withdrawn one's mark giving its reason in words (au_wd_words). A failed build is refused, and a withdrawn
+  # one unless WITHDRAWN-OK is 1 (--withdrawn-ok), but for `superseded` and `corrected`, whose calm words say that going
+  # back needs no flag (U8, W2: an ordinary update leaves a superseded build in kept/); then the chosen
   # entry's files are checked again (au_desc_files) and it goes back as a change of setting does: serving copied into
   # kept/, the chosen entry written as serving by rename with a speed of 0 (A5) and taken out of kept/, the engine started
   # (enable, then bootstrap, or kickstart -k when the job is loaded) and builds/stopped deleted, and the server check. It
@@ -1255,7 +1348,7 @@ au_cmd_rollback() { # WITHDRAWN-OK RECIPE -> D3.6, B6: back with no download. Wh
   # as `auster start` does, and that another rollback goes further back. With nothing in kept/ and no jobs/previous/, 1.
   # It takes the lock, and works while builds/stopped exists (B6). The programs are the whole Mac's, so RECIPE (with
   # several recipes, BD14's fixtures) names the recipe of kept/ only
-  local wdok=$1 r f n i=0 k c= now unread=0 failed=' ' all=() paths=() builds=() d m t
+  local wdok=$1 r f n i=0 k c= now unread=0 failed=' ' all=() paths=() builds=() d m t wr
   au_ready || return 1
   au_lock_take || return 1
   if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then au_rollback_programs; return $?; fi
@@ -1281,7 +1374,8 @@ au_cmd_rollback() { # WITHDRAWN-OK RECIPE -> D3.6, B6: back with no download. Wh
     [ "$AU_SV_BUILD" != "$now" ] || m+=", the build it serves now"
     [ "$AU_SV_SPEED" != 0 ] || m+=", never checked"
     case "$failed" in *" $AU_SV_BUILD "*) m+=", failed its test here" ;; esac
-    case "$AU_WD_BUILDS" in *" $AU_SV_BUILD "*) m+=", withdrawn" ;; esac
+    wr=$(au_wd_reason "$AU_SV_BUILD")   # the withdrawal's mark comes last, so that its code ends the line
+    [ -z "$wr" ] || m+=", $(au_wd_words mark "$wr")"
     au_say "  $i  build $AU_SV_BUILD ($AU_SV_MODEL_FILE), $AU_SV_PEOPLE people at $(au_commas "$AU_SV_CONTEXT") tokens each, served until $d$m"
   done
   [ "$unread" = 0 ] || au_say "  ($unread more in builds/$r/kept cannot be read, and are not offered.)"
@@ -1299,12 +1393,16 @@ au_cmd_rollback() { # WITHDRAWN-OK RECIPE -> D3.6, B6: back with no download. Wh
     au_say "Build $n failed its test on this Mac (builds/$r/failed), so Auster does not go back to it. Nothing was changed."
     return 1 ;;
   esac
-  case "$AU_WD_BUILDS" in *" $n "*)
-    if [ "$wdok" != 1 ]; then
-      au_say "Build $n has been withdrawn, so Auster goes back to it only when told so: \`auster rollback --withdrawn-ok\`. Nothing was changed."
-      return 1
-    fi
-    au_say "Build $n has been withdrawn; Auster goes back to it because --withdrawn-ok says so."   # TODO(U8): the words of its reason (D3.8, T27)
+  wr=$(au_wd_reason "$n")   # D3.8 and docs/plans/withdrawn.md, section 2.4: a calm code needs no flag (W2)
+  case "$wr" in
+    '') ;;
+    superseded|corrected) au_say "$(au_wd_words back "$wr" "$n")" ;;
+    *)
+      if [ "$wdok" != 1 ]; then
+        au_say "$(au_wd_words refuse "$wr" "$n")"
+        return 1
+      fi
+      au_say "$(au_wd_words ok "$wr" "$n")" ;;
   esac
   au_entry_read "$f" || { au_say "That entry can no longer be read, so nothing was changed."; return 1; }
   au_say "Checking the files of build $n against their sha256..."
@@ -2280,8 +2378,12 @@ au_status_updates() { # -> T5, D3.1: whether update checks are made, from the st
 au_status_recipe() { # LINE OFFERED -> one recipe's line from the rule file's --recipes (its header gives the form), in
   # plain words: same, waiting (what the update would change, how large its download is, and that this Mac can run
   # it), passed over and why, withdrawn, or not yet known (B6, D3.3, D3.5). Every value is matched before it is used,
-  # since the deployed rule file may be of another version; a line out of form says nothing
-  local r word reasons served wd pick dl people ctx gpu all label file rel name words= c x
+  # since the deployed rule file may be of another version; a line out of form says nothing. A withdrawn build is said in
+  # the words of its reason (au_wd_words; docs/plans/withdrawn.md, sections 2.1 to 2.3), in their stopped forms while
+  # builds/stopped exists (AU_STOPPED, which au_status reads first); beside the words waiting and passed-over only when
+  # the withdrawal field is a code in form, and beside same, unknown or a word out of form never, since the rule file
+  # did not judge that the recipe moves
+  local r word reasons served wd pick dl people ctx gpu all label file rel name words= c x st=
   au_split "$1"
   [ "${#AU_F[@]}" -ge 15 ] && [ "${AU_F[0]}" = recipe ] && [[ ${AU_F[1]} =~ $AU_RE_RECIPE ]] || return 0
   r=${AU_F[1]} word=${AU_F[2]} reasons=${AU_F[3]} served=${AU_F[4]} wd=${AU_F[5]} pick=${AU_F[6]} dl=${AU_F[7]}
@@ -2291,6 +2393,15 @@ au_status_recipe() { # LINE OFFERED -> one recipe's line from the rule file's --
   [[ $served =~ $AU_RE_BUILD ]] || served=
   [[ $file =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.gguf$ ]] || file=
   [[ $rel =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || rel=
+  [ "$AU_STOPPED" = no ] || st=-stopped
+  for c in ${reasons//,/ }; do   # the reasons the other builds are ruled out, in words (passed-over and withdrawn)
+    case "$c" in
+      fit) x='does not fit' ;; room) x='no room' ;; held) x=held ;; failed) x='failed here' ;; unreadable) x='cannot be read' ;;
+      tier) x='above its trust tiers' ;; withdrawn) x=withdrawn ;; serving) x='what it serves cannot be read' ;;
+      figures) x="this Mac's figures cannot be read" ;; *) continue ;;
+    esac
+    words+="${words:+, }$x"
+  done
   case "$word" in
     same) au_say "$name: the same${served:+, serving build $served}, the build for this Mac." ;;
     waiting)
@@ -2302,23 +2413,14 @@ au_status_recipe() { # LINE OFFERED -> one recipe's line from the rule file's --
         au_say "This Mac can run it: $people people at a time, each with a context of $(au_commas "$ctx") tokens, holding $(au_memory "$all") of memory, $(au_memory "$gpu") of it on the GPU."
       fi
       au_say "Nothing is fetched or changed until \`auster update\` asks and is answered yes." ;;
-    passed-over)
-      for c in ${reasons//,/ }; do
-        case "$c" in
-          fit) x='does not fit' ;; room) x='no room' ;; held) x=held ;; failed) x='failed here' ;; unreadable) x='cannot be read' ;;
-          tier) x='above its trust tiers' ;; withdrawn) x=withdrawn ;; serving) x='what it serves cannot be read' ;;
-          figures) x="this Mac's figures cannot be read" ;; *) continue ;;
-        esac
-        words+="${words:+, }$x"
-      done
-      au_say "$name: passed over${words:+ ($words)}. No update is offered for it." ;;
-    withdrawn)   # TODO(U8): the words of each reason, calm for superseded and corrected (D3.8, T21)
-      au_say "$name: withdrawn. The build it serves${served:+, $served,} has been withdrawn, and no other build is offered for this Mac; it keeps serving." ;;
+    passed-over) au_say "$name: passed over${words:+ ($words)}. No update is offered for it." ;;
+    withdrawn)   # section 2.1: the build served withdrawn, and nothing else offered
+      AU_WD_WHY=$words
+      au_say "$(au_wd_words "status$st" "$wd" "$served" "$name")"
+      case ",$reasons," in *,held,*) au_say "A build held on this Mac is not offered: \`auster unhold\` lets it back." ;; esac ;;
     unknown) au_say "$name: whether an update is waiting for it is not known until the next update check." ;;
   esac
-  if [ "$word" != withdrawn ] && { [ "$wd" = other ] || [[ $wd =~ ^[a-z]{1,20}$ ]]; } && [ "$wd" != - ]; then   # TODO(U8): its words
-    au_say "The build it serves${served:+, $served,} has been withdrawn."
-  fi
+  case "$word" in waiting|passed-over) [ "$wd" != - ] && { [ "$wd" = other ] || [[ $wd =~ ^[a-z]{1,20}$ ]]; } && au_say "$(au_wd_words "${word%-over}$st" "$wd" "$served")" ;; esac
   return 0
 }
 

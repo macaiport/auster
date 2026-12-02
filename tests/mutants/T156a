@@ -1,0 +1,3 @@
+# file: common/auster-check
+# a newer _update/withdrawn read as absent: notified, and overwritten in the older format
+/^withdrawn_read() {/,/^}/s/-gt 1 \] && return 1/-gt 1 ] \&\& return 0/

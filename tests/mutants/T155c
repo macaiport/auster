@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the old keep: a restored Mac is said to keep serving
+/^au_repair_ask() {/,/^}/s/ stays on build \$AU_SV_BUILD, and nothing was fetched\./ keeps serving build $AU_SV_BUILD, and nothing was fetched./

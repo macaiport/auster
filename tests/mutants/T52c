@@ -1,0 +1,3 @@
+# file: common/auster
+# the calm words of corrected lost: corrected is said as an unknown reason
+/^au_wd_words() {/,/^}/s/^  case "\$c" in security|egress|quality|license|publisher|superseded|corrected) ;; \*) c=other ;; esac$/  case "$c" in security|egress|quality|license|publisher|superseded) ;; *) c=other ;; esac/

@@ -1,0 +1,3 @@
+# file: common/auster-check
+# notify on superseded
+/^withdrawn_note() {/,/^}/s/^    superseded|corrected) withdrawn_clear; return 0 ;;$/    corrected) withdrawn_clear; return 0 ;;/
