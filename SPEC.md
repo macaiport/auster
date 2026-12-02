@@ -8,7 +8,7 @@ Product name Auster (decided 2026-11-25), repo `macaiport/auster`. Concept, road
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Scaffold: CLAUDE.md, SPEC.md, memory/, docs/, concept captured | Done 2026-11-25 |
-| 1 | Household assistant built by hand on the Studio: engine, a model that fits, always-on server, one client, per-user keys, all measured | Current: under way. Models A, B and C measured and quizzed; MLX compared; keys, the chat page and an iPad on the home network tested ([docs/phase-1.md](docs/phase-1.md)). Left: two devices with one key revoked, and the restart tests (AD15). The model is chosen (plan A6) and a cold start measured (step 10) |
+| 1 | Household assistant built by hand on the Studio: engine, a model that fits, always-on server, one client, per-user keys, all measured | Current: under way. Models A, B and C measured and quizzed; MLX compared; keys, the chat page and an iPad on the home network tested ([docs/phase-1.md](docs/phase-1.md)). Left: the restart tests (AD15). Two devices with one key revoked passed 2026-12-01 on the installed engine ([docs/phase-2.md](docs/phase-2.md), section 16). The model is chosen (plan A6) and a cold start measured (step 10) |
 | 2 | v0.1: the `household-assistant` recipe. Recipe format, from-zero installer, capability rules, and the built-in update of Auster and of its models | Building. V1 to V8 built and tested (`tests/run.sh`: the test stubs and fixtures, the registry reader and gate, section C, the recipe's test, the first install: `install.sh` and `common/driver.sh`; the engine job and the check job; keys, the QR code, the `auster` command and removal; the repo's own `registry.tsv`, `assets/` and recipe folder), order 1's chat template patched where it failed on some dates (BD20); U1, the update's rule file, U2, the records' readers and the ownership rule, U3, the registry fetch and each recipe's line, U4, `auster update` and the update run up to its question, and U5, the update's yes to the end (Auster's programs first, a change of setting and `auster people`, the checks with the publisher, the download, the isolated test and both ways of switching), and U6, `auster rollback`, `hold`, `auster unhold`, `auster cleanup` and the disk rule's and `auster verify`'s tests, built; U7, the update-waiting notification and the ownership rule in both jobs, built; U6's third part, an update that repairs a changed file of the build in use before Auster's programs change, built; U9, the release gate and the first real install's two findings, built; the model and the engine kept out of Time Machine, built (T135); the conventions' audit's faults fixed (2026-11-28: no key left in `$TMPDIR` by an interrupted check, curl's numbers in words, values matched before they are named, `status`'s codes in sentences; T136 to T144); the Auster app, built 2026-11-28 (`~/Applications/Auster.app` with the icon, `auster open`, `auster app`, `auster key copy`; T129 to T134), released only once its checks at the Mac pass ([`docs/plans/app.md`](docs/plans/app.md) section 8); U8, withdrawn builds, built and verified 2026-11-30 on the branch `u8-withdrawn`, held unmerged until v0.1.0 is tagged, then released as v0.1.1 ([`docs/plans/withdrawn.md`](docs/plans/withdrawn.md)); `auster report`, built and verified 2026-12-01 on the branch `report` (made from `u8-withdrawn`), held until v0.1.1 is out, then released as v0.1.2 ([`docs/plans/report.md`](docs/plans/report.md); T121 to T128). [`docs/plans/v0.1.md`](docs/plans/v0.1.md) is drafted in full (2026-11-26). The whole plan was reviewed the same day (pass 2, seven lenses), found to need rework, and reworked; re-checked six times and each pass's fixes folded; the owner accepted BD8 to BD20. **check-it'd 2026-11-26 — build-ready-with-fixes (pass 2g)**. V1 begun (`tools/mint-id`, `tests/run.sh`). Phase 2's first step settled the facts that can be settled on the development Mac ([docs/phase-2.md](docs/phase-2.md)) |
 | 3 | `coders-companion`, the second recipe on the same format, as a test of the server's design: the recipe only (its editor integrations come with the clients, phase 7), and the decision on more than one recipe on a Mac (BD14) | Planning only |
 | 4 | Auster's own front door, first part: pairing in place of pasted keys, encryption on the home network, accounts with an admin (from the concept's v0.4) | Planning only |
@@ -43,6 +43,13 @@ What follows from it, each to be settled in the front door's plan, which is not 
   over the encrypted connection and is refused once its access is revoked. It is a test in the suite, and what a
   client's author reads beside the document. An app on an iPhone or iPad meets rules of iOS that a browser and a
   script on the Mac do not, so the plan decides whether pairing is tried from an app on a real device before phase 7.
+- **The baseline pairing must beat** (a draft, 2026-12-01, from phase 2's key test, `docs/phase-2.md` section 16).
+  Adding a phone or iPad to v0.1 takes about ten actions: a command in Terminal, the Camera's round button and Copy,
+  an address typed into a browser, and the key pasted into the chat page's settings. It has two traps: the Camera's
+  banner, which offers only Search and sends the key to a search engine, and a changed key, which leaves the page
+  with nowhere in sight to enter the new one. The target is one scan, with nothing typed. Pairing should rest on what
+  the Camera does on every device, opening a link: the Copy it offered for plain text went from the phone with an
+  iOS change the same night.
 
 **Phase 3 stays before the front door, narrowed to a test of the server's design (owner, 2026-12-01).** Its place
 was inherited from the order of 2026-11-26; the owner asked for its rationale and kept it there, narrowed, for what
@@ -100,7 +107,7 @@ MLX fits.
 
 Side tracks, not phases: funding, whose notes are kept privately. The name is settled (2026-11-28).
 
-**Current phase:** 2, building: V1 to V8, U1 to U7 and U9 done, with U6's third part, the Time Machine exclusion, the conventions' audit's fixes and the Auster app (built, its checks at the Mac to make); U8 built on `u8-withdrawn`, held for v0.1.1, `auster report` built on `report`, held for v0.1.2, and v0.1.0 to cut. Phase 1's last items need the owner, and so do three of phase 2's first-step checks ([docs/phase-2.md](docs/phase-2.md)). The household recipe's model is chosen: Mistral Small 4, then Magistral Small (plan A6)
+**Current phase:** 2, building: V1 to V8, U1 to U7 and U9 done, with U6's third part, the Time Machine exclusion, the conventions' audit's fixes and the Auster app (built, its checks at the Mac to make); U8 built on `u8-withdrawn`, held for v0.1.1, `auster report` built on `report`, held for v0.1.2, and v0.1.0 to cut. Phase 1's last item needs the owner, and so do three of phase 2's first-step checks ([docs/phase-2.md](docs/phase-2.md)). The household recipe's model is chosen: Mistral Small 4, then Magistral Small (plan A6)
 
 **First beta (owner, 2026-11-28):** installable well before 2026-12-17, for a few testers. It is
 **v0.1.0**, with "beta" said in the README and on auster.build; fixes go out as v0.1.1 and up, through the
@@ -119,6 +126,11 @@ a tester reads and emails to reports@auster.build ([`docs/plans/report.md`](docs
 and built 2026-12-01 on the branch `report`), as v0.1.2, after U8; the owner sets that address up with the domain. A tester's Mac, by section C:
 Apple Silicon with 32 GB or more (24 GB is refused), on macOS 27 (BD15).
 
+**No one but the owner before phase 6 (owner, 2026-12-01, after the key test):** "I think we're going to get to
+phase 6 before I invite anybody besides me to work on this." Adding a device to v0.1 was too confusing to put in
+front of a tester (`docs/phase-2.md` section 16), so testers wait for the front door. What this changes in the
+beta above and the README's lines is not yet worked through.
+
 **The README by 2026-12-16** (owner, 2026-11-28), each line only once it is true: the status, dated, and
 "beta" only after v0.1.0 is tagged; the households it is in daily use in, as a count; what was measured on
 which Mac (added 2026-11-28); which of "What it is meant to do" v0.1.0 does and which are planned, with no
@@ -126,18 +138,19 @@ link to data centers claimed before it works; a link to auster.works once that s
 once it is a site, not a redirect here. The mark at the top only if the owner chooses it.
 
 **Next:**
-1. Phase 1's last items: the restart tests for AD15 (they need the owner at the Mac and an administrator),
-   and two devices at once with one key revoked.
-2. The D12 checks that need the owner: the iPad reading the QR
-   code and `auster update` opening its `.command` file in
+1. Phase 1's last item: the restart tests for AD15 (they need the owner at the Mac and an administrator).
+2. The D12 checks that need the owner: `auster update` opening its `.command` file in
    Terminal at the Mac's screen (the tests replace `open`, so no test opens Terminal); and the app's seven checks
    and its look at the screen (`docs/plans/app.md` section 8 and exit criterion 4).
-3. Cut v0.1.0 by `docs/release.md` (its rulesets set 2026-11-28 and 29; the app's checks at its step 5), then
+3. The key test's findings (`docs/phase-2.md` section 16): the owner decides which of its five proposals go into
+   v0.1.0, first among them a way to get a key onto a phone or iPad that does not rest on the Camera's Copy, which
+   an iOS change took from the phone the same night.
+4. Cut v0.1.0 by `docs/release.md` (its rulesets set 2026-11-28 and 29; the app's checks at its step 5), then
    merge `u8-withdrawn` (U8, built and verified 2026-11-30) and release it as v0.1.1, the Studio's first real update. Then
    merge `report` (`auster report`, built 2026-12-01, with issue #1's spelling sweep on top) and release it as
    v0.1.2, once reports@auster.build has received a test message and a report made on the Studio has been read line
    by line (the report plan's exit criterion 4).
-4. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it); Help once the owner
+5. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it); Help once the owner
    answers SD6 and mail works (Email Routing to receive, Resend to send replies: SD6 as amended 2026-12-01); the
    launch after v0.1.0 (`docs/plans/site.md` section 10).
 

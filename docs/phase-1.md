@@ -541,9 +541,10 @@ What this says, for the choice of model (made on 2026-11-26: B first, A second; 
 
 ## Not done yet in phase 1
 
-- Two devices at once on the home network, and revoking one while the other keeps working. The iPad
-  worked on its own key (step 7).
 - What the Mac does after a restart (the plan's AD15).
+
+Two devices at once, and one revoked while the other kept working, passed on 2026-12-01 on the installed engine
+(`docs/phase-2.md`, section 16). The iPad had worked on its own key here (step 7).
 
 ## Sizes of the candidates
 
