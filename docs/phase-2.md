@@ -568,6 +568,21 @@ it?", the question the page's time tool answers, was answered by the model, with
   guide say to type `auster start`. The full path works, or the line added later.
 - An update's words go only to its Terminal window, so nothing on the Mac says later how one ended (issue #4).
 
+### 18. A planned restart (UL9, 2026-12-02)
+
+With FileVault on, the development Mac was restarted from the Apple menu at about 07:31 and logged in at 07:32:47,
+at its screen; nothing was started by hand. A loop asking `/health` once a second, started by hand after the login,
+got 200 at 07:34:53: the server answered within 2 minutes 6 seconds of the login, at most (the loop's own start was
+not timed). `auster status` then said serving, the engine job's last start `starting`, and v0.1.0 the newest
+version; the owner found the chat working afterwards. So the launch agents bring the server back once the person who
+installed has logged in, as B9 says; after a power cut it is still to measure.
+
+**Noticed:** the check job, which runs as soon as it is loaded, probed at the login before the engine listened, and
+recorded `down`. Its rule notifies only after two failures in a row (or none at all for a speed of 0), so nothing was
+shown; but `auster status` says "nothing was listening on the server's address (down)" until the next check, up to
+four hours later, while the server answers. Two restarts with no check between them would make two `down`s, and the
+second would be notified as a failure.
+
 ### Still open, and why
 
 These need the owner, another device or another Mac, or a lasting change to this Mac:
