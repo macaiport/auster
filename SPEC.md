@@ -142,9 +142,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 2. The D12 checks that need the owner: `auster update` opening its `.command` file in
    Terminal at the Mac's screen (the tests replace `open`, so no test opens Terminal); and the app's seven checks
    and its look at the screen (`docs/plans/app.md` section 8 and exit criterion 4).
-3. The key test's findings (`docs/phase-2.md` section 16): the owner decides which of its five proposals go into
-   v0.1.0, first among them a way to get a key onto a phone or iPad that does not rest on the Camera's Copy, which
-   an iOS change took from the phone the same night.
+3. The key test's three fixes for v0.1.0, built 2026-12-01 (`docs/phase-2.md` section 16): the key as text under
+   its code, the guide on a changed key, and the chat page's tools off. Left: one look in a fresh browser once the
+   Mac runs them, that the page asks to run no tool.
 4. Cut v0.1.0 by `docs/release.md` (its rulesets set 2026-11-28 and 29; the app's checks at its step 5), then
    merge `u8-withdrawn` (U8, built and verified 2026-11-30) and release it as v0.1.1, the Studio's first real update. Then
    merge `report` (`auster report`, built 2026-12-01, with issue #1's spelling sweep on top) and release it as

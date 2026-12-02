@@ -5,11 +5,13 @@
 <h2 id="keys">A key for each device</h2>
 <p>Each device has a key of its own: a code that lets its browser use the server. The install made the first one. For each other device, type in Terminal on the Mac:</p>
 <pre>auster key add &lt;name&gt;</pre>
-<p>with a name for the device: up to 40 lower-case letters, digits and hyphens, starting with a letter, such as <code>kitchen-ipad</code>. Once the server has restarted and passed its check, Terminal shows the key as a code to scan. Open the camera on the device, point it at the code, and copy the text it reads into the chat page's settings, as its API key. Press Return on the Mac when that is done, and the code is erased from the screen.</p>
+<p>with a name for the device: up to 40 lower-case letters, digits and hyphens, starting with a letter, such as <code>kitchen-ipad</code>. Once the server has restarted and passed its check, Terminal shows the key as a code to scan, with the key itself below it. Open the camera on the device and point it at the code. Do not tap the yellow banner that appears: it only offers Search, which would send the key to a search engine. Tap the round button in a corner of the camera's view, then Copy, and paste the key into the chat page's settings, as its API key. If the camera offers no Copy, type the key shown below the code. Press Return on the Mac when that is done, and the screen is erased.</p>
 <ul>
 <li><code>auster key show &lt;name&gt;</code> shows a device's key again.</li>
 <li><code>auster key revoke &lt;name&gt;</code> takes a device's key away: for a device that is lost, sold or given away. The server restarts to read its keys, which cuts off any answer in progress. The last key cannot be revoked: add another first.</li>
 </ul>
+<p>When a device's key is revoked or replaced, its chat page says "Invalid API Key" and offers only Close. Reload the page: it then asks for the key. The key is also in the chat page's settings, under General.</p>
+<p>If the chat page asks to allow one of its Browser Tools, choose Deny. Auster turns them off for a browser that opens the chat page for the first time; one that opened it before still has them.</p>
 
 <h2 id="this-mac">This Mac's own browser</h2>
 <p>A browser on the Mac itself needs a key too. Make one with <code>auster key add &lt;name&gt;</code>, then <code>auster key copy &lt;name&gt;</code> puts it on this Mac's clipboard only, not on your other devices'. Paste it into the chat page's settings as its API key, then press Return in Terminal, and the clipboard is cleared. Do not let the browser save the key as a password. The app named Auster, in the Applications folder of your home folder, opens the chat page on this Mac.</p>
