@@ -1830,21 +1830,28 @@ au_qr_leave() { # -> the QR code's screen erased and left, then the scrollback e
   printf '\033[H\033[2J\033[?1049l\033[3J' >> "${AU_SCREEN:-/dev/tty}" 2>/dev/null
 }
 
-au_qr_show() { # NAME ID -> keys/<id>'s key as a QR code on the terminal's alternate screen, until the person says
-  # that NAME has read it (B7). The key reaches the drawing program on its standard input, never its command
-  # line; the drawing goes to the terminal (AU_SCREEN) and nowhere else. 1, showing nothing, when there is no
+au_qr_show() { # NAME ID -> keys/<id>'s key as a QR code on the terminal's alternate screen, and as text below it for
+  # a camera that offers no Copy (docs/phase-2.md, section 16), until the person says that NAME has read it (B7).
+  # The key reaches the drawing program on its standard input, never its command line, and the text is written by
+  # printf, a builtin; both go to the terminal (AU_SCREEN) and nowhere else. 1, showing nothing, when there is no
   # terminal or the code cannot be drawn
-  local scr=${AU_SCREEN:-/dev/tty} qr
+  local scr=${AU_SCREEN:-/dev/tty} qr key
   if ! { : >> "$scr"; } 2>/dev/null; then
     au_say "There is no terminal here to show the key for $1 on. In Terminal, \`auster key show $1\` shows it."
     return 1
   fi
   qr=$(osascript -l JavaScript -e "$AU_QR_JS" < "$AU_DATA/keys/$2" 2>/dev/null)
-  if [ -z "$qr" ]; then au_say "The QR code for $1 could not be drawn. \`auster key show $1\` tries again."; return 1; fi
+  IFS= read -r key < "$AU_DATA/keys/$2" 2>/dev/null
+  if [ -z "$qr" ] || ! [[ $key =~ $AU_RE_KEY ]]; then
+    au_say "The QR code for $1 could not be drawn. \`auster key show $1\` tries again."; return 1
+  fi
   AU_QR_ON=1   # from here an exit erases it too (the EXIT traps of bin/auster and the driver call au_qr_leave)
   { printf '\033[?1049h\033[H\033[2J'
-    printf '%s\n' "The key for $1. Open the camera on $1, point it at this code, and copy the text it reads into" \
-      "the chat page's settings, as its API key." "" "$qr" ""; } >> "$scr"
+    printf '%s\n' "The key for $1. Open the camera on $1 and point it at this code. Do not tap the yellow banner," \
+      "which only offers Search: tap the round button in a corner of the view, then Copy, and paste the key into" \
+      "the chat page's settings, as its API key. If it offers no Copy, type the key shown below the code." \
+      "" "$qr" "" "$key" ""; } >> "$scr"
+  key=
   au_ask "Press Return when $1 has read it, and this screen is erased." >> "$scr"
   au_qr_leave
   au_say "The key for $1 was shown, and the screen it was on is erased."

@@ -5,7 +5,9 @@
 # `--temp 0.7 --top-p 0.95`, `--alias`, relative paths, and none of the options it must never pass. A
 # descriptor trying to add options through any field gives the same list (a trailing field the Mac does not
 # know) or no start at all (engine-hash). The engine's environment holds only PATH. The home's path holds a
-# space, an apostrophe and &. Mutants: tests/mutants/T70a to T70c, and T70d (the third origin missing).
+# space, an apostrophe and &. The UI config holds the system prompt and customJson emptying the chat page's tools
+# (docs/phase-2.md, section 16). Mutants: tests/mutants/T70a to T70c, T70d (the third origin missing), and T70e
+# (the chat page's tools left on).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -30,8 +32,8 @@ if [ -n "$EJ_START" ]; then
   same "$(cat "$EJ_START/cwd")" "$(cd "$DATA/store" && pwd -P)" "its working folder is store/"
   same "$(cat "$EJ_START/program")" "$ED/root/llama-stub/llama-server" "its program is the installed engine's, by its whole path"
   same "$(cat "$DATA/builds/$IR/ui-config.json")" \
-    '{"systemMessage":"You are the household assistant for a family. Answer briefly and plainly.\n"}' \
-    "the UI config holds one key, systemMessage, with the system prompt"
+    '{"systemMessage":"You are the household assistant for a family. Answer briefly and plainly.\n","customJson":"{\"tools\":[]}"}' \
+    "the UI config holds the system prompt, and customJson that empties the chat page's tools"
 else
   bad "the engine did not start: $(tail -n 5 "$W/engine-job.out")"
 fi
