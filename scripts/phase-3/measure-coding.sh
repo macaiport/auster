@@ -12,6 +12,9 @@
 #
 #   scripts/phase-3/measure-coding.sh <model.gguf> <label> [tool-call temperature, default 0.15]
 #
+# FIGURES_ONLY=1 stops after item 1. The engine runs with -lv 4, as phase 1 measured: at its default verbosity
+# b12359 does not print its buffer sizes (the first runs of 2026-12-02 lacked them for that reason).
+#
 # The household's engine must be stopped first (`auster stop`, the owner's): two engines over the GPU limit
 # break both (docs/phase-2.md, section 6). The script refuses while any llama-server runs. The model's own
 # chat template is taken out of its file (scripts/phase-2/gguf-template.py) and passed pinned, with --jinja
@@ -54,7 +57,7 @@ start() {  # $1 context. Sets PID and LOAD (seconds from start to /health 200)
   local t0 i=0 code
   t0=$(now)
   "$BIN/llama-server" -m "$MODEL" -c "$1" -np 1 --host 127.0.0.1 --port "$PORT" --api-key-file "$RUN/keys.txt" \
-    --offline --no-webui --jinja --chat-template-file "$RUN/template.jinja" > "$RUN/server-$1.log" 2>&1 &
+    --offline --no-webui -lv 4 --jinja --chat-template-file "$RUN/template.jinja" > "$RUN/server-$1.log" 2>&1 &
   PID=$!
   while :; do
     code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "$URL/health")
@@ -84,6 +87,7 @@ say "template: $($PY "$ROOT/scripts/phase-2/gguf-template.py" "$MODEL" "$RUN/tem
 # 1. Figures at 32K and 128K, then 64K, which stays up for the rest
 for c in 32768 131072; do start $c; figures $c; stop; done
 start 65536; figures 65536
+[ "${FIGURES_ONLY:-}" = 1 ] && { stop; say "figures only; run folder: $RUN"; exit 0; }
 
 # 2. Speeds, as phase 1 measured them (no prompt cache, 128 tokens written)
 printf 'Authorization: Bearer %s\n' "$(cat "$RUN/keys.txt")" > "$RUN/ha"; chmod 600 "$RUN/ha"
@@ -93,7 +97,7 @@ import json, sys
 n = int(sys.argv[1])
 words = ("def handle(request):\n    user = load_user(request.user_id)\n    if not user.active:\n        return error(403)\n"
          "    items = [item for item in user.cart if item.in_stock]\n    return render('cart.html', items=items)\n\n").split(" ")
-text = " ".join(words[i % len(words)] for i in range(int(n * 0.55)))
+text = " ".join(words[i % len(words)] for i in range(int(n * 0.77)))
 print(json.dumps({"prompt": text + "\n\nSummarise what this code does in one sentence.", "n_predict": 128,
                   "cache_prompt": False, "temperature": 0, "ignore_eos": True}))
 EOF
