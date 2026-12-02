@@ -169,6 +169,7 @@ For each candidate, at one person:
    verdicts made by hand.
 4. The coding test twice at temperature 0, for repeatability (the household's test gave the same verdicts twice).
 5. Mistral Small 4, the household's build, on the same test: option 5 holds when it passes the entry rule.
+6. The engine's connections during the runs (`lsof`), for the entry rule's "private".
 
 **Side by side** (owner, 2026-12-02): two candidates may run at once, when section C's sum fits and the household's
 engine is stopped, to compare their answers on the same questions (quality, tool calls, repeatability), since one
@@ -182,14 +183,24 @@ refused), which is also the concept's target for this recipe.
 
 **Entry rule for a coding build** (CD2). The owner's principles (2026-12-02): a build is admitted when it is
 **stable**, **operable on the hardware**, and **not malicious**, "or at least approved with emphatic awareness of
-risk". The detail is open. The smallest form, which section 5 tests and which is the first part of the local layer's
-curation policy (`docs/plans/local-layer.md`, C2):
+risk"; and, added the same day, **good at its job**, **licensed for its use**, **private**, and **shown, not
+claimed**. The detail is open. The smallest form, which section 5 tests and which is the first part of the local
+layer's curation policy (`docs/plans/local-layer.md`, C2):
 - **Stable:** the coding test passed twice with the same verdicts, and ten tool calls in a row well-formed by the
   tool-call kind.
+- **Good at its job:** the coding test passed by the pass rule committed before the runs. Stable says the answers
+  repeat; this says they are right.
 - **Operable on the hardware:** its figures measured as above, and section C giving it at least the recipe's
   minimum context on the Macs it is offered for.
 - **Not malicious:** its file from the publisher, or a build the publisher's page links (tiers `publisher` and
   `endorsed`), pinned by sha256. Anything else only by the owner's approval, with the risk written beside it.
+- **Licensed for its use:** its license, read on the publisher's page and carried on its `model` line, allows a
+  household's use and an office's, with no clause Auster cannot keep (BD5). Both candidates are Apache-2.0.
+- **Private:** it connects to nothing by itself (the reason `egress` withdraws a build, `docs/plans/withdrawn.md`):
+  during the runs the engine only accepts connections on its port and opens none (`lsof`).
+- **Shown, not claimed:** each line above is shown by Auster's own runs on the Macs the build is offered for, or for
+  the file and the license by Auster's own reading of the publisher's page, and written in the findings
+  (`docs/phase-3.md`). A publisher's benchmarks are not counted.
 
 ## 6. What the local-layer plan proposed for phase 3, weighed
 
@@ -202,14 +213,15 @@ curation policy (`docs/plans/local-layer.md`, C2):
 
 Editor integrations (phase 7). Several recipes served at once (later, when a Mac needs it, CD1), and limits for a
 coding agent that shares a Mac with a household, which come with it. MLX (phase 5). Whether the coding recipe is
-released, and to whom, is decided when the phase closes (`SPEC.md`).
+released, and to whom, is decided when the phase closes (`SPEC.md`). A sandbox for builds that fail the entry rule,
+so that one can still be tried (owner, 2026-12-02; the concept's "trust-requires-sandbox" tier, `docs/concept.md`).
 
 ## 8. Decisions for the owner
 
 | | Question | Decided (owner, 2026-12-02) |
 |---|---|---|
 | CD1 | BD14: a Mac serves several recipes when they fit, built when a Mac needs it, with the front door routing by the credential's recipe from phase 4 and one recipe per Mac in phase 3; or one recipe per Mac for good | **Agreed:** one recipe in phase 3, several expected later |
-| CD2 | The entry rule for a coding build (section 5) | **Principles set:** stable, operable on the hardware, not malicious "or at least approved with emphatic awareness of risk". **The detail is open** |
+| CD2 | The entry rule for a coding build (section 5) | **Principles set:** stable, operable on the hardware, not malicious "or at least approved with emphatic awareness of risk"; then good at its job, licensed for its use, private, and shown rather than claimed. **The detail is open** |
 | CD3 | Candidates: Devstral Small 2 (the newest, 256K, a third party's GGUF: `endorsed`) and Devstral Small 2507 (Mistral's own GGUF: `publisher`, 128K), both measured, with the household's build as a control only; or a second family | **Agreed** |
 | CD4 | Where section 5 runs: the Studio with the household's engine stopped for each run, or the iMac | **Both, and more:** the Studio now, the iMac soon, a lot more runs after that |
 
