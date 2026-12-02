@@ -497,8 +497,10 @@ check of the QR code (section 7).
   model writes in the browser, in a frame allowed scripts only (`sandbox.service.ts`), under a policy that allows no
   connection (`default-src 'none'`, `sandbox-harness.ts`), for 30 seconds at most. The page's settings have no switch
   for them, and the engine's `--ui-config-file` cannot turn them off for a device already set up: the page applies it
-  only on a browser's first visit. Not tried: whether the page's setting `customJson` with `{"tools": []}`, which it
-  merges into each request after the tools (`chat.service.ts`), empties the list.
+  only on a browser's first visit. The page's setting `customJson`, a string, is merged into each request after the
+  tools are set (`chat.service.ts`, lines 1156 and 1243 to 1247), and the engine takes an empty `tools` list as none
+  (`tools/server/server-common.cpp`, line 1423), so `{"tools":[]}` there turns them off (read in the source; not yet
+  tried in a browser).
 - **The page shows the household's system message as the conversation's first message** ("You are the household
   assistant for a family. Answer briefly and plainly.", from `assets/household-system.txt` through the ui-config
   file, A6), with buttons to edit and delete it, so anyone using the page sees Auster's instructions and can change
@@ -513,16 +515,17 @@ check of the QR code (section 7).
 - **The Studio's install is older than `main`:** its `auster status` gives the engine job's last start as the bare
   code `starting` (it started the engine), which `main` puts in words since the conventions' audit (T143).
 
-Proposed for v0.1.0, for the owner to decide:
-1. A way onto the device that does not rest on the Camera's Copy: the key also shown as text below its code, in
-   short groups, on the same screen and erased with it, for typing when the Camera offers no Copy; and words,
-   beside the code and on the guide's Phones and iPads page, that warn against Search and say where Copy may be.
-   A test holds both.
-2. The guide: after a key changes, refresh the chat page, which then asks for the key; and where the key is in its
+Proposed for v0.1.0. The owner chose the first three, kept small, and they are built (2026-12-01):
+1. **Built:** the key also shown as text, whole, on its own line below its code, on the same screen and erased with
+   it, for typing when the Camera offers no Copy; and words, beside the code and on the guide's Phones and iPads
+   page, that steer away from the banner and say to type the key when there is no Copy (T83, mutant T83c).
+2. **Built:** the guide says to reload the chat page when a key is revoked or replaced, and where the key is in its
    settings.
-3. The page's tools off: try `customJson` `{"tools": []}` in the ui-config file, which would reach only browsers
-   that have not opened the page before; until then, the guide says to Deny. Since even the clock asks, this one
-   matters with the owner alone.
+3. **Built:** the page's tools off, by `customJson` `{"tools":[]}` in the UI config the engine job writes (T70,
+   mutant T70e). It reaches only browsers that open the page for the first time, so the guide also says to Deny.
+   It needs one look in a fresh browser once the Mac runs it.
+
+Not chosen for now:
 4. A second code beside the key's, holding the chat page's address, which the Camera offers to open, so that nobody
    types it.
 5. A plain label for the model on the page, in place of the build id.

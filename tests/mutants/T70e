@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the chat page's tools left on: no customJson in the UI config
+s/, customJson: "{\\"tools\\":\[\]}" });/ });/

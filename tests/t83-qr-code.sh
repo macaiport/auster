@@ -4,7 +4,9 @@
 # (AU_SCREEN) only, never to standard output. The drawing program gets the key on its input: the key is in none
 # of its arguments, yet the code it draws reads back (tests/qr-read.js) as exactly the key. The code is drawn on
 # the alternate screen, and the screen and scrollback are erased only after the person says they are done:
-# `key show` is answered through a pipe, and nothing is erased while it waits. Mutants: tests/mutants/T83a, T83b.
+# `key show` is answered through a pipe, and nothing is erased while it waits. The key is also on that screen as text,
+# on a line of its own below the code, for a camera that offers no Copy, with words that steer away from the Camera's
+# Search banner (docs/phase-2.md, section 16). Mutants: tests/mutants/T83a, T83b, T83c (no key as text).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -43,6 +45,9 @@ kill -0 "$pid" 2>/dev/null && ok "key show: it waits for the answer" || bad "key
 cp "$W/scr" "$W/scr-waiting"
 grep -qF "$ESC[?1049h" "$W/scr-waiting" && ok "key show: the code is on the alternate screen" || bad "key show: no alternate screen"
 same "$(qr_texts "$W/scr-waiting")" "$key" "key show: the code reads back as ipad's key"
+grep -qx -- "$key" "$W/scr-waiting" && ok "key show: the key is on the screen as text, on a line of its own" || bad "key show: no line holding the key alone"
+grep -qF "Do not tap the yellow banner" "$W/scr-waiting" && grep -qF "If it offers no Copy, type the key shown below the code." "$W/scr-waiting" \
+  && ok "key show: the words steer away from Search and say to type the key when there is no Copy" || bad "key show: the words: $(head -4 "$W/scr-waiting" | cat -v)"
 grep -qF "$ESC[3J" "$W/scr-waiting" && bad "key show: the scrollback was erased before the person was done" || ok "key show: nothing is erased while it waits"
 grep -qF "$ESC[?1049l" "$W/scr-waiting" && bad "key show: it left the alternate screen before the person was done" || ok "key show: it stays on the alternate screen while it waits"
 printf '\n' >&5
