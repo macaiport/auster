@@ -1,6 +1,6 @@
 # The Auster app: a double-clickable Auster with its icon
 
-> **🔧 As-built (2026-11-28): built, not yet released.** Code and tests `360b81f`, the v0.1 plan's sections
+> **🔧 As-built (2026-11-28): built; released in v0.1.0 on 2026-12-02.** Code and tests `360b81f`, the v0.1 plan's sections
 > `485a133`, merged into main in `0da2223`; the whole suite green and every mutant of T129 to T134, T70, T84 and
 > T98 observed red. Deviations from this plan: (1) the data root keeps `app/`, a copy of the tree's `common/app/`
 > refreshed at a first install and at every update that reaches its stamp, and `auster app` writes the app from it
@@ -8,8 +8,10 @@
 > own, after `Backups`; (3) an update with no `Auster.app` and no `.Auster.app.old.*` says nothing, even when
 > `~/Applications/` would fail `au_dir_ok`, so that no sentence comes back at each update about an app the person
 > removed; (4) `auster app` takes the lock, `key copy` exits 2 for a name Auster does not give and 3 when the
-> clipboard could not be cleared. **Still open:** section 8's measurements and exit criterion 4, both at the Mac
-> and the owner's; the release that carries the app waits for them. An update never adds the app to a Mac that does
+> clipboard could not be cleared. **Released in v0.1.0 (2026-12-02),** its checks made
+> at the release's step 5 (`docs/phase-2.md`, section 17): 2, 5, 6 and 7 passed, 3 for Apps, and exit criterion 4;
+> 1 deferred by the owner until an iPhone is by the Mac, 4 waits for an update that changes the app, and Spotlight's
+> part of 3 for a fresh account (UL11). An update never adds the app to a Mac that does
 > not have it (section 5), so a Mac installed before the app gets it from `auster app`. **v0.1.0 carries it**
 > (owner, 2026-11-28), its checks made at the release's step 5 (`docs/release.md`). Verify against: `common/app/`, `common/clipboard.js`, `common/auster`
 > (`au_app_put`, `au_app_tidy`, `au_app_ours`, `au_app_same`, `au_app_build`, `au_app_remove`, `au_cmd_app`,
@@ -234,6 +236,8 @@ the `127.0.0.1` origin today; the host-only, concealed clipboard write works on 
 A measurement that fails stops the part of the plan it carries: 1 sends AP6 to its alternative; 4 is
 recorded, and a Dock item lost at an update is weighed against signing, which needs the whole bundle
 replaced; 5 stops the app's update until it is understood; 7 stops the app until the origin is understood.
+**Made at v0.1.0's release, 2026-12-02** (`docs/phase-2.md`, section 17): 2, 5, 6 and 7 passed, and 3 for Apps;
+1 deferred (owner), 4 waiting for an update that changes the app, Spotlight's part of 3 for a fresh account.
 **The code was built before these were made** (owner, 2026-11-28: "build now"), so none of them is yet
 reflected in it; the release that carries the app waits for them.
 
@@ -272,7 +276,9 @@ well, so that T129 compares with it in a mutant's copy too.
    gives this Mac's browser a key that the page accepts; the page answers. Then a screenshot of the app in
    the Dock and the page, read by the owner against a list: the page and the Dock show no home address,
    `.local` name, device name or key (the address bar shows `127.0.0.1:<port>`, by design); and `grep -rF`
-   of the installed app and of `logs/` for the home address, the `.local` name and each key finds nothing.
+   of the installed app for the home address, the `.local` name and each key, and of `logs/` for the `.local`
+   name and each key, finds nothing. `logs/` may hold the home address (`docs/conventions.md`, Logs): the
+   engine's own lines name the addresses it listens on (corrected 2026-12-02, when 26 such lines were found).
 
 ## 11. Phase, release and rollback
 

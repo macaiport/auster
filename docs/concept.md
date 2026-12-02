@@ -95,3 +95,8 @@ Rules to encode: GPU-addressable ≈ ⅔–¾ of total on macOS; KV cache grows 
 - **v0.3** — `kids-homework-box` + `audit-tower`, trust-tier labeling
 - **v0.4** — Multi-user hardening (keys, throttling), optional escalation-tier hook (generic OpenAI-compatible endpoint — Lumo API lands here)
 - **later** — `brain-cluster` recipes; contribution guidelines
+- **later, to evaluate** (owner, 2026-12-02) — **several Austers on one network working together:** one front door
+  over several Macs, each serving the recipe that fits it; no downtime while one restarts or updates; candidates
+  compared one per Mac; one model checking another's answer; one Auster checking from outside that another connects
+  to nothing; requests spread at busy times. And **a shared operational database** for a household or work group,
+  kept across its Austers: its people, keys, settings, and which Mac serves what.
