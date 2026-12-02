@@ -1,10 +1,12 @@
 # `coders-companion`: a second recipe, as a test of the server's design
 
-> **Status: check-it'd 2026-12-02 — needs-rework (pass 1); reworked the same day, a fitted re-check of the rework
-> next.** Phase 3 (`SPEC.md`, "Phase 3 stays before the front door"). Kept small on purpose: the owner wants the front
-> door soon (2026-12-01), and this phase exists for what it settles before the front door is designed, not as a
-> finished coding product. Code is cited by function name, as it stands at commit `f2faa81`. Its tests are numbered at
-> the build, after T150. The corrections of the check are folded into the sections below and listed at the end.
+> **Status: check-it'd 2026-12-02 — build-ready-with-fixes (pass 2), corrections folded.** Pass 1 found it needed
+> rework; the rework was re-checked the same day. CD1, CD3 and CD4 decided by the owner the same day; CD2's
+> principles set, its detail open (section 8). Phase 3 (`SPEC.md`, "Phase 3 stays before the front door"). Kept small
+> on purpose: the owner wants the front door soon (2026-12-01), and this phase exists for what it settles before the
+> front door is designed, not as a finished coding product. Code is cited by function name, as it stands at commit
+> `f2faa81`. Its tests are numbered at the build, after T150. The corrections of the check are folded into the
+> sections below and listed at the end.
 
 ## 1. Why
 
@@ -50,15 +52,16 @@ proposed: the concept's trust question about some publishers is not reopened her
 
 **What is known.** On the development Mac (64 GB) the GPU limit is 53,084 MiB, 51.8 GiB (C1). Order 1 needs 45,136
 MiB (44.1 GiB) at four people × 32K, leaving 7.8 GiB before the 1,024 MiB margin. A 24B model of this shape takes
-about 13 GiB of weights and 160 KiB of cache a token (A6), so about 18.3 GiB for one person at 32K and 23.5 GiB at
-64K: estimates, measured in section 5. So on a 64 GB Mac the coding model does not fit beside order 1. Beside order 2
-(34,447 MiB) it misses by about 1 GiB at 32K, and C3's arithmetic fits it, by both of C3's rules, at about 22K a
+about 13 GiB of weights and 160 KiB of cache a token (A6); with order 2's 665 MiB of working buffers, which a build
+line carries at the recipe's largest setting (A6), that is about 18.6 GiB for one person at 32K and 23.6 GiB at 64K:
+estimates, measured in section 5. So on a 64 GB Mac the coding model does not fit beside order 1. Beside order 2
+(34,447 MiB) it misses by about 1.4 GiB at 32K, and C3's arithmetic fits it, by both of C3's rules, at about 22K a
 person: the coding recipe's minimum context, set from section 5, decides whether option 3 helps a 64 GB Mac at all. A
 128 GB Mac would hold it beside order 1 if its GPU limit is in the same proportion as the development Mac's, which is
 not measured. An engine cannot see another engine's memory, and a pair over the limit broke both (`docs/phase-2.md`,
 section 6), so section C's sum is the only guard.
 
-| | Option | What it costs | Proposed |
+| | Option | What it costs | Decided |
 |---|---|---|---|
 | 1 | One recipe per Mac, as v0.1 | nothing; the coding recipe is for a Mac that serves no household | **for phase 3** |
 | 2 | Several installed, one served at a time | a household loses its assistant whenever someone codes | no |
@@ -66,14 +69,14 @@ section 6), so section C's sum is the only guard.
 | 4 | One engine loading models on demand (router mode, `docs/phase-2.md` section 8) | a household's question can wait for a model to load (not measured in router mode; a launchd restart of order 1, the file in memory, took 3.9 s), and the two uses contend | no |
 | 5 | The coding use served by the household's own build, when it passes the coding entry rule | a key and the editor's settings only; no second model in memory. The editor then holds a household key, valid on the home network | **if section 5 shows it** |
 
-**Proposed (CD1):** a Mac may serve several recipes when section C says they fit together (option 3). The front door
-therefore routes each request from the start by the recipe of its credential (a device's key is for one recipe),
-with one route in phase 4. It never routes by the request's `model` field: that is the build id (`--alias`), which
-changes at every update or correction (A3). The plumbing of option 3 is built when a Mac needs a second recipe; it is
-not tied to MLX, which needs the front door's guard (SPEC: MLX's own server has no keys), not several engines at
-once. Phase 3 keeps one recipe per Mac (option 1) and builds the second recipe only. If section 5 shows the
-household's build passes the coding entry rule (option 5), that is recorded for households, and the coding recipe is
-for a Mac that serves no household.
+**Decided (CD1, owner, 2026-12-02: one recipe in phase 3, several expected later):** a Mac may serve several recipes
+when section C says they fit together (option 3). The front door therefore routes each request from the start by the
+recipe of its credential (a device's key is for one recipe), with one route in phase 4. It never routes by the
+request's `model` field: that is the build id (`--alias`), which changes at every update or correction (A3). The
+plumbing of option 3 is built when a Mac needs a second recipe; it is not tied to MLX, which needs the front door's
+guard (SPEC: MLX's own server has no keys), not several engines at once. Phase 3 keeps one recipe per Mac (option 1)
+and builds the second recipe only. If section 5 shows the household's build passes the coding entry rule (option 5),
+that is recorded for households, and the coding recipe is for a Mac that serves no household.
 
 ## 4. What changes in Auster
 
@@ -85,19 +88,26 @@ rollback` still starts (T94).
 - **The registry: a new kind, `recipe-loopback`,** with the fields of `recipe`, for a recipe that serves on
   `127.0.0.1` only. A Mac older than this phase passes over a kind it does not know, and with it every `order` that
   names the recipe (`common/registry-lib.js`: the kind check, then the `order` pass), so it never offers the recipe.
-  The gate (`tools/check-registry.js`) refuses one recipe id under both kinds, and a `recipe-loopback` line whose
-  people are not 1. Changing where a recipe serves takes a new recipe id. Not chosen: a trailing field on `recipe`.
-  A3 keeps a trailing field and does not read it, so an older Mac would serve the recipe on the home network, and a
-  later line that left the field out would widen it.
+  `registry-lib.js` treats `recipe-loopback` wherever it treats `recipe` (the tiers, people and context checks, the
+  recipe's state, the `order` pass, the report), and `registry.js`'s `recipe` report line gains the kind as a last
+  field, which the driver reads before anything asks about the network. The gate (`tools/check-registry.js`) refuses
+  one recipe id under both kinds and a `recipe-loopback` line whose people are not 1, and its rule that a new
+  judgement goes below the release's lines covers the new kind. Changing where a recipe serves takes a new recipe id.
+  Not chosen: a trailing field on `recipe`. A3 keeps a trailing field and does not read it, so an older Mac would
+  serve the recipe on the home network, and a later line that left the field out would widen it.
 - **The descriptor: `auster-descriptor 2`,** for such a recipe only: format 1's five lines, then a sixth, `serves`
   and `loopback`, tab-separated. It is written by the descriptor's one writer (`common/driver.sh`, at the install and
-  the update), and read by the engine job, `auster` and the check job. An older engine job requires `auster-descriptor
-  1`, faults `engine-hash` and listens nowhere; an older `auster` finds a record of a newer format and refuses to
-  write (`au_newer_records`, T95). Not chosen: a trailing field on the build, engine or model line, which older
-  readers accept and ignore.
+  the update), and read by the engine job, `auster` (and the driver, which sources it), the check job, and
+  `common/updates.sh`'s own reader (`_auu_desc`), which without it reads the recipe as unknown and offers no update.
+  An older engine job requires `auster-descriptor 1`, faults `engine-hash` and listens nowhere; an older `auster`
+  finds a record of a newer format and refuses to write (`au_newer_records`, T95); an older check job reads no
+  descriptor and probes nothing, which is safe but silent. Not chosen: a trailing field on the build, engine or
+  model line, which older readers accept and ignore.
 - **`builds/mac`** on such a Mac: `auster-record 2`, format 1's lines without `router`, the GPU limit and keep-awake
-  read as now (the engine job's `mac_read`, `capability-lib.js`). An older reader refuses it (T95): a second guard.
-  The household's `mac` stays format 1.
+  read as now (the engine job's and the check job's `mac_read`, `au_mac_read`, `capability-lib.js`). An older reader
+  refuses it (T95): a second guard. Its writers: `au_mac_write` at the install; `au_update_mac` at an update, which
+  keeps keep-awake by its line's position today and must read it by its key; and `auster network`, which refuses on
+  such a Mac. The household's `mac` stays format 1.
 - **The install** (`common/driver.sh`): for such a recipe, no `au_home_network`, so no route, router or private
   address is needed and a VPN is no bar; the free port is found on `127.0.0.1` only; no people question; the server
   check on `127.0.0.1`; closing words with no home address.
@@ -106,11 +116,14 @@ rollback` still starts (T94).
   `no-network` start; `start`'s address `127.0.0.1`.
 - **The server check** (`au_server_check`): for such a recipe it asks `127.0.0.1`, and requires that the engine
   listens on `127.0.0.1` alone, read from what listens on its port (`lsof`, which macOS ships) and not only from a
-  request. An engine that listens anywhere else is stopped and recorded in `builds/stopped`, as an open server is.
+  request. An engine that listens anywhere else is stopped and recorded in `builds/stopped`, as an open server is,
+  with a reason of its own, `listening`, which `au_stopped_read` and `auster status` learn (an older program reads it
+  as stopped for a reason unknown).
 - **The check job** (`common/auster-check`): for such a recipe, no address step and no `S_ADDRESS` notice. Its probe
   is on `127.0.0.1` already.
-- **Commands:** `auster network` and the home-network branch of `auster open` say that the recipe serves this Mac
-  only; `auster people` refuses more than 1.
+- **Commands:** `auster network` refuses, saying that the recipe serves this Mac only. The home-network branch of
+  `auster open` never fires, since no `not-home` or `no-network` start is written. `auster people` already refuses
+  more than the recipe's people, which the gate holds at 1.
 - **The recipe's test** (`common/recipe-test.js`, A7): the coding test is an `auster-test` format 2 file, format 1's
   kinds and one more, a tool call, whose question carries a `tools` key. v0.1.0's reader refuses format 2, and an
   unknown kind or key, so it never passes the file by skipping a question. `auAsk` sends the question's `tools` and
@@ -126,7 +139,8 @@ rollback` still starts (T94).
   the household (its file 0600 in a 0700 root). The recipe's README says that an editor may sync its settings, key
   included; for this recipe a key off the Mac opens nothing.
 - **Words:** the installer, `auster status` and the server check say "for one person on this Mac" where they now
-  give a number of people on the home network.
+  give a number of people on the home network. Also: the install question's address and plain-HTTP lines and its
+  device prompt, `auster start` and `restart`'s "on the home network", and the check job's `S_OPEN`.
 - **Unchanged:** section C's rules (its figures are new, and it reads `mac` in either format), the disk rule, the
   release gate, and the update's order: programs before builds (D3.6). Recording that they needed no other change is
   part of the result.
@@ -140,8 +154,10 @@ one release. Each of these is enough alone.
 ## 5. Measured before the order is set
 
 By hand, with scripts in `scripts/phase-3/` and results in `docs/phase-3.md`, as phases 1 and 2 did. **The
-household's engine is stopped for these runs** (`auster stop`, the owner's), or they run on the iMac (CD4): two
-engines over the limit break both (`docs/phase-2.md`, section 6). **The coding test file** (its questions, wants and
+household's engine is stopped for each run** (`auster stop`, the owner's): two engines over the limit break both
+(`docs/phase-2.md`, section 6). **They run on the Studio now, on the iMac when it arrives, and many more runs follow**
+(CD4, owner, 2026-12-02: "run now, run more soon, run a lot more after that"; the owner has ideas for the later
+runs, which shape the local layer's evaluation tool). **The coding test file** (its questions, wants and
 pass rule) is committed before the first run, and that commit is recorded in `docs/phase-3.md`, so that the entry
 rule is not fitted to the results.
 
@@ -157,9 +173,16 @@ For each candidate, at one person:
 On the iMac (M6, 32 GB), when it arrives: the same, for the smallest Mac Auster installs on (SPEC: 32 GB, 24 GB is
 refused), which is also the concept's target for this recipe.
 
-**Entry rule for a coding build** (CD2), the smallest part of the local layer's curation policy
-(`docs/plans/local-layer.md`, C2): its figures measured as above, the coding test passed twice with the same
-verdicts, and ten tool calls in a row well-formed by the tool-call kind.
+**Entry rule for a coding build** (CD2). The owner's principles (2026-12-02): a build is admitted when it is
+**stable**, **operable on the hardware**, and **not malicious**, "or at least approved with emphatic awareness of
+risk". The detail is open. The smallest form, which section 5 tests and which is the first part of the local layer's
+curation policy (`docs/plans/local-layer.md`, C2):
+- **Stable:** the coding test passed twice with the same verdicts, and ten tool calls in a row well-formed by the
+  tool-call kind.
+- **Operable on the hardware:** its figures measured as above, and section C giving it at least the recipe's
+  minimum context on the Macs it is offered for.
+- **Not malicious:** its file from the publisher, or a build the publisher's page links (tiers `publisher` and
+  `endorsed`), pinned by sha256. Anything else only by the owner's approval, with the risk written beside it.
 
 ## 6. What the local-layer plan proposed for phase 3, weighed
 
@@ -170,18 +193,18 @@ verdicts, and ten tool calls in a row well-formed by the tool-call kind.
 
 ## 7. Not in phase 3
 
-Editor integrations (phase 7). Several recipes served at once (when a Mac needs it, CD1), and limits for a coding
-agent that shares a Mac with a household, which come with it. MLX (phase 5). Whether the coding recipe is released,
-and to whom, is decided when the phase closes (`SPEC.md`).
+Editor integrations (phase 7). Several recipes served at once (later, when a Mac needs it, CD1), and limits for a
+coding agent that shares a Mac with a household, which come with it. MLX (phase 5). Whether the coding recipe is
+released, and to whom, is decided when the phase closes (`SPEC.md`).
 
 ## 8. Decisions for the owner
 
-| | Question |
-|---|---|
-| CD1 | BD14: a Mac serves several recipes when they fit, built when a Mac needs it, with the front door routing by the credential's recipe from phase 4 and one recipe per Mac in phase 3 (proposed); or one recipe per Mac for good |
-| CD2 | The entry rule for a coding build (section 5) |
-| CD3 | Candidates: Devstral Small 2 (the newest, 256K, a third party's GGUF: `endorsed`) and Devstral Small 2507 (Mistral's own GGUF: `publisher`, 128K), both measured, with the household's build as a control only (proposed); or a second family |
-| CD4 | Where section 5 runs: the Studio with the household's engine stopped for each run, or the iMac |
+| | Question | Decided (owner, 2026-12-02) |
+|---|---|---|
+| CD1 | BD14: a Mac serves several recipes when they fit, built when a Mac needs it, with the front door routing by the credential's recipe from phase 4 and one recipe per Mac in phase 3; or one recipe per Mac for good | **Agreed:** one recipe in phase 3, several expected later |
+| CD2 | The entry rule for a coding build (section 5) | **Principles set:** stable, operable on the hardware, not malicious "or at least approved with emphatic awareness of risk". **The detail is open** |
+| CD3 | Candidates: Devstral Small 2 (the newest, 256K, a third party's GGUF: `endorsed`) and Devstral Small 2507 (Mistral's own GGUF: `publisher`, 128K), both measured, with the household's build as a control only; or a second family | **Agreed** |
+| CD4 | Where section 5 runs: the Studio with the household's engine stopped for each run, or the iMac | **Both, and more:** the Studio now, the iMac soon, a lot more runs after that |
 
 ## 9. Tests
 
@@ -195,9 +218,10 @@ hand.
 | The household unchanged | T70's list; the household's `serving` and `mac` in v0.1.0's form (fixtures) | format 2 written for every recipe |
 | Older programs refuse | v0.1.0's `auster-engine`, `auster` and `auster-check` (fixture copies; git is not on the suite's PATH, T98) against a coding Mac's records: the engine job writes `engine-hash` and starts nothing; `auster` refuses to write (T95) | the scope written as a trailing field on the build line |
 | No home network needed | The install and the engine job with no default route, a VPN (`utun0`), a foreign router and a public address (the conditions of T104 and T73): each installs and starts with `starting`, asking no people or network question | (a) `au_home_network` still called; (b) the engine job's step 5 kept |
-| The server check | For the coding recipe it asks `127.0.0.1`; a stand-in that also listens on another address is stopped and recorded in `builds/stopped` | the listener check removed |
+| The server check | For the coding recipe it asks `127.0.0.1`; a stand-in that also listens on another address is stopped and recorded in `builds/stopped` with the reason `listening` | the listener check removed |
 | The check job | With the home address changed: no `S_ADDRESS` notice, and the probe on `127.0.0.1` | the address comparison kept |
-| Keys and words | The first install, `key add` and `key show`: no QR code, no home address, `auster key copy` named. `auster status` and the install's summary say "for one person on this Mac". `auster people 2` refuses and changes nothing; `auster network` says this Mac only | (a) the code drawn; (b) the household's sentence; (c) the people limit not read |
+| Keys and words | The first install, an update run that finishes an install (T65's case), `key add` and `key show`: no QR code, no home address, `auster key copy` named. `auster status` and the install's summary say "for one person on this Mac". `auster people 2` refuses and changes nothing; `auster network` refuses and writes nothing | (a) the code drawn; (b) the household's sentence |
+| A coding Mac's `mac` | Format 2 with no router: the engine job keeps the Mac awake from it (T103's case), `capability.js` takes its GPU limit, an update rewrites it in format 2 with keep-awake kept (T100's case) | (a) `au_update_mac` writes format 1; (b) `mac_read` requires the router line |
 | The tool-call kind | Cases in `grader-cases.json`'s form, the reply as the whole message: one well-formed call passes; content only (a call written as text included), two calls, another function's name, arguments that do not parse or parse to a non-object (`[]`, `1`, `null`), or a type other than `function` fail; arguments given as an object, and a call with text beside it, are decided at the build and pinned. Then section 5's saved replies with hand verdicts, graded twice in one process and in two, as T59 | (a) always passes; (b) the name not compared; (c) the arguments not parsed; (d) the first of several calls taken; (e) the content parsed as a call |
 | The recipe's test end to end | The stub engine extended to return `tool_calls` and to record the request's `tools`, as T58 | (a) `auAsk` drops `tool_calls`; (b) the question's `tools` not sent |
 | The test file's format | v0.1.0's `recipe-test.js` (a fixture copy) refuses the format-2 file; the new reader still runs the household's format 1 (T58 unchanged) | the new reader's format check takes anything |
@@ -209,7 +233,9 @@ hand.
 the format-2 test file in `assets/` and its copy for the install tests; section 5's saved replies with hand verdicts;
 v0.1.0's `auster-engine`, `auster`, `auster-check`, `recipe-test.js` and `registry-lib.js`; and `job_install` and
 `serving_put` for a recipe other than the household's, with a stand-in engine on `127.0.0.1` only. (`job_install`'s
-stand-in listens on the home address too, which would hide a server check still aimed there.)
+stand-in listens on the home address too, which would hide a server check still aimed there.) And a stub `lsof`
+that reports the addresses the stand-in engine was given by `--host`: the stub engine listens nowhere, and the stub
+curl answers in its place.
 
 **Unchanged and passing:** T58, T59, T69, T70, T73, T81, T83, T94, T95, T101, T104 and T107, the household's guards.
 
@@ -265,21 +291,36 @@ dropped; the QR code at the first install and at `key show`; the listener checke
 barrier, the key as the barrier; the coding test committed before the runs; ten tool calls in place of "several";
 option 5 defined by the entry rule; the household guard set and the fixtures named.
 
-**Minor, folded:** the GPU limit is 51.8 GiB, not about 53; beside order 2 the coding model misses by about 1 GiB at
-32K and fits at about 22K; the 128 GB claim rests on an assumed GPU limit; 3.9 s is a launchd restart, and router
+**Minor, folded:** the GPU limit is 51.8 GiB, not about 53; beside order 2 the coding model misses at 32K and fits at
+about 22K; the 128 GB claim rests on an assumed GPU limit; 3.9 s is a launchd restart, and router
 mode's load is not measured; "section C's 32 GB case" is SPEC's smallest Mac; the candidates' facts (Devstral Small
 2, its tier `endorsed`, its architecture, llama.cpp's fix; Devstral Small 2507 as `publisher`) from Mistral's pages.
 
 **Not adopted:** requiring a scope field on every `recipe` line, with a new household line appended. A new kind does
 the same without a second household line, and older Macs pass it over whole.
 
+### Second-pass re-check (2026-12-02)
+
+One agent verified the rework against the code at `d80152f`. Every fail-closed claim held: an older registry reader
+passes the kind and its `order` over, the household's recipe unaffected; older readers of the descriptor and of `mac`
+refuse format 2, the engine job listening nowhere; the recipe's test refuses format 2 and unknown kinds and keys; and
+the paragraph on older programs is true step by step. Should-fix, folded into section 4 and section 9: the scope's
+path from the registry to the installer (`registry-lib.js`'s branches on `recipe`, the report line's kind, the
+gate's release-order rule); `updates.sh`'s own descriptor reader; the writers of `mac` (`au_mac_write`,
+`au_update_mac`'s keep-awake by position, `auster network`) and a test row for a coding Mac's `mac`; a stub `lsof`.
+Minor, folded: the `listening` reason in `builds/stopped`; more household-network sentences; the QR code of an
+update run that finishes an install; one buffer figure throughout (665 MiB: about 1.4 GiB short at 32K, fits at
+about 22K); `auster open`'s branch never fires; `auster people` is already held by the recipe's people.
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Model | Verified against | Verdict |
 |---|---|---|---|---|---|---|
 | 2026-12-02 | 1, full | correctness and builder simulation; architecture and rollout; security and platform facts; test plan | four agents, blockers spot-checked inline, Mistral's pages read | Opus | `f2faa81` | needs-rework (two lenses), build-ready-with-fixes (two); reworked in the fold |
+| 2026-12-02 | 2, fitted re-check of the fold | the rework's claims against the code | one agent, findings spot-checked inline | Opus | `d80152f` | build-ready-with-fixes; folded |
 
 Key paths: `common/auster`, `common/auster-engine`, `common/auster-check`, `common/driver.sh`,
-`common/recipe-test.js`, `common/grade-lib.js`, `common/registry-lib.js`, `common/capability-lib.js`, `registry.tsv`,
+`common/updates.sh`, `common/recipe-test.js`, `common/grade-lib.js`, `common/registry-lib.js`,
+`common/capability-lib.js`, `registry.tsv`,
 `tools/check-registry.js`, `tests/stubs/`, `tests/job-helpers.sh`, `docs/plans/v0.1.md` (A3, A5, A7, B3, B4, B7, C,
 D3.6, D3.9).
