@@ -111,8 +111,8 @@ Side tracks, not phases: funding, whose notes are kept privately. The name is se
 
 **Current phase:** 2, building: V1 to V8, U1 to U7 and U9 done, with U6's third part, the Time Machine exclusion, the conventions' audit's fixes and the Auster app (built, its checks at the Mac to make); U8 built on `u8-withdrawn`, held for v0.1.1, `auster report` built on `report`, held for v0.1.2, and v0.1.0 to cut. Phase 1's last item needs the owner, and so do three of phase 2's first-step checks ([docs/phase-2.md](docs/phase-2.md)). The household recipe's model is chosen: Mistral Small 4, then Magistral Small (plan A6)
 
-**First beta (owner, 2026-11-28):** installable well before 2026-12-17, for a few testers. It is
-**v0.1.0**, with "beta" said in the README and on auster.build; fixes go out as v0.1.1 and up, through the
+**First release (owner, 2026-11-28):** installable well before 2026-12-17, for a few testers. It is
+**v0.1.0**, with "alpha" said in the README and on auster.build (an alpha, not a beta: owner, 2026-12-02); fixes go out as v0.1.1 and up, through the
 built-in update. In order: a real install from zero on the Studio (done 2026-11-28); U6's third part (built); U9 (built)
 and the first `release` branch and tag (public, on the owner's word); the D12 checks at the Mac; U8 as
 v0.1.1, taken by the Studio as the first real update; auster.build's how-to, the guide the program already
@@ -130,11 +130,11 @@ Apple Silicon with 32 GB or more (24 GB is refused), on macOS 27 (BD15).
 
 **No one but the owner before phase 6 (owner, 2026-12-01, after the key test):** "I think we're going to get to
 phase 6 before I invite anybody besides me to work on this." Adding a device to v0.1 was too confusing to put in
-front of a tester (`docs/phase-2.md` section 16), so testers wait for the front door. What this changes in the
-beta above and the README's lines is not yet worked through.
+front of a tester (`docs/phase-2.md` section 16), so testers wait for the front door. It makes v0.1.0 an alpha
+(owner, 2026-12-02); what else it changes in the release above and the README's lines is not yet worked through.
 
 **The README by 2026-12-16** (owner, 2026-11-28), each line only once it is true: the status, dated, and
-"beta" only after v0.1.0 is tagged; the households it is in daily use in, as a count; what was measured on
+"alpha" only after v0.1.0 is tagged; the households it is in daily use in, as a count; what was measured on
 which Mac (added 2026-11-28); which of "What it is meant to do" v0.1.0 does and which are planned, with no
 link to data centers claimed before it works; a link to auster.works once that site is live; auster.build
 once it is a site, not a redirect here. The mark at the top only if the owner chooses it.

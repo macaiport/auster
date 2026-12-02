@@ -111,7 +111,7 @@ first=$(printf '%s\n' "$heads" | sed -n 1p)
 [ "$preview" = 1 ] && [ "$first" = "## Unreleased" ] && first=$(printf '%s\n' "$heads" | sed -n 2p)
 version= date=
 if [[ $first =~ $RE_HEAD ]]; then version=${BASH_REMATCH[1]} date=${BASH_REMATCH[2]}; fi
-if [ -n "$version" ]; then status="Version $version of $date, a beta" keep=released
+if [ -n "$version" ]; then status="Version $version of $date, an alpha" keep=released
 else status="Nothing is released yet" keep=unreleased; fi
 
 # --- the preview's marks (SD8)
