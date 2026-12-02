@@ -109,7 +109,7 @@ A JavaScript for Automation script, reading the text on its standard input, made
 Image's `CIQRCodeGenerator` (correction level M): 31 × 31 modules for a 47-character test string (not a
 key), drawn as 18 lines of half-block characters, in 0.11 s. Read back from the same image with Core
 Image's `CIDetector`, it decoded to the exact text. **The drawing needs nothing but what macOS ships.**
-Whether an iPad's camera reads it from Terminal, with Terminal's own line spacing, still needs the iPad.
+An iPad's Camera read it from Terminal, with Terminal's own line spacing, on 2026-12-01 (section 16).
 
 ### 8. Router mode
 
@@ -447,11 +447,90 @@ tokens shared by four slots, and its run at one slot and 32K gives the spread of
   over SSH: `enable`, `disable`, `bootstrap` and `bootout`, which `auster start`, `auster stop` and a first
   install use.
 
+### 16. Two devices, with keys added and revoked over SSH (2026-12-01)
+
+Phase 1 left one test of devices (`docs/phase-1.md`, "Not done yet"): two at once, and one revoked while the other
+keeps working. The owner ran it on the installed engine (build `b7275bkg6tizv`, four people) from another Mac over
+SSH, with a test iPad and a phone, each in a private browser tab at the Mac's address. Every key was made and revoked
+by `auster key add` and `auster key revoke`, and the codes were drawn in the other Mac's Terminal, which is D12's
+check of the QR code (section 7).
+
+| In order | Result |
+|---|---|
+| `auster key add test-ipad`; the iPad's Camera reads the code | **Read,** a little slowly, which looked like the iPad's camera rather than the code. The key was copied at a second showing, by `auster key show test-ipad`, which works over SSH |
+| The iPad asks | Answered |
+| `auster key add test-phone`; the phone reads its code, copied by the Camera's round button, and asks | Answered |
+| `auster key revoke test-phone` | The phone refused ("Invalid API Key"); the iPad still answered, and its conversation carried on |
+| The phone given a new key, then both ask at once | Both answered, quickly, questions spoken into each at about the same moment |
+| From the Mac: a key never issued, and none | `401` to a chat request either way; `/props` `401` to the made-up key and `/v1/models` `401` to none. Only `/health` answers without a key (`200`) |
+| Both test keys revoked | `auster status`: "Devices with a key: ipad."; the phone refused after a refresh, and a made-up key typed into the page refused. The original iPad's key still works |
+
+- **Phase 1's criterion holds on the installed engine:** each device's key works on its own and two at once, and a
+  revoked key is refused once the engine has restarted (3.9 s, section 15), while the other devices keep working.
+  The restart cuts only an answer in progress.
+- **An iPad's Camera reads the code drawn in Terminal,** here in another Mac's Terminal over SSH. Section 7's
+  question is settled.
+- **On iOS, the Camera's banner offers only Search.** For a code that holds plain text, the yellow banner below the
+  code offers Search and nothing else, even when pressed and held, so the tap a household would make sends the key to
+  the browser's search engine and leaves it in the browser's history. The round yellow button the Camera shows in a
+  corner of the viewfinder offered Copy, on the phone and on the iPad. **Later the same night the phone's code reader
+  changed,** as Apple Intelligence arrived on it (the owner), and its round button no longer offered Copy; the
+  iPad's still did. So which of the Camera's menus copies text, if any, is iOS's to change, from one device and one
+  update to the next. Today's words beside the code, and the guide's Phones and iPads page, say "copy the text it
+  reads", which leads to the banner. A search engine holding a key cannot use it, since the engine answers only at
+  the Mac's address on the home network, but the key has gone somewhere besides the device, which B7 is written to
+  prevent. No link type for a QR code that copies its text was found (`tel:`, `sms:`, `mailto:` and `WIFI:` each
+  open an app); opening a link is what the Camera offers on every device.
+- **What adding a device takes in v0.1,** counted on the night: a command in Terminal on the Mac; the Camera, and its
+  round button rather than the banner; Copy; a browser, with the chat page's address and port typed in; the page's
+  settings, the key pasted as its "API key", and saved. About ten actions, with two traps: the banner's Search, and
+  nowhere in sight to enter a changed key (below). It is the baseline the front door's pairing must beat: one scan,
+  nothing typed (SPEC.md, on the front door).
+- **The chat page names the model by Auster's build id** (`b7275bkg6tizv`): the engine's `--alias` is the build id,
+  so that `/props` and `/v1/models` show no path or account name (B4). A household sees a code where a name would
+  do. Nothing in `common/` asks the engine for `/props` or `/v1/models`, so a plain label could take its place.
+- **The page offers tools of its own, on by default.** On the iPad the page asked whether to allow `run_javascript`;
+  after Deny it answered the question. Later, in a computer's browser, "what good for dinner tonight?" made the model
+  call `get_datetime` first, and the page stopped on "Allow use of get_datetime from Browser Tools?": an ordinary
+  question can wait on a prompt that means nothing to a household. In llama.cpp `b12359`'s page (`tools/ui/`),
+  `get_datetime` and `run_javascript` are on by default and sent with every request. `run_javascript` runs what the
+  model writes in the browser, in a frame allowed scripts only (`sandbox.service.ts`), under a policy that allows no
+  connection (`default-src 'none'`, `sandbox-harness.ts`), for 30 seconds at most. The page's settings have no switch
+  for them, and the engine's `--ui-config-file` cannot turn them off for a device already set up: the page applies it
+  only on a browser's first visit. Not tried: whether the page's setting `customJson` with `{"tools": []}`, which it
+  merges into each request after the tools (`chat.service.ts`), empties the list.
+- **The page shows the household's system message as the conversation's first message** ("You are the household
+  assistant for a family. Answer briefly and plainly.", from `assets/household-system.txt` through the ui-config
+  file, A6), with buttons to edit and delete it, so anyone using the page sees Auster's instructions and can change
+  them for that conversation.
+- **Conversations live in the browser.** The page sends the whole conversation with each question, so the iPad's
+  carried on through the restart that revoking the phone made. A conversation is on one device, in one browser.
+- **A changed key is a dead end in the middle of a chat.** The phone, given a new key while its page held the old
+  one, was refused with an error box whose only button is Close, and nothing points to where a key goes. A refresh
+  brings the page's own "Enter API Key" screen, which fills in the key it holds, tests it with a request, and says
+  "Invalid API key - please check and try again" or saves a key that works (`routes/+error.svelte`,
+  `ServerErrorSplash.svelte`). The key is also in the page's settings, under General. The guide says neither.
+- **The Studio's install is older than `main`:** its `auster status` gives the engine job's last start as the bare
+  code `starting` (it started the engine), which `main` puts in words since the conventions' audit (T143).
+
+Proposed for v0.1.0, for the owner to decide:
+1. A way onto the device that does not rest on the Camera's Copy: the key also shown as text below its code, in
+   short groups, on the same screen and erased with it, for typing when the Camera offers no Copy; and words,
+   beside the code and on the guide's Phones and iPads page, that warn against Search and say where Copy may be.
+   A test holds both.
+2. The guide: after a key changes, refresh the chat page, which then asks for the key; and where the key is in its
+   settings.
+3. The page's tools off: try `customJson` `{"tools": []}` in the ui-config file, which would reach only browsers
+   that have not opened the page before; until then, the guide says to Deny. Since even the clock asks, this one
+   matters with the owner alone.
+4. A second code beside the key's, holding the chat page's address, which the Camera offers to open, so that nobody
+   types it.
+5. A plain label for the model on the page, in place of the build id.
+
 ### Still open, and why
 
 These need the owner, another device or another Mac, or a lasting change to this Mac:
 
-- Whether an iPad's camera reads the QR code from Terminal (section 7).
 - Whether `launchctl enable` after `bootout` leaves a label in launchd's list of overrides: the check
   itself writes a lasting entry into this Mac's launchd settings.
 - The firewall's questions, a `.local` name with IPv6 from an iPad, `launchctl`'s `bootstrap` and `bootout`
