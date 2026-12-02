@@ -2,7 +2,7 @@
 
 > **Status: check-it'd 2026-12-02 — build-ready-with-fixes (pass 2), corrections folded.** Pass 1 found it needed
 > rework; the rework was re-checked the same day. CD1, CD3 and CD4 decided by the owner the same day; CD2's
-> principles set, its detail open (section 8). Phase 3 (`SPEC.md`, "Phase 3 stays before the front door"). Kept small
+> principles set, its detail open (section 8). Devstral Small 2 taken as order 1 after section 5's first runs. Phase 3 (`SPEC.md`, "Phase 3 stays before the front door"). Kept small
 > on purpose: the owner wants the front door soon (2026-12-01), and this phase exists for what it settles before the
 > front door is designed, not as a finished coding product. Code is cited by function name, as it stands at commit
 > `f2faa81`. Its tests are numbered at the build, after T150. The corrections of the check are folded into the
@@ -37,12 +37,16 @@ the GGUF's source, the advised temperature):
   Apache-2.0, a context of 256K by its card, temperature 0.15 in the card's examples. It is built on Ministral 3's
   architecture: 40 layers and 8 KV heads of 128, so 163,840 bytes of cache a token at f16, as Magistral Small's.
   Mistral publishes no GGUF of it, and its card links third parties' builds, so its tier is `endorsed`. llama.cpp
-  needed a fix for this architecture (pull request 17945, merged 2025-12-12), which `b12359` should hold: section 5
-  confirms it, with a GGUF made after that date.
+  needed a fix for this architecture (pull request 17945, merged 2025-12-12), which `b12359` holds: section 5 ran
+  bartowski's build, made three days before the fix, and found it correct (`docs/phase-3.md`).
 - **Devstral Small 2507,** the version before, for which Mistral publishes its own GGUF: tier `publisher`, a context
   of 128K. The choice between the two is CD3.
 - **The household's own order 1, Mistral Small 4,** run on the same test as a control. If it passes the coding entry
   rule, a Mac that serves a household may need no second model for coding (BD14's option 5, below).
+
+**Decided (owner, 2026-12-02, after section 5's first runs, `docs/phase-3.md`): Devstral Small 2 is the coding
+recipe's order 1,** bartowski's Q4_K_M as measured there. It alone passed the entry rule's smallest form. Devstral
+Small 2507 is not ordered: with its own template it made no tool calls. There is no order 2 for now.
 
 The engine always passes a pinned chat template (`--chat-template-file`, B4). The coding build's is named and pinned
 at the build; section 5 checks its tool calls, and whether BD20's date block comes back with it. No other family is
@@ -223,7 +227,7 @@ so that one can still be tried (owner, 2026-12-02; the concept's "trust-requires
 |---|---|---|
 | CD1 | BD14: a Mac serves several recipes when they fit, built when a Mac needs it, with the front door routing by the credential's recipe from phase 4 and one recipe per Mac in phase 3; or one recipe per Mac for good | **Agreed:** one recipe in phase 3, several expected later |
 | CD2 | The entry rule for a coding build (section 5) | **Principles set:** stable, operable on the hardware, not malicious "or at least approved with emphatic awareness of risk"; then good at its job, licensed for its use, private, and shown rather than claimed. **The detail is open** |
-| CD3 | Candidates: Devstral Small 2 (the newest, 256K, a third party's GGUF: `endorsed`) and Devstral Small 2507 (Mistral's own GGUF: `publisher`, 128K), both measured, with the household's build as a control only; or a second family | **Agreed** |
+| CD3 | Candidates: Devstral Small 2 (the newest, 256K, a third party's GGUF: `endorsed`) and Devstral Small 2507 (Mistral's own GGUF: `publisher`, 128K), both measured, with the household's build as a control only; or a second family | **Agreed.** After section 5's first runs: **Devstral Small 2 is order 1** (section 2) |
 | CD4 | Where section 5 runs: the Studio with the household's engine stopped for each run, or the iMac | **Both, and more:** the Studio now, the iMac soon, a lot more runs after that |
 
 ## 9. Tests
