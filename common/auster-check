@@ -26,7 +26,9 @@
 #      and the log says so;
 #   2. the engine probe on 127.0.0.1 (below);
 #   3. the address: the home address now, found as the engine job finds it (B4 step 5: the Mac's ports walked, the
-#      default route never read; docs/plans/home-network.md), against `start`'s;
+#      default route never read; docs/plans/home-network.md), against `start`'s. builds/network is read once
+#      before it: under the rule `any` (`auster network --any`) the address is, failing the home network, that of
+#      the first port with a private address and a route of its own, and the words of step 6 follow the rule;
 #   4. figures: whether the build served still fits this Mac (section C, common/capability.js) at its setting,
 #      with today's memory and the GPU limit in builds/mac;
 #   5. logs: a log in logs/ above 50 MB (50,000,000 bytes) is truncated in place, so that the engine, which
@@ -177,6 +179,8 @@ S_NOT_HOME="Auster's server on this Mac is not running, because the Mac is not o
 S_NEW_KEPT="Auster's server on this Mac has not answered since its last change, which has not passed a check yet. auster rollback goes back to what it served before."
 S_NEW_ALONE="Auster's server on this Mac has not answered since it was installed or changed, and has not passed a check yet. auster status says how the engine's last start went."
 S_ADDRESS="This Mac's address on the home network has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address."
+S_ADDRESS_ANY="This Mac's network address has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address, on whichever network this Mac is on now."
+S_OPEN_ANY="Auster's server on this Mac did not refuse a request that carried no key, so anyone on its network may be able to use it. auster restart checks it again, and stops it if it is still open."
 S_FIT="The build Auster serves no longer fits this Mac's memory. auster update chooses one that does."
 # A build withdrawn (U8; docs/plans/withdrawn.md, section 3): one sentence for each of the five alarming codes and one for
 # any other value, each in a form for no other build offered and one for a build waiting. The code in each is a literal.
@@ -386,10 +390,24 @@ function run(a) {
   printf 'failed\t-\n'
 }
 
-address() { # -> the home address now (BD9), found as the engine job finds it (B4 step 5; docs/plans/home-network.md, 2.1),
-  # or -. The Mac's Wi-Fi and wired ports are walked in macOS's service order, each by its own address, its own route
-  # and its own router; the default route is never read, so a VPN that holds it changes nothing
-  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router
+network_any() { # -> 0 when builds/network sets the rule `any` (docs/plans/home-network.md, 2.2), read as the engine
+  # job reads it, by this reader of its own: one line of at most 4,096 bytes that ends in a newline, `auster-record
+  # 1`, a tab and `any`, and nothing else. Anything else is absent, a link, a folder and a record of a newer format
+  # among them, and the rule is the home network alone
+  local f="$DATA/builds/network" line
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  [ "$(size "$f")" -le 4096 ] || return 1
+  [ "$(wc -l < "$f" | tr -d ' ')" = 1 ] && ends_in_newline "$f" || return 1
+  IFS= read -r line < "$f" || return 1
+  [ "$line" = "auster-record 1${T}any" ]
+}
+
+address() { # ANY -> the home address now (BD9), found as the engine job finds it (B4 step 5; docs/plans/home-network.md,
+  # 2.1), or -. The Mac's Wi-Fi and wired ports are walked in macOS's service order, each by its own address, its own
+  # route and its own router; the default route is never read, so a VPN that holds it changes nothing. With ANY 1 (the
+  # rule `any`, read in the main shell), when no port is on the home network: the address of the first port that has a
+  # private address and a route of its own
+  local any=${1:-0} hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router first=
   local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
   hw=$(networksetup -listallhardwareports 2>/dev/null)
   so=$(networksetup -listnetworkserviceorder 2>/dev/null)
@@ -416,6 +434,7 @@ address() { # -> the home address now (BD9), found as the engine job finds it (B
     gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
     [ "$if_" = "$dev" ] || continue
     [[ $gw =~ $RE_IPV4 ]] || continue
+    [ -n "$first" ] || first=$a
     # c. the router's hardware address, as this port's own ARP table has it
     mac=$(arp -n -i "$dev" "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
     IFS=: read -r -a parts <<< "$mac"
@@ -429,6 +448,7 @@ address() { # -> the home address now (BD9), found as the engine job finds it (B
     # d. the router recorded at install
     if mac_read && [ "$MAC_ROUTER" = "$router" ]; then printf '%s\n' "$a"; return; fi
   done
+  if [ "$any" = 1 ] && [ -n "$first" ]; then printf '%s\n' "$first"; return; fi
   echo -
 }
 
@@ -675,9 +695,11 @@ else
   log "probe: $ST_RESULT, speed $ST_SPEED"
 fi
 
-# 3. The address.
+# 3. The address. The rule is read once, here, and handed to the part; step 6 uses the same reading.
+ANY=0
+network_any && ANY=1
 found=-
-part "$L_ADDRESS" address address && IFS= read -r found < "$PART_DIR/out" && [[ $found =~ $RE_IPV4 ]] || found=-
+part "$L_ADDRESS" address address "$ANY" && IFS= read -r found < "$PART_DIR/out" && [[ $found =~ $RE_IPV4 ]] || found=-
 ST_ADDRESS=$found
 
 # 4. The figures.
@@ -703,13 +725,13 @@ if [ "$FETCHED" = 1 ] && [ -f "$DATA/_update/updates.sh" ] && [ ! -L "$DATA/_upd
 fi
 [ "$SERVING" = 0 ] || withdrawn_note "$WORK/recipes"
 # `start`, read once: its code, its address and its boot session. Then whether the server is down because the Mac is
-# not on its home network (docs/plans/home-network.md, 3.8): the engine job said so at its last start of this boot,
-# this run's own walk found no home address, and builds/mac reads.
+# not on its home network (docs/plans/home-network.md, 3.8): the rule is the home network alone, the engine job said
+# so at its last start of this boot, this run's own walk found no home address, and builds/mac reads.
 [ -n "$RECIPE" ] && start_read "$RECIPE" || START_CODE= START_ADDR= START_BOOT=
 BOOT_NOW=$(sysctl -n kern.bootsessionuuid 2>/dev/null)
 [[ $BOOT_NOW =~ $RE_BOOT ]] || BOOT_NOW=
 NOT_HOME=0
-if [ "$START_CODE" = not-home ] && mac_read; then
+if [ "$ANY" = 0 ] && [ "$START_CODE" = not-home ] && mac_read; then
   NOT_HOME=1
   [ -n "$BOOT_NOW" ] && [ "$START_BOOT" = "$BOOT_NOW" ] || NOT_HOME=0
   [ "$found" = - ] || NOT_HOME=0
@@ -720,7 +742,9 @@ if [ "$probed" = 1 ]; then
     open|broken)
       ST_FAILURES=0
       if [ "$ST_TOLD_PROBE" != "$ST_RESULT" ]; then
-        if [ "$ST_RESULT" = open ]; then notify "$S_OPEN"; else notify "$S_BROKEN"; fi
+        if [ "$ST_RESULT" = broken ]; then notify "$S_BROKEN"
+        elif [ "$ANY" = 1 ]; then notify "$S_OPEN_ANY"
+        else notify "$S_OPEN"; fi
         ST_TOLD_PROBE=$ST_RESULT
       fi ;;
     failed|down)
@@ -737,8 +761,11 @@ fi
 was=
 [ "$START_CODE" = starting ] && [[ $START_ADDR =~ $RE_IPV4 ]] && was=$START_ADDR
 if [ "$found" != - ] && [ -n "$was" ] && [ "$found" != "$was" ]; then
-  log "the home address is now $found; the engine started on $was"
-  if [ "$ST_TOLD_ADDRESS" != "$found" ]; then notify "$S_ADDRESS"; ST_TOLD_ADDRESS=$found; fi
+  log "this Mac's address for the server is now $found; the engine started on $was"
+  if [ "$ST_TOLD_ADDRESS" != "$found" ]; then
+    if [ "$ANY" = 1 ]; then notify "$S_ADDRESS_ANY"; else notify "$S_ADDRESS"; fi
+    ST_TOLD_ADDRESS=$found
+  fi
 elif [ "$found" != - ] && [ "$found" = "$was" ]; then
   ST_TOLD_ADDRESS=-
 fi

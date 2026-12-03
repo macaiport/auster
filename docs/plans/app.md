@@ -109,7 +109,9 @@ name or the home folder's path) and exit 1:
 3. The engine job's last start is `not-home` or `no-network` (`au_start_read`). For `not-home`: "This Mac is not
    on its home network, and Auster's server only runs there. If the router at home is new, `auster network`, run in
    Terminal at home, records it." (since v0.1.2, `docs/plans/home-network.md`, 3.3). For `no-network`: "This Mac is not on its home
-   network, and Auster's server only runs there."
+   network, and Auster's server only runs there." For either code while `builds/network` sets the rule `any`
+   (v0.1.2's setting): "Auster's server is not running: this Mac had no Wi-Fi or wired network that it could
+   answer on. It starts by itself, within about a minute, once this Mac is on one."
 4. The server does not answer `GET http://127.0.0.1:<port>/health` with 200 within 5 s: "Auster's server is
    not answering, or is still starting. In Terminal, `auster status` says why."
 

@@ -4,7 +4,7 @@
 # restart`, the stub launchctl starting the engine job's real program, meets each code in turn: this Mac behind another
 # router (not-home), with no port that has an address (no-network), the engine's key file emptied (keys), the stub
 # engine never listening (starting), and the template changed in store/ (engine-hash). Each run exits 4 and names
-# `auster status`.
+# `auster status`. Under the home rule the line before the check says "on the home network", as before v0.1.2.
 # Mutants: tests/mutants/T143a (each code said alone, as before), T143b (the sentence for keys without its code), T143c
 # (no sentence for engine-hash).
 . "$TESTS/lib.sh"
@@ -26,6 +26,7 @@ why() { # CODE WORDS LABEL -> the check of the `auster restart` just run was not
 
 STUB_NET_ROUTER_MAC=0:0:5e:0:53:2 AU_SERVER_CHECK_SECS=3 auster restart
 why not-home "this Mac is not on the home network Auster was installed on, so the engine job did not start the engine" "behind another router"
+outsays "Auster's server is restarting. Checking it on the home network..." "  ...and its first line says where the check is made, the home rule's words"
 
 STUB_NET_IF= AU_SERVER_CHECK_SECS=3 auster restart
 why no-network "this Mac had no network connection, so the engine job did not start the engine" "no port with an address"

@@ -1,0 +1,3 @@
+# file: common/auster
+# builds/network missing from au_newer_records: a record of a newer format is not named, and is rewritten
+s/ "\$AU_DATA"\/builds\/network "\$AU_DATA"\/_update\/scripts / "$AU_DATA"\/_update\/scripts /

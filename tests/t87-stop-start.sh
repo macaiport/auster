@@ -1,7 +1,7 @@
 # T87: `auster stop` and `auster start` (B6). Stop is launchctl disable, then bootout, so that it lasts across a
 # simulated login, and builds/stopped says household. While stopped, `update`, `restart`, `people`, `key add`
 # and `key revoke` refuse, name `auster start`, and leave the engine stopped and keys/ as it was; `status`,
-# `key show`, `verify`, `network` and `rollback` are not refused for it. Start is enable, then bootstrap; it
+# `key show`, `verify`, `network` (in its three forms) and `rollback` are not refused for it. Start is enable, then bootstrap; it
 # deletes builds/stopped and makes the server check, and a start whose check is not answered leaves no stopped
 # behind (exit 4, naming `auster status`). Mutants: tests/mutants/T87a, T87b and T87c.
 . "$TESTS/lib.sh"
@@ -15,6 +15,7 @@ calls() { tail -n +$(($1 + 1)) "$STUB_LOG" | grep '^launchctl \(enable\|disable\
 n=$(wc -l < "$STUB_LOG")
 auster start
 same "$RC" 0 "start: exit 0 after a passed check"
+outsays "Auster's server is starting. Checking it on the home network..." "start: its first line says where the check is made, the home rule's words"
 same "$(calls "$n")" "launchctl enable launchctl bootstrap " "start: enable, then bootstrap"
 engine_alive && ok "start: the engine runs" || bad "start: no engine"
 
@@ -40,7 +41,7 @@ for c in update restart 'people 2' 'key add ipad2' 'key revoke ipad'; do
   cmp -s "$DATA/builds/stopped" "$W/stopped" && ok "while stopped, $c: builds/stopped as it was" || bad "while stopped, $c: builds/stopped changed"
 done
 same "$(snapshot "$DATA/keys")" "$keys0" "while stopped: keys/ as it was"
-for c in status 'key show ipad' verify network rollback; do
+for c in status 'key show ipad' verify network 'network --any' 'network --home' rollback; do
   auster $c
   grep -q 'Nothing is done while it is stopped' "$W/out" && bad "while stopped, $c: refused" || ok "while stopped, $c: not refused for it"
 done

@@ -42,7 +42,7 @@ rm -f "$S"
 
 # U2: every other record of D3.1, each alone in format 2 (D3.1: every record carries its own format number)
 mkdir -m 700 "$DATA/builds/$IR" "$DATA/builds/$IR/kept" "$DATA/builds/$IR/failed"
-for r in builds/stopped builds/paused builds/local-name "builds/$IR/start" "builds/$IR/hold" _update/offer _update/tried \
+for r in builds/stopped builds/paused builds/local-name builds/network "builds/$IR/start" "builds/$IR/hold" _update/offer _update/tried \
     _update/noted _update/engine "builds/$IR/serving" "builds/$IR/kept/2026-11-20T10:00:00Z-$IB1" "builds/$IR/failed/2026-11-21T10:00:00Z-$IB1"; do
   f="$DATA/$r"
   case "$r" in */serving|*/kept/*|*/failed/*) printf 'auster-descriptor 2\nbuild\tmore than format 1 has\n' ;; *) printf 'auster-record 2\tmore\tthan\tformat\t1\thas\n' ;; esac > "$f"

@@ -93,6 +93,9 @@
 #                                deleted, whatever the check then gives; the server check
 #   restart                      kickstart -k; the server check
 #   network                      the router of the Wi-Fi or wired network the Mac is on now, into builds/mac (BD9)
+#   network --any                after a question, builds/network: the server may answer on other Wi-Fi and wired
+#                                networks too, from its next start (docs/plans/home-network.md, 2.2)
+#   network --home               builds/network removed: the home network alone again, from its next start
 #   verify                       every file serving names, against its sha256 (AD13)
 #   people <n>                   the number of people at a time (B6, C4): release's install.sh fetched into a file and
 #                                run with `people <n>`, whose driver (au_people) changes the setting of the build
@@ -138,7 +141,9 @@
 # au_hold_write); the router in builds/mac (`auster network`, in capability-lib.js's form); builds/local-name (one
 # line: `auster-record 1`, the Mac's `.local` name, its LocalHostName, when the household's devices were given its
 # address, or - when it had none, and the time as `stopped` gives it; written by the driver after the yes at a first
-# install and by `auster network`, read by `status`). And what the engine reads, which carries no
+# install and by `auster network`, read by `status`); builds/network (one line: `auster-record 1` and `any`, mode
+# 600, by rename: written by `auster network --any` alone and removed by `auster network --home` alone; the engine
+# job and the check job read it with readers of their own). And what the engine reads, which carries no
 # format number (B7): each device's key in keys/<id> (32 hex characters and a newline, mode 0600), its name
 # in keys/<id>.name (one line, AU_RE_DEVICE), Auster's own probe key in keys/probe, and keys/engine.keys:
 # every named device's key in the order of their ids, then the probe key, one a line, mode 0600, written to
@@ -436,7 +441,7 @@ au_newer_records() { # -> AU_NEWER: every record of D3.1 in the data root of a n
   local f
   AU_NEWER=()
   for f in "$AU_DATA"/builds/updating "$AU_DATA"/builds/paused "$AU_DATA"/builds/stopped "$AU_DATA"/builds/mac \
-    "$AU_DATA"/builds/local-name "$AU_DATA"/_update/scripts "$AU_DATA"/_update/offer "$AU_DATA"/_update/tried \
+    "$AU_DATA"/builds/local-name "$AU_DATA"/builds/network "$AU_DATA"/_update/scripts "$AU_DATA"/_update/offer "$AU_DATA"/_update/tried \
     "$AU_DATA"/_update/noted "$AU_DATA"/_update/engine "$AU_DATA"/_update/withdrawn "$AU_DATA"/builds/r*/start "$AU_DATA"/builds/r*/hold \
     "$AU_DATA"/builds/r*/serving "$AU_DATA"/builds/r*/kept/* "$AU_DATA"/builds/r*/failed/*; do
     if au_newer "$f"; then AU_NEWER+=("$f"); fi
@@ -697,6 +702,16 @@ au_mac_read() { # -> AU_MAC from builds/mac (C1): ok, absent or newer, with AU_M
   AU_MAC=ok AU_MAC_LINES=("${lines[@]}") AU_MAC_ROUTER=$router
 }
 
+au_network_read() { # -> AU_NETWORK: `any` while builds/network sets that rule (docs/plans/home-network.md, 2.2), else
+  # `home`. The record is one line, `auster-record 1`, a tab and `any`, ending in a newline: au_line_read alone takes a
+  # line with no newline at its end, and the jobs' own readers do not, so au_nl_end is asked too. Anything else counts
+  # as absent, a record of a newer format among them (au_newer_records names that one)
+  local f="$AU_DATA/builds/network"
+  AU_NETWORK=home
+  if au_line_read "$f" 1 && au_nl_end "$f" && [ "${AU_LF[0]}" = any ]; then AU_NETWORK=any; fi
+  return 0
+}
+
 au_localname_read() { # -> AU_LN from builds/local-name: ok, absent or newer, with AU_LN_NAME, the Mac's `.local` name
   # when the household's devices were given its address (- when it had none), and AU_LN_AT, when (B6, T116)
   local rc=0
@@ -863,6 +878,9 @@ au_server_check() { # RECIPE T0 [KEYFILE] -> AU_CHECK: passed, open or unanswere
         not-home) AU_CHECK_WHY="this Mac is not on the home network Auster was installed on, so the engine job did not start the engine (not-home)" ;;
         no-network) AU_CHECK_WHY="this Mac had no network connection, so the engine job did not start the engine (no-network)" ;;
       esac
+      au_network_read   # under the rule `any`, not-home has another cause (docs/plans/home-network.md, 3.2)
+      [ "$AU_ST_CODE:$AU_NETWORK" != not-home:any ] ||
+        AU_CHECK_WHY="this Mac had no Wi-Fi or wired network that the server could answer on, so the engine job did not start the engine (not-home)"
     else
       AU_CHECK_WHY="the engine job has not run since this run started it"
     fi
@@ -1013,7 +1031,9 @@ au_cmd_start() { # -> the engine's job enabled and loaded, builds/stopped delete
     return 4
   fi
   rm -rf "$AU_DATA/builds/stopped"
-  au_say "Auster's server is starting. Checking it on the home network..."
+  au_network_read   # under the rule `any` the server may have started on another network than the home one
+  if [ "$AU_NETWORK" = any ]; then au_say "Auster's server is starting. Checking it on the network this Mac is on..."
+  else au_say "Auster's server is starting. Checking it on the home network..."; fi
   au_checked
 }
 
@@ -1022,7 +1042,9 @@ au_cmd_restart() { # -> kickstart -k, then the server check: 0 or 4
   au_lock_take || return 1
   au_refuse_stopped || return 1
   au_engine_restart || return 4
-  au_say "Auster's server is restarting. Checking it on the home network..."
+  au_network_read
+  if [ "$AU_NETWORK" = any ]; then au_say "Auster's server is restarting. Checking it on the network this Mac is on..."
+  else au_say "Auster's server is restarting. Checking it on the home network..."; fi
   au_checked
 }
 
@@ -1084,12 +1106,74 @@ au_router_now() { # -> AU_NET_ROUTER and AU_NET_ADDR: the router and the address
   return 1
 }
 
-au_cmd_network() { # -> BD9: the router of the Wi-Fi or wired network this Mac is on now, recorded in builds/mac as the home
+au_cmd_network() { # -> `auster network` (BD9; docs/plans/home-network.md, 3.6): the home network recorded
+  # (au_network_record), the setting of builds/network left as it is; and, after every outcome, while that setting is
+  # `any`, the line that says so
+  local rc=0
+  au_ready || return 1
+  au_lock_take || return 1
+  au_network_record || rc=$?
+  au_network_read
+  [ "$AU_NETWORK" != any ] || au_say "The server is still set to answer on other networks too: \`auster network --home\` ends that."
+  return "$rc"
+}
+
+au_cmd_network_any() { # -> `auster network --any` (docs/plans/home-network.md, 2.2, 2.3, 3.6): after saying what it opens
+  # and a yes, builds/network: `auster-record 1`, a tab and `any`, mode 600, by rename; a folder in its place refuses
+  # the write, a link there is removed and never followed. It needs no network, records no router and no name, and
+  # starts, stops or restarts nothing: the engine job reads the rule at its next start
+  local f="$AU_DATA/builds/network" t="$AU_DATA/builds/.network.new.$$"
+  au_ready || return 1
+  au_lock_take || return 1
+  au_network_read
+  if [ "$AU_NETWORK" = any ]; then
+    au_say "Auster's server is already set to answer on other networks. \`auster network --home\` goes back to the home network alone."
+    return 0
+  fi
+  au_say "This lets Auster's server answer on other Wi-Fi and wired networks this Mac joins, not only at home."
+  au_say "Anyone on such a network can reach the server, which still asks every device for its key; and anyone on it who sets out to can read what is sent, the keys included."
+  au_yes "Let the server answer on other networks too?" || { au_say "Nothing was changed."; return 1; }
+  rm -f "$t"
+  if { [ ! -d "$f" ] || [ -L "$f" ]; } && printf 'auster-record 1\tany\n' > "$t" 2>/dev/null && chmod 600 "$t" &&
+     { [ ! -L "$f" ] || rm -f "$f"; } && mv -f "$t" "$f" 2>/dev/null; then
+    au_say "It takes hold when the server next starts: \`auster restart\` does that now (\`auster start\` if it is stopped)."
+    au_stopped_read   # a stopped server's job is not loaded, so nothing starts it by itself
+    [ "$AU_STOPPED" != no ] || au_say "A server that is not running because this Mac is away from home starts by itself within about a minute."
+    au_say "\`auster network --home\` goes back to the home network alone."
+    return 0
+  fi
+  rm -f "$t"
+  au_say "builds/network could not be written, so nothing was changed."
+  return 1
+}
+
+au_cmd_network_home() { # -> `auster network --home` (docs/plans/home-network.md, 2.2, 3.6): builds/network removed,
+  # whatever regular file or link is there, read as `any` or not; a folder is left. The record is read before and
+  # after, and the two readings choose the sentence. It needs no network and records nothing
+  local f="$AU_DATA/builds/network" was
+  au_ready || return 1
+  au_lock_take || return 1
+  au_network_read
+  was=$AU_NETWORK
+  if [ -L "$f" ] || [ -f "$f" ]; then rm -f "$f" 2>/dev/null; fi
+  au_network_read
+  if [ "$AU_NETWORK" = any ]; then
+    au_say "builds/network could not be removed, so the server is still set to answer on other networks. \`auster stop\` stops the server until \`auster start\`."
+    return 1
+  fi
+  if [ "$was" = any ]; then
+    au_say "Auster's server will answer on its home network alone, from its next start: \`auster restart\` does that now (\`auster start\` if it is stopped)."
+    au_say "Until then, a server that is running keeps answering where it is."
+  else
+    au_say "Auster's server is already set to answer on its home network alone. A server that started on another network keeps answering there until \`auster restart\`."
+  fi
+  return 0
+}
+
+au_network_record() { # -> BD9: the router of the Wi-Fi or wired network this Mac is on now, recorded in builds/mac as the home
   # network, every other line of the record as it was, by rename; and the Mac's `.local` name now, recorded in
   # builds/local-name as the one its devices use (B6, T116). The engine job reads the router at its next start
   local f="$AU_DATA/builds/mac" t="$AU_DATA/builds/.mac.new.$$" name
-  au_ready || return 1
-  au_lock_take || return 1
   au_router_now || { au_say "$AU_NET_WHY"; return 1; }
   au_mac_read
   if [ "$AU_MAC" != ok ]; then
@@ -2168,7 +2252,10 @@ au_cmd_open() { # -> docs/plans/app.md, section 4: the chat page on this Mac, ht
   au_stopped_read
   if [ "$AU_STOPPED" != no ]; then au_open_say "Auster's server is stopped. In Terminal, \`auster start\` starts it."; return 1; fi
   if au_start_read "$AU_RECIPE" && { [ "$AU_ST_CODE" = not-home ] || [ "$AU_ST_CODE" = no-network ]; }; then
-    if [ "$AU_ST_CODE" = not-home ]; then
+    au_network_read
+    if [ "$AU_NETWORK" = any ]; then
+      au_open_say "Auster's server is not running: this Mac had no Wi-Fi or wired network that it could answer on. It starts by itself, within about a minute, once this Mac is on one."
+    elif [ "$AU_ST_CODE" = not-home ]; then
       au_open_say "This Mac is not on its home network, and Auster's server only runs there. If the router at home is new, \`auster network\`, run in Terminal at home, records it."
     else
       au_open_say "This Mac is not on its home network, and Auster's server only runs there."
@@ -2322,12 +2409,18 @@ au_probe_read() { # -> AU_PR_RESULT, AU_PR_SPEED from the check job's record, _u
 au_start_words() { # CODE -> the engine job's last start (builds/<recipe>/start, read by au_start_read, so a code it matched)
   # as `status` says it: a fixed sentence for each code, with the code itself after it in parentheses (B6; T142). After
   # not-home, the way on (docs/plans/home-network.md, 3.1): that the server starts by itself, said only while it is not
-  # stopped (AU_STOPPED, which au_status reads before it calls this), and the command for a new router at home
+  # stopped (AU_STOPPED, which au_status reads before it calls this), and the command for a new router at home; under
+  # the rule `any` (AU_NETWORK, read by au_status too), that it starts once the Mac is on a network it can take
   case "$1" in
     starting) au_say "The engine job's last start: it started the engine (starting)." ;;
     keys) au_say "The engine job's last start: the engine's key file (keys/engine.keys) holds no key it can use, so it did not start the engine (keys)." ;;
     engine-hash) au_say "The engine job's last start: a check it makes at every start failed (engine-hash)." ;;   # status says why next
     not-home)
+      if [ "$AU_NETWORK" = any ]; then   # the rule `any`: no port the server could take
+        au_say "The engine job's last start: this Mac had no Wi-Fi or wired network that the server could answer on, so it did not start the engine (not-home)."
+        [ "$AU_STOPPED" != no ] || au_say "The server starts by itself, within about a minute, once this Mac is on one."
+        return 0
+      fi
       au_say "The engine job's last start: this Mac is not on the home network Auster was installed on, so it did not start the engine (not-home)."
       [ "$AU_STOPPED" != no ] || au_say "The server starts by itself, within about a minute, once this Mac is on its home network again."
       au_say "If the router at home is new, \`auster network\`, run at home, records it." ;;
@@ -2492,6 +2585,7 @@ au_status() { # -> B6: what serves, the engine job's last start, why the engine 
     au_say "Paste the installer line from the guide to update, or remove Auster with: \"$AU_DATA/bin/auster\" remove"
   fi
   au_stopped_read   # before the lines of the engine job's last start, which say less while it is stopped (au_start_words)
+  au_network_read   # and the rule, which chooses their words
   for s in "$AU_DATA"/builds/r*/serving; do
     [ -e "$s" ] || [ -L "$s" ] || continue
     r=${s%/serving}; r=${r##*/}
@@ -2513,6 +2607,8 @@ au_status() { # -> B6: what serves, the engine job's last start, why the engine 
       au_say "So it did not start the engine: a file it checks at every start (the engine's files, the template or the system prompt) has changed, or the record of what serves cannot be read. \`auster verify\` says which file, and pasting the installer line again fetches it again."
     fi
   done
+  [ "$AU_NETWORK" != any ] ||   # docs/plans/home-network.md, 3.7
+    au_say "The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, and anyone on such a network can reach it. \`auster network --home\` goes back to the home network alone."
   if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then   # B3 step 6, T94
     au_say "Auster's own programs were changed by an update, and the server has not passed a check since (jobs/previous holds the ones before)."
     au_say "\`auster restart\` checks them; \`auster rollback\` puts the previous ones back, with no download."
@@ -2807,7 +2903,7 @@ au_cmd_report() { # -> docs/plans/report.md: the report shown in full, then a bl
 }
 
 au_usage() {
-  au_say "usage: auster status | report | update [--retry] | stop | start | restart | network | verify | people <n> | remove" \
+  au_say "usage: auster status | report | update [--retry] | stop | start | restart | network [--any | --home] | verify | people <n> | remove" \
     "              auster rollback [--withdrawn-ok] [<recipe id>] | unhold [<recipe id>] | cleanup [<recipe id>]" \
     "              auster key add <name> | key revoke <name> | key show <name> | key copy <name>" \
     "              auster open | app" >&2
@@ -2839,6 +2935,12 @@ auster_main() {
     start:1) au_cmd_start; rc=$? ;;
     restart:1) au_cmd_restart; rc=$? ;;
     network:1) au_cmd_network; rc=$? ;;
+    network:2)
+      case "$2" in
+        --any) au_cmd_network_any; rc=$? ;;
+        --home) au_cmd_network_home; rc=$? ;;
+        *) au_usage ;;
+      esac ;;
     verify:1) au_cmd_verify; rc=$? ;;
     remove:1) au_remove; rc=$? ;;
     people:2) if [[ $2 =~ ^[1-9][0-9]?$ ]]; then au_cmd_people "$2"; rc=$?; else au_usage; fi ;;

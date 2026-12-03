@@ -7,6 +7,7 @@
 <ul>
 <li>what the server serves: which build, an id beginning with b that stands for the model, the engine and their settings; for how many people at a time; how much of a conversation it holds for each, its context, in tokens; on which port; and, after a change, if it has not yet passed its check;</li>
 <li>how the engine job's last start went: whether it started the server, and if not, why. The engine job is the background job that keeps the server running, and the engine is the program that runs the model;</li>
+<li>whether the server is set to answer on other networks than the home one (<a href="/devices/#home-network">Phones and iPads</a>);</li>
 <li>whether the server is stopped, when, and why: by <code>auster stop</code>, or by Auster itself after the server answered a request that carried no key, the code that lets a device's browser use the server;</li>
 <li>whether macOS has switched off one of Auster's two background jobs, in System Settings, General, Login Items, so that it does not start at login;</li>
 <li>what the check job found when it last asked the server a question: the check job is the other background job, which checks the server every four hours and looks for an update once a day;</li>
@@ -24,7 +25,7 @@
 <li><code>auster start</code> starts it again.</li>
 <li><code>auster restart</code> stops it and starts it at once, which cuts off any answer in progress on a device. It is the way on when your devices stop reaching the Mac because the router gave it a new address (<a href="/devices/#home-network">Phones and iPads</a>).</li>
 </ul>
-<p>After each start, Auster checks the server from this Mac, at its address on the home network, for up to three minutes: the server must answer a question, then refuse a request that carries no key. Terminal says how fast it answered; if the server did not answer in time, Terminal says so, and <code>auster status</code> says how its last start went. A server that does not refuse a request with no key, by answering it or by giving no answer in time, is stopped again at once, and stays stopped until <code>auster start</code> or <code>auster rollback</code>.</p>
+<p>After each start, Auster checks the server from this Mac, at its address on the network it started on, for up to three minutes: the server must answer a question, then refuse a request that carries no key. Terminal says how fast it answered; if the server did not answer in time, Terminal says so, and <code>auster status</code> says how its last start went. A server that does not refuse a request with no key, by answering it or by giving no answer in time, is stopped again at once, and stays stopped until <code>auster start</code> or <code>auster rollback</code>.</p>
 <p>While the server is stopped, <code>auster restart</code>, <code>auster update</code>, <code>auster people</code>, <code>auster key add</code> and <code>auster key revoke</code> refuse, and so does pasting the installer line again; each says to start it first.</p>
 
 <h2 id="awake">Keeping the Mac awake</h2>
@@ -49,7 +50,7 @@
 <li><code>auster stop</code> stops the server until <code>auster start</code> or <code>auster rollback</code> (above).</li>
 <li><code>auster start</code> starts the server and checks it.</li>
 <li><code>auster restart</code> restarts the server and checks it.</li>
-<li><code>auster network</code> records the network the Mac is on now as its home network, and the Mac's network name there: for a new router. Then <code>auster restart</code> moves the server to it.</li>
+<li><code>auster network</code> records the network the Mac is on now as its home network, and the Mac's network name there: for a new router. Then <code>auster restart</code> moves the server to it. <code>auster network --any</code> lets the server answer on other networks the Mac joins too, after saying what that opens and asking; <code>auster network --home</code> goes back to the home network alone, from the server's next start (<a href="/devices/#home-network">Phones and iPads</a>).</li>
 <li><code>auster verify</code> checks that every file the server uses is still exactly the one chosen, and names any that has changed. Pasting the installer line again fetches a changed file again, and keeps the devices' keys.</li>
 <li><code>auster people &lt;n&gt;</code> changes how many people the server serves at a time, from 1 to the recipe's most, 4 for the household assistant. It says what would change and asks first. It downloads no model, but fetches Auster's installer and files from GitHub to learn the recipe's limits.</li>
 <li><code>auster remove</code> removes Auster, after two questions (<a href="/remove/">Removing it</a>).</li>

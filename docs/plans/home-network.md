@@ -1,26 +1,39 @@
 # The home network, found by its port (v0.1.2)
 
-> **Status: Triple-checked 2026-12-03 — build-ready-with-fixes, corrections folded (pass 1 and its re-check); part
-> A built, part B not yet.** Asked for by the owner on 2026-12-02, after v0.1.1's step 5 (`docs/release.md`): a VPN on the Mac
+> **Status: Triple-checked 2026-12-03 — build-ready-with-fixes, corrections folded (pass 1 and its re-check); parts
+> A and B built, not released.** Asked for by the owner on 2026-12-02, after v0.1.1's step 5 (`docs/release.md`): a VPN on the Mac
 > stopped the engine from starting, and "we need to allow the use of VPNs". Scope agreed the same day: (1) the rule
 > stays for every Mac, the recorded router its default; (2) the home network is found by its port; (3) clear words
 > that name `auster network` when the network is not the recorded one; (4) one setting the household can change at
 > the Mac. No subnet setting; where the front door listens is the front door's plan (`SPEC.md`).
 
-> **🔧 As-built (2026-12-03):** partial. **Part A is built on `main`, not released:** the code and its tests in
-> `fabd51a` (the walk in `home_address`, `address` and `au_router_now`; `au_home_network` calling it; `start_read`
-> and `S_NOT_HOME` in the check job; the words of 3.1, 3.3, 3.5 and 3.6; the stubs; T73, T76, T104, T158, T160 and
-> their mutants), the documents in the commit that carries this note. Part B, the setting, is not built.
-> Deviations: (1) three sentences differ from the plan as it was checked, after the words were read at the build
-> ("The words read at the build", below; section 3 holds them as built); (2) T160 has a sixth mutant, T160f
+> **🔧 As-built (2026-12-03):** built, not released. **Part A:** the code and its tests in `fabd51a` (the walk in
+> `home_address`, `address` and `au_router_now`; `au_home_network` calling it; `start_read` and `S_NOT_HOME` in the
+> check job; the words of 3.1, 3.3, 3.5 and 3.6; the stubs; T73, T76, T104, T158, T160 and their mutants), its
+> documents in `3cb8b65`. **Part B, the setting,** in the commit that carries this note: `builds/network` and its
+> three readers (`au_network_read`; `network_any` in each job); `auster network --any` and `--home`; the fallback
+> in `home_address` and `address`; the words of section 3 for the rule `any`; the guide's account of what the
+> setting opens, with T148's row; T159 in four files with T159a to T159m; the new record in T6's, T87's and T95's
+> tables.
+> Deviations: (1) sentences differ from the plan as it was checked, after the words were read at each build ("The
+> words read at the build", twice, below; section 3 holds them as built); (2) T160 has a sixth mutant, T160f
 > (`builds/mac` not asked for), and T158 is two files, the finders' table and the installer's half; (3) T6's row in
-> the v0.1 plan needed no edit, since it names no reader; (4) it is built on the recommendations for N3 and N8,
-> each the owner's to take back. Not done: exit criterion 6's measurements with a VPN connected, which wait for the
-> owner's word. Tracking: `SPEC.md`, Next, item 1.
-> **Verify against:** `common/auster-engine` (`home_address`), `common/auster-check` (`address`, `start_read`, step
-> 6), `common/auster` (`au_router_now`, `au_start_words`, `au_cmd_open`), `common/driver.sh` (`au_home_network`),
+> the v0.1 plan needed no edit, since it names no reader; (4) T159 is four files (the commands; the two jobs and the
+> words; the record's readers; the installer's question), its record table has two rows more than section 5 lists
+> (an empty file, and `auster-record 2` at the readers), and it has two mutants more, T159l and T159m; (5) `auster start` and
+> `auster restart` say where they check the server by the rule, and the guide's "What leaves the Mac" names the
+> setting, both against what this plan first left alone (section 9, 3.9); (6) it is built on the recommendations
+> for N1 to N4, N6 and N8, each the owner's to take back. Not done: exit criterion 6's measurements, which wait for
+> the owner's word, and criterion 5's second half (section 8 settled). Tracking: `SPEC.md`, Next, item 1.
+> **Verify against:** `common/auster-engine` (`home_address`, `network_any`, step 5), `common/auster-check`
+> (`address`, `network_any`, `start_read`, steps 3 and 6), `common/auster` (`au_router_now`, `au_network_read`,
+> `au_cmd_network`, `au_cmd_network_any`, `au_cmd_network_home`, `au_start_words`, `au_cmd_open`, `au_status`,
+> `au_server_check`'s reasons, `au_cmd_start`, `au_cmd_restart`), `common/driver.sh` (`au_home_network`, the
+> question's Address lines), `site/pages/devices.html`, `use.html`, `index.html` and `network.html`,
 > `tests/stubs/`, `tests/t73-engine-address.sh`, `tests/t158-finders-agree.sh`, `tests/t158-install-network.sh`,
-> `tests/t160-not-home-words.sh`.
+> `tests/t159-network-commands.sh`, `tests/t159-any-jobs.sh`, `tests/t159-record-read.sh`,
+> `tests/t159-install-any.sh`, `tests/t160-not-home-words.sh`, and the line before the check in
+> `tests/t143-check-reason-words.sh` and `tests/t87-stop-start.sh`.
 
 Code is cited as it stands at `fa8573f` (the programs are those of v0.1.1).
 
@@ -53,7 +66,7 @@ tunnel is no hardware port, so: the engine job writes `not-home` and starts noth
 address; the installer refuses and says "turn the VPN off"; `auster network` refuses. A server that is already
 running keeps running. The next start fails: a login, `auster restart`, an update's server check, a crash.
 
-**Measured 2026-12-02 and 2026-12-03, on a Mac with a VPN app connected** (a WireGuard tunnel holding the default
+**Measured 2026-12-02 and 2026-12-03, on a Mac with a VPN app connected** (a tunnel holding the default
 route), and again with it off, the second time by the check's platform lens (macOS 27.2):
 
 - With the VPN on, the Mac's own port keeps a default route of its own beside the tunnel's: `route -n get -ifscope
@@ -74,8 +87,10 @@ route), and again with it off, the second time by the check's platform lens (mac
 
 **Not measured:** `arp -n -i` with the VPN on; any other VPN app or protocol (one that removes the port's own
 route leaves that Mac `not-home`, as today); whether a VPN app, once the engine listens, lets the home's devices
-reach the Mac; and whether a request for the address the engine listens on is answered when it arrives through
-another port or a VPN's tunnel. Section 6 says when each is.
+reach the Mac; whether a request for the address the engine listens on is answered when it arrives through
+another port or a VPN's tunnel; and whether an engine that is running still answers when the Mac moves to another
+network that hands it the same address (it keeps its socket; the rule is read at a start only, section 9).
+Section 6 says when each of the first four is; the last is older than this plan, and stays listed.
 
 **What a household is told today.** `auster status` says "this Mac is not on the home network Auster was installed
 on" and names no way on (`au_start_words`, `common/auster:2294`). The check job has no notification for it: after
@@ -145,7 +160,8 @@ One new record, `builds/network`, in D3.1's one-line form:
 auster-record 1<TAB>any
 ```
 
-- **Absent:** the rule above with the recorded router. This is every Mac until someone changes it.
+- **Absent:** the rule above with the recorded router. This is every Mac until someone changes it, or a restored
+  backup brings the record back (section 7).
 - **`any`:** the engine job and the check job still look for the home network first, so at home the server keeps
   the address its devices know. When no port is on it, they take the first port, in macOS's order, that has a
   private address and a router of its own (steps a and b), whatever that router is. The engine then starts without
@@ -206,7 +222,7 @@ the chat page loads before it asks for a key. Plain HTTP works as on the home ne
 household: anyone on that network who sets out to can read what is sent, the keys included, and a key read there
 works at home too until `auster key revoke` ends it. As D3.10 says of the home network
 (`docs/plans/v0.1.md:1900`), a device that answers for the Mac's `.local` name can show its own page to a browser
-that asks for it. `auster network --any` says the first of this before it asks (3.6), `auster status` says the
+that asks for it, and read the key and the conversations that browser has saved. `auster network --any` says the first of this before it asks (3.6), `auster status` says the
 setting is on (3.7), and the guide's page on devices carries the whole (3.9).
 
 ## 3. The words
@@ -223,7 +239,7 @@ is one that is true under either rule. A sentence marked "as today" is byte for 
 | `not-home`, home | `The engine job's last start: this Mac is not on the home network Auster was installed on, so it did not start the engine (not-home).` (as today) |
 | | only while `builds/stopped` is absent: `The server starts by itself, within about a minute, once this Mac is on its home network again.` |
 | | ``If the router at home is new, `auster network`, run at home, records it.`` |
-| `not-home`, any | `The engine job's last start: this Mac had no Wi-Fi or wired network that the server can answer on, so it did not start the engine (not-home).` |
+| `not-home`, any | `The engine job's last start: this Mac had no Wi-Fi or wired network that the server could answer on, so it did not start the engine (not-home).` |
 | | only while `builds/stopped` is absent: `The server starts by itself, within about a minute, once this Mac is on one.` |
 | `no-network`, either | `The engine job's last start: this Mac had no network connection, so it did not start the engine (no-network).` (as today, and nothing after it) |
 
@@ -235,10 +251,20 @@ under the home rule (N8).
 | Code, rule | Reason |
 |---|---|
 | `not-home`, home | `this Mac is not on the home network Auster was installed on, so the engine job did not start the engine (not-home)` (as today) |
-| `not-home`, any | `this Mac had no Wi-Fi or wired network that the server can answer on, so the engine job did not start the engine (not-home)` |
+| `not-home`, any | `this Mac had no Wi-Fi or wired network that the server could answer on, so the engine job did not start the engine (not-home)` |
 
 The check's own next sentence already names `auster status` (`au_checked`, `common/auster:981`), where 3.1's way
 on is.
+
+The line before the check (`au_cmd_start`, `au_cmd_restart`; as built, part B). The installer's and the update's
+own lines ("Checking the server on the home network...") stay as they are (section 9).
+
+| Command, rule | Line |
+|---|---|
+| `auster start`, home | `Auster's server is starting. Checking it on the home network...` (as today) |
+| `auster start`, any | `Auster's server is starting. Checking it on the network this Mac is on...` |
+| `auster restart`, home | `Auster's server is restarting. Checking it on the home network...` (as today) |
+| `auster restart`, any | `Auster's server is restarting. Checking it on the network this Mac is on...` |
 
 ### 3.3 `auster open` and the app (`au_cmd_open`, `common/auster:2130`; the sentence at `:2141`)
 
@@ -246,7 +272,7 @@ on is.
 |---|---|
 | `not-home`, home | ``This Mac is not on its home network, and Auster's server only runs there. If the router at home is new, `auster network`, run in Terminal at home, records it.`` |
 | `no-network`, home | `This Mac is not on its home network, and Auster's server only runs there.` (as today) |
-| either code, any | `This Mac has no Wi-Fi or wired network that Auster's server can answer on, so it is not running.` |
+| either code, any | `Auster's server is not running: this Mac had no Wi-Fi or wired network that it could answer on. It starts by itself, within about a minute, once this Mac is on one.` (`open` says its sentence for a stopped server first, so this one is said only while it is not stopped) |
 
 ### 3.4 The engine job's log (`common/auster-engine:278`)
 
@@ -263,7 +289,7 @@ on is.
 | `no-private` | `This Mac's address on its Wi-Fi or wired network is not the kind a home router gives out (a private address). Auster serves only on a home network, so nothing was installed.` |
 | `no-router` | `This Mac cannot see its router's hardware address, which Auster records to know the home network. Nothing was installed.` (as today) |
 | the question's second Address line, home | `whose router is <router>. It listens nowhere else: not on another network, and not on a VPN this Mac uses.` |
-| the same line, any (part B) | ``whose router is <router>. Since `auster network --any` is set, it also answers on other Wi-Fi and wired networks this Mac joins.`` |
+| the same line, any (part B) | ``whose router is <router>. The server is also set to answer on other Wi-Fi and wired networks this Mac joins, where anyone on the network can reach it (`auster network --home` ends that).`` |
 
 Two refusals go: "does not go through a router Auster can see" (`common/driver.sh:481`), and "which is not a Wi-Fi
 or wired port (a VPN?) ... turn the VPN off" (`:483`). The `any` line can be met when a first install's path runs
@@ -292,7 +318,8 @@ Two of its refusals go, as the installer's do (`common/auster:1034`, `:1037`).
 | | `Anyone on such a network can reach the server, which still asks every device for its key; and anyone on it who sets out to can read what is sent, the keys included.` |
 | the question (`au_yes`) | `Let the server answer on other networks too?` |
 | a no, or no terminal to ask at | `Nothing was changed.` (exit 1) |
-| a yes, written | ``It takes hold when the server next starts: `auster restart` does that now (`auster start` if it is stopped), and a server that is not running because this Mac is away from home starts by itself within about a minute.`` |
+| a yes, written | ``It takes hold when the server next starts: `auster restart` does that now (`auster start` if it is stopped).`` |
+| | only while `builds/stopped` is absent: `A server that is not running because this Mac is away from home starts by itself within about a minute.` |
 | | `` `auster network --home` goes back to the home network alone.`` |
 | a yes, not written | `builds/network could not be written, so nothing was changed.` (exit 1) |
 
@@ -304,8 +331,8 @@ Two of its refusals go, as the installer's do (`common/auster:1034`, `:1037`).
 |---|---|
 | the record read as `any`, and is gone | ``Auster's server will answer on its home network alone, from its next start: `auster restart` does that now (`auster start` if it is stopped).`` |
 | | `Until then, a server that is running keeps answering where it is.` |
-| nothing there, a folder, or a file or link that does not read as `any` (a regular file or a link is removed all the same) | `Auster's server already answers on its home network alone.` (exit 0) |
-| the record still reads as `any` after the try | `builds/network could not be removed, so the server is still set to answer on other networks.` (exit 1) |
+| nothing there, a folder, or a file or link that does not read as `any` (a regular file or a link is removed all the same) | ``Auster's server is already set to answer on its home network alone. A server that started on another network keeps answering there until `auster restart`.`` (exit 0) |
+| the record still reads as `any` after the try | ``builds/network could not be removed, so the server is still set to answer on other networks. `auster stop` stops the server until `auster start`.`` (exit 1) |
 
 `--home` reads the record, removes a regular file or a link, and reads again; the two readings choose the sentence.
 
@@ -313,7 +340,7 @@ Two of its refusals go, as the installer's do (`common/auster:1034`, `:1037`).
 
 One line, after the loop that says what serves and the engine job's last start:
 
-``The server is set to answer on any Wi-Fi or wired network this Mac joins, not only at home, and anyone on that network can reach it. `auster network --home` goes back to the home network alone.``
+``The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, and anyone on such a network can reach it. `auster network --home` goes back to the home network alone.``
 
 ### 3.8 The check job's notifications
 
@@ -321,7 +348,7 @@ One line, after the loop that says what serves and the engine job's last start:
 |---|---|---|
 | `S_NOT_HOME` (new, part A) | where `S_FAILED`, `S_NEW_KEPT` or `S_NEW_ALONE` would be sent today (`common/auster-check:687` to `:694`), when all of these hold: the rule is home; `start` holds the code `not-home` and this boot's session; the check job's own walk at step 3 found no home address (`found` is `-`); and `builds/mac` reads. Then in their place | `Auster's server on this Mac is not running, because the Mac is not on its home network. It starts by itself once the Mac is back. If the router at home is new, auster network records it there.` |
 | `S_ADDRESS` | as today, rule home | as today |
-| `S_ADDRESS_ANY` (new, part B) | as `S_ADDRESS`, rule any | `This Mac's network address has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address.` |
+| `S_ADDRESS_ANY` (new, part B) | as `S_ADDRESS`, rule any | `This Mac's network address has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address, on whichever network this Mac is on now.` |
 | `S_OPEN` | as today, rule home | as today |
 | `S_OPEN_ANY` (new, part B) | as `S_OPEN`, rule any | `Auster's server on this Mac did not refuse a request that carried no key, so anyone on its network may be able to use it. auster restart checks it again, and stops it if it is still open.` |
 
@@ -351,11 +378,16 @@ At the build, in `site/pages/`:
   `data-obligation="any-network"`, `auster key revoke` and `auster stop` as what to do about a key or a network
   one does not trust, and `auster network --home` as the way back. A sentence on a VPN app's own setting for local
   connections is written only from what section 6's measurement finds.
-- `use.html:51`: the `auster network` item gains `--any` and `--home` (part B).
+- `use.html:51`: the `auster network` item gains `--any` and `--home` (part B). As built, the page's list of what
+  `auster status` says gains the setting, and its sentence on the check after a start says "at its address on the
+  network it started on".
 - `index.html:17`: "It works at home only" gains "unless someone at the Mac chooses otherwise" and a link to the
   devices page (part B).
-- Read and left as they are, being true of the default: `use.html:2` ("on the home network it was installed on")
-  and `network.html:2` ("cross your home network unencrypted"; the devices page says what `any` adds).
+- Read and left as it is, being true of the default: `use.html:2` ("on the home network it was installed on").
+  `network.html:2` ("cross your home network unencrypted") was to be left too; as built it goes on "and where
+  someone at the Mac has let the server answer on other networks, they cross those too, where people outside your
+  household can read them", since that page is where a careful reader looks for exactly this (the words read at
+  the build, part B, and the re-check of its fold).
 
 `docs/plans/site.md`'s page rows (`:109` to `:111`) lose "with any VPN off" and gain the setting on the devices
 row. At the same commit as the devices page, its section 9 gains the row for `any-network` (this file; a phrase
@@ -367,13 +399,13 @@ before the page: T148 asks for both.
 
 | File | Change |
 |---|---|
-| `common/auster` | **A:** `au_router_now` becomes the walk of 2.1 in its recording form, with `AU_NET_FAIL`; `au_cmd_network`'s sentences (3.6); `au_start_words` and its second lines, `au_status` reading `builds/stopped` first (3.1), its line `au_start_read "$r" && au_start_words "$AU_ST_CODE"` kept byte for byte (T142b names it), so `au_start_words` takes the stopped state, and in part B the rule, from what `au_status` read before its loop; `au_cmd_open` (3.3); the header's lines on `network`. **B:** `au_network_read`; `au_cmd_network` takes `--any` and `--home`; `AU_CHECK_WHY`, `au_start_words` and `au_cmd_open` choose by the rule; `au_status` says 3.7; `au_newer_records` lists `builds/network`; the usage line and the dispatcher; the header's list of records |
+| `common/auster` | **A:** `au_router_now` becomes the walk of 2.1 in its recording form, with `AU_NET_FAIL`; `au_cmd_network`'s sentences (3.6); `au_start_words` and its second lines, `au_status` reading `builds/stopped` first (3.1), its line `au_start_read "$r" && au_start_words "$AU_ST_CODE"` kept byte for byte (T142b names it), so `au_start_words` takes the stopped state, and in part B the rule, from what `au_status` read before its loop; `au_cmd_open` (3.3); the header's lines on `network`. **B:** `au_network_read`; `au_cmd_network` takes `--any` and `--home`; `AU_CHECK_WHY`, `au_start_words` and `au_cmd_open` choose by the rule; `au_status` says 3.7; `au_newer_records` lists `builds/network`; the usage line and the dispatcher; the header's list of records; as built, `au_cmd_start` and `au_cmd_restart` say where they check the server by the rule (3.2) |
 | `common/driver.sh` | **A:** `au_home_network` calls `au_router_now` and keeps its three refusals (3.5); the question's line. **B:** the question's line by the rule |
 | `common/auster-engine` | **A:** `home_address` becomes the walk; the header's step 5 (`:28`) and step 5's comment (`:276`). **B:** the setting's reader; the fallback of 2.1; the log sentence by the rule (3.4); the header names `builds/network` among what the job reads |
 | `common/auster-check` | **A:** `address` becomes the walk; `start` read once in the main shell by one reader, its code, address and boot session (`start_address` replaced; the reader stays one function that loads nothing and opens `name() {` at the start of a line, since `tests/records-helpers.sh` lifts it out by name); `builds/mac` read in the main shell (3.8); the log line at `:700` kept byte for byte, `found` and `was` keeping their names (T80a names it); `S_NOT_HOME` (3.8); the header's notification rules. **B:** the setting's reader, read once and handed to `address`; the fallback; `S_ADDRESS_ANY`, `S_OPEN_ANY`; the log line at `:700` ("the home address is now"), with T80a addressed again; the header names `builds/network` |
 | `tests/stubs/`, `tests/stub-lib.sh`; `tests/records-helpers.sh` (part A: the check job's reader of `start`, at `:41` and `:137`; part B: the new record) | section 5 |
 | `tests/` | section 5 |
-| `site/pages/install.html`, `devices.html`, `use.html`, `index.html`; `site/pages.tsv`; `docs/plans/site.md` (`:109` to `:111`, section 9) | 3.9 |
+| `site/pages/install.html`, `devices.html`, `use.html`, `index.html`, and as built `network.html`; `site/pages.tsv`; `docs/plans/site.md` (`:109` to `:111`, section 9) | 3.9 |
 | `docs/plans/v0.1.md` | BD9's row (`:158`); B4 step 5 (`:580`); B6's `network` (`:681`) and `open` (`:701` to `:703`); D3.1's table gains `network` beside `local-name` (`:1051`); the rows of T73, T104, T143 (`:2158`, "no default route") and T6 (`:2030`) in its test table; UL15 (`:2200`) names what section 6 measured |
 | `docs/plans/app.md` | `:109` to `:110`: `open`'s sentence, now two by the code (3.3) |
 | `CHANGELOG.md` | under `## Unreleased`: the server can start while a VPN app is on at the Mac, and what to do when devices get no answer then; the words when the Mac is away from home; the commands of part B |
@@ -417,8 +449,8 @@ same for a device with no network (nothing, `not in table`, exit 0), `arp -n -i`
 another (exit 1), the service order with an empty-device service, and `getifaddr` for `STUB_NET2`'s device.
 
 **No program reads the default route.** The stubs write each call to `$STUB_LOG`. A test empties it before a job
-or a command and then counts the lines `route ... get` without `-ifscope`: none, in every run of T73, T158 and
-T159.
+or a command and then counts the lines `route ... get` without `-ifscope`: none, in every run of T73 and T158,
+and in every run of the engine job in T159.
 
 **Part A**
 
@@ -436,7 +468,7 @@ T159.
 
 | Test | What it checks | Mutants |
 |---|---|---|
-| T159 | **The setting.** `auster network --any`: 3.6's two sentences, then the question; a no, and no terminal, say "Nothing was changed.", exit 1, and write nothing; a yes, given behind another router (so that T159c is red), writes `builds/network`, `auster-record 1<TAB>any` and a newline, mode 600, and says 3.6's last two sentences; `builds/mac` and `builds/local-name` are byte for byte as before; `$STUB_LOG` holds no `launchctl` call; it works with no network at all; a second `--any` says "already" and asks nothing; with the lock held, each of the three forms is refused as other commands are. **The engine job under `any`:** at home it starts on the home address, also when an earlier port is on another network with a router; behind another router it starts on that port's address, a VPN holding the default route or not; with only a port that has a private address and no route of its own, `not-home`, 3.1's `any` lines (no "starts by itself" while stopped), 3.2's reason from `auster restart`, 3.3's sentence and 3.4's; only a public address, `not-home`; no address, `no-network`; behind another router with `builds/mac` unreadable it still starts. **The check job** finds the address by the same rule; a changed address sends `S_ADDRESS_ANY`, an open server `S_OPEN_ANY`, and a server not found behind another router today's sentences, never `S_NOT_HOME`. `auster status` says 3.7. Plain `auster network` under `any` records the router, leaves the record, and says 3.6's last plain row, as it does after a refusal (no network). The install's question says 3.5's `any` line. **`auster network --home`:** the record gone, its two sentences, the next start behind another router `not-home`; exit 0 with no network; with no record, "already"; over a record whose value is `Any`, and over a link, "already", exit 0, and nothing left there; with the record made unremovable (`chflags uchg`, cleared afterwards), "could not be removed", exit 1, the record still there and still read as `any`. **The record through T6's table** (`tests/records-helpers.sh`: `RECORDS`, `path_of`, `readers_of`, `good`, `cases_of`, `read_with`, for the three readers): a link, a folder, over the bound, a line more, a field more, `a[$(touch f)]` as its value with `f` not made; and this record's own rows, a value `Any`, no final newline, `auster-record 0`: each is read as absent by all three (`not-home` behind another router; no 3.7 line). A folder in its place: `--any` says "could not be written", exit 1, and `--home` says "already". `auster-record 2`: read as absent by the two jobs, left byte for byte, named by `au_newer_records` (T95's two lists, `tests/t95-install-newer.sh:45` and `tests/t95-records-newer.sh:39`), and all three forms of `auster network` refuse. `auster network --all`: usage, exit 2, nothing written. While stopped (T87's rule) no form is refused | T159a (the engine job reads any record as `any`: red at the damaged ones), T159b (the same in the check job), T159c (`--any` rewrites `builds/mac`), T159d (`--any` writes without asking: red at the no), T159e (`builds/network` missing from `au_newer_records`), T159f (under `any` the home network not looked for first: red at home with an earlier port on another network), T159g (the fallback takes a port with no route of its own), T159h (`--home` leaves the record), T159i (exit 0 though the record could not be written), T159j (`--home` exits 0 though the record is still there), T159k (`au_network_read` without `au_nl_end`: red at the row with no final newline, where `auster status` says 3.7 though both jobs read the record as absent) |
+| T159 | **The setting.** `auster network --any`: 3.6's two sentences, then the question; a no, and no terminal, say "Nothing was changed.", exit 1, and write nothing; a yes, given behind another router (so that T159c is red), writes `builds/network`, `auster-record 1<TAB>any` and a newline, mode 600, and says 3.6's sentences for a yes (the middle one only while the server is not stopped); `builds/mac` and `builds/local-name` are byte for byte as before; `$STUB_LOG` holds no `launchctl` call; it works with no network at all; a second `--any` says "already" and asks nothing; with the lock held, each of the three forms is refused as other commands are. **The engine job under `any`:** at home it starts on the home address, also when an earlier port is on another network with a router; behind another router it starts on that port's address, a VPN holding the default route or not; with only a port that has a private address and no route of its own, `not-home`, 3.1's `any` lines (no "starts by itself" while stopped), 3.2's reason from `auster restart`, 3.3's sentence and 3.4's; only a public address, `not-home`; no address, `no-network`; behind another router with `builds/mac` unreadable it still starts. **The check job** finds the address by the same rule; a changed address sends `S_ADDRESS_ANY`, an open server `S_OPEN_ANY`, and a server not found behind another router today's sentences, never `S_NOT_HOME`. `auster status` says 3.7. Plain `auster network` under `any` records the router, leaves the record, and says 3.6's last plain row, as it does after a refusal (no network). The install's question says 3.5's `any` line. **`auster network --home`:** the record gone, its two sentences, the next start behind another router `not-home`; exit 0 with no network; with no record, "already"; over a record whose value is `Any`, and over a link, "already", exit 0, and nothing left there; with the record made unremovable (`chflags uchg`, cleared afterwards), "could not be removed", exit 1, the record still there and still read as `any`. **The record through T6's table** (`tests/records-helpers.sh`: `RECORDS`, `path_of`, `readers_of`, `good`, `cases_of`, `read_with`, for the three readers): a link, a folder, over the bound, a line more, a field more, `a[$(touch f)]` as its value with `f` not made; and this record's own rows, a value `Any`, no final newline, `auster-record 0`: each is read as absent by all three (`not-home` behind another router; no 3.7 line). A folder in its place: `--any` says "could not be written", exit 1, and `--home` says "already". `auster-record 2`: read as absent by the two jobs, left byte for byte, named by `au_newer_records` (T95's two lists, `tests/t95-install-newer.sh:45` and `tests/t95-records-newer.sh:39`), and all three forms of `auster network` refuse. `auster network --all`: usage, exit 2, nothing written. While stopped (T87's rule) no form is refused | T159a (the engine job reads any record as `any`: red at the damaged ones), T159b (the same in the check job), T159c (`--any` rewrites `builds/mac`), T159d (`--any` writes without asking: red at the no), T159e (`builds/network` missing from `au_newer_records`), T159f (under `any` the home network not looked for first: red at home with an earlier port on another network), T159g (the fallback takes a port with no route of its own), T159h (`--home` leaves the record), T159i (exit 0 though the record could not be written), T159j (`--home` exits 0 though the record is still there), T159k (`au_network_read` without `au_nl_end`: red at the row with no final newline, where `auster status` says 3.7 though both jobs read the record as absent), T159l (`--any` says "starts by itself" while the server is stopped), T159m (`auster start` says under the rule `any` that it checks the server on the home network). As built, T143 and T87 read the home rule's line before the check byte for byte, at a restart and at a start |
 | T95, T87 | `builds/network` in the lists of records of a newer format; the three forms among the commands not refused while stopped | as today |
 | T148 | the row `any-network` | as today |
 
@@ -492,7 +524,8 @@ own server check fails, the run ends with exit 4, and `auster rollback` puts v0.
   v0.1.1's programs, which hold to the recorded router and say nothing of it. It takes hold again when a later
   version is installed.
 - **After v0.1.2 is released:** releases move forward only (D3.9). A fault is fixed in v0.1.3. Nothing needs
-  undoing on a Mac: no record changed form, and `auster network --home` is the whole way back from the setting.
+  undoing on a Mac: no record changed form, and `auster network --home` is the whole way back from the setting,
+  from the server's next start.
 - **A Mac restored from a backup** brings `builds/network` back with the rest of `builds/`
   (`docs/plans/backup.md`). `auster status` says the setting is on.
 
@@ -532,8 +565,14 @@ own server check fails, the run ends with exit 4, and `auster rollback` puts v0.
   check job sends nothing: under the home rule its walk finds no address there.
 - **`S_NOT_HOME` and today's three sentences share the one record of what was told** (`ST_TOLD_PROBE`). When the
   cause changes with no passed check in between, the sentence said first stands and the other is not sent.
-- The sentences that say "on the home network" where the setting is `any` and the Mac is elsewhere ("Checking it
-  on the home network...", the install's last line): left as they are.
+- The sentences that say "on the home network" where the setting is `any` and the Mac is elsewhere: the
+  installer's and the update's ("Checking the server on the home network...", the install's last line, and the
+  sentences of the update's own checks of the server in `au_update_check` and `au_switch_check`) are left as they
+  are, and so are `auster status`'s two lines on a `.local` name that macOS has changed. `auster start` and
+  `auster restart`, which `--any` itself names, say "Checking it on the network this Mac is on..." under the rule
+  `any` (as built; the words read at the build, part B).
+- **An engine that is running when the Mac moves** to a network that hands it the same address may answer there
+  with no restart, under either rule (not measured, section 1). The rule is read at a start only.
 
 ## Review corrections (triple-check 2026-12-03)
 
@@ -637,6 +676,68 @@ sentences of part A in the code were byte for byte section 3's. Five findings, e
 Audited two-sided inline: each new sentence is in the code, the tests and section 3 once, and neither superseded
 one is left in `common/`, `tests/`, `docs/`, `site/` or `CHANGELOG.md`.
 
+### The words read at the build, part B (2026-12-03)
+
+The same kind of reader (one agent of the most capable model, read-only) read part B's sentences as built, the
+changelog's third item, the guide's changed lines and the plans' new lines, against `docs/conventions.md` section 2
+and the code. The 21 sentences of part B were byte for byte section 3's. One finding was a must-fix; each one below
+was confirmed in the code and folded:
+
+1. **A second `auster network --home` gave a false all-clear.** "Auster's server already answers on its home
+   network alone." was said from the record alone, while a server started under `any` could still be answering on
+   another network. It now speaks of the setting, and says that such a server keeps answering there until `auster
+   restart` (3.6).
+2. **"Starts by itself within about a minute" was said to a stopped server too,** which nothing starts. `--any`
+   says it only while `builds/stopped` is absent, as `auster status` does (3.6; T159l).
+3. **`auster status` said "any Wi-Fi or wired network", and "that network" of none in particular,** where every
+   other sentence says "other" networks and the code asks more of one (a private address, a route of the port's
+   own). It says "other Wi-Fi and wired networks ... such a network" (3.7).
+4. **"Checking it on the home network..." was false in the flow `--any` sends its reader into:** away from home,
+   `auster restart` said so and then that the server answered. `auster start` and `auster restart` say "on the
+   network this Mac is on" under the rule `any` (section 9).
+5. **The guide gave `--home` as the way back with no "from its next start",** did not say what makes a next
+   start or that away from home it can come within a minute, read a server that "stays at its old address" as
+   still working, and did not say how to tell that the setting is on. The devices page's two paragraphs, the
+   commands list and the status list say each now, and "What leaves the Mac" names the setting (3.9).
+6. **`--home`'s failure named no way on:** it names `auster stop` (3.6).
+7. **Smaller:** "had ... can" became "had ... could", true in the minute after the setting changes (3.1, 3.2);
+   `auster open`'s sentence gained the way on (3.3); `S_ADDRESS_ANY` says that the restart moves the server to
+   whichever network the Mac is on now (3.8); the install's line says the setting is on and how to end it, where
+   it called a command "set" (3.5); the changelog's "then" became "from its next start"; the v0.1 plan no longer
+   says the setting is off "on every Mac until someone turns it on" (a restored backup brings it back, section 7)
+   or changed "only at the Mac" (a command typed as the Mac's account, also over SSH).
+
+Also found by this read, in a line already published: the measured Mac's VPN was named by its protocol in section
+1. The line now says "a tunnel". And one limit older than this plan, now in section 9: a running engine and a
+network that hands the Mac the same address.
+
+Audited two-sided inline: each new sentence is in the code, the tests and section 3, and no superseded one is left
+in `common/`, `tests/`, `docs/`, `site/` or `CHANGELOG.md`.
+
+### The fold re-checked (2026-12-03)
+
+One more reader of the same kind, read-only, checked the fold above against the code: section 3 byte for byte, the
+guide's changed lines, the changelog's item, this plan's as-built note and T159's row. Nothing a command says was
+false of the code. Folded:
+
+1. **The devices page said less of a name taken on another network than of one taken at home,** where the same
+   page's own risk says such a device can also read the key and the conversations a browser has saved. It says so
+   in both places now, and so does 2.3.
+2. **"What leaves the Mac" linked to the page's risks,** which speak of the home network; it links to "At home
+   only", where the setting is, and its clause says who can read what crosses another network (3.9).
+3. **Smaller, in this plan:** 2.2's "every Mac until someone changes it" and section 7's "the whole way back" now
+   carry the restored backup and "from the server's next start"; section 5 claims the default route's count for
+   the engine job's runs in T159, where it is made; the as-built note names the start and restart lines, the
+   guide's pages and the two tests that read the home rule's line; section 9 lists every sentence left saying "on
+   the home network". The devices page says "when that address ends .local", since a Mac with no such name gave
+   its devices a number that differs on another network.
+
+Read and left: "someone at the Mac" in the guide and the changelog (none says "only", and `auster status` says
+while the setting is on); "`auster network --home` ends that" in two sentences (what it ends is the setting, and
+the command says the rest itself). For the owner, not of this fold: `auster restart` after `--home`, away from
+home, waits the check's whole three minutes before it says that the Mac is not on its home network; and the first
+sentence of "What leaves the Mac" ("is ever sent to anyone outside your home") stays as it is, true to the letter.
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Models | Read against | Verdict |
@@ -644,6 +745,8 @@ one is left in `common/`, `tests/`, `docs/`, `site/` or `CHANGELOG.md`.
 | 2026-12-03 | 1, the whole plan | correctness and architecture; security and words; platform facts (macOS networking, measured read-only); builder simulation and test-plan audit | four agents; the builder built the engine job's walk, the stubs, T73, T76 and T104 in a worktree and ran them and their mutants; both blockers checked inline; fold by the session's model | Fable 5.2 for three lenses and the fold, Sonnet for the builder | Auster `fa8573f` | build-ready-with-fixes; corrections folded (the section above) |
 | 2026-12-03 | 1b, the fold | the fold against the code and against itself; every line reference printed beside its source line | one agent, read-only; its findings confirmed inline before folding; the second fold audited two-sided inline | Fable 5.2 | Auster `fa8573f` | build-ready-with-fixes; corrections folded (the second-pass block above) |
 | 2026-12-03 | the words, at the build | part A's sentences as built, the changelog's items and the guide's changed lines, against `docs/conventions.md` section 2 and the code | one agent, read-only; its findings confirmed inline before folding | Fable 5.2 | the working tree on `f79f27f` | five findings, folded ("The words read at the build") |
+| 2026-12-03 | the words, at the build, part B | part B's sentences as built, the changelog's third item, the guide's changed lines and the plans' new lines, against `docs/conventions.md` section 2 and the code | one agent, read-only; its findings confirmed inline before folding | Fable 5.2 | the working tree on `3cb8b65` | one must-fix and fourteen smaller findings; folded ("The words read at the build, part B") |
+| 2026-12-03 | fitted re-check of part B's fold | the fold's sentences against the code, section 3 byte for byte, the guide's and the changelog's changed lines, the as-built note, T159's row | one agent, read-only; its findings confirmed inline before folding | Fable 5.2 | the working tree on `3cb8b65` | no must-fix; two guide wordings and six smaller findings folded, two read and left ("The fold re-checked") |
 
 Key paths: `common/auster-engine` (`home_address`, `mac_read`, `paused_live`, `fault`, step 5), `common/auster-check`
 (`address`, `start_address`, `mac_read`, `part`, `withdrawn_write`, steps 3 and 6, the `S_` sentences),

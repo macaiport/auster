@@ -1,0 +1,4 @@
+# file: common/auster
+# `auster network --any` records the router it is behind in builds/mac, as plain `auster network` does
+s/^  au_yes "Let the server answer on other networks too?" || { au_say "Nothing was changed\."; return 1; }$/&\
+  au_network_record > \/dev\/null 2>\&1/
