@@ -1,0 +1,4 @@
+# file: common/auster-engine
+# the fallback of the rule any takes a port with a private address and no route of its own
+s/^    r=\$(route -n get -ifscope "\$dev" default 2>\/dev\/null)$/    [ -n "$first" ] || first=$a\
+&/

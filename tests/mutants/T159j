@@ -1,0 +1,6 @@
+# file: common/auster
+# `auster network --home` exits 0 though the record is still there
+/^    au_say "builds\/network could not be removed, so the server is still set to answer on other networks\. /{
+n
+s/^    return 1$/    return 0/
+}

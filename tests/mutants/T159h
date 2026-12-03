@@ -1,0 +1,3 @@
+# file: common/auster
+# `auster network --home` leaves the record
+s/^  if \[ -L "\$f" \] || \[ -f "\$f" \]; then rm -f "\$f" 2>\/dev\/null; fi$/  :/

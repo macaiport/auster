@@ -26,7 +26,9 @@
 #   4. checks the engine's files against its list, and the template and the system prompt against their
 #      sha256s in the build line (AD13): `engine-hash`. An unreadable serving is `engine-hash` too;
 #   5. finds the home address (BD9) by walking the Mac's Wi-Fi and wired ports (docs/plans/home-network.md):
-#      `no-network` when no port has an address, `not-home` when none is on the home network;
+#      `no-network` when no port has an address, `not-home` when none is on the home network. While builds/network
+#      sets the rule `any` (`auster network --any`), a Mac that is not on its home network takes the first port with
+#      a private address and a route of its own, whatever its router is;
 #   6. writes builds/<recipe id>/start: `starting`, the address, the boot session and the time;
 #   7. keeps the Mac awake while the engine runs, on the household's yes in builds/mac (BD10);
 #   8. writes the UI config and execs the engine with an empty environment and a fixed set of options.
@@ -34,9 +36,10 @@
 # the job alive, starts it at most once a minute (T76).
 #
 # The `start` record, read by `auster status` and the check job: `auster-record 1`, then four lines, each a
-# key, a tab and a value: `code` (starting, keys, engine-hash, not-home, no-network), `address` (the home
-# address, or - when the job stopped before it found one), `boot` (kern.bootsessionuuid) and `time`
-# (seconds since 1970). Written to a temporary file and renamed.
+# key, a tab and a value: `code` (starting, keys, engine-hash, not-home, no-network), `address` (the address
+# the engine listens on beside 127.0.0.1, the home network's or, under the rule `any`, another network's; or -
+# when the job stopped before it found one), `boot` (kern.bootsessionuuid) and `time` (seconds since 1970).
+# Written to a temporary file and renamed.
 set -u
 export LC_ALL=C
 T=$'\t'
@@ -197,10 +200,24 @@ mac_read() { # -> MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whol
   MAC_ROUTER=$router MAC_AWAKE=$awake
 }
 
+network_any() { # -> 0 when builds/network sets the rule `any` (docs/plans/home-network.md, 2.2): any Wi-Fi or wired
+  # network with a private address and a router, the home network first. Its own reader, as paused_live's: one line of
+  # at most 4,096 bytes that ends in a newline, `auster-record 1`, a tab and `any`, and nothing else. Anything else is
+  # absent, a link, a folder and a record of a newer format among them, and the rule is the home network alone
+  local f="$DATA/builds/network" line
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  [ "$(size "$f")" -le 4096 ] || return 1
+  [ "$(wc -l < "$f" | tr -d ' ')" = 1 ] && [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
+  IFS= read -r line < "$f" || return 1
+  [ "$line" = "auster-record 1${T}any" ]
+}
+
 home_address() { # -> ADDR, the home address (BD9, B4 step 5; docs/plans/home-network.md, 2.1); or, in WHY, the start code
   # that says why there is none. The Mac's Wi-Fi and wired ports are walked in macOS's service order, each by its own
-  # address, its own route and its own router; the default route is never read, so a VPN that holds it changes nothing
-  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router
+  # address, its own route and its own router; the default route is never read, so a VPN that holds it changes nothing.
+  # Under the rule `any` (ANY is 1), when no port is on the home network, ADDR is the address of the first port that
+  # has a private address and a route of its own (steps a and b), and builds/mac is not needed for it
+  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router first=
   local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
   ADDR=
   WHY=no-network
@@ -230,6 +247,7 @@ home_address() { # -> ADDR, the home address (BD9, B4 step 5; docs/plans/home-ne
     gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
     [ "$if_" = "$dev" ] || continue
     [[ $gw =~ $RE_IPV4 ]] || continue
+    [ -n "$first" ] || first=$a
     # c. the router's hardware address, as this port's own ARP table has it
     mac=$(arp -n -i "$dev" "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
     IFS=: read -r -a parts <<< "$mac"
@@ -243,6 +261,7 @@ home_address() { # -> ADDR, the home address (BD9, B4 step 5; docs/plans/home-ne
     # d. the router recorded at install
     if mac_read && [ "$MAC_ROUTER" = "$router" ]; then ADDR=$a; return 0; fi
   done
+  if [ "$ANY" = 1 ] && [ -n "$first" ]; then ADDR=$first; return 0; fi
   return 1
 }
 
@@ -298,8 +317,14 @@ program=$(printf '%s\n' "$listing" | awk -F'\t' '$2 != "link" && ($1 == "llama-s
 [ "$(sha "$DATA/store/$system")" = "$system" ] || fault engine-hash "the system prompt is not the one the build names."
 
 # 5. The home address (BD9): a hardware port, never a tunnel, whose IPv4 address is private and whose own
-# router has the hardware address recorded in builds/mac.
-home_address || fault "$WHY" "this Mac is not on the home network Auster was installed on, and the engine listens nowhere else."
+# router has the hardware address recorded in builds/mac. Under the rule `any` (builds/network, read here at each
+# start), failing that, the first port with a private address and a route of its own.
+ANY=0
+network_any && ANY=1
+if ! home_address; then
+  [ "$ANY" = 0 ] || fault "$WHY" "this Mac has no Wi-Fi or wired network the engine can listen on."
+  fault "$WHY" "this Mac is not on the home network Auster was installed on, and the engine listens nowhere else."
+fi
 
 # 6. The start record.
 start_record starting "$ADDR"

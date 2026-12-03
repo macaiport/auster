@@ -19,6 +19,14 @@ and no release names yet is under "Unreleased", which a release's commit turns i
   server starts by itself once the Mac is on its home network again, and that `auster network`, run at home, records
   a new router. The regular check's notification now says the same, where it used to say only that the server had
   not answered its check. `auster open` and the app now name `auster network` too.
+- **The server can be set to answer on other networks too, when someone at the Mac chooses that.** Nothing changes
+  for a Mac where nobody does: the server answers only on the home network it was installed on. `auster network
+  --any`, typed in Terminal at the Mac, says what it opens and asks first. From its next start the server also
+  answers on other Wi-Fi and wired networks the Mac joins. On a network that is not the household's own, anyone on
+  it can reach the server, which still asks every device for its key, and anyone there who sets out to can read
+  what is sent, the keys included. `auster status` says while the setting is on, and `auster network --home` goes
+  back to the home network alone, from the server's next start. A server that is running does not follow the Mac
+  from one network to another: devices reach it on the new one after `auster restart`.
 
 ## v0.1.1 (2026-12-02)
 

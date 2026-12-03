@@ -1,7 +1,8 @@
 # T95, the readers' half and bin/auster's (U2): an older version meeting a record of a newer format -- `auster-record 2`
 # (`auster-descriptor 2` for a descriptor) with format 1's fields, with a field more, and beyond its bound (a one-line
 # record over 4,096 bytes) -- reads the format first and never as its own. Each reader of common/auster's, the rule
-# file's and section C's says newer; the jobs' own readers take it as absent (the check job's records of its own,
+# file's and section C's says newer (the setting's, au_network_read, takes it as absent, and au_newer_records names
+# it); the jobs' own readers take it as absent (the check job's records of its own,
 # _update/engine and, since U8, _update/withdrawn, as newer); and none rewrites it. Then on an installed Mac: every
 # command of bin/auster that writes
 # refuses while any record is of a newer format, says how to update or remove, and changes nothing; `status` names
@@ -19,7 +20,7 @@ for rec in $RECORDS; do
     newer_of "$rec" "$c" "$p"
     was=$(shasum -a 256 < "$p")
     for r in $(readers_of "$rec"); do
-      case "$r" in auster.*|updates.*|js.*|check.state|check.withdrawn) want=newer ;; *) want=absent ;; esac
+      case "$r" in auster.network) want=absent ;; auster.*|updates.*|js.*|check.state|check.withdrawn) want=newer ;; *) want=absent ;; esac
       same "$(read_with "$r" "$p")" "$want" "$rec in format 2, $c, $r: $want"
     done
     same "$(shasum -a 256 < "$p")" "$was" "$rec in format 2, $c: as it was"
@@ -37,9 +38,10 @@ cmd_install
 newer_of hold same "$DATA/builds/$IR/hold"
 newer_of noted field "$DATA/_update/noted"
 newer_of local-name big "$DATA/builds/local-name"
-for f in "$DATA/builds/$IR/hold" "$DATA/_update/noted" "$DATA/builds/local-name"; do
+newer_of network same "$DATA/builds/network"
+for f in "$DATA/builds/$IR/hold" "$DATA/_update/noted" "$DATA/builds/local-name" "$DATA/builds/network"; do
   before=$(snapshot "$DATA")
-  for c in stop start restart network update 'people 2' 'key add ipad2' 'key revoke ipad'; do
+  for c in stop start restart network 'network --any' 'network --home' update 'people 2' 'key add ipad2' 'key revoke ipad'; do
     auster $c
     same "$RC" 1 "${f##*/} of a newer format, $c: refused"
     outsays "was written by a newer version of Auster, so this one leaves it as it is." "${f##*/} of a newer format, $c: it says so"

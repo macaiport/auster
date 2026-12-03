@@ -1,0 +1,3 @@
+# file: common/auster
+# `auster network --any` writes the record without asking
+s/^  au_yes "Let the server answer on other networks too?" || { au_say "Nothing was changed\."; return 1; }$/  :/

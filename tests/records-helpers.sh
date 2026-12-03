@@ -10,7 +10,9 @@
 #   readers_of REC      the readers of REC: `auster.*` common/auster's (the driver's and bin/auster's), `engine.*` and
 #                       `check.*` the jobs', `updates.*` the rule file's (its descriptor and hold readers since U3),
 #                       `js.mac` section C's (capability-lib.js); `check.withdrawn`, the check job's reader of its record
-#                       of a withdrawal told (U8), whose absent and damaged both read as told nothing
+#                       of a withdrawal told (U8), whose absent and damaged both read as told nothing; and the three
+#                       readers of `network`, the setting of docs/plans/home-network.md, 2.2, whose record of a newer
+#                       format reads as absent in all three (au_newer_records names it)
 #   read_with READER FILE   one word: ok (read, and equal to what `good` wrote), absent, newer, unreadable (a hold
 #                       that passes its recipe over), unknown (stopped, the reason unknown), or other
 #   make_case REC CASE FILE   FILE as one of T6's cases: link (to a good copy), folder, big (beyond its bound),
@@ -20,7 +22,7 @@
 #   cases_of REC        T6's cases for REC, one a line
 #   newer_of REC CASE FILE   FILE as one of T95's: same (format 2, format 1's fields), field (format 2 with a field
 #                       more, a one-line record), big (format 2, beyond the bound)
-RECORDS="serving kept failed hold start mac updating paused stopped scripts offer tried noted engine local-name withdrawn"
+RECORDS="serving kept failed hold start mac updating paused stopped scripts offer tried noted engine local-name withdrawn network"
 HOSTILE='a[$(touch f)]'
 
 records_env() {
@@ -38,7 +40,7 @@ records_env() {
   RL=$(au_trim "$(ps -p $$ -o lstart=)")   # the test's own shell: a lock or paused naming it names a live process
   for b in engine check; do
     sed -n -E -e '/^RE_[A-Z0-9_]+=/p' -e '/^T=/p' -e '/^(split|trim|size|sha|ends_in_newline)\(\) \{.*\}$/p' \
-      -e '/^(live|paused_live|read_serving|mac_read|start_read|state_read|withdrawn_read)\(\) \{/,/^\}/p' "$ROOT/common/auster-$b" > "$W/$b-readers.sh"
+      -e '/^(live|paused_live|read_serving|mac_read|start_read|state_read|withdrawn_read|network_any)\(\) \{/,/^\}/p' "$ROOT/common/auster-$b" > "$W/$b-readers.sh"
   done
   printf '%s\n' 'ObjC.import("Foundation");' \
     'function auLoad(p) { return ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null)); }' \
@@ -56,7 +58,7 @@ path_of() {
     serving|hold|start) printf '%s' "$D/builds/$IR/$1" ;;
     kept) printf '%s' "$D/builds/$IR/kept/2026-11-20T10:00:00Z-$IB1" ;;
     failed) printf '%s' "$D/builds/$IR/failed/2026-11-21T10:00:00Z-$IB1" ;;
-    mac|updating|paused|stopped|local-name) printf '%s' "$D/builds/$1" ;;
+    mac|updating|paused|stopped|local-name|network) printf '%s' "$D/builds/$1" ;;
     scripts|offer|tried|noted|engine|withdrawn) printf '%s' "$D/_update/$1" ;;
   esac
 }
@@ -82,6 +84,7 @@ good() {
     engine) printf 'auster-record 1\nprobe\tok\t36.9\t1799999000\nfailures\t0\naddress\t10.0.0.5\ntold-probe\t-\ntold-address\t-\ntold-fit\tno\n' ;;
     local-name) printf 'auster-record 1\ttest-mac\t2026-11-27T10:00:00Z\n' ;;
     withdrawn) printf 'auster-record 1\t%s\t1\n' "$IB1" ;;
+    network) printf 'auster-record 1\tany\n' ;;
   esac > "$2"
 }
 
@@ -102,6 +105,7 @@ readers_of() {
     engine) echo auster.probe check.state ;;
     local-name) echo auster.localname ;;
     withdrawn) echo check.withdrawn ;;
+    network) echo auster.network engine.network check.network ;;
   esac
 }
 
@@ -132,6 +136,8 @@ read_with() {
       if [ "$rc" = 0 ]; then [ "${AU_LF[*]}" = "release v0.1.0 $COMMIT 2026-11-27T10:00:00Z" ] && echo ok || echo absent; else _tok $rc; fi ;;
     auster.probe) au_probe_read || rc=$?; [ "$rc:$AU_PR_RESULT:$AU_PR_SPEED" = 0:ok:36.9 ] && echo ok || _tok $rc ;;
     auster.localname) au_localname_read; [ "$AU_LN:$AU_LN_NAME" = ok:test-mac ] && echo ok || echo "$AU_LN" ;;
+    auster.network) au_network_read; case "$AU_NETWORK" in any) echo ok ;; *) echo absent ;; esac ;;
+    engine.network|check.network) _job "${r%.*}" network_any || rc=1; _tok $rc ;;
     engine.serving|check.serving) _job "${r%.*}" read_serving "$f" || rc=1; _tok $rc ;;
     engine.mac|check.mac) _job "${r%.*}" mac_read || rc=1; _tok $rc ;;
     check.start) _job check start_read "$IR" || rc=1; _tok $rc ;;

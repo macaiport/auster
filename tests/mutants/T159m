@@ -1,0 +1,3 @@
+# file: common/auster
+# `auster start` says that it checks the server on the home network under the rule any
+s/^  if \[ "\$AU_NETWORK" = any \]; then au_say "Auster's server is starting\. /  if false; then au_say "Auster's server is starting. /

@@ -613,7 +613,12 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
   else
     au_say "  Address     http://$AU_ADDR:$AU_PORT/, on the home network"
   fi
-  au_say "              whose router is $AU_ROUTER. It listens nowhere else: not on another network, and not on a VPN this Mac uses."
+  au_network_read
+  if [ "$AU_NETWORK" = any ]; then
+    au_say "              whose router is $AU_ROUTER. The server is also set to answer on other Wi-Fi and wired networks this Mac joins, where anyone on the network can reach it (\`auster network --home\` ends that)."
+  else
+    au_say "              whose router is $AU_ROUTER. It listens nowhere else: not on another network, and not on a VPN this Mac uses."
+  fi
   au_say "  Plain HTTP  Anyone on that Wi-Fi who sets out to can read what is sent, the devices' keys included."
   au_say "  Account     The engine runs as $AU_USER, with that account's files, and with no sandbox."
   case "$AU_SLEEP" in

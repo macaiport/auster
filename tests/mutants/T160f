@@ -1,3 +1,3 @@
 # file: common/auster-check
 # not-home said though builds/mac does not read
-s/^if \[ "\$START_CODE" = not-home \] && mac_read; then$/if [ "$START_CODE" = not-home ]; then/
+s/^if \[ "\$ANY" = 0 \] && \[ "\$START_CODE" = not-home \] && mac_read; then$/if [ "$ANY" = 0 ] \&\& [ "$START_CODE" = not-home ]; then/

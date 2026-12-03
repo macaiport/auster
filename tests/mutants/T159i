@@ -1,0 +1,6 @@
+# file: common/auster
+# `auster network --any` exits 0 though the record could not be written
+/^  au_say "builds\/network could not be written, so nothing was changed\."$/{
+n
+s/^  return 1$/  return 0/
+}

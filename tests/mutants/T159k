@@ -1,0 +1,3 @@
+# file: common/auster
+# au_network_read without au_nl_end: a record with no newline at its end read as the rule any, which neither job does
+s/^  if au_line_read "\$f" 1 && au_nl_end "\$f" && \[ "\${AU_LF\[0\]}" = any \]; then AU_NETWORK=any; fi$/  if au_line_read "$f" 1 \&\& [ "${AU_LF[0]}" = any ]; then AU_NETWORK=any; fi/

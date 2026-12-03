@@ -1,0 +1,3 @@
+# file: common/auster-check
+# the check job reads any one-line record in builds/network as the rule any
+s/^  \[ "\$line" = "auster-record 1\${T}any" \]$/  :/

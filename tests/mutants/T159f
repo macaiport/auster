@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# under the rule any, the first port with a route is taken before the home network is looked for
+s/^    \[ -n "\$first" \] || first=\$a$/    if [ "$ANY" = 1 ]; then ADDR=$a; return 0; fi/

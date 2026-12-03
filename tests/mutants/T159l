@@ -1,0 +1,3 @@
+# file: common/auster
+# `auster network --any` says that the server starts by itself while it is stopped
+s/^    \[ "\$AU_STOPPED" != no \] || au_say "A server that is not running because this Mac is away from home/    au_say "A server that is not running because this Mac is away from home/
