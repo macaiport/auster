@@ -130,7 +130,18 @@ went red, 136 of 186 test files: the fixtures ran the repo's `install.sh`, which
 when the release names another, and their release is v0.1.0. They now run a copy pinned to v0.1.0
 (`tests/install-helpers.sh`, `INSTALL_FX`); T56 reads the real line, which the gate holds to the tag. Then the whole
 suite green (186 test files), the mutants of U8's tests and of the changed ones red (64 of 64), and the gate passing
-every question but the tag. Steps 4 to 8 are the owner's.
+every question but the tag.
+
+**Cut on 2026-12-02:** v0.1.1 at `1057381`, steps 4 to 7 on the owner's word. The tag, and the gate passing every
+question. Step 5 on the development Mac from a shell with no terminal, so the driver's question was answered from a
+file (`AU_TTY`): a first run answering no, to read the question (Auster's programs alone, from v0.1.0 to v0.1.1,
+nothing downloaded), then yes. The programs were put in place and the run ended at its server check (exit 4): the
+engine job would not start the engine (`not-home`), for a cause v0.1.1 did not bring, the home-network rule as it
+reads the default route (`SPEC.md`, Next). With the cause removed the engine job started the engine by itself,
+`auster restart` passed the check and removed `jobs/previous/`, and a second run of the driver found nothing to
+change and wrote the stamp. Then `main`, the tag and `release` pushed, and the release page made with the project's
+account. So on that Mac v0.1.1 did not come through `auster update`: the first real one needs a Mac still on an
+older version when `release` moves.
 
 ## What the gate asks
 

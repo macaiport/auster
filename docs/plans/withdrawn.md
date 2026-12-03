@@ -37,7 +37,7 @@
 > and its words are `license`, merged from `main` before v0.1.0 freezes the code. Exit criterion 7, the words read
 > against `docs/conventions.md` section 2 by the most capable model: done 2026-11-30, nothing changed (the repair's
 > long sentence follows the form T109 and T118 already hold). **Merged into `main` 2026-12-02** (`da11446`), with
-> v0.1.1's release commit (`a0bed7b`) after it; tagging v0.1.1 is the owner's. Open: exit criterion 8 (UL7, the owner's). Verify against: `common/auster` (`au_wd_words`, `au_wd_reason`, `au_status_recipe`,
+> v0.1.1's release commit (`a0bed7b`) after it; **released as v0.1.1 2026-12-02** (tag and `release` at `1057381`). Open: exit criterion 8 (UL7, the owner's). Verify against: `common/auster` (`au_wd_words`, `au_wd_reason`, `au_status_recipe`,
 > `au_rollback_withdrawn`, `au_cmd_rollback`, `au_newer_records`), `common/driver.sh` (`au_update_judge`,
 > `au_update_question`, `au_repair_ask`, `au_repair_end`), `common/auster-check` (`S_WD_*`, `withdrawn_read`,
 > `withdrawn_write`, `withdrawn_clear`, `withdrawn_note`, step 6), `site/pages/updates.html`, `tests/t13-*.sh`,
