@@ -9,6 +9,17 @@ and no release names yet is under "Unreleased", which a release's commit turns i
 
 ## Unreleased
 
+- **Auster's server can now start while a VPN app is on at the Mac.** Until now Auster looked for its home network
+  on whichever connection the Mac used for the internet, so a VPN that takes over that connection made the Mac look
+  as if it were away from home, and the server did not start. Auster now looks at the Mac's Wi-Fi and wired
+  connections themselves. It still listens only on the home network it was installed on, never on the VPN, and the
+  installer no longer asks for a VPN to be switched off. Whether devices at home reach the server while a VPN is on
+  depends on the VPN app: if they get no answer, switch the VPN off.
+- **When the Mac is away from its home network, Auster says what happens next.** `auster status` says that the
+  server starts by itself once the Mac is on its home network again, and that `auster network`, run at home, records
+  a new router. The regular check's notification now says the same, where it used to say only that the server had
+  not answered its check. `auster open` and the app now name `auster network` too.
+
 ## v0.1.1 (2026-12-02)
 
 **An update to Auster's own programs only: no model or engine is downloaded.** It is the first update to go
