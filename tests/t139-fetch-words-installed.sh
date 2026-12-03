@@ -21,7 +21,7 @@ jargon() { # LABEL -> neither curl's exit code nor the code that is no number in
 installer() { route_drop "$INSTALL_SH"; curl_route GET "$INSTALL_SH" "$@"; }   # STATUS BODY [HEADER...]: release's install.sh
 
 # --- auster people
-installer 200 "$ROOT/install.sh" "X-Stub-Code: 2OO"
+installer 200 "$INSTALL_FX" "X-Stub-Code: 2OO"
 auster people 2
 same "$RC" 1 "auster people, the installer's code no number: exit 1"
 outsays "GitHub did not give Auster's installer (it gave no answer Auster can read), so nothing was changed." "  ...it says it could not read one"
@@ -35,7 +35,7 @@ jargon "people, unreachable"
 # --- the update's .command file, run as Terminal runs it
 command_says() { # STATUS BODY HEADER TEXT LABEL -> a fresh .command file from `auster update`, run with release's
   # install.sh answered so: exit 1, and its line TEXT
-  installer 200 "$ROOT/install.sh"
+  installer 200 "$INSTALL_FX"
   auster update
   local f
   f=$(opened | tail -n 1)
@@ -46,10 +46,10 @@ command_says() { # STATUS BODY HEADER TEXT LABEL -> a fresh .command file from `
   jargon "$5"
 }
 command_says 503 - '' "GitHub answered 503, so nothing was changed. Run auster update again in a few minutes." "the file, 503"
-command_says 200 "$ROOT/install.sh" "X-Stub-Code: 2OO" "GitHub gave no answer this file can read, so nothing was changed." "the file, a code that is no number"
+command_says 200 "$INSTALL_FX" "X-Stub-Code: 2OO" "GitHub gave no answer this file can read, so nothing was changed." "the file, a code that is no number"
 command_says exit:7 - '' "GitHub could not be reached (no network?), so nothing was changed. Check the network, then run auster update again." "the file, unreachable"
 command_says exit:28 - '' "GitHub did not give Auster's installer in time, so nothing was changed." "the file, no answer in time"
-installer 200 "$ROOT/install.sh"
+installer 200 "$INSTALL_FX"
 
 # --- the server check, against an engine that answers a request with no key
 engine_up

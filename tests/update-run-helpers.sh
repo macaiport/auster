@@ -57,7 +57,7 @@ candidate_slow() { engine_set "port=$CPORT" load "${1:-2}"; }
 
 update_install() {
   cmd_install "$@"
-  curl_route GET "$INSTALL_SH" 200 "$ROOT/install.sh"
+  curl_route GET "$INSTALL_SH" 200 "$INSTALL_FX"
   mkdir -p "$W/tmp" && export TMPDIR="$W/tmp/"
 }
 

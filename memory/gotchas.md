@@ -51,6 +51,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 
 ## Testing
 
+### The fixtures followed Auster's own version line (2026-12-02)
+- **Symptom:** v0.1.1's release commit, which changes only `AUSTER_SELF_VERSION`, `registry.tsv`'s version line and
+  the changelog, failed 136 of 186 test files: every fixture install said "GitHub did not give the version v0.1.1".
+- **Root cause:** the fixtures' release named `v0.1.0` in a hundred places, and `install.sh` takes the tag of its
+  own version when the release names another (U9). v0.1.0's rehearsal could not show it: its version never changed.
+- **Prevention:** the fixtures serve and run `$INSTALL_FX`, `install.sh` with its version pinned to `v0.1.0`
+  (`tests/install-helpers.sh`); the release gate holds the real line to the tag, and T56 reads it. A test of the
+  repo's real files reads their version, never a literal.
+
 ### A test kept an old rule that a later convention reversed (2026-11-29)
 - **Symptom:** T27 failed if rollback's output held the word `security`; the conventions' rule that a record code
   ends its sentence, in parentheses, needs exactly that word there.

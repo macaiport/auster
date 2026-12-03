@@ -43,7 +43,7 @@ cat "$W/out" >> "$W/printed"
 auster open --app
 same "$RC" 0 "auster open --app: the same, for the app"
 cat "$W/out" >> "$W/printed"
-curl_route GET "$INSTALL_SH" 200 "$ROOT/install.sh"
+curl_route GET "$INSTALL_SH" 200 "$INSTALL_FX"
 waiting_b1
 ANSWERS=$'no\n' SSH_CONNECTION='10.0.0.9 50111 10.0.0.5 22' auster update
 same "$RC" 1 "auster update over SSH, its question answered no: exit 1"

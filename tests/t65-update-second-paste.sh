@@ -48,7 +48,7 @@ same "$RC" 0 "auster remove, everything deleted"
 engine_set 'port=8484' behaviour nolisten
 rm -rf "$STUB_ENGINE_DIR/ports/8484"; : > "$W/screen"
 printf '%s' $'no\nyes\nipad\n' > "$W/answers"
-HOME="$H" AU_TTY="$W/answers" AU_SERVER_CHECK_SECS=4 /bin/bash -c "$(cat "$ROOT/install.sh")" auster-install "$IR" > "$W/out" 2>&1; RC=$?
+HOME="$H" AU_TTY="$W/answers" AU_SERVER_CHECK_SECS=4 /bin/bash -c "$(cat "$INSTALL_FX")" auster-install "$IR" > "$W/out" 2>&1; RC=$?
 same "$RC" 4 "an install whose server check is not answered: exit 4"
 says "The device keys are made but not shown" "  ...the keys are made but not shown"
 same "$(wc -c < "$W/screen" | tr -d ' ')" 0 "  ...and no QR code is drawn"

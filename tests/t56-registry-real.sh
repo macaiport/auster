@@ -19,7 +19,8 @@ A=$ROOT/assets
 sha() { shasum -a 256 < "$1" | cut -c1-64; }
 
 # --- the gate, with the assets and the tag
-g=$(gate "$REAL" --assets "$A" --tag v0.1.0); same "$?:$g" 0: "registry.tsv with assets/ and the tag v0.1.0: the gate passes"
+V=$(sed -n 's/^AUSTER_SELF_VERSION=//p' "$ROOT/install.sh")   # the version being released, which the release gate holds to its tag
+g=$(gate "$REAL" --assets "$A" --tag "$V"); same "$?:$g" 0: "registry.tsv with assets/ and the tag $V, install.sh's version: the gate passes"
 
 # --- A6, field by field: the records but the comments, in the file's order
 ENG=82b00abc740160e1b9980e6cc79c117345fa34af058c80e6c0a69aa8ddccde75
@@ -31,7 +32,7 @@ TPL2=39f03c383413f531fd302c06c7e982ad98c83f0657a8339ae25478ccb81fdcda
 SYS=c44bab6bddc7d9f48e834d2120bffeda2aa087b0bb4a2f1c74d17ab103d02e49
 TST=$(sha "$A/household-test.json")
 want=$(
-  printf 'auster-registry\t1\tv0.1.0\n'
+  printf 'auster-registry\t1\t%s\n' "$V"
   rec engine ebv74racygnzm macos-arm64 b12359 llama-b12359-bin-macos-arm64.tar.gz 16907811 $ENG 14
   rec model mjhs5h65av6o4 unsloth/Mistral-Small-4-119B-2603-GGUF bd93c721735aa32c035c0f19e738cb3371fd56ff \
     Mistral-Small-4-119B-2603-UD-IQ3_S.gguf 44407639744 $MS4 apache-2.0 endorsed 1048576
@@ -47,8 +48,10 @@ same "$(grep -c . "$REAL") $(grep -c '^#' "$REAL")" "10 2" "ten lines: the versi
 
 # --- the capability fixture's lines, but for the placeholder hashes, and for the fixture values its
 # README names: the model files' context limits (the files' own: 1,048,576 and 40,960), the Mac label and
-# the recipe label (recipes/<label>/, A1)
-sed -e "s/d54dd73b805021458132f1abadff68e79dde941432f6940c32cdecdeb1190767/$TPL1/" \
+# the recipe label (recipes/<label>/, A1); and for its version line, the fixtures' v0.1.0, where the real one names
+# the release
+sed -e "1s/^auster-registry${T}1${T}v0\.1\.0\$/auster-registry${T}1${T}$V/" \
+    -e "s/d54dd73b805021458132f1abadff68e79dde941432f6940c32cdecdeb1190767/$TPL1/" \
     -e "s/41bb822fb2b3768364f4676059d99b4d9115cc958eafe7dac3e6a5e02747faf9/$TST/g" \
     -e "s/${T}endorsed${T}262144\$/${T}endorsed${T}1048576/" -e "s/${T}publisher${T}131072\$/${T}publisher${T}40960/" \
     -e "s/${T}dev-mac-64gb\$/${T}m5-max-64gb/" -e "s/^recipe${T}$HH${T}household${T}/recipe${T}$HH${T}household-assistant${T}/" \
