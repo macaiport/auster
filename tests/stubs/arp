@@ -1,14 +1,30 @@
 #!/bin/bash
-# Stub arp: `arp [-n] ADDRESS` knows one neighbour, the router STUB_NET_GATEWAY (10.0.0.1) at
-# STUB_NET_ROUTER_MAC (0:0:5e:0:53:1) on STUB_NET_IF. Any other address, or STUB_NET_ROUTER_MAC set
-# empty: "-- no entry", exit 1. `arp -a` / `arp -an` lists the router.
+# Stub arp, from the networks in tests/stub-lib.sh. `arp [-n] ADDRESS` knows their routers: STUB_NET_GATEWAY
+# (10.0.0.1) at STUB_NET_ROUTER_MAC (0:0:5e:0:53:1) on STUB_NET_IF, and the second network's (STUB_NET2). Any other
+# address, or a router's hardware address set empty: "-- no entry", exit 1. `arp -a` / `arp -an` lists the routers.
+# `arp -n -i DEVICE ADDRESS` answers for that device's network alone, in the real command's forms: the entry;
+# "ADDRESS (ADDRESS) -- no entry on DEVICE" with exit 1; and, for a hardware address set to `(incomplete)`,
+# "? (ADDRESS) at (incomplete) on DEVICE [ethernet]" with exit 0.
 . "$(dirname "$0")/../stub-lib.sh"
 stub_begin "$@"
-entry() { echo "? ($STUB_NET_GATEWAY) at $STUB_NET_ROUTER_MAC on $STUB_NET_IF ifscope [ethernet]"; }
+entry() { # GATEWAY HARDWARE-ADDRESS DEVICE
+  if [ "$2" = '(incomplete)' ]; then echo "? ($1) at (incomplete) on $3 [ethernet]"
+  else echo "? ($1) at $2 on $3 ifscope [ethernet]"; fi
+}
+d2=${STUB_NET2%%,*}
 case "$*" in
-  -a|-an|-na|'-a -n'|'-n -a') [ -z "$STUB_NET_ROUTER_MAC" ] || entry ;;
+  -a|-an|-na|'-a -n'|'-n -a')
+    [ -z "$STUB_NET_ROUTER_MAC" ] || entry "$STUB_NET_GATEWAY" "$STUB_NET_ROUTER_MAC" "$STUB_NET_IF"
+    if [ -n "$d2" ] && stub_net_find "$d2" && [ -n "$N_MAC" ]; then entry "$N_GW" "$N_MAC" "$d2"; fi ;;
+  '-n -i '*)
+    dev=${3:-}; ip=${4:-}
+    if stub_net_find "$dev" && [ -n "$N_GW" ] && [ "$ip" = "$N_GW" ] && [ -n "$N_MAC" ]; then entry "$N_GW" "$N_MAC" "$dev"
+    else echo "$ip ($ip) -- no entry on $dev"; exit 1; fi ;;
   -n\ *|[0-9]*)
     all="$*"; ip=${all#-n }
-    if [ "$ip" = "$STUB_NET_GATEWAY" ] && [ -n "$STUB_NET_ROUTER_MAC" ]; then entry; else echo "$ip ($ip) -- no entry"; exit 1; fi ;;
+    if [ "$ip" = "$STUB_NET_GATEWAY" ] && [ -n "$STUB_NET_ROUTER_MAC" ]; then
+      entry "$STUB_NET_GATEWAY" "$STUB_NET_ROUTER_MAC" "$STUB_NET_IF"
+    elif [ -n "$d2" ] && stub_net_find "$d2" && [ "$ip" = "$N_GW" ] && [ -n "$N_MAC" ]; then entry "$N_GW" "$N_MAC" "$d2"
+    else echo "$ip ($ip) -- no entry"; exit 1; fi ;;
   *) stub_untold "arp $* is not answered" ;;
 esac

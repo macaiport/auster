@@ -38,7 +38,7 @@ records_env() {
   RL=$(au_trim "$(ps -p $$ -o lstart=)")   # the test's own shell: a lock or paused naming it names a live process
   for b in engine check; do
     sed -n -E -e '/^RE_[A-Z0-9_]+=/p' -e '/^T=/p' -e '/^(split|trim|size|sha|ends_in_newline)\(\) \{.*\}$/p' \
-      -e '/^(live|paused_live|read_serving|mac_read|start_address|state_read|withdrawn_read)\(\) \{/,/^\}/p' "$ROOT/common/auster-$b" > "$W/$b-readers.sh"
+      -e '/^(live|paused_live|read_serving|mac_read|start_read|state_read|withdrawn_read)\(\) \{/,/^\}/p' "$ROOT/common/auster-$b" > "$W/$b-readers.sh"
   done
   printf '%s\n' 'ObjC.import("Foundation");' \
     'function auLoad(p) { return ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null)); }' \
@@ -134,7 +134,7 @@ read_with() {
     auster.localname) au_localname_read; [ "$AU_LN:$AU_LN_NAME" = ok:test-mac ] && echo ok || echo "$AU_LN" ;;
     engine.serving|check.serving) _job "${r%.*}" read_serving "$f" || rc=1; _tok $rc ;;
     engine.mac|check.mac) _job "${r%.*}" mac_read || rc=1; _tok $rc ;;
-    check.start) _job check start_address "$IR" || rc=1; _tok $rc ;;
+    check.start) _job check start_read "$IR" || rc=1; _tok $rc ;;
     check.live) _job check live "$f" 0 || rc=1; _tok $rc ;;
     check.paused) _job check live "$f" 1800 || rc=1; _tok $rc ;;
     engine.paused) _job engine paused_live || rc=1; _tok $rc ;;

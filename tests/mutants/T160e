@@ -1,0 +1,3 @@
+# file: common/auster-check
+# not-home said though the check job's own walk found the home address
+/^  \[ "\$found" = - \] || NOT_HOME=0$/d

@@ -1,0 +1,4 @@
+# file: common/driver.sh
+# the installer keeps a finder of its own, which reads the default route and refuses when a VPN holds it
+s/^  if ! au_router_now; then$/  case "$(route -n get default 2>\/dev\/null | awk '$1 == "interface:" { print $2 }')" in en*) ;; *) au_refuse "This Mac's network connection does not go through a router Auster can see. Nothing was installed." ;; esac\
+  if ! au_router_now; then/

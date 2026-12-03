@@ -471,32 +471,18 @@ au_step4_measure() {
 }
 
 au_home_network() { # -> AU_ADDR, AU_ROUTER and AU_HOSTNAME, the home network (BD9, B4 step 5); recorded at
-  # a first install only. A refusal when the Mac is not on a home network now.
-  local r if_ gw mac p parts
-  r=$(route -n get default 2>/dev/null) ||
-    au_refuse "This Mac has no network connection now. Auster serves only on the home network it is installed on: connect to it, then paste the line again."
-  if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
-  gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
-  [[ $if_ =~ ^[a-z][a-z0-9]{0,15}$ ]] && [[ $gw =~ $AU_RE_IPV4 ]] ||
-    au_refuse "This Mac's connection does not go through a router Auster can see. Auster serves only on a home network: connect to it, then paste the line again."
-  networksetup -listallhardwareports 2>/dev/null | grep -qx "Device: $if_" ||
-    au_refuse "This Mac's connection goes through $if_, which is not a Wi-Fi or wired port (a VPN?). Auster serves only on the home network itself: turn the VPN off, then paste the line again."
-  AU_ADDR=$(ipconfig getifaddr "$if_" 2>/dev/null)
-  case "$AU_ADDR" in
-    10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) [[ $AU_ADDR =~ $AU_RE_IPV4 ]] || AU_ADDR= ;;
-    *) AU_ADDR= ;;
-  esac
-  [ -n "$AU_ADDR" ] ||
-    au_refuse "This Mac's address on $if_ is not a home network's (a private address). Auster serves only on a home network, so nothing was installed."
-  mac=$(arp -n "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
-  IFS=: read -r -a parts <<< "$mac"
-  AU_ROUTER=
-  [ "${#parts[@]}" -eq 6 ] || au_refuse "This Mac cannot see its router's hardware address, which Auster records to know the home network. Nothing was installed."
-  for p in "${parts[@]}"; do
-    [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || au_refuse "This Mac cannot see its router's hardware address, which Auster records to know the home network. Nothing was installed."
-    p=0$p
-    AU_ROUTER+=${AU_ROUTER:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
-  done
+  # a first install only. Found by common/auster's au_router_now, as `auster network` finds it: the Mac's Wi-Fi and
+  # wired ports walked, the default route never read (docs/plans/home-network.md, 2.1). A refusal when the Mac is not
+  # on a home network now.
+  AU_ADDR= AU_ROUTER=
+  if ! au_router_now; then
+    case "$AU_NET_FAIL" in
+      no-address) au_refuse "This Mac has no network connection now. Auster serves only on the home network it is installed on: connect to it, then paste the line again." ;;
+      no-private) au_refuse "This Mac's address on its Wi-Fi or wired network is not the kind a home router gives out (a private address). Auster serves only on a home network, so nothing was installed." ;;
+      *) au_refuse "This Mac cannot see its router's hardware address, which Auster records to know the home network. Nothing was installed." ;;
+    esac
+  fi
+  AU_ADDR=$AU_NET_ADDR AU_ROUTER=$AU_NET_ROUTER
   AU_HOSTNAME=$(scutil --get LocalHostName 2>/dev/null)
   [[ $AU_HOSTNAME =~ ^[A-Za-z0-9-]{1,63}$ ]] || AU_HOSTNAME=
 }
@@ -627,7 +613,7 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
   else
     au_say "  Address     http://$AU_ADDR:$AU_PORT/, on the home network"
   fi
-  au_say "              whose router is $AU_ROUTER. It listens nowhere else: not on another network, not through a VPN."
+  au_say "              whose router is $AU_ROUTER. It listens nowhere else: not on another network, and not on a VPN this Mac uses."
   au_say "  Plain HTTP  Anyone on that Wi-Fi who sets out to can read what is sent, the devices' keys included."
   au_say "  Account     The engine runs as $AU_USER, with that account's files, and with no sandbox."
   case "$AU_SLEEP" in

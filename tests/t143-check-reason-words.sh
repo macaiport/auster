@@ -2,8 +2,9 @@
 # B6): when the server check is not answered, its reason says the engine job's last start in a fixed sentence for each code
 # au_start_read matches, the code after it in parentheses and never alone (as `auster status` says it, T142). `auster
 # restart`, the stub launchctl starting the engine job's real program, meets each code in turn: this Mac behind another
-# router (not-home), with no default route (no-network), the engine's key file emptied (keys), the stub engine never
-# listening (starting), and the template changed in store/ (engine-hash). Each run exits 4 and names `auster status`.
+# router (not-home), with no port that has an address (no-network), the engine's key file emptied (keys), the stub
+# engine never listening (starting), and the template changed in store/ (engine-hash). Each run exits 4 and names
+# `auster status`.
 # Mutants: tests/mutants/T143a (each code said alone, as before), T143b (the sentence for keys without its code), T143c
 # (no sentence for engine-hash).
 . "$TESTS/lib.sh"
@@ -27,7 +28,7 @@ STUB_NET_ROUTER_MAC=0:0:5e:0:53:2 AU_SERVER_CHECK_SECS=3 auster restart
 why not-home "this Mac is not on the home network Auster was installed on, so the engine job did not start the engine" "behind another router"
 
 STUB_NET_IF= AU_SERVER_CHECK_SECS=3 auster restart
-why no-network "this Mac had no network connection, so the engine job did not start the engine" "no default route"
+why no-network "this Mac had no network connection, so the engine job did not start the engine" "no port with an address"
 
 cp -p "$kf" "$W/engine.keys"; : > "$kf"
 AU_SERVER_CHECK_SECS=3 auster restart

@@ -27,5 +27,5 @@ fault_waits() { # CODE LABEL VAR=VALUE...
 : > "$DATA/keys/engine.keys"; fault_waits keys "an empty key file"
 chmod 644 "$DATA/store/$(sed -n 2p "$DATA/builds/$IR/serving" | cut -f5)"
 printf 'x' >> "$DATA/store/$(sed -n 2p "$DATA/builds/$IR/serving" | cut -f5)"; fault_waits engine-hash "a changed template"
-fault_waits not-home "a default route through a VPN" STUB_NET_IF=utun0
+fault_waits not-home "another router" STUB_NET_ROUTER_MAC=0:0:5e:0:53:99
 done_

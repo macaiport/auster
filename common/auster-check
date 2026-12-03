@@ -25,7 +25,8 @@
 #      builds/updating names a live run (U4, T26: no check changes `offer` during an update), no update check,
 #      and the log says so;
 #   2. the engine probe on 127.0.0.1 (below);
-#   3. the address: the home address now, found as the engine job finds it (B4 step 5), against `start`'s;
+#   3. the address: the home address now, found as the engine job finds it (B4 step 5: the Mac's ports walked, the
+#      default route never read; docs/plans/home-network.md), against `start`'s;
 #   4. figures: whether the build served still fits this Mac (section C, common/capability.js) at its setting,
 #      with today's memory and the GPU limit in builds/mac;
 #   5. logs: a log in logs/ above 50 MB (50,000,000 bytes) is truncated in place, so that the engine, which
@@ -71,9 +72,10 @@
 # Notifications (B5 step 6), each one fixed sentence passed to osascript as an argument: an update waiting;
 # the build served withdrawn; `open` and `broken` at once; `failed` or `down` on the second run in a row, or at once
 # while the speed is 0, in a sentence that names `auster rollback` when kept/ holds an entry and `auster status` when it
-# does not; the address changed; the build no longer fits. Each once for each change of state: `ok` or `slow` (and
-# `stopped`) clear the probe's, an address equal to `start`'s clears the address's, a build that fits clears the
-# figures'.
+# does not, or, in their place, one that says the Mac is not on its home network while that is why (S_NOT_HOME, at
+# step 6; docs/plans/home-network.md, 3.8); the address changed; the build no longer fits. Each once for each change
+# of state: `ok` or `slow` (and `stopped`) clear the probe's, an address equal to `start`'s clears the address's, a
+# build that fits clears the figures'.
 #
 # The rule file's recipe lines (U8): at step 6, after the exit for a newer `_update/engine`, not while builds/updating
 # names a live run, and only while `_update/updates.sh` is a regular file, `updates.sh --recipes` is asked once on every
@@ -171,6 +173,7 @@ S_UPDATE_ANY_FOR="A new version of Auster is out, with a new build for the recip
 S_OPEN="Auster's server on this Mac did not refuse a request that carried no key, so anyone on the home network may be able to use it. auster restart checks it again, and stops it if it is still open."
 S_BROKEN="Auster's server on this Mac is running but answers every question with an error. auster restart starts it again."
 S_FAILED="Auster's server on this Mac did not answer its check twice in a row. auster status says how the engine's last start went."
+S_NOT_HOME="Auster's server on this Mac is not running, because the Mac is not on its home network. It starts by itself once the Mac is back. If the router at home is new, auster network records it there."
 S_NEW_KEPT="Auster's server on this Mac has not answered since its last change, which has not passed a check yet. auster rollback goes back to what it served before."
 S_NEW_ALONE="Auster's server on this Mac has not answered since it was installed or changed, and has not passed a check yet. auster status says how the engine's last start went."
 S_ADDRESS="This Mac's address on the home network has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address."
@@ -311,10 +314,11 @@ mac_read() { # -> MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whol
   MAC_ROUTER=$router MAC_AWAKE=$awake
 }
 
-start_address() { # RECIPE -> the address in builds/<recipe>/start when its code is starting (B4 step 6), or 1. The whole
-  # record is matched as common/auster's au_start_read matches it: five lines, each ending in a newline, these keys
-  # in this order, one tab before each value, each value matched whole; bound 1,024 bytes
-  local f="$DATA/builds/$1/start" l n=0 code= addr=
+start_read() { # RECIPE -> START_CODE, START_ADDR and START_BOOT from builds/<recipe>/start (B4 step 6), and 0, when the
+  # whole record is matched as common/auster's au_start_read matches it: five lines, each ending in a newline, these keys
+  # in this order, one tab before each value, each value matched whole; bound 1,024 bytes. Otherwise all three empty, and 1
+  local f="$DATA/builds/$1/start" l n=0 code= addr= boot=
+  START_CODE= START_ADDR= START_BOOT=
   [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 1024 ] && ends_in_newline "$f" || return 1
   while IFS= read -r l; do
     n=$((n + 1))
@@ -324,12 +328,13 @@ start_address() { # RECIPE -> the address in builds/<recipe>/start when its code
     case "$n:${F[0]}" in
       2:code) [[ ${F[1]} =~ ^(starting|keys|engine-hash|not-home|no-network)$ ]] || return 1; code=${F[1]} ;;
       3:address) [ "${F[1]}" = - ] || [[ ${F[1]} =~ $RE_IPV4 ]] || return 1; addr=${F[1]} ;;
-      4:boot) [ "${F[1]}" = - ] || [[ ${F[1]} =~ $RE_BOOT ]] || return 1 ;;
+      4:boot) [ "${F[1]}" = - ] || [[ ${F[1]} =~ $RE_BOOT ]] || return 1; boot=${F[1]} ;;
       5:time) [[ ${F[1]} =~ ^[1-9][0-9]{0,11}$ ]] || return 1 ;;
       *) return 1 ;;
     esac
   done < "$f"
-  [ "$n" = 5 ] && [ "$code" = starting ] && [[ $addr =~ $RE_IPV4 ]] && printf '%s' "$addr"
+  [ "$n" = 5 ] || return 1
+  START_CODE=$code START_ADDR=$addr START_BOOT=$boot
 }
 
 # --- the parts --------------------------------------------------------------------------------------------
@@ -381,28 +386,50 @@ function run(a) {
   printf 'failed\t-\n'
 }
 
-address() { # -> the home address now (BD9, found as B4 step 5 finds it), or -
-  local r if_ gw a hw p parts=() router
-  r=$(route -n get default 2>/dev/null) || { echo -; return; }
-  if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
-  gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
-  [[ $if_ =~ ^[a-z][a-z0-9]{0,15}$ ]] && [[ $gw =~ $RE_IPV4 ]] || { echo -; return; }
-  networksetup -listallhardwareports 2>/dev/null | grep -qxF "Device: $if_" || { echo -; return; }
-  a=$(ipconfig getifaddr "$if_" 2>/dev/null)
-  [[ $a =~ $RE_IPV4 ]] || { echo -; return; }
-  IFS=. read -r -a parts <<< "$a"
-  for p in "${parts[@]}"; do [ "$p" -le 255 ] || { echo -; return; }; done
-  case "$a" in 10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) echo -; return ;; esac
-  hw=$(arp -n "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
-  IFS=: read -r -a parts <<< "$hw"
-  [ "${#parts[@]}" -eq 6 ] || { echo -; return; }
-  router=
-  for p in "${parts[@]}"; do
-    [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { echo -; return; }
-    p=0$p; router+=${router:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
+address() { # -> the home address now (BD9), found as the engine job finds it (B4 step 5; docs/plans/home-network.md, 2.1),
+  # or -. The Mac's Wi-Fi and wired ports are walked in macOS's service order, each by its own address, its own route
+  # and its own router; the default route is never read, so a VPN that holds it changes nothing
+  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router
+  local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
+  hw=$(networksetup -listallhardwareports 2>/dev/null)
+  so=$(networksetup -listnetworkserviceorder 2>/dev/null)
+  while IFS= read -r line; do
+    [[ $line =~ $re_svc ]] || continue
+    dev=${BASH_REMATCH[1]}
+    case "$seen" in *" $dev "*) continue ;; esac
+    seen+="$dev "
+    printf '%s\n' "$hw" | grep -qxF "Device: $dev" || continue
+    devs+=("$dev")
+  done <<< "$so"
+  for dev in ${devs[@]+"${devs[@]}"}; do
+    # a. the port's address; none, or a self-assigned one, is a port with no address
+    a=$(ipconfig getifaddr "$dev" 2>/dev/null)
+    [[ $a =~ $RE_IPV4 ]] || continue
+    IFS=. read -r -a parts <<< "$a"
+    ok=1; for p in "${parts[@]}"; do [ "$p" -le 255 ] || ok=0; done
+    [ "$ok" = 1 ] || continue
+    case "$a" in 169.254.*) continue ;; esac
+    case "$a" in 10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) continue ;; esac
+    # b. the port's own route: a gateway, and this device named as its interface
+    r=$(route -n get -ifscope "$dev" default 2>/dev/null)
+    if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
+    gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
+    [ "$if_" = "$dev" ] || continue
+    [[ $gw =~ $RE_IPV4 ]] || continue
+    # c. the router's hardware address, as this port's own ARP table has it
+    mac=$(arp -n -i "$dev" "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
+    IFS=: read -r -a parts <<< "$mac"
+    [ "${#parts[@]}" -eq 6 ] || continue
+    router=; ok=1
+    for p in "${parts[@]}"; do
+      [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { ok=0; break; }
+      p=0$p; router+=${router:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
+    done
+    [ "$ok" = 1 ] || continue
+    # d. the router recorded at install
+    if mac_read && [ "$MAC_ROUTER" = "$router" ]; then printf '%s\n' "$a"; return; fi
   done
-  mac_read && [ "$MAC_ROUTER" = "$router" ] || { echo -; return; }
-  printf '%s\n' "$a"
+  echo -
 }
 
 figures() { # -> yes, no or unknown: whether the build served still fits this Mac at its setting (section C).
@@ -675,6 +702,18 @@ if [ "$FETCHED" = 1 ] && [ -f "$DATA/_update/updates.sh" ] && [ ! -L "$DATA/_upd
   update_note "$PART_DIR/out"   # an update waiting, at most twice for one version (D3.5; the header gives the rule)
 fi
 [ "$SERVING" = 0 ] || withdrawn_note "$WORK/recipes"
+# `start`, read once: its code, its address and its boot session. Then whether the server is down because the Mac is
+# not on its home network (docs/plans/home-network.md, 3.8): the engine job said so at its last start of this boot,
+# this run's own walk found no home address, and builds/mac reads.
+[ -n "$RECIPE" ] && start_read "$RECIPE" || START_CODE= START_ADDR= START_BOOT=
+BOOT_NOW=$(sysctl -n kern.bootsessionuuid 2>/dev/null)
+[[ $BOOT_NOW =~ $RE_BOOT ]] || BOOT_NOW=
+NOT_HOME=0
+if [ "$START_CODE" = not-home ] && mac_read; then
+  NOT_HOME=1
+  [ -n "$BOOT_NOW" ] && [ "$START_BOOT" = "$BOOT_NOW" ] || NOT_HOME=0
+  [ "$found" = - ] || NOT_HOME=0
+fi
 if [ "$probed" = 1 ]; then
   case "$ST_RESULT" in
     ok|slow|stopped) ST_FAILURES=0 ST_TOLD_PROBE=- ;;
@@ -687,7 +726,8 @@ if [ "$probed" = 1 ]; then
     failed|down)
       ST_FAILURES=$((ST_FAILURES + 1))
       if { [ "$ST_FAILURES" -ge 2 ] || [ "$SV_SPEED" = 0 ]; } && [ "$ST_TOLD_PROBE" != "$ST_RESULT" ]; then
-        if [ "$SV_SPEED" != 0 ]; then notify "$S_FAILED"
+        if [ "$NOT_HOME" = 1 ]; then notify "$S_NOT_HOME"
+        elif [ "$SV_SPEED" != 0 ]; then notify "$S_FAILED"
         elif [ -n "$(ls -A "$DATA/builds/$RECIPE/kept" 2>/dev/null)" ]; then notify "$S_NEW_KEPT"
         else notify "$S_NEW_ALONE"; fi
         ST_TOLD_PROBE=$ST_RESULT
@@ -695,7 +735,7 @@ if [ "$probed" = 1 ]; then
   esac
 fi
 was=
-[ -z "$RECIPE" ] || was=$(start_address "$RECIPE")
+[ "$START_CODE" = starting ] && [[ $START_ADDR =~ $RE_IPV4 ]] && was=$START_ADDR
 if [ "$found" != - ] && [ -n "$was" ] && [ "$found" != "$was" ]; then
   log "the home address is now $found; the engine started on $was"
   if [ "$ST_TOLD_ADDRESS" != "$found" ]; then notify "$S_ADDRESS"; ST_TOLD_ADDRESS=$found; fi

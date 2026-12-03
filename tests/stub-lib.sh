@@ -114,3 +114,28 @@ STUB_NET_ADDR=${STUB_NET_ADDR-10.0.0.5}
 STUB_NET_GATEWAY=${STUB_NET_GATEWAY-10.0.0.1}
 STUB_NET_ROUTER_MAC=${STUB_NET_ROUTER_MAC-0:0:5e:0:53:1}
 STUB_NET_PORTS=${STUB_NET_PORTS-Wi-Fi=en0|Thunderbolt Bridge=bridge0|Thunderbolt 1=en1|Thunderbolt 2=en2}
+
+# Beyond that one network (docs/plans/home-network.md, section 5). Every default keeps the one network above, so a
+# test that sets none of these sees what it saw before them.
+#   STUB_NET_DEFAULT   the interface of the default route (plain `route -n get default`); default STUB_NET_IF. A
+#                      tunnel's name is a VPN holding the default route while the ports keep their own routes.
+#   STUB_NET_SERVICES  `networksetup -listnetworkserviceorder`, "Name=device|...", in that order; a name with an
+#                      empty device is a VPN's service; default STUB_NET_PORTS' list
+#   STUB_NET_ROUTE_IF  the interface that the first network's own route names (default STUB_NET_IF)
+#   STUB_NET2          a second network, "device,address,gateway,router" (empty: none). An empty gateway is a port
+#                      with no router; an empty router is one arp has no entry for, as STUB_NET_ROUTER_MAC= is.
+# STUB_NET_GATEWAY= leaves the first network with no route of its own.
+STUB_NET_DEFAULT=${STUB_NET_DEFAULT-$STUB_NET_IF}
+STUB_NET_SERVICES=${STUB_NET_SERVICES-$STUB_NET_PORTS}
+STUB_NET2=${STUB_NET2-}
+STUB_NET_ROUTE_IF=${STUB_NET_ROUTE_IF-$STUB_NET_IF}
+
+stub_net_find() { # device -> N_ADDR N_GW N_MAC of the network of that device, or 1 when it has none
+  N_ADDR= N_GW= N_MAC=
+  [ -n "$1" ] || return 1
+  if [ "$1" = "$STUB_NET_IF" ]; then N_ADDR=$STUB_NET_ADDR N_GW=$STUB_NET_GATEWAY N_MAC=$STUB_NET_ROUTER_MAC; return 0; fi
+  local d a g m
+  IFS=, read -r d a g m <<< "$STUB_NET2"
+  [ -n "$d" ] && [ "$1" = "$d" ] || return 1
+  N_ADDR=$a N_GW=$g N_MAC=$m
+}

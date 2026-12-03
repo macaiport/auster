@@ -1,10 +1,24 @@
 #!/bin/bash
 # Stub networksetup: `-listallhardwareports`, from STUB_NET_PORTS, "Name=device|Name=device|..."
 # (Wi-Fi=en0, Thunderbolt Bridge=bridge0, Thunderbolt 1=en1, Thunderbolt 2=en2). A tunnel such as
-# utun0 is never a hardware port, as on a real Mac.
+# utun0 is never a hardware port, as on a real Mac. `-listnetworkserviceorder`: the services of
+# STUB_NET_SERVICES (default: STUB_NET_PORTS' list) in that order, in macOS's form, a name with an empty
+# device a VPN's service.
 . "$(dirname "$0")/../stub-lib.sh"
 stub_begin "$@"
-[ "$*" = -listallhardwareports ] || stub_untold "networksetup $* is not answered"
+case "$*" in
+  -listallhardwareports) ;;
+  -listnetworkserviceorder)
+    echo 'An asterisk (*) denotes that a network service is disabled.'
+    n=1
+    IFS='|' read -r -a svcs <<< "$STUB_NET_SERVICES"
+    for p in ${svcs[@]+"${svcs[@]}"}; do
+      printf '(%d) %s\n(Hardware Port: %s, Device: %s)\n\n' "$n" "${p%%=*}" "${p%%=*}" "${p#*=}"
+      n=$((n + 1))
+    done
+    exit 0 ;;
+  *) stub_untold "networksetup $* is not answered" ;;
+esac
 echo
 n=16
 IFS='|' read -r -a ports <<< "$STUB_NET_PORTS"

@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the port found by the default route again
+s/^  for dev in \${devs\[@\]+"\${devs\[@\]}"}; do$/  for dev in $(route -n get default 2>\/dev\/null | awk '$1 == "interface:" { print $2 }'); do/

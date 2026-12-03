@@ -1,0 +1,5 @@
+# file: common/auster
+# au_router_now counts a self-assigned address as an address
+/^au_router_now() {/,/^}/{
+/^    case "\$a" in 169\.254\.\*) continue ;; esac$/d
+}
