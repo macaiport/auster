@@ -1,13 +1,13 @@
 # The home network, found by its port (v0.1.2)
 
 > **Status: Triple-checked 2026-12-03 — build-ready-with-fixes, corrections folded (pass 1 and its re-check); parts
-> A and B built, not released.** Asked for by the owner on 2026-12-02, after v0.1.1's step 5 (`docs/release.md`): a VPN on the Mac
+> A and B built, released in v0.1.2 on 2026-12-03.** Asked for by the owner on 2026-12-02, after v0.1.1's step 5 (`docs/release.md`): a VPN on the Mac
 > stopped the engine from starting, and "we need to allow the use of VPNs". Scope agreed the same day: (1) the rule
 > stays for every Mac, the recorded router its default; (2) the home network is found by its port; (3) clear words
 > that name `auster network` when the network is not the recorded one; (4) one setting the household can change at
 > the Mac. No subnet setting; where the front door listens is the front door's plan (`SPEC.md`).
 
-> **🔧 As-built (2026-12-03):** built, not released. **Part A:** the code and its tests in `fabd51a` (the walk in
+> **🔧 As-built (2026-12-03):** built, and released in v0.1.2 (tag at `92e960c`) on 2026-12-03. **Part A:** the code and its tests in `fabd51a` (the walk in
 > `home_address`, `address` and `au_router_now`; `au_home_network` calling it; `start_read` and `S_NOT_HOME` in the
 > check job; the words of 3.1, 3.3, 3.5 and 3.6; the stubs; T73, T76, T104, T158, T160 and their mutants), its
 > documents in `3cb8b65`. **Part B, the setting,** in `7cab1ff`: `builds/network` and its
@@ -26,8 +26,8 @@
 > for N1 to N4, N6 and N8 before the owner had answered; the owner accepted all eight on 2026-12-03 (section 8).
 > Exit criteria 1 to 5 and 7 to 9 are met: on `7cab1ff` `tests/run.sh` ended with `test files failed: 0` and
 > `tests/run.sh --mutants` with `mutants: 533 red, 0 not`; `main` is merged into `report` (`927935a`), the whole
-> suite green on the merge, and that branch's plan is corrected where section 4 says (`5f5d9a6`). Not done: exit
-> criterion 6's measurements, which wait for the owner's word. Tracking: `SPEC.md`, Next, item 1.
+> suite green on the merge, and that branch's plan is corrected where section 4 says (`5f5d9a6`). Exit criterion 6
+> was measured on 2026-12-03, before the release ("Measured with a VPN connected", below). Tracking: `SPEC.md`, Next, item 1.
 > **Verify against:** `common/auster-engine` (`home_address`, `network_any`, step 5), `common/auster-check`
 > (`address`, `network_any`, `start_read`, steps 3 and 6), `common/auster` (`au_router_now`, `au_network_read`,
 > `au_cmd_network`, `au_cmd_network_any`, `au_cmd_network_home`, `au_start_words`, `au_cmd_open`, `au_status`,
@@ -746,6 +746,24 @@ while the setting is on); "`auster network --home` ends that" in two sentences (
 the command says the rest itself). For the owner, not of this fold: `auster restart` after `--home`, away from
 home, waits the check's whole three minutes before it says that the Mac is not on its home network; and the first
 sentence of "What leaves the Mac" ("is ever sent to anyone outside your home") stays as it is, true to the letter.
+
+## Measured with a VPN connected (exit criterion 6), 2026-12-03
+
+On the development Mac, whose only port in use is Wi-Fi, with a VPN app connected and holding the default route,
+on the owner's word and before the release. The Mac's own details are kept out of this repo.
+
+- `docs/release.md`'s step 5 for v0.1.2, run with the VPN on: the update's restart started the engine through the
+  new programs, and the server check passed. The engine job's walk read the router's entry on the Wi-Fi port with
+  `arp` and found the one recorded in `builds/mac`.
+- `auster restart`: the engine started and the check passed. `auster network --any` and a restart, then `auster
+  network --home` and a restart: each passed its check, and `builds/network` was gone after `--home`.
+- A phone on the home Wi-Fi opened the chat page while the VPN was on. The VPN app's setting for local connections
+  was not looked at, so the guide gains no sentence on it (3.9); the devices page's sentence for devices that get
+  no answer while a VPN is on stands.
+- With Wi-Fi off, `auster restart` exited 4 with `no-network` and its sentence, and `auster status` said the same;
+  with Wi-Fi back, `auster restart` passed. The restart waited the check's whole 180 s before it said so, as after
+  `--home` away from home (the note for the owner above).
+- Not measured: the two-port question, since the Mac has one port in use.
 
 ## Review log
 
