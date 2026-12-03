@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the gateway read without -ifscope
+s/route -n get -ifscope "\$dev" default/route -n get default/

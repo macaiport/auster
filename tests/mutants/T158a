@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the engine job's comparison with the recorded router dropped (T73b's change): any router is home
+s/^    if mac_read && \[ "\$MAC_ROUTER" = "\$router" \]; then ADDR=\$a; return 0; fi$/    ADDR=$a; return 0/

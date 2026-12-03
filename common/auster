@@ -92,7 +92,7 @@
 #   start                        enable, then bootstrap (kickstart -k if it is loaded); builds/stopped
 #                                deleted, whatever the check then gives; the server check
 #   restart                      kickstart -k; the server check
-#   network                      the router the Mac's connection goes through now, into builds/mac (BD9)
+#   network                      the router of the Wi-Fi or wired network the Mac is on now, into builds/mac (BD9)
 #   verify                       every file serving names, against its sha256 (AD13)
 #   people <n>                   the number of people at a time (B6, C4): release's install.sh fetched into a file and
 #                                run with `people <n>`, whose driver (au_people) changes the setting of the build
@@ -1027,38 +1027,64 @@ au_cmd_restart() { # -> kickstart -k, then the server check: 0 or 4
 }
 
 au_router_now() { # -> AU_NET_ROUTER and AU_NET_ADDR: the router and the address of the network this Mac is on now,
-  # when it is one Auster serves on (BD9, B4 step 5: a hardware port, a private address); otherwise AU_NET_WHY
-  # says why, and 1
-  local r if_ gw hw p parts=()
-  AU_NET_ROUTER= AU_NET_ADDR= AU_NET_WHY=
-  r=$(route -n get default 2>/dev/null) || { AU_NET_WHY="This Mac has no network connection now, so no home network was recorded."; return 1; }
-  if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
-  gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
-  if ! [[ $if_ =~ ^[a-z][a-z0-9]{0,15}$ ]] || ! [[ $gw =~ $AU_RE_IPV4 ]]; then
-    AU_NET_WHY="This Mac's connection does not go through a router Auster can see, so nothing was recorded."; return 1
-  fi
-  if ! networksetup -listallhardwareports 2>/dev/null | grep -qxF "Device: $if_"; then
-    AU_NET_WHY="This Mac's connection goes through $if_, which is not a Wi-Fi or wired port (a VPN?), so nothing was recorded."; return 1
-  fi
-  AU_NET_ADDR=$(ipconfig getifaddr "$if_" 2>/dev/null)
-  case "$AU_NET_ADDR" in
-    10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) [[ $AU_NET_ADDR =~ $AU_RE_IPV4 ]] || AU_NET_ADDR= ;;
-    *) AU_NET_ADDR= ;;
-  esac
-  [ -n "$AU_NET_ADDR" ] || { AU_NET_WHY="This Mac's address on $if_ is not a home network's (a private address), so nothing was recorded."; return 1; }
-  hw=$(arp -n "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
-  IFS=: read -r -a parts <<< "$hw"
-  AU_NET_WHY="This Mac cannot see its router's hardware address, so nothing was recorded."
-  [ "${#parts[@]}" -eq 6 ] || return 1
-  for p in "${parts[@]}"; do
-    [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { AU_NET_ROUTER=; return 1; }
-    p=0$p
-    AU_NET_ROUTER+=${AU_NET_ROUTER:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
+  # when it is one Auster serves on (BD9, B4 step 5; docs/plans/home-network.md, 2.1). The Mac's Wi-Fi and wired ports
+  # are walked in macOS's service order, each by its own address, its own route and its own router, and the first whose
+  # router can be seen is the one; the default route is never read, so a VPN that holds it changes nothing. Otherwise
+  # 1, with AU_NET_FAIL (no-address: no port has an address; no-private: none has a private one; no-router: no
+  # router's hardware address was seen) and, in AU_NET_WHY, `auster network`'s sentence for it
+  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router
+  local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
+  AU_NET_ROUTER= AU_NET_ADDR= AU_NET_WHY= AU_NET_FAIL=no-address
+  hw=$(networksetup -listallhardwareports 2>/dev/null)
+  so=$(networksetup -listnetworkserviceorder 2>/dev/null)
+  while IFS= read -r line; do
+    [[ $line =~ $re_svc ]] || continue
+    dev=${BASH_REMATCH[1]}
+    case "$seen" in *" $dev "*) continue ;; esac
+    seen+="$dev "
+    printf '%s\n' "$hw" | grep -qxF "Device: $dev" || continue
+    devs+=("$dev")
+  done <<< "$so"
+  for dev in ${devs[@]+"${devs[@]}"}; do
+    # a. the port's address; none, or a self-assigned one, is a port with no address
+    a=$(ipconfig getifaddr "$dev" 2>/dev/null)
+    [[ $a =~ $AU_RE_IPV4 ]] || continue
+    IFS=. read -r -a parts <<< "$a"
+    ok=1; for p in "${parts[@]}"; do [ "$p" -le 255 ] || ok=0; done
+    [ "$ok" = 1 ] || continue
+    case "$a" in 169.254.*) continue ;; esac
+    [ "$AU_NET_FAIL" = no-router ] || AU_NET_FAIL=no-private
+    case "$a" in 10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) continue ;; esac
+    AU_NET_FAIL=no-router
+    # b. the port's own route: a gateway, and this device named as its interface
+    r=$(route -n get -ifscope "$dev" default 2>/dev/null)
+    if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
+    gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
+    [ "$if_" = "$dev" ] || continue
+    [[ $gw =~ $AU_RE_IPV4 ]] || continue
+    # c. the router's hardware address, as this port's own ARP table has it
+    mac=$(arp -n -i "$dev" "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
+    IFS=: read -r -a parts <<< "$mac"
+    [ "${#parts[@]}" -eq 6 ] || continue
+    router=; ok=1
+    for p in "${parts[@]}"; do
+      [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { ok=0; break; }
+      p=0$p; router+=${router:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
+    done
+    [ "$ok" = 1 ] || continue
+    # d. a recorder asks no more: this is the network to record
+    AU_NET_ROUTER=$router AU_NET_ADDR=$a AU_NET_FAIL=
+    return 0
   done
-  AU_NET_WHY=
+  case "$AU_NET_FAIL" in
+    no-address) AU_NET_WHY="This Mac has no network connection now, so no home network was recorded." ;;
+    no-private) AU_NET_WHY="This Mac's address on its Wi-Fi or wired network is not the kind a home router gives out (a private address), so nothing was recorded." ;;
+    *) AU_NET_WHY="This Mac cannot see its router's hardware address, so nothing was recorded." ;;
+  esac
+  return 1
 }
 
-au_cmd_network() { # -> BD9: the router this Mac's connection goes through now, recorded in builds/mac as the home
+au_cmd_network() { # -> BD9: the router of the Wi-Fi or wired network this Mac is on now, recorded in builds/mac as the home
   # network, every other line of the record as it was, by rename; and the Mac's `.local` name now, recorded in
   # builds/local-name as the one its devices use (B6, T116). The engine job reads the router at its next start
   local f="$AU_DATA/builds/mac" t="$AU_DATA/builds/.mac.new.$$" name
@@ -2142,7 +2168,11 @@ au_cmd_open() { # -> docs/plans/app.md, section 4: the chat page on this Mac, ht
   au_stopped_read
   if [ "$AU_STOPPED" != no ]; then au_open_say "Auster's server is stopped. In Terminal, \`auster start\` starts it."; return 1; fi
   if au_start_read "$AU_RECIPE" && { [ "$AU_ST_CODE" = not-home ] || [ "$AU_ST_CODE" = no-network ]; }; then
-    au_open_say "This Mac is not on its home network, and Auster's server only runs there."
+    if [ "$AU_ST_CODE" = not-home ]; then
+      au_open_say "This Mac is not on its home network, and Auster's server only runs there. If the router at home is new, \`auster network\`, run in Terminal at home, records it."
+    else
+      au_open_say "This Mac is not on its home network, and Auster's server only runs there."
+    fi
     return 1
   fi
   url="http://127.0.0.1:$AU_SV_PORT/"
@@ -2290,12 +2320,17 @@ au_probe_read() { # -> AU_PR_RESULT, AU_PR_SPEED from the check job's record, _u
 }
 
 au_start_words() { # CODE -> the engine job's last start (builds/<recipe>/start, read by au_start_read, so a code it matched)
-  # as `status` says it: a fixed sentence for each code, with the code itself after it in parentheses (B6; T142)
+  # as `status` says it: a fixed sentence for each code, with the code itself after it in parentheses (B6; T142). After
+  # not-home, the way on (docs/plans/home-network.md, 3.1): that the server starts by itself, said only while it is not
+  # stopped (AU_STOPPED, which au_status reads before it calls this), and the command for a new router at home
   case "$1" in
     starting) au_say "The engine job's last start: it started the engine (starting)." ;;
     keys) au_say "The engine job's last start: the engine's key file (keys/engine.keys) holds no key it can use, so it did not start the engine (keys)." ;;
     engine-hash) au_say "The engine job's last start: a check it makes at every start failed (engine-hash)." ;;   # status says why next
-    not-home) au_say "The engine job's last start: this Mac is not on the home network Auster was installed on, so it did not start the engine (not-home)." ;;
+    not-home)
+      au_say "The engine job's last start: this Mac is not on the home network Auster was installed on, so it did not start the engine (not-home)."
+      [ "$AU_STOPPED" != no ] || au_say "The server starts by itself, within about a minute, once this Mac is on its home network again."
+      au_say "If the router at home is new, \`auster network\`, run at home, records it." ;;
     no-network) au_say "The engine job's last start: this Mac had no network connection, so it did not start the engine (no-network)." ;;
   esac
 }
@@ -2456,6 +2491,7 @@ au_status() { # -> B6: what serves, the engine job's last start, why the engine 
     for s in "${AU_NEWER[@]}"; do au_say "${s#"$AU_DATA"/} was written by a newer version of Auster, which this one does not read."; done
     au_say "Paste the installer line from the guide to update, or remove Auster with: \"$AU_DATA/bin/auster\" remove"
   fi
+  au_stopped_read   # before the lines of the engine job's last start, which say less while it is stopped (au_start_words)
   for s in "$AU_DATA"/builds/r*/serving; do
     [ -e "$s" ] || [ -L "$s" ] || continue
     r=${s%/serving}; r=${r##*/}

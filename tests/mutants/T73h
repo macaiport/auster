@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the route's interface not compared with the port
+s/^    \[ "\$if_" = "\$dev" \] || continue$/    :/

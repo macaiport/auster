@@ -31,7 +31,7 @@ says "At the speed this Mac fetched the engine, that takes under a minute." "rou
 says "The engine will hold 44.6 GB of this Mac's 64.0 GB of memory, 44.1 GB of it on the GPU." "the memory"
 says "  People      4 people at a time, each with a context of 32,768 tokens." "the people and their context"
 says "  Address     http://test-mac.local:8484/ and http://10.0.0.5:8484/, on the home network" "the address"
-says "whose router is 00:00:5e:00:53:01. It listens nowhere else: not on another network, not through a VPN." "the home network"
+says "whose router is 00:00:5e:00:53:01. It listens nowhere else: not on another network, and not on a VPN this Mac uses." "the home network"
 says "  Plain HTTP  Anyone on that Wi-Fi who sets out to can read what is sent, the devices' keys included." "plain HTTP"
 says "  Account     The engine runs as tester, with that account's files, and with no sandbox." "the account"
 says "  Sleep       This Mac sleeps after 1 minute idle, and a sleeping Mac does not answer." "the sleep setting"

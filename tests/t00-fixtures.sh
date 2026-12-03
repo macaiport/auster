@@ -234,6 +234,39 @@ same "$(ipconfig getifaddr en0)" 10.0.0.5 "ipconfig: the private address"
 same "$(arp -n 10.0.0.1)" "? (10.0.0.1) at 0:0:5e:0:53:1 on en0 ifscope [ethernet]" "arp: the router"
 networksetup -listallhardwareports | grep -qx 'Device: en0' && ok "networksetup: en0 is a hardware port" || bad "networksetup"
 networksetup -listallhardwareports | grep -q utun && bad "networksetup: lists a tunnel" || ok "networksetup: no tunnel"
+# the forms a walk of the ports asks for (docs/plans/home-network.md, section 5)
+same "$(route -n get -ifscope en0 default | awk '$1 == "gateway:" || $1 == "interface:" { print $2 }' | tr '\n' ' ')" \
+  "10.0.0.1 en0 " "route -ifscope: the port's own gateway and its interface"
+same "$(route -n get -ifscope en1 default 2>&1; echo " $?")" "route: writing to routing socket: not in table
+ 0" "route -ifscope, a device with no network: nothing but the message, exit 0"
+same "$(route -n get -ifscope en1 default 2>/dev/null | wc -c | tr -d ' ')" 0 "route -ifscope, a device with no network: stdout empty"
+same "$(STUB_NET_GATEWAY= route -n get -ifscope en0 default 2>/dev/null | wc -c | tr -d ' ')" 0 "route -ifscope, a port with no router: stdout empty"
+same "$(STUB_NET_ROUTE_IF=en5 route -n get -ifscope en0 default | awk '$1 == "interface:" { print $2 }')" en5 \
+  "route -ifscope: a route that names another device"
+same "$(STUB_NET_DEFAULT=utun0 route -n get default | awk '$1 == "gateway:" || $1 == "interface:" { print $2 }' | tr '\n' ' ')" \
+  "100.64.0.1 utun0 " "route: a VPN holding the default route"
+same "$(STUB_NET_DEFAULT=utun0 route -n get -ifscope en0 default | awk '$1 == "gateway:" { print $2 }')" 10.0.0.1 \
+  "route -ifscope: the port keeps its own route under a VPN"
+same "$(arp -n -i en0 10.0.0.1)" "? (10.0.0.1) at 0:0:5e:0:53:1 on en0 ifscope [ethernet]" "arp -i: the port's router"
+same "$(arp -n -i en1 10.0.0.1; echo " $?")" "10.0.0.1 (10.0.0.1) -- no entry on en1
+ 1" "arp -i: another port has no entry, exit 1"
+same "$(STUB_NET_ROUTER_MAC= arp -n -i en0 10.0.0.1; echo " $?")" "10.0.0.1 (10.0.0.1) -- no entry on en0
+ 1" "arp -i: an empty router is no entry"
+same "$(STUB_NET_ROUTER_MAC='(incomplete)' arp -n -i en0 10.0.0.1; echo " $?")" "? (10.0.0.1) at (incomplete) on en0 [ethernet]
+ 0" "arp -i: an entry not yet resolved, exit 0"
+same "$(STUB_NET_SERVICES='Some VPN=|Wi-Fi=en0' networksetup -listnetworkserviceorder)" "An asterisk (*) denotes that a network service is disabled.
+(1) Some VPN
+(Hardware Port: Some VPN, Device: )
+
+(2) Wi-Fi
+(Hardware Port: Wi-Fi, Device: en0)" "networksetup: the service order, a VPN's service with no device"
+same "$(networksetup -listnetworkserviceorder | grep -c '^(Hardware Port: ')" 4 "networksetup: the service order defaults to the hardware ports"
+same "$(STUB_NET2=en1,192.168.1.20,192.168.1.1,0:0:5e:0:53:7 ipconfig getifaddr en1)" 192.168.1.20 "ipconfig: the second network's address"
+same "$(STUB_NET2=en1,192.168.1.20,192.168.1.1,0:0:5e:0:53:7 arp -n -i en1 192.168.1.1)" \
+  "? (192.168.1.1) at 0:0:5e:0:53:7 on en1 ifscope [ethernet]" "arp -i: the second network's router"
+same "$(STUB_NET2=en1,192.168.1.20,,0:0:5e:0:53:7 route -n get -ifscope en1 default 2>/dev/null | wc -c | tr -d ' ')" 0 \
+  "route -ifscope: a second network with no gateway"
+same "$(STUB_NET_IF= ipconfig getifaddr en0; echo " $?")" " 1" "ipconfig: STUB_NET_IF= is a Mac with no address"
 same "$(pmset -g | awk '$1 == "sleep" {print $2}')" 1 "pmset: the sleep setting"
 pmset -g batt | grep -q InternalBattery && bad "pmset: a battery by default" || ok "pmset: no battery by default"
 STUB_BATTERY=1 pmset -g batt | grep -q InternalBattery && ok "pmset: a laptop's battery" || bad "pmset battery"

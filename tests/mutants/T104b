@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# a self-assigned address counted as an address
+/^    case "\$a" in 169\.254\.\*) continue ;; esac$/d

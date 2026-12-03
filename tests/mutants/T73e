@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the ports walked in the hardware ports' order
+s/^  so=\$(networksetup -listnetworkserviceorder 2>\/dev\/null)$/  so=$(printf '%s\\n' "$hw" | awk '\/^Hardware Port: \/ { n = substr($0, 16) } \/^Device: \/ { printf "(Hardware Port: %s, Device: %s)\\n", n, substr($0, 9) }')/

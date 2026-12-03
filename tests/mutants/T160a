@@ -1,0 +1,3 @@
+# file: common/auster
+# status says no way on after not-home: the line for a new router at home dropped
+/^      au_say "If the router at home is new, \\`auster network\\`, run at home, records it." ;;$/s/au_say .* ;;$/;;/

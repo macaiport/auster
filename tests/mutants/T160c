@@ -1,0 +1,3 @@
+# file: common/auster
+# "starts by itself" said while the server is stopped
+s/^      \[ "\$AU_STOPPED" != no \] || au_say "The server starts by itself/      au_say "The server starts by itself/

@@ -87,7 +87,9 @@ rm -f "$DATA/builds/stopped"
 cp -p "$S" "$W/start"
 for code in not-home no-network; do
   printf 'auster-record 1\ncode\t%s\naddress\t-\nboot\t%s\ntime\t%s\n' "$code" "$(sysctl -n kern.bootsessionuuid)" "$(date +%s)" > "$S"
-  refuses "$code" "This Mac is not on its home network, and Auster's server only runs there."
+  words="This Mac is not on its home network, and Auster's server only runs there."
+  [ "$code" != not-home ] || words="$words If the router at home is new, \`auster network\`, run in Terminal at home, records it."
+  refuses "$code" "$words"
 done
 cp -p "$W/start" "$S"
 

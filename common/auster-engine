@@ -25,7 +25,8 @@
 #   3. checks keys/engine.keys (B7): `keys`;
 #   4. checks the engine's files against its list, and the template and the system prompt against their
 #      sha256s in the build line (AD13): `engine-hash`. An unreadable serving is `engine-hash` too;
-#   5. finds the home address (BD9): `no-network` with no default route, `not-home` otherwise;
+#   5. finds the home address (BD9) by walking the Mac's Wi-Fi and wired ports (docs/plans/home-network.md):
+#      `no-network` when no port has an address, `not-home` when none is on the home network;
 #   6. writes builds/<recipe id>/start: `starting`, the address, the boot session and the time;
 #   7. keeps the Mac awake while the engine runs, on the household's yes in builds/mac (BD10);
 #   8. writes the UI config and execs the engine with an empty environment and a fixed set of options.
@@ -196,30 +197,53 @@ mac_read() { # -> MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whol
   MAC_ROUTER=$router MAC_AWAKE=$awake
 }
 
-home_address() { # -> ADDR, the home address (BD9, B4 step 5); or the start code that says why there is none
-  local r if_ gw hw p parts=() router
+home_address() { # -> ADDR, the home address (BD9, B4 step 5; docs/plans/home-network.md, 2.1); or, in WHY, the start code
+  # that says why there is none. The Mac's Wi-Fi and wired ports are walked in macOS's service order, each by its own
+  # address, its own route and its own router; the default route is never read, so a VPN that holds it changes nothing
+  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router
+  local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
   ADDR=
-  r=$(route -n get default 2>/dev/null) || { WHY=no-network; return 1; }
-  if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
-  gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
-  [ -n "$if_" ] || { WHY=no-network; return 1; }
-  WHY=not-home
-  [[ $if_ =~ ^[a-z][a-z0-9]{0,15}$ ]] && [[ $gw =~ $RE_IPV4 ]] || return 1
-  networksetup -listallhardwareports 2>/dev/null | grep -qxF "Device: $if_" || return 1
-  ADDR=$(ipconfig getifaddr "$if_" 2>/dev/null)
-  [[ $ADDR =~ $RE_IPV4 ]] || { ADDR=; return 1; }
-  IFS=. read -r -a parts <<< "$ADDR"
-  for p in "${parts[@]}"; do [ "$p" -le 255 ] || { ADDR=; return 1; }; done
-  case "$ADDR" in 10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) ADDR=; return 1 ;; esac
-  hw=$(arp -n "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
-  IFS=: read -r -a parts <<< "$hw"
-  router=
-  [ "${#parts[@]}" -eq 6 ] || { ADDR=; return 1; }
-  for p in "${parts[@]}"; do
-    [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { ADDR=; return 1; }
-    p=0$p; router+=${router:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
+  WHY=no-network
+  hw=$(networksetup -listallhardwareports 2>/dev/null)
+  so=$(networksetup -listnetworkserviceorder 2>/dev/null)
+  while IFS= read -r line; do
+    [[ $line =~ $re_svc ]] || continue
+    dev=${BASH_REMATCH[1]}
+    case "$seen" in *" $dev "*) continue ;; esac
+    seen+="$dev "
+    printf '%s\n' "$hw" | grep -qxF "Device: $dev" || continue
+    devs+=("$dev")
+  done <<< "$so"
+  for dev in ${devs[@]+"${devs[@]}"}; do
+    # a. the port's address; none, or a self-assigned one, is a port with no address
+    a=$(ipconfig getifaddr "$dev" 2>/dev/null)
+    [[ $a =~ $RE_IPV4 ]] || continue
+    IFS=. read -r -a parts <<< "$a"
+    ok=1; for p in "${parts[@]}"; do [ "$p" -le 255 ] || ok=0; done
+    [ "$ok" = 1 ] || continue
+    case "$a" in 169.254.*) continue ;; esac
+    WHY=not-home
+    case "$a" in 10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) continue ;; esac
+    # b. the port's own route: a gateway, and this device named as its interface
+    r=$(route -n get -ifscope "$dev" default 2>/dev/null)
+    if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
+    gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
+    [ "$if_" = "$dev" ] || continue
+    [[ $gw =~ $RE_IPV4 ]] || continue
+    # c. the router's hardware address, as this port's own ARP table has it
+    mac=$(arp -n -i "$dev" "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
+    IFS=: read -r -a parts <<< "$mac"
+    [ "${#parts[@]}" -eq 6 ] || continue
+    router=; ok=1
+    for p in "${parts[@]}"; do
+      [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { ok=0; break; }
+      p=0$p; router+=${router:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
+    done
+    [ "$ok" = 1 ] || continue
+    # d. the router recorded at install
+    if mac_read && [ "$MAC_ROUTER" = "$router" ]; then ADDR=$a; return 0; fi
   done
-  mac_read && [ "$MAC_ROUTER" = "$router" ] || { ADDR=; return 1; }
+  return 1
 }
 
 # 1. Wait while builds/paused names a live process of this boot (D3.1), at most 30 minutes.
@@ -273,8 +297,8 @@ program=$(printf '%s\n' "$listing" | awk -F'\t' '$2 != "link" && ($1 == "llama-s
 [ "$(sha "$DATA/store/$template")" = "$template" ] || fault engine-hash "the template is not the one the build names."
 [ "$(sha "$DATA/store/$system")" = "$system" ] || fault engine-hash "the system prompt is not the one the build names."
 
-# 5. The home address (BD9): the default route's interface is a hardware port, never a tunnel, its IPv4
-# address is private, and the router's hardware address is the one recorded in builds/mac.
+# 5. The home address (BD9): a hardware port, never a tunnel, whose IPv4 address is private and whose own
+# router has the hardware address recorded in builds/mac.
 home_address || fault "$WHY" "this Mac is not on the home network Auster was installed on, and the engine listens nowhere else."
 
 # 6. The start record.

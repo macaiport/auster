@@ -106,7 +106,9 @@ name or the home folder's path) and exit 1:
    discarded): "Auster is not installed on this Mac."
 2. The engine is stopped (`builds/stopped`): "Auster's server is stopped. In Terminal, `auster start`
    starts it."
-3. The engine job's last start is `not-home` or `no-network` (`au_start_read`): "This Mac is not on its home
+3. The engine job's last start is `not-home` or `no-network` (`au_start_read`). For `not-home`: "This Mac is not
+   on its home network, and Auster's server only runs there. If the router at home is new, `auster network`, run in
+   Terminal at home, records it." (since v0.1.2, `docs/plans/home-network.md`, 3.3). For `no-network`: "This Mac is not on its home
    network, and Auster's server only runs there."
 4. The server does not answer `GET http://127.0.0.1:<port>/health` with 200 within 5 s: "Auster's server is
    not answering, or is still starting. In Terminal, `auster status` says why."

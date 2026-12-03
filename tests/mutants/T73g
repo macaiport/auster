@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the device's pattern not asked: any name the service order holds is taken
+s/Device: (\[a-z\]\[a-z0-9\]{0,15})/Device: (.*)/
