@@ -141,9 +141,12 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 
 **Next:**
 1. v0.1.1: U8 merged into `main` 2026-12-02 and its release commit made (`docs/release.md` steps 1 to 3). Left, the
-   owner's: steps 4 to 8 (the tag, the run before the move, the publishing, the release page), and the Studio's
-   first real update by `auster update`, which opens its `.command` file in Terminal at the Mac's screen (a D12
-   check no test makes: the tests replace `open`). U8's exit criterion 8 (UL7) while v0.1.1's programs are on a Mac.
+   owner's: steps 4 to 8 (the tag, the run before the move, the publishing, the release page), and U8's exit
+   criterion 8 (UL7) once v0.1.1's programs are on a Mac. The first real `auster update`, which opens its `.command`
+   file in Terminal at the Mac's screen (a D12 check no test makes: the tests replace `open`), needs a Mac still on
+   v0.1.0 when `release` moves: step 5 leaves the Mac it runs on at v0.1.1 already, and `auster update` refuses when
+   nothing is waiting (`au_cmd_update`), as does `auster rollback` to give back the earlier programs once the server
+   check has passed (it deletes `jobs/previous/`).
 2. Then merge `report` (`auster report`, built 2026-12-01, with issue #1's spelling sweep on top) and release it as
    v0.1.2, once reports@auster.build has received a test message and a report made on the Studio has been read line
    by line (the report plan's exit criterion 4).
