@@ -9,9 +9,10 @@ The free pieces for running AI at home already exist: engines, open model weight
 them together takes a weekend in Terminal. Auster aims to do that assembly once, as curated recipes.
 A pasted line installs a recipe, and the result is something a household can leave running.
 
-**Status: building the first release (v0.1.0). Nothing is released yet, so nothing here can be installed
-yet.** The first recipe, a household assistant, installed from zero on the development Mac on 2026-11-28,
-and its installer and built-in update are tested; the release is next.
+**Status, 2026-12-03: an alpha.** The first release, v0.1.0, came out on 2026-12-02, and v0.1.1 and
+v0.1.2 have followed ([CHANGELOG.md](CHANGELOG.md)). The first recipe, a household assistant, runs on the
+development Mac, which has taken each release. No one else has been asked to install it yet: adding a device
+to it is still too fiddly to hand to a tester, and a later phase makes that simple first ([SPEC.md](SPEC.md)).
 
 Auster began from the pattern of [1launcher](https://github.com/macgameport/1launcher), which does
 the same for Windows games on the Mac, and stands on its own from there. The name is Latin for the south wind.
@@ -67,7 +68,7 @@ each figure was measured: [docs/phase-1.md](docs/phase-1.md) ("The three side by
 | [docs/plans/v0.1.md](docs/plans/v0.1.md) | The plan for the first release, reviewed before it was built, with what was built |
 | [docs/phase-1.md](docs/phase-1.md) | The household assistant built by hand first, and what was measured |
 | [docs/phase-2.md](docs/phase-2.md) | The facts the first release rests on, and its first real install |
-| [CHANGELOG.md](CHANGELOG.md) | What each release changed, once there is one |
+| [CHANGELOG.md](CHANGELOG.md) | What each release changed |
 
 See also the [security policy](SECURITY.md), the [code of conduct](CODE_OF_CONDUCT.md) and
 [how to contribute](CONTRIBUTING.md).
