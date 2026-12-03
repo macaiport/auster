@@ -143,6 +143,13 @@ change and wrote the stamp. Then `main`, the tag and `release` pushed, and the r
 account. So on that Mac v0.1.1 did not come through `auster update`: the first real one needs a Mac still on an
 older version when `release` moves.
 
+**Cut on 2026-12-03:** v0.1.2 at `92e960c`, steps 1 to 7 on the owner's word. The whole suite green (193 test files)
+and the gate passing every question; step 5 on the development Mac with a VPN app connected and holding the default
+route, its answers from a file (`AU_TTY`) as for v0.1.1: the programs from v0.1.1 to v0.1.2, nothing downloaded, and
+this time the engine job started the engine by itself and the server check passed, which is what v0.1.2 is for. The
+measurements of `docs/plans/home-network.md`'s exit criterion 6 were made the same day, before the push. Then `main`,
+the tag and `release` pushed, and the release page made with the project's account.
+
 ## What the gate asks
 
 `tools/release-gate` prints its questions with `tools/release-gate` and no arguments, and its test is

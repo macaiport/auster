@@ -9,6 +9,11 @@ and no release names yet is under "Unreleased", which a release's commit turns i
 
 ## Unreleased
 
+## v0.1.2 (2026-12-03)
+
+**An update to Auster's own programs only: no model or engine is downloaded.** It changes how Auster finds the
+home network, and adds one setting.
+
 - **Auster's server can now start while a VPN app is on at the Mac.** Until now Auster looked for its home network
   on whichever connection the Mac used for the internet, so a VPN that takes over that connection made the Mac look
   as if it were away from home, and the server did not start. Auster now looks at the Mac's Wi-Fi and wired

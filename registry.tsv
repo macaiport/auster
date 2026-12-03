@@ -1,4 +1,4 @@
-auster-registry	1	v0.1.1
+auster-registry	1	v0.1.2
 # The registry of docs/plans/v0.1.md, A3: one record a line, fields separated by single tabs.
 # A fact line is never edited or removed once released; a judgement is changed by a later line.
 engine	ebv74racygnzm	macos-arm64	b12359	llama-b12359-bin-macos-arm64.tar.gz	16907811	82b00abc740160e1b9980e6cc79c117345fa34af058c80e6c0a69aa8ddccde75	14
