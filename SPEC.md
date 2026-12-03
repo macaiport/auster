@@ -191,6 +191,13 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    answers SD6 and mail works (Email Routing to receive, Resend to send replies: SD6 as amended 2026-12-01); the
    launch after v0.1.0 (`docs/plans/site.md` section 10).
 8. The README by 2026-12-16 (above). Its status line still says that nothing is released.
+9. **Terminal finding `auster` after an install** (owner, 2026-12-03: "we need a similar process in the
+   install"). On the Studio, Terminal did not find `auster`, so its key could not be copied: the first install's
+   answers came from a file, which said no to the line in `~/.zprofile`, and nothing offers that line again
+   (`docs/phase-2.md`, section 17). The line was added by hand. Even then, a terminal built into another app did
+   not find `auster`: its shells are not login shells, and zsh reads `~/.zprofile` only in a login shell (a new
+   Terminal window is one, and found it). The install is to see to it itself, for both kinds of shell; how, and
+   whether a household can still say no, is for a plan. Not planned or placed in a release yet.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
