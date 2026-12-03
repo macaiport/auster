@@ -7,6 +7,8 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
+## Unreleased
+
 ## v0.1.1 (2026-12-02)
 
 **An update to Auster's own programs only: no model or engine is downloaded.** It is the first update to go
