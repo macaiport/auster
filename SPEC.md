@@ -157,9 +157,11 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    port's address and `127.0.0.1` only; (3) when the network is not the recorded one, the words name `auster
    network`; (4) one setting, the household's to change at the Mac: any Wi-Fi or wired network with a private
    address, for a Mac that stays where it is. No subnet now: that is the front door's (above). The plan:
-   `docs/plans/home-network.md`, to check before it is built. Measured 2026-12-02 with a VPN holding the default
-   route: the home port kept its own route to its router, and that router's hardware address was the one recorded.
-   Not measured: whether a VPN app then lets the home's devices reach the Mac.
+   `docs/plans/home-network.md`, checked 2026-12-03 (build-ready-with-fixes, corrections folded). Its section 8
+   holds eight decisions for the owner before the build: the setting is `auster network --any`, which asks first,
+   and `auster network --home` ends it. Measured 2026-12-02 with a VPN holding the default route: the home port
+   kept its own route to its router, and that router's hardware address was the one recorded. Not measured:
+   whether a VPN app then lets the home's devices reach the Mac.
 2. v0.1.1 is out (2026-12-02). Left: U8's exit criterion 8 (UL7), on the owner's word; and the first real `auster
    update`, which opens its `.command` file in Terminal at the Mac's screen (a D12 check no test makes: the tests
    replace `open`). It needs a Mac still on an older version when `release` moves: step 5 leaves the Mac it runs on
