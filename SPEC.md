@@ -43,6 +43,12 @@ What follows from it, each to be settled in the front door's plan, which is not 
   over the encrypted connection and is refused once its access is revoked. It is a test in the suite, and what a
   client's author reads beside the document. An app on an iPhone or iPad meets rules of iOS that a browser and a
   script on the Mac do not, so the plan decides whether pairing is tried from an app on a real device before phase 7.
+- **Where the front door listens is its own decision** (owner, 2026-12-02). Until then the engine itself listens on
+  the home network, so the rule for where is strict: the network whose router was recorded (BD9), with one setting
+  beside it from v0.1.2 (`docs/plans/home-network.md`). Once Auster's own program faces the network with pairing and
+  encryption, where it listens becomes a preference the admin sets. The plan decides it then: a range of addresses (a
+  subnet), several networks, an office's, and what becomes of the recorded router and of v0.1.2's setting. A subnet
+  was left out of v0.1.2 for this reason, and because the usual ranges repeat from one network to the next.
 - **The baseline pairing must beat** (a draft, 2026-12-01, from phase 2's key test, `docs/phase-2.md` section 16).
   Adding a phone or iPad to v0.1 takes about ten actions: a command in Terminal, the Camera's round button and Copy,
   an address typed into a browser, and the key pasted into the chat page's settings. It has two traps: the Camera's
@@ -145,11 +151,15 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    serves). Today the engine job, the check job, the installer and `auster network` each find the home network by
    the default route (`home_address`, `address`, `au_home_network`, `au_router_now`), so a Mac whose VPN takes that
    route is refused as `not-home`, and an install there is refused, though its Wi-Fi or wired port is still on the
-   home network. To plan, check and build: the home network found by its port (each Wi-Fi or wired port with a
+   home network. **Decided (owner, 2026-12-02), for v0.1.2, ahead of `report`:** (1) the rule stays for every Mac,
+   the recorded router its default; (2) the home network is found by its port (each Wi-Fi or wired port with a
    private address, that port's own router compared with the one recorded), the engine listening as now on that
-   port's address and `127.0.0.1` only (BD9's rule itself unchanged). Measured 2026-12-02 with a VPN holding the
-   default route: the home port kept its own route to its router, and that router's hardware address was the one
-   recorded. Not measured: whether a VPN app then lets the home's devices reach the Mac.
+   port's address and `127.0.0.1` only; (3) when the network is not the recorded one, the words name `auster
+   network`; (4) one setting, the household's to change at the Mac: any Wi-Fi or wired network with a private
+   address, for a Mac that stays where it is. No subnet now: that is the front door's (above). The plan:
+   `docs/plans/home-network.md`, to check before it is built. Measured 2026-12-02 with a VPN holding the default
+   route: the home port kept its own route to its router, and that router's hardware address was the one recorded.
+   Not measured: whether a VPN app then lets the home's devices reach the Mac.
 2. v0.1.1 is out (2026-12-02). Left: U8's exit criterion 8 (UL7), on the owner's word; and the first real `auster
    update`, which opens its `.command` file in Terminal at the Mac's screen (a D12 check no test makes: the tests
    replace `open`). It needs a Mac still on an older version when `release` moves: step 5 leaves the Mac it runs on
@@ -157,8 +167,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    longer gives back the earlier programs once the server check has passed (it deletes `jobs/previous/`). A second
    Mac is expected within days: installed from the release line before the next release is published, it takes
    that release by `auster update`.
-3. `report` (`auster report`, built 2026-12-01, with issue #1's spelling sweep on top), released after v0.1.1 in
-   the order the owner gives it and item 1, once reports@auster.build has received a test message and a report
+3. `report` (`auster report`, built 2026-12-01, with issue #1's spelling sweep on top), released after item 1 as
+   v0.1.3, once reports@auster.build has received a test message and a report
    made on the Studio has been read line by line (the report plan's exit criterion 4).
 4. Phase 1's last item: the power cut (AD15); the planned restart passed 2026-12-02 (`docs/phase-2.md` section 18).
 5. The app's checks left (`docs/phase-2.md` section 17): Handoff, with an iPhone by the Mac, before anyone else
