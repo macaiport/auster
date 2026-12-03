@@ -200,7 +200,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    (`docs/phase-2.md`, section 17). The line was added by hand. Even then, a terminal built into another app did
    not find `auster`: its shells are not login shells, and zsh reads `~/.zprofile` only in a login shell (a new
    Terminal window is one, and found it). The install is to see to it itself, for both kinds of shell; how, and
-   whether a household can still say no, is for a plan. Not planned or placed in a release yet.
+   whether a household can still say no, is planned in `docs/plans/terminal.md` (drafted 2026-12-03, not yet
+   checked; six decisions for the owner, section 8). Not placed in a release yet.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
