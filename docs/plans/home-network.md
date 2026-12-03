@@ -10,7 +10,7 @@
 > **🔧 As-built (2026-12-03):** built, not released. **Part A:** the code and its tests in `fabd51a` (the walk in
 > `home_address`, `address` and `au_router_now`; `au_home_network` calling it; `start_read` and `S_NOT_HOME` in the
 > check job; the words of 3.1, 3.3, 3.5 and 3.6; the stubs; T73, T76, T104, T158, T160 and their mutants), its
-> documents in `3cb8b65`. **Part B, the setting,** in the commit that carries this note: `builds/network` and its
+> documents in `3cb8b65`. **Part B, the setting,** in `7cab1ff`: `builds/network` and its
 > three readers (`au_network_read`; `network_any` in each job); `auster network --any` and `--home`; the fallback
 > in `home_address` and `address`; the words of section 3 for the rule `any`; the guide's account of what the
 > setting opens, with T148's row; T159 in four files with T159a to T159m; the new record in T6's, T87's and T95's
@@ -23,8 +23,12 @@
 > (an empty file, and `auster-record 2` at the readers), and it has two mutants more, T159l and T159m; (5) `auster start` and
 > `auster restart` say where they check the server by the rule, and the guide's "What leaves the Mac" names the
 > setting, both against what this plan first left alone (section 9, 3.9); (6) it is built on the recommendations
-> for N1 to N4, N6 and N8, each the owner's to take back. Not done: exit criterion 6's measurements, which wait for
-> the owner's word, and criterion 5's second half (section 8 settled). Tracking: `SPEC.md`, Next, item 1.
+> for N1 to N4, N6 and N8, each the owner's to take back. Exit criteria 1 to 4 and 7 to 9 are met, and the first
+> half of criterion 5: on `7cab1ff` `tests/run.sh` ended with `test files failed: 0` and `tests/run.sh --mutants`
+> with `mutants: 533 red, 0 not`; `main` is merged into `report` (`927935a`), the whole suite green on the merge,
+> and that branch's plan is corrected where section 4 says (`5f5d9a6`). Not done: exit criterion 6's measurements,
+> which wait for the owner's word, and criterion 5's second half (section 8 settled). Tracking: `SPEC.md`, Next,
+> item 1.
 > **Verify against:** `common/auster-engine` (`home_address`, `network_any`, step 5), `common/auster-check`
 > (`address`, `network_any`, `start_read`, steps 3 and 6), `common/auster` (`au_router_now`, `au_network_read`,
 > `au_cmd_network`, `au_cmd_network_any`, `au_cmd_network_home`, `au_start_words`, `au_cmd_open`, `au_status`,
