@@ -125,6 +125,13 @@ development Mac, with the app's checks (`docs/phase-2.md`, section 17); `main`, 
 release page made with the project's account (`GH_CONFIG_DIR` set to its `gh` folder), its text the changelog's
 section. Step 8 follows.
 
+**v0.1.1, steps 1 to 3 on 2026-12-02:** the first release to change `AUSTER_SELF_VERSION`, and with it the suite
+went red, 136 of 186 test files: the fixtures ran the repo's `install.sh`, which fetches the tag of its own version
+when the release names another, and their release is v0.1.0. They now run a copy pinned to v0.1.0
+(`tests/install-helpers.sh`, `INSTALL_FX`); T56 reads the real line, which the gate holds to the tag. Then the whole
+suite green (186 test files), the mutants of U8's tests and of the changed ones red (64 of 64), and the gate passing
+every question but the tag. Steps 4 to 8 are the owner's.
+
 ## What the gate asks
 
 `tools/release-gate` prints its questions with `tools/release-gate` and no arguments, and its test is

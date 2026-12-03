@@ -7,7 +7,7 @@
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
 install_env
-same "$(sed -n 's/^AUSTER_SELF_VERSION=//p' "$ROOT/install.sh")" v0.1.0 "this install.sh is version v0.1.0's"
+same "$(sed -n 's/^AUSTER_SELF_VERSION=//p' "$INSTALL_FX")" v0.1.0 "the fixtures' install.sh is version v0.1.0's"
 install_registry "$FX/registry-release.tsv" v0.2.0
 printf 'withdraw\t%s\tsecurity\n' "$IB1" >> "$FX/registry-release.tsv"
 install_tree "$FX/registry-release.tsv" "$COMMIT2"           # release: v0.2.0, order 1 withdrawn since

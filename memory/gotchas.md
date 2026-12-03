@@ -51,6 +51,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 
 ## Testing
 
+### The fixtures followed Auster's own version line (2026-12-02)
+- **Symptom:** v0.1.1's release commit, which changes only `AUSTER_SELF_VERSION`, `registry.tsv`'s version line and
+  the changelog, failed 136 of 186 test files: every fixture install said "GitHub did not give the version v0.1.1".
+- **Root cause:** the fixtures' release named `v0.1.0` in a hundred places, and `install.sh` takes the tag of its
+  own version when the release names another (U9). v0.1.0's rehearsal could not show it: its version never changed.
+- **Prevention:** the fixtures serve and run `$INSTALL_FX`, `install.sh` with its version pinned to `v0.1.0`
+  (`tests/install-helpers.sh`); the release gate holds the real line to the tag, and T56 reads it. A test of the
+  repo's real files reads their version, never a literal.
+
 ### A `while read` loop leaves its last variable empty, so a line kept that way is lost (2026-12-01)
 - **Symptom:** `auster report`'s free disk always read `unreadable`, though `df -k` printed its two lines normally.
 - **Root cause:** `while IFS= read -r l2; do n=$((n + 1)); [ "$n" = 1 ] && l1=$l2; done` keeps line 1 in `l1` and

@@ -35,6 +35,13 @@ URL_B=https://huggingface.co/$REPO_B/resolve/$COMMIT_B/standin-b.gguf
 SA=ab0f65eb5bf514fb809bbd19bffccfb65766c77e480d1651b6f35cc3c17135d7   # stand-in A (tests/helpers.sh)
 SB=e5cb32f318ff6f9b2ff9ae5762be574abe6c3bccfedfe76a15d51ecdfac86590   # stand-in B
 DATA_REL="Library/Application Support/Auster"
+# The install.sh the fixtures serve and run: $ROOT's (the mutant's copy under --mutants), its own version
+# (AUSTER_SELF_VERSION) set to v0.1.0, the fixtures' release. An install from a release of another version takes the tag
+# of install.sh's own (U9), so the suite would follow every release commit's version line; the release gate holds the
+# real line equal to the tag (found at v0.1.1, the first release to change it). T56 reads the real line
+INSTALL_FX=$(mktemp "${TMPDIR%/}/install-fx.XXXXXX")
+cp -p "$ROOT/install.sh" "$INSTALL_FX"
+sed 's/^AUSTER_SELF_VERSION=.*/AUSTER_SELF_VERSION=v0.1.0/' "$ROOT/install.sh" > "$INSTALL_FX"
 
 install_env() { # -> W, a work folder; H, a home from make_home (a space, an apostrophe and &); FX, the
   # fixtures, with routes to them; the stub engine set to list b12359's devices and pass the recipe's test;
@@ -117,7 +124,7 @@ install_tree() { # REGISTRY [COMMIT [PAX-COMMIT [FOLDER]]] -> the tree of COMMIT
   local reg=$1 c=${2:-$COMMIT}
   local pax=${3:-$c} folder=${4:-auster-$c} src="$FX/tree-src-$c"
   rm -rf "$src"; mkdir -p "$src"
-  cp "$ROOT/install.sh" "$src/"
+  cp "$INSTALL_FX" "$src/install.sh"
   cp -R "$ROOT/common" "$ROOT/tools" "$FX/assets" "$src/"
   cp "$reg" "$src/registry.tsv"
   printf '# Changelog\n\n## Unreleased\n\n## %s (2026-11-27)\n\n**The tree of %s.** Made by the tests.\n' \
@@ -183,7 +190,7 @@ EOF
 run_install() { # ANSWERS ARG... -> the pasted line, `bash -c "$(install.sh)" auster-install ARG...`, run
   # with HOME=$H and the questions answered from ANSWERS (one a line); output in $W/out, exit code in RC
   printf '%s' "$1" > "$W/answers"; shift
-  HOME="$H" AU_TTY="$W/answers" /bin/bash -c "$(cat "$ROOT/install.sh")" auster-install "$@" > "$W/out" 2>&1
+  HOME="$H" AU_TTY="$W/answers" /bin/bash -c "$(cat "$INSTALL_FX")" auster-install "$@" > "$W/out" 2>&1
   RC=$?
 }
 
