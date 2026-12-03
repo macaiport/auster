@@ -22,13 +22,12 @@
 > words; the record's readers; the installer's question), its record table has two rows more than section 5 lists
 > (an empty file, and `auster-record 2` at the readers), and it has two mutants more, T159l and T159m; (5) `auster start` and
 > `auster restart` say where they check the server by the rule, and the guide's "What leaves the Mac" names the
-> setting, both against what this plan first left alone (section 9, 3.9); (6) it is built on the recommendations
-> for N1 to N4, N6 and N8, each the owner's to take back. Exit criteria 1 to 4 and 7 to 9 are met, and the first
-> half of criterion 5: on `7cab1ff` `tests/run.sh` ended with `test files failed: 0` and `tests/run.sh --mutants`
-> with `mutants: 533 red, 0 not`; `main` is merged into `report` (`927935a`), the whole suite green on the merge,
-> and that branch's plan is corrected where section 4 says (`5f5d9a6`). Not done: exit criterion 6's measurements,
-> which wait for the owner's word, and criterion 5's second half (section 8 settled). Tracking: `SPEC.md`, Next,
-> item 1.
+> setting, both against what this plan first left alone (section 9, 3.9); (6) it was built on the recommendations
+> for N1 to N4, N6 and N8 before the owner had answered; the owner accepted all eight on 2026-12-03 (section 8).
+> Exit criteria 1 to 5 and 7 to 9 are met: on `7cab1ff` `tests/run.sh` ended with `test files failed: 0` and
+> `tests/run.sh --mutants` with `mutants: 533 red, 0 not`; `main` is merged into `report` (`927935a`), the whole
+> suite green on the merge, and that branch's plan is corrected where section 4 says (`5f5d9a6`). Not done: exit
+> criterion 6's measurements, which wait for the owner's word. Tracking: `SPEC.md`, Next, item 1.
 > **Verify against:** `common/auster-engine` (`home_address`, `network_any`, step 5), `common/auster-check`
 > (`address`, `network_any`, `start_read`, steps 3 and 6), `common/auster` (`au_router_now`, `au_network_read`,
 > `au_cmd_network`, `au_cmd_network_any`, `au_cmd_network_home`, `au_start_words`, `au_cmd_open`, `au_status`,
@@ -506,12 +505,14 @@ and in every run of the engine job in T159.
 
 **If v0.1.2 is part A alone (N7),** criteria 1 to 3 read for the sentences, tests and mutants marked part A. T159,
 T95's and T87's edits, T148's row, 3.9's part B items and criterion 6's part B measurement wait for part B.
+The owner decided for both parts together (section 8, 2026-12-03), so this paragraph does not apply.
 
 ## 7. Release and rollback
 
 **Placement.** Built on `main`, ahead of `report`, part A first, then part B, and released as v0.1.2 by
-`docs/release.md`; `report` follows as v0.1.3. Part A is whole by itself: if the owner wants the VPN fix out
-before part B is done, v0.1.2 carries part A and part B follows (N7). Nothing else that changes a program rides.
+`docs/release.md`; `report` follows as v0.1.3. Part A is whole by itself and could have gone out alone; both
+parts are built, and the owner decided that v0.1.2 carries both (N7, section 8). Nothing else that changes a
+program rides.
 
 **For a household.** v0.1.2 changes Auster's programs only: no build, no download. A Mac with a VPN connected
 serves where it did not, and so does a Mac whose first port is on another network while a later one is on the
@@ -534,6 +535,10 @@ own server check fails, the run ends with exit 4, and `auster rollback` puts v0.
   (`docs/plans/backup.md`). `auster status` says the setting is on.
 
 ## 8. Decisions for the owner
+
+**Decided (owner, 2026-12-03): all eight as recommended.** Both parts were built on the recommendations before
+the answer, and nothing built changes with it. By N7 both parts go out together as v0.1.2, and by N5 nothing
+else that changes a program rides with them.
 
 | # | Decision | Recommendation |
 |---|---|---|

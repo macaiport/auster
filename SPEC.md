@@ -161,17 +161,17 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    on `main` (2026-12-03), not released:** points 1 to 3, the three programs walking the ports and never reading
    the default route, and the words (T73, T76, T104, T158, T160). It follows the plan's recommendations for the two
    of section 8's eight decisions that shape it (N3, the notification when the Mac is not at home; N8,
-   `auster status` not naming the setting), each the owner's to take back. **Part B, the setting, is built too
-   (2026-12-03), not released:** `auster network --any`, which says what it opens and asks first, and
-   `auster network --home`, which ends it; the record `builds/network`, read by the engine job, the check job and
-   `bin/auster`; the words; the guide's account of what the setting opens (T159, and T87's, T95's and T148's
-   edits). It follows the recommendations for N1, N2, N4 and N6, the owner's to take back likewise. On `7cab1ff`
-   the whole suite is green and so is every mutant (533 red), and `main` is merged into `report` with the suite
-   green on the merge. **Left before v0.1.2 is released,** each on the owner's word: section 8's decisions settled;
-   the measurements of the plan's section 6 on a Mac with a VPN connected, and with the setting on; then
-   `docs/release.md`. Measured 2026-12-02 with a VPN holding the default route: the home port kept its own route to
-   its router, and that router's hardware address was the one recorded. Not measured: whether a VPN app then lets
-   the home's devices reach the Mac.
+   `auster status` not naming the setting). **Part B, the setting, is built too (2026-12-03), not released:**
+   `auster network --any`, which says what it opens and asks first, and `auster network --home`, which ends it; the
+   record `builds/network`, read by the engine job, the check job and `bin/auster`; the words; the guide's account
+   of what the setting opens (T159, and T87's, T95's and T148's edits). It follows the recommendations for N1, N2,
+   N4 and N6. **The owner accepted all eight recommendations (2026-12-03),** so v0.1.2 carries both parts and
+   nothing else that changes a program. On `7cab1ff` the whole suite is green and so is every mutant (533 red), and
+   `main` is merged into `report` with the suite green on the merge. **Left before v0.1.2 is released,** each on
+   the owner's word: the measurements of the plan's section 6 on a Mac with a VPN connected, and with the setting
+   on; then `docs/release.md`. Measured 2026-12-02 with a VPN holding the default route: the home port kept its own
+   route to its router, and that router's hardware address was the one recorded. Not measured: whether a VPN app
+   then lets the home's devices reach the Mac.
 2. v0.1.1 is out (2026-12-02). Left: U8's exit criterion 8 (UL7), on the owner's word; and the first real `auster
    update`, which opens its `.command` file in Terminal at the Mac's screen (a D12 check no test makes: the tests
    replace `open`). It needs a Mac still on an older version when `release` moves: step 5 leaves the Mac it runs on
