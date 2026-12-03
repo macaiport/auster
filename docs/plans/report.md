@@ -218,7 +218,8 @@ staged by a new `tests/report-helpers.sh`: `job_install` (`tests/job-helpers.sh`
 several recipes, `records_fixture three` copied into a test home's data root (`$HOME/Library/Application
 Support/Auster`, the one `au_identity` sets, so that `AU_DATA` cannot be set from outside). The host name
 and the Wi-Fi name can only be planted through `STUB_CMD_DIR` (the `scutil` stub's host name is fixed, and
-`networksetup` answers only `-listallhardwareports`). The
+`networksetup` answers only `-listallhardwareports` and, since v0.1.2, `-listnetworkserviceorder`, neither with
+a network's name). The
 report's keys and value patterns come from `docs/report-fields.tsv`, never restated in a test; each test first
 fails with its own message when that file is missing, and `tests/run.sh --mutants` copies it into each mutant's
 tree (the re-check's blocker: without the copy every mutant would turn red for the missing file alone).
