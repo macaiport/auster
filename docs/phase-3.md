@@ -126,3 +126,41 @@ iMac's, are still to come.
 
 **Decided (owner, 2026-12-02): Devstral Small 2 is the coding recipe's order 1,** bartowski's file above, with no
 order 2 for now (`docs/plans/coders-companion.md`, section 2).
+
+## The context range (2026-12-04)
+
+**How it ran.** `LONG=1 scripts/phase-3/measure-coding.sh`, added for it in `33afa8c` before the run, on Devstral
+Small 2, the coding recipe's order 1, on the development Mac (M5 Max, 64 GB), engine `b12359`, one person at 131,072
+tokens, on the loopback address. The household's engine was stopped for it and started again after, at the owner's
+word; the run took about twelve minutes. Its folder is `runs/p3-20261204-154223-devstral-2-long`. At 128K the engine
+reported the same buffers as on 2026-12-02 (a cache of 20,480 MiB, a working buffer of 706 MiB on the GPU) and was
+ready in 4.7 s. It held one socket, on its own port, and opened none.
+
+**Speeds,** with the first runs' beside them. The engine's prompt cache (`cache_prompt`) was off, so each prompt was
+read whole; 128 tokens were written after each.
+
+| Prompt read | Read at | Time to read it | Then wrote |
+|---|---|---|---|
+| 5,833 tokens (2026-12-02) | 883 tok/s | 7 s | 34.5 tok/s |
+| 23,306 tokens (2026-12-02) | 712 tok/s | 33 s | 27.5 tok/s |
+| 65,238 tokens | 476 tok/s | 137 s | 19.8 tok/s |
+| 122,317 tokens | 326 tok/s | 375 s | 12.8 tok/s |
+
+**Finding a value in a long file** (`scripts/phase-3/long-context.py`): a Python file of numbered functions, with one
+line, `INVOICE_RETRY_LIMIT = 7413`, planted in the function halfway through, and at the end the question of which
+function sets it and to what. It went through the model's own chat template, as an editor's coding agent sends a
+request, at temperature 0.
+
+| The file and question | Read at | Time to read it | Answer |
+|---|---|---|---|
+| 31,586 tokens | 637 tok/s | 50 s | right: function 181 of 363, and 7413 |
+| 63,580 tokens | 467 tok/s | 136 s | right: function 364 of 729, and 7413 |
+| 120,348 tokens | 317 tok/s | 380 s | right: function 685 of 1,370, and 7413 |
+
+**What it says for the range.** At 128K one person needs 34,488 MiB on the GPU (the first runs' figures), within the
+development Mac's limit of 53,084 MiB when the Mac serves no household (option 1, CD1), so section C would give it
+128K there. The answers stayed right to 120K. The cost of length is time: a prompt of 64K tokens takes a little over
+two minutes to read whole, and one of 120K about six; writing slows from 34 to 13 tokens a second. Not measured: how
+much of that an editor's agent pays again on each turn, which depends on how much of each request's beginning the
+engine's prompt cache can reuse; and the 32 GB Mac's GPU limit, which decides whether it can serve 32K (the iMac's
+runs, CD4).

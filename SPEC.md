@@ -200,7 +200,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 5. The app's checks left (`docs/phase-2.md` section 17): Handoff, with an iPhone by the Mac, before anyone else
    installs; Spotlight in a fresh account (UL11); the Dock through the first update that changes the app.
 6. Phase 3's build (`docs/plans/coders-companion.md`, sections 4 and 9), once the coding recipe's context range is
-   decided; Devstral Small 2 is its order 1 (2026-12-02).
+   decided; Devstral Small 2 is its order 1 (2026-12-02). The range was measured on the development Mac on 2026-12-04
+   (`docs/phase-3.md`): answers right to 120K tokens; a prompt of 64K read whole in about two minutes, one of 120K in
+   about six. The choice is the owner's.
 7. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it); Help once the owner
    answers SD6 and mail works (Email Routing to receive, Resend to send replies: SD6 as amended 2026-12-01); the
    launch after v0.1.0 (`docs/plans/site.md` section 10).
