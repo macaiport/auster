@@ -9,8 +9,8 @@ The free pieces for running AI at home already exist: engines, open model weight
 them together takes a weekend in Terminal. Auster aims to do that assembly once, as curated recipes.
 A pasted line installs a recipe, and the result is something a household can leave running.
 
-**Status, 2026-12-03: an alpha.** The first release, v0.1.0, came out on 2026-12-02, and v0.1.1 and
-v0.1.2 have followed ([CHANGELOG.md](CHANGELOG.md)). The first recipe, a household assistant, runs on the
+**Status, 2026-12-04: an alpha.** The first release, v0.1.0, came out on 2026-12-02, and v0.1.1 to
+v0.1.3 have followed ([CHANGELOG.md](CHANGELOG.md)). The first recipe, a household assistant, runs on the
 development Mac, which has taken each release. No one else has been asked to install it yet: adding a device
 to it is still too fiddly to hand to a tester, and a later phase makes that simple first ([SPEC.md](SPEC.md)).
 

@@ -23,6 +23,19 @@ and no release names yet is under "Unreleased", which a release's commit turns i
   out yourself. Adding the line takes the same care, and Auster no longer rewrites a file that is read-only or that
   it cannot read.
 
+## v0.1.3 (2026-12-04)
+
+**An update to Auster's own programs only: no model or engine is downloaded.** It adds one command.
+
+- **`auster report` makes a short report on how Auster runs on this Mac, for you to read.** It shows the report in
+  Terminal and writes the same lines to the file auster-report.txt in your home folder. It sends nothing and opens
+  nothing, and it works while the server is stopped. The report says which version of Auster runs and which build
+  of the recipe, with its setting and speed; the week it was made; the kind of Mac, its chip, memory and macOS
+  version; free disk space and the number of devices, as ranges; and how the server's checks, starts and updates
+  have gone. It never holds a question or an answer, a name, a key, an address, a path, a day or a time, or anything
+  else that names this Mac. If you want to share it with the Auster project, read it first, then email the file to
+  reports@auster.build.
+
 ## v0.1.2 (2026-12-03)
 
 **An update to Auster's own programs only: no model or engine is downloaded.** It changes how Auster finds the

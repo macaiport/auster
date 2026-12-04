@@ -151,6 +151,14 @@ this time the engine job started the engine by itself and the server check passe
 measurements of `docs/plans/home-network.md`'s exit criterion 6 were made the same day, before the push. Then `main`,
 the tag and `release` pushed, and the release page made with the project's account.
 
+**Cut on 2026-12-04:** v0.1.3 at `5ba9c2b`, steps 1 to 7 on the owner's word. `report` came into `main` by a
+fast-forward; it had left `## Unreleased` empty, so the release commit wrote the section. The whole suite green (201
+test files) and the gate passing every question but the tag; then the tag, the gate passing every question. Step 5
+on the development Mac, its answers from a file (`AU_TTY`) as before: a first run answering no, to read the question
+(the programs from v0.1.2 to v0.1.3, nothing downloaded), then yes; the server check passed at 75.0 tokens a second
+and `auster status` named v0.1.3. Then `main`, the tag and `release` pushed, and the release page made with the
+project's account.
+
 ## What the gate asks
 
 `tools/release-gate` prints its questions with `tools/release-gate` and no arguments, and its test is
