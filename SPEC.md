@@ -205,9 +205,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    about six. **Decided (owner, 2026-12-04): 32,768 to 131,072 a person,** section C giving each Mac the most that
    fits (CD5). Built after the front door (item 10). The iMac (M6, 32 GB), for the runs on the smallest Mac and its GPU
    limit, is expected between 2026-12-11 and 2026-12-15 (owner, 2026-12-04).
-7. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it); Help once the owner
-   answers SD6 and mail works (Email Routing to receive, Resend to send replies: SD6 as amended 2026-12-01); the
-   launch after v0.1.0 (`docs/plans/site.md` section 10).
+7. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it; the website's issue 6);
+   Help once the owner answers SD6 and mail works (Email Routing to receive, Resend to send replies: SD6 as amended
+   2026-12-01; their records, the website's issue 7); the launch after v0.1.0 (`docs/plans/site.md` section 10).
 8. The README by 2026-12-16 (above). Its status line is dated 2026-12-03 and says alpha. Which of "What it is
    meant to do" v0.1 does is in (2026-12-04, the owner's approval), and so is the count: in daily use
    in one household (the owner, 2026-12-04). Left: the links once the two sites are live.
