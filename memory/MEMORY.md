@@ -9,15 +9,17 @@ local memory for this project, which is never committed.
 - Name: Auster (decided 2026-11-25); GitHub home `macaiport/auster`, counterpart to `macgameport/1launcher`
 - Stack (v0.1 plan): llama.cpp's `llama-server` as the engine; bash 3.2 and JavaScript for Automation on the
   household's Mac, nothing else installed; tests in `tests/run.sh` with mutants. US English spelling (2026-11-30)
-- Phase: 2, v0.1, nearly complete: the app and U8 built, the guide's preview live; v0.1.0 to cut, U8 held for
-  v0.1.1 on the branch `u8-withdrawn`, `auster report` for v0.1.2 on the branch `report` — see [SPEC.md](../SPEC.md)
+- Phase: v0.1.0 to v0.1.3 released (2026-12-02 to 12-04); Terminal finding `auster`, built on the branch
+  `terminal`, waits for v0.1.4; next built is phase 4, the front door (checked, decisions accepted, measurements
+  by hand first), then phase 3's coding recipe (context 32K to 128K decided) — see [SPEC.md](../SPEC.md)
 - Required from the first release: a built-in update, for Auster itself and for its models
 - Remote: `macaiport/auster`, public since 2026-11-26
 
 ## Reference index
 - [../docs/concept.md](../docs/concept.md) — concept, recipe roster, capability matrix, roadmap, open questions
 - [gotchas.md](gotchas.md) — patterns and root causes; read the `##` headings, not the whole file
-- [../docs/plans/](../docs/plans/) — v0.1 (the release), app, backup, site (the guide), withdrawn (U8), report;
-  each carries its check verdict and, once built, an as-built header
+- [../docs/plans/](../docs/plans/) — v0.1 (the release), app, backup, site (the guide), withdrawn (U8), report,
+  home-network, terminal, front-door, coders-companion, local-layer, agents-and-escalation; each carries its check
+  verdict and, once built, an as-built header
 - [../docs/conventions.md](../docs/conventions.md) — where things go on the Mac, the words, the look
 - [../docs/release.md](../docs/release.md) — the rulesets and each release's steps

@@ -19,6 +19,16 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** use `--chat-template-file` with a pinned file, or `--no-jinja` before a built-in
   name. Then check what the model is given with `/apply-template`, not by reading answers.
 
+### macOS's `openssl` (LibreSSL 3.3.6) signs an EC certificate with SHA-1 by default (2026-12-04)
+- **Symptom:** a leaf signed with `openssl x509 -req … -CA … -CAkey …` and an EC P-256 key carried
+  `ecdsa-with-SHA1`, and macOS refused it (`CSSMERR_CSP_ALGID_MISMATCH`); the root made by `req -new -x509` in the
+  same run carried SHA-256. A mutant that dropped `-sha256` survived because its test used RSA keys, which get
+  SHA-256 either way.
+- **Root cause:** LibreSSL's `x509 -req` defaults to SHA-1 for EC keys. Separately, `req -x509 -key <file>` without
+  `-new` reads the key file as a request and fails ("Expecting: CERTIFICATE REQUEST").
+- **Prevention:** pass `-sha256` to every signing; write `req -new -x509`; test with the key type that ships, and
+  read the result with `openssl x509 -noout -text | grep 'Signature Algorithm'`.
+
 ## Environment & config
 
 ### The Bash tool's shell is zsh: no word splitting, and `:` after a name is a modifier (2026-11-28/30)
