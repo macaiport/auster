@@ -2,11 +2,13 @@
 
 > **Status: a draft, 2026-12-04, not yet checked.** Phase 4 (`SPEC.md`: "Auster's own front door, first part:
 > pairing in place of pasted keys, encryption on the home network, accounts with an admin"). Asked for by the owner
-> on 2026-12-01 ("get to phase 4 asap"); written on 2026-12-04, while phase 3 waits for its context range. Nothing
-> here is built before phase 3 closes, and nothing is built from this plan before it is checked (`check it`) and the
-> owner has answered section 14. Code is cited by function name as it stands at `d715993` (`main`, after v0.1.3).
-> Its tests are numbered at the build. Facts measured for this draft are dated; the rest are marked as still to
-> measure, and section 4 measures them first.
+> on 2026-12-01 ("get to phase 4 asap"); written on 2026-12-04, while phase 3 waits for its context range. **FD3
+> decided the same day (owner): "let's build now with CA step and plan for app in the near term"** (section 6), so
+> the front door is built next, ahead of phase 3's build, whose one answer the front door needed (BD14) is already
+> decided (CD1). Nothing is built from this plan before it is checked (`check it`) and the owner has answered the
+> rest of section 14. Its last gate is the ease check (section 1). Code is cited by function name as it stands at
+> `d715993` (`main`, after v0.1.3). Its tests are numbered at the build. Facts measured for this draft are dated;
+> the rest are marked as still to measure, and section 4 measures them first.
 
 ## 1. Why
 
@@ -23,13 +25,22 @@ conversation in the clear, readable by anyone on the same Wi-Fi who sets out to.
 encryption (`SPEC.md`, small businesses), and v0.1.2's `auster network --any` already warns of exactly this.
 
 **v0.1 knows devices, not people.** A key belongs to a device (`keys/<id>` with its name in `keys/<id>.name`,
-`au_key_mint`). Memory, per-person limits and usage figures all need to know who is asking (`docs/plans/local-layer.md`,
-"The base: Auster in the request path", and LD2). An office needs a person removed in one step, every device of
-theirs with them.
+`au_key_mint`). Memory, per-person limits and usage figures all need to know who is asking
+(`docs/plans/local-layer.md`, "The base: Auster in the request path", and LD2). An office needs a person removed in
+one step, every device of theirs with them.
 
 **Revoking cuts answers.** The engine reads its key file only when it starts, so `auster key revoke` restarts it
 (`au_cmd_key_revoke`): 3.9 s on the development Mac, cutting any answer in progress (`docs/phase-2.md`, sections 15
 and 16).
+
+**The check that decides (owner, 2026-12-04):** "We need to keep progress going on the server, but we need to
+remember the goal is to make this easy for users. If we fail the last check, the project will not be adopted and
+will just be wasted tokens." So the front door is not released on its tests alone. Its last gate is **the ease
+check** (section 16, criterion 5): on devices that have never seen Auster, someone in the owner's household other
+than the owner adds a device from what the screens say alone, every action and every warning counted. It passes
+only if pairing is one scan with nothing typed and no choice that leads somewhere wrong, and if a device's first
+time, the trust step included, takes fewer actions than v0.1's ten and needs no help. A fail is not released; its
+cause is written down and the plan reworked, the app (section 6a) sooner among the remedies.
 
 ## 2. What it is
 
@@ -130,13 +141,14 @@ ways, of which the owner picks one:
 | D | **An Auster app on the device accepts the Mac's own certificate,** whose fingerprint the pairing code carries: the app scans, keeps the fingerprint with the credential, and shows the chat page in a web view that trusts that certificate alone. No authority, nothing in Settings. An app's web view can be handed such a certificate by its delegate (Apple's developer forums; M9 measures it on the iOS of the day) | The app installed once, then one scan; iOS asks once to allow the local network | A client in phase 4, against the order of 2026-12-01, though a thin one: a scanner and a web view. The Apple Developer Program, and Apple's review, for anything beyond the owner's own devices. A device without the app (Android, a guest's laptop) still needs A or C. Signing the Mac's own program does nothing here: that tells macOS who made a program, not a phone which server to trust |
 | C | **No browser encryption in phase 4:** pairing over plain HTTP on the home network, TLS only for clients that pin the Mac's certificate from the pairing code (the test client, phase 7's apps); A offered later as an option an admin may require | Nothing beyond pairing | The household's conversations stay readable on the network until phase 7, which phase 4 was meant to end |
 
-**Open, for the owner (2026-12-04: A as written "is a bit kludgy").** In a browser there is no way round A's step
-but B. D is the clean one, and what A stands in for: one scan, nothing in Settings. Its price is the order, a thin
-app before phase 7. If the order holds, the choice is A, measured by M1 to M3 before anything is built and folded
-into the pairing scan (section 7), or C until the app comes. B breaks "nothing leaves the Mac" and makes every
-household depend on a service the project must keep running. M9 measures D, and M2 counts A, before any code is
-written. An App Clip, which opens from a code with nothing installed, looks closed to this: local networking in
-one is reported as restricted (Apple's developer forums; not measured).
+**Decided (owner, 2026-12-04): A now, D in the near term.** The owner first found A as written "a bit kludgy"; in a
+browser there is no way round its step but B, which breaks "nothing leaves the Mac" and makes every household depend
+on a service the project must keep running, and C leaves the conversations readable. D is the clean one, and what A
+stands in for. So phase 4 builds A, with its once-a-device step folded into the pairing scan (section 7) and counted
+by M2 before the step's words and pictures are written; and the app comes next (section 6a), built on the same
+pairing code, so that it replaces the step without a change to the server. An App Clip, which opens from a code with
+nothing installed, looks closed to this: local networking in one is reported as restricted (Apple's developer
+forums; not measured).
 
 **FD4, the certificate's names.** The front door's certificate names the Mac's `.local` name and each address it
 listens on (section 9), with a lifetime within Apple's limit for a certificate under a private authority (825 days,
@@ -144,16 +156,39 @@ by Apple's published requirements; to confirm in M1), and is made again by the f
 changes. Recommended: the pairing link uses the address, which the Camera and every browser reach without mDNS, and
 the certificate carries both.
 
+## 6a. The app, next (near term, its own plan)
+
+**What it is:** a thin app for iPhone and iPad, and nothing more than it needs: it scans the pairing code, keeps the
+credential and the fingerprint of the front door's key in the device's Keychain, and shows the engine's chat page
+in a web view that trusts that one key (way D). No authority, nothing in Settings, no warning; iOS asks once to allow
+the local network. A device without the app (Android, a guest's laptop) keeps A's step.
+
+**When:** its own plan, written once phase 4's build is under way and M9 has measured it; built right after phase 4
+is released, ahead of phase 7's clients. That moves one thin client ahead of the order of 2026-12-01, on the owner's
+word of 2026-12-04; the launcher window, auster.chat and the rest stay in phase 7.
+
+**What phase 4 does for it now,** so that the app needs no change to the server:
+- the pairing code's link carries the certificate's fingerprint from the first release (`#<code>.<fingerprint>`),
+  which a browser ignores and the app keeps;
+- the credential works as a bearer token (section 11), and `docs/api.md` says everything the app uses;
+- a renewed certificate keeps the front door's key, so the fingerprint in an app's Keychain, which is the key's, is
+  not broken by a new address;
+- M9 runs during phase 4, so the app's plan starts from a measurement.
+
+**What it needs that phase 4 does not:** the Apple Developer Program for anything beyond the owner's own devices, and
+Apple's review; a privacy statement for the App Store; its own update path.
+
 ## 7. Pairing: one scan (FD5)
 
 **At the Mac,** the admin runs `auster pair ACCOUNT` (or the Auster app's equivalent, later). It draws a code, as
 `auster key show` does today, that holds a link:
 
-`https://<address>:<port>/pair#<code>`
+`https://<address>:<port>/pair#<code>.<fingerprint>`
 
 - **The code** is 128 random bits (as v0.1's keys: `au_key_new`, `openssl rand -hex 16`), good for one use and ten
   minutes, kept on the Mac only as its hash. It travels after `#`, so the browser never sends it in a request line,
-  a log or a `Referer`; the pairing page's own script reads it and posts it.
+  a log or a `Referer`; the pairing page's own script reads it and posts it. The fingerprint after it is the front
+  door's public key's, which a browser ignores and the app of section 6a keeps.
 - **The device** opens the link from the Camera's banner, which now does the right thing: opening a link is what the
   Camera offers on every device (section 16's finding). The front door checks the code, makes the device's
   credential, sets it (FD5) and sends the browser to the chat page. Nothing is typed.
@@ -161,9 +196,10 @@ the certificate carries both.
   it), so a code read by the wrong phone is seen at once and revoked.
 - **A device that does not yet trust the Mac** (FD3 A) cannot open an `https://` link to it. So the code's link goes
   first to a plain-HTTP page on a second port that serves nothing but this step: it tests the HTTPS address with a
-  request; if trusted, it moves on to `/pair` with the code; if not, it offers the profile and the steps, then
-  moves on. The profile served over plain HTTP could be swapped by someone on the network, so the page and the Mac's
-  screen both show the authority's short fingerprint, and the plan's check decides whether that is enough (section 12).
+  request; if trusted, it moves on to `/pair` with the code; if not, it offers the profile and the steps, then moves
+  on. The profile served over plain HTTP could be swapped by someone on the network, so the page and the Mac's
+  screen both show the authority's short fingerprint, and the plan's check decides whether that is enough (section
+  12).
 - **The Mac's own browser** needs no scan: `auster open` (and the Auster app) makes a code and opens the link at
   `127.0.0.1`, where the front door also listens without TLS (a loopback address is a secure origin to browsers).
 
@@ -228,8 +264,8 @@ written down as one document and has held through a release" (`SPEC.md`). This p
   would break a client is a new prefix, and the old one is kept for a stated time.
 
 **The test client** is a bash script in the suite, using the `curl` macOS ships, with the Mac's certificate (or its
-authority's, FD3) as its only trust: it pairs, keeps its credential, chats over TLS with an answer streamed, and is refused once its
-device is revoked (`SPEC.md`, the guard agreed 2026-12-01).
+authority's, FD3) as its only trust: it pairs, keeps its credential, chats over TLS with an answer streamed, and is
+refused once its device is revoked (`SPEC.md`, the guard agreed 2026-12-01).
 
 **FD9, an app on a real iPhone or iPad before phase 7.** Recommended: the Shortcuts app as the probe (M8), which
 sends requests with headers as an app would and honors the device's trust settings, so iOS's rules for a client
@@ -259,11 +295,11 @@ What the front door must hold, each with a test in section 15:
 
 The update that brings the front door changes how every device reaches the Mac: a new scheme (`https`), so the
 browser sees a new origin. **Conversations live in the browser, by origin** (`docs/phase-2.md`, section 16): each
-device's conversations stay with the old `http://` address and are not shown at the new one. The update's
-question says so before the yes. Recommended (FD10): a clean move. The update fetches the front door, makes its
-certificate (and the authority, under FD3 A), moves the engine to `127.0.0.1`, keeps `keys/` aside untouched for a rollback, and ends by drawing a
-pairing code for the admin's account; each device pairs once. The release is **v0.2.0**: the first version that is
-not a drop-in update.
+device's conversations stay with the old `http://` address and are not shown at the new one. The update's question
+says so before the yes. Recommended (FD10): a clean move. The update fetches the front door, makes its certificate
+(and the authority, under FD3 A), moves the engine to `127.0.0.1`, keeps `keys/` aside untouched for a rollback, and
+ends by drawing a pairing code for the admin's account; each device pairs once. The release is **v0.2.0**: the first
+version that is not a drop-in update.
 
 ## 14. Decisions for the owner
 
@@ -271,15 +307,15 @@ not a drop-in update.
 |---|---|---|
 | FD1 | The front door's language | Go, standard library only, built reproducibly (section 5); not Swift with SwiftNIO, not the Apache macOS ships with bash behind it |
 | FD2 | Signing with the Apple Developer account in phase 4 | No: ad hoc, as the engine is today, measured to run; signing with phase 7's apps |
-| FD3 | How a device comes to trust the Mac | Open: D, an app that accepts the Mac's certificate from the code (clean, but a client in phase 4), or A, the Mac's own authority trusted once a device (browser only, a step in Settings); M2 and M9 measured first |
+| FD3 | How a device comes to trust the Mac | **Decided (owner, 2026-12-04):** A now, the Mac's own authority trusted once a device; D, the app, in the near term (section 6a) |
 | FD4 | The certificate's names, and what the pairing link uses | Both the `.local` name and the address; the link uses the address |
 | FD5 | The credential in a browser | A `Secure`, `HttpOnly`, `SameSite=Strict` cookie |
 | FD6 | A device several people share | Paired to the household account; telling people apart on it waits for memory |
 | FD7 | The admin's commands | Section 8's: `account`, `pair`, `device`; the `key` commands go |
 | FD8 | Where it listens | The rule as it is (BD9 and v0.1.2's setting), applied by the front door; ranges and offices later |
-| FD9 | An app on a real device before phase 7 | Shortcuts as the probe (M8), and M9's throwaway app; a real app only if FD3 is D |
+| FD9 | An app on a real device before phase 7 | Settled by FD3: the app of section 6a, right after phase 4; M8 and M9 measure first |
 | FD10 | Moving an installed Mac | A clean move in v0.2.0: every device pairs once; old conversations stay at the old address |
-| FD11 | When section 4's measurements run | Now, before phase 3 closes: they change nothing installed, and FD3 should not wait for a build |
+| FD11 | When section 4's measurements run | First, before the build: they change nothing installed, and M2's count shapes the trust step's words |
 
 ## 15. Tests
 
@@ -305,20 +341,24 @@ toolchain on the development Mac, not in `tests/run.sh`.
 
 ## 16. Exit criteria
 
-1. FD1 to FD11 answered by the owner; section 4 measured and written up in `docs/phase-4.md`, M2's count beside the
-   baseline's.
-2. This plan checked (`check it`) after section 4, with its fixes folded, before the first commit of the build.
+1. FD1 to FD11 answered by the owner (FD3: 2026-12-04); section 4 measured and written up in `docs/phase-4.md`, M2's
+   count beside the baseline's, before the trust step's words are written.
+2. This plan checked (`check it`), with its fixes folded, before the first commit of the build.
 3. Every test in section 15 passes, each mutant seen red, and the whole suite green.
 4. `docs/api.md` written, and the test client using only what it says.
-5. **On the development Mac, on the owner's word:** an iPhone and an iPad paired by one scan each (the trust step,
-   if FD3 is A, counted the first time), answers over HTTPS on both at once, one revoked with the other's answer finishing, and
-   the actions counted against section 1's baseline.
+5. **The ease check, the last gate (section 1).** On the development Mac, on the owner's word, with an iPhone and an
+   iPad that have never seen Auster: someone in the owner's household other than the owner adds each from what the
+   screens say alone, every action and warning counted and written in `docs/phase-4.md`. It passes only if pairing
+   is one scan with nothing typed and no trap, a device's first time (the trust step included) takes fewer actions
+   than v0.1's ten with no help, both devices answer over HTTPS at once, and one revoked leaves the other's answer
+   finishing. A fail stops the release (section 1).
 6. The guide's Phones and iPads page rewritten for one scan, built and looked at; the design gate.
 7. Released as v0.2.0 through the update, `auster status` naming it, and its header turned as-built.
 
 ## 17. Phase, release and rollback
 
-Phase 4, after phase 3 (`SPEC.md`). Section 4 may run before, by hand (FD11). Released as v0.2.0, through the
+Phase 4, built next, ahead of phase 3's build (owner, 2026-12-04; the status line). Section 4 runs first, by hand
+(FD11). Released as v0.2.0, through the
 built-in update, with the update's question saying that each device pairs once. **Rollback:** `auster rollback`
 gives back v0.1's programs; the update kept `keys/` and `keys/engine.keys` aside, so the engine listens on the network
 again with the devices' old keys, and the front door's records stay unread until the next update. A household that
