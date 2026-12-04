@@ -10,11 +10,11 @@
 > door needed (BD14) is already decided (CD1). The first check found that the trust step could not pass the ease
 > check as written, that the pairing link was not safe, and that the move, rollback, records, release and tests
 > needed design; **the owner restated the ease check (R1, answer (a), 2026-12-04)**, and the rework folds the rest
-> into the sections below (Review corrections, at the foot, keeps each pass's findings). Nothing is built from this
-> plan before the owner has answered the rest of section 14 and section 4 has been measured (section 16, criterion
-> 1). Its last gate is the ease check (section 1). Code is cited by function name as it stands at `8d2684b` (`main`;
-> only documents changed after `d715993`, v0.1.3). Its tests are numbered at the build. Facts measured for this
-> draft are dated; the rest are marked as still to measure, and section 4 measures them first.
+> into the sections below (Review corrections, at the foot, keeps each pass's findings). The owner accepted section
+> 14's recommendations the same day ("Accept all"); nothing is built before section 4 has been measured (section 16,
+> criterion 1). Its last gate is the ease check (section 1). Code is cited by function name as it stands at
+> `8d2684b` (`main`; only documents changed after `d715993`, v0.1.3). Its tests are numbered at the build. Facts
+> measured for this draft are dated; the rest are marked as still to measure, and section 4 measures them first.
 
 ## 1. Why
 
@@ -126,22 +126,22 @@ surface that faces the network, and Apple has taken runtimes out of macOS before
 go in a macOS update. So the front door is compiled: one file, built in this repo and delivered with Auster's own
 programs (section 13a), run by a job of its own like the engine.
 
-**FD1, the language. Recommended: Go, with its standard library only.** An HTTPS server, a reverse proxy that
-streams, TLS and a strong random source are all in Go's standard library (`net/http`, `net/http/httputil`,
-`crypto/tls`, `crypto/rand`), so no third party's code runs in the one program that faces the network, and there is
-nothing to vet beyond the toolchain. Go's reverse proxy flushes a streamed answer at every write (its
-`flushInterval` returns -1 for `text/event-stream`, read in Go's source 2026-12-04). Go builds are reproducible
-without cgo ("as simple as compiling with `CGO_ENABLED=0 go build -trimpath`", go.dev/blog/rebuild), so the release
-gate builds the tag again and compares, and anyone can. It builds for Windows and Linux too, which `SPEC.md` keeps
-in view. The alternative is Swift: Apple's own language, with the Keychain at hand and MLX's Swift API for the
-"engine inside one native app" of the long run (`SPEC.md`, fewest parts); but Swift has no HTTP server of its own,
-so the front door would rest on SwiftNIO, a package the project would pin and vet, or on HTTP parsed by hand over
-Network.framework's listener, and its builds are harder to make byte for byte the same. Go is on the development Mac
-only, never the household's (section 13a).
+**FD1, the language. Decided (owner, 2026-12-04): Go, with its standard library only.** An HTTPS server, a reverse
+proxy that streams, TLS and a strong random source are all in Go's standard library (`net/http`,
+`net/http/httputil`, `crypto/tls`, `crypto/rand`), so no third party's code runs in the one program that faces the
+network, and there is nothing to vet beyond the toolchain. Go's reverse proxy flushes a streamed answer at every
+write (its `flushInterval` returns -1 for `text/event-stream`, read in Go's source 2026-12-04). Go builds are
+reproducible without cgo ("as simple as compiling with `CGO_ENABLED=0 go build -trimpath`", go.dev/blog/rebuild), so
+the release gate builds the tag again and compares, and anyone can. It builds for Windows and Linux too, which
+`SPEC.md` keeps in view. The alternative is Swift: Apple's own language, with the Keychain at hand and MLX's Swift
+API for the "engine inside one native app" of the long run (`SPEC.md`, fewest parts); but Swift has no HTTP server
+of its own, so the front door would rest on SwiftNIO, a package the project would pin and vet, or on HTTP parsed by
+hand over Network.framework's listener, and its builds are harder to make byte for byte the same. Go is on the
+development Mac only, never the household's (section 13a).
 
-**FD2, signing. Recommended: none beyond what the linker gives, for now.** `SPEC.md` assumed the front door needs
-the owner's Apple Developer account. It does not need it to run: the engine Auster installs today (`b12359`, in the
-data root's `engines/`) is signed only ad hoc by its linker (`codesign -dv`: `Signature=adhoc`,
+**FD2, signing. Decided (owner, 2026-12-04): none beyond what the linker gives, for now.** `SPEC.md` assumed the
+front door needs the owner's Apple Developer account. It does not need it to run: the engine Auster installs today
+(`b12359`, in the data root's `engines/`) is signed only ad hoc by its linker (`codesign -dv`: `Signature=adhoc`,
 `flags=0x20002(adhoc,linker-signed)`), carries no quarantine attribute because `curl` fetched it, and runs under
 launchd every day (read 2026-12-04). Go's linker signs darwin/arm64 binaries with the same flags (`adhoc |
 linkerSigned`, read in Go's source, `cmd/internal/codesign`), and the front door reaches the Mac inside the tree
@@ -173,11 +173,11 @@ next (section 6a), on the same codes, so that it replaces the step without a cha
 which opens from a code with nothing installed, is closed to this: "App Clips can't perform local network
 operations" (TN3179).
 
-**FD13, the authority's reach. Recommended: an intermediate constrained to `.local` names, under a root whose key is
-deleted.** At install, in a folder made by `mktemp` inside `door/`'s temporary folder, which is already left out of
-Time Machine (section 13, step 1), and deleted on any exit, Auster makes a root and has it sign one intermediate,
-then deletes the root's key. The intermediate carries the constraint (critical: permitted DNS `local`, every IPv4
-and IPv6 address excluded; path length 0; `serverAuth` alone), in OpenSSL's words
+**FD13, the authority's reach. Decided (owner, 2026-12-04): an intermediate constrained to `.local` names, under a
+root whose key is deleted.** At install, in a folder made by `mktemp` inside `door/`'s temporary folder, which is
+already left out of Time Machine (section 13, step 1), and deleted on any exit, Auster makes a root and has it sign
+one intermediate, then deletes the root's key. The intermediate carries the constraint (critical: permitted DNS
+`local`, every IPv4 and IPv6 address excluded; path length 0; `serverAuth` alone), in OpenSSL's words
 `nameConstraints=critical,permitted;DNS:local,excluded;IP:0.0.0.0/0.0.0.0,excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0`,
 and signs the front door's certificate; every key is EC P-256 (`genpkey -algorithm EC -pkeyopt
 ec_paramgen_curve:P-256`), and every signing command passes `-sha256`, without which LibreSSL's `x509 -req` signs
@@ -292,38 +292,38 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
   listener, at the address they open today, the code never in a path, a query or a log. A browser with a good cookie
   goes straight on, by the rule above, and the code dies unused. The Mac's own conversations stay where they are.
 
-**FD5, the credential in a browser. Recommended: a cookie,** named `__Host-auster`, `Secure`, `HttpOnly`,
-`SameSite=Lax`, `Path=/`, with a `Max-Age` of 400 days, set again whenever it is used, so that a device in use never
-loses it and a revoked one is refused at once: browsers cap a cookie at 400 days (RFC 6265bis; Chrome since version
-104), and one with no expiry is dropped when the browser closes. `Lax`, not `Strict`: a `Strict` cookie is not sent
-on a navigation from another site, such as the trust page or a link in Messages, so a paired device would meet a
-refusal on its first load; what keeps other sites out is section 12's `Origin` rule, which every request that
-changes anything must pass. It holds a 256-bit credential. The chat page never sees it, so the page's own key
-setting stays empty, and the code the model writes and the page runs in its sandbox (`docs/phase-2.md`, section 16)
-cannot read it. A request for the chat page with no good credential gets a page of Auster's own, never the engine's:
-"This device isn't paired with this Mac. Ask whoever runs the Mac to run `auster pair`." On the loopback listener,
-where `auster pair` would draw a code the Mac cannot scan, it says instead: "Open Auster from the Auster app, or run
-`auster open` in Terminal." On the loopback listener the cookie is `auster-local`, `HttpOnly`, `SameSite=Lax`,
-`Path=/`, without `Secure`: Safari drops a `Secure` cookie set over plain HTTP on `127.0.0.1` (WebKit bug 232088,
-open), and that traffic never leaves the Mac. Cookies are not kept apart by port (RFC 6265, section 8.5), so another
-server on `127.0.0.1` that the Mac's browser visits receives it; that is accepted, since any program of that user
-can already run `auster pair`. A client that is not a browser sends the same credential as `Authorization: Bearer`
-(section 11). An origin is per host, so the `.local` name keeps the cookie and the conversations through a new
-address from the router (FD4).
+**FD5, the credential in a browser. Decided (owner, 2026-12-04): a cookie,** named `__Host-auster`, `Secure`,
+`HttpOnly`, `SameSite=Lax`, `Path=/`, with a `Max-Age` of 400 days, set again whenever it is used, so that a device
+in use never loses it and a revoked one is refused at once: browsers cap a cookie at 400 days (RFC 6265bis; Chrome
+since version 104), and one with no expiry is dropped when the browser closes. `Lax`, not `Strict`: a `Strict`
+cookie is not sent on a navigation from another site, such as the trust page or a link in Messages, so a paired
+device would meet a refusal on its first load; what keeps other sites out is section 12's `Origin` rule, which every
+request that changes anything must pass. It holds a 256-bit credential. The chat page never sees it, so the page's
+own key setting stays empty, and the code the model writes and the page runs in its sandbox (`docs/phase-2.md`,
+section 16) cannot read it. A request for the chat page with no good credential gets a page of Auster's own, never
+the engine's: "This device isn't paired with this Mac. Ask whoever runs the Mac to run `auster pair`." On the
+loopback listener, where `auster pair` would draw a code the Mac cannot scan, it says instead: "Open Auster from the
+Auster app, or run `auster open` in Terminal." On the loopback listener the cookie is `auster-local`, `HttpOnly`,
+`SameSite=Lax`, `Path=/`, without `Secure`: Safari drops a `Secure` cookie set over plain HTTP on `127.0.0.1`
+(WebKit bug 232088, open), and that traffic never leaves the Mac. Cookies are not kept apart by port (RFC 6265,
+section 8.5), so another server on `127.0.0.1` that the Mac's browser visits receives it; that is accepted, since
+any program of that user can already run `auster pair`. A client that is not a browser sends the same credential as
+`Authorization: Bearer` (section 11). An origin is per host, so the `.local` name keeps the cookie and the
+conversations through a new address from the router (FD4).
 
-**FD14, delivering the profile. Recommended: from the trust page, and by AirDrop from the Mac where M2 finds it
-costs no more actions.** A profile fetched over plain HTTP could be swapped by someone on the network during the
-trust step, and a swapped root, once trusted, is trusted for every website on that device, a bank's included, since
-a root of the attacker's own carries no constraint. A fingerprint on the trust page guards nothing, since the page
-comes over the same plain HTTP, so the page shows none; `auster pair` shows the authority's full sha256 in groups of
-four, to compare, for whoever wants to, with what the device's own Settings show for the downloaded profile, and the
-household is asked nothing. AirDrop takes the network out of it: the admin aims the profile at the device from the
-Mac. But Apple documents profiles arriving from a website or by email, not by AirDrop (support article 102400); a
-device whose owner does not have the Mac's Apple Account among their contacts must first choose Everyone for 10
-Minutes, and from iOS 26.2 shows a code to type at the Mac (support article 119857); and over SSH no window can
-open. So M2 measures it, and it is chosen only where it costs no more actions than the download. On that route the
-trust page offers no download, and `auster pair` says: "The profile comes only from this Mac, by AirDrop. A page
-that offers to download it is not this Mac's." Section 12 states what remains.
+**FD14, delivering the profile. Decided (owner, 2026-12-04): from the trust page, and by AirDrop from the Mac where
+M2 finds it costs no more actions.** A profile fetched over plain HTTP could be swapped by someone on the network
+during the trust step, and a swapped root, once trusted, is trusted for every website on that device, a bank's
+included, since a root of the attacker's own carries no constraint. A fingerprint on the trust page guards nothing,
+since the page comes over the same plain HTTP, so the page shows none; `auster pair` shows the authority's full
+sha256 in groups of four, to compare, for whoever wants to, with what the device's own Settings show for the
+downloaded profile, and the household is asked nothing. AirDrop takes the network out of it: the admin aims the
+profile at the device from the Mac. But Apple documents profiles arriving from a website or by email, not by AirDrop
+(support article 102400); a device whose owner does not have the Mac's Apple Account among their contacts must first
+choose Everyone for 10 Minutes, and from iOS 26.2 shows a code to type at the Mac (support article 119857); and over
+SSH no window can open. So M2 measures it, and it is chosen only where it costs no more actions than the download.
+On that route the trust page offers no download, and `auster pair` says: "The profile comes only from this Mac, by
+AirDrop. A page that offers to download it is not this Mac's." Section 12 states what remains.
 
 ## 8. Accounts, devices and the admin (FD6, FD7)
 
@@ -350,17 +350,17 @@ that offers to download it is not this Mac's." Section 12 states what remains.
   last used. Not `auster person`, so as not to be confused with `auster people N`, the number of people at once
   (`au_cmd_people`). `auster key add`, `revoke`, `show` and `copy` go.
 
-**FD6, a shared device.** Recommended: paired to the household account. What a shared device asks is nobody's in
-particular, so when memory comes, it sees only what the household shares. Telling people apart on one shared iPad (a
-picker on the page, a short PIN) is left to memory's plan, which is the first thing that needs it.
+**FD6, a shared device.** Decided (owner, 2026-12-04): paired to the household account. What a shared device asks is
+nobody's in particular, so when memory comes, it sees only what the household shares. Telling people apart on one
+shared iPad (a picker on the page, a short PIN) is left to memory's plan, which is the first thing that needs it.
 
 ## 9. Where it listens (FD8)
 
-`SPEC.md` leaves this to this plan. **Recommended for phase 4: the rule as it is,** applied by the front door's job
-as the engine job applies it today (its step 5 and its `start` codes, `common/auster-engine`): the home network
-whose router was recorded (BD9), found by its port (`docs/plans/home-network.md`), or any network with v0.1.2's
-`auster network --any`. Away from it, neither the front door nor the engine runs, as the engine does not run today,
-so a MacBook does not hold the model in memory away from home; `auster open` says so, as it does today.
+`SPEC.md` leaves this to this plan. **Decided for phase 4 (owner, 2026-12-04): the rule as it is,** applied by the
+front door's job as the engine job applies it today (its step 5 and its `start` codes, `common/auster-engine`): the
+home network whose router was recorded (BD9), found by its port (`docs/plans/home-network.md`), or any network with
+v0.1.2's `auster network --any`. Away from it, neither the front door nor the engine runs, as the engine does not
+run today, so a MacBook does not hold the model in memory away from home; `auster open` says so, as it does today.
 
 - **The door job** is a script like the engine job (`common/auster-door`, run by launchd as `local.auster.door`). At
   its start it reads the address under the rule and writes `door/start` (section 9a), makes a new certificate when
@@ -553,7 +553,8 @@ printed both), answers with the trust page, whose no-session branch (section 7) 
 the Mac to the chat page and any other to `auster pair`; so a bookmark or a v0.1 icon leads somewhere, never to a
 dead end. The release is **v0.2.0**, the first version that is not a drop-in update.
 
-**Recommended (FD10): one move, checked through the front door, in this order,** each step after the update's yes:
+**Decided (FD10, owner, 2026-12-04): one move, checked through the front door, in this order,** each step after the
+update's yes:
 
 1. **Prepared, nothing in use changed:** `door/` made as `.door.new.<pid>`, which is left out of Time Machine
    (`tmutil addexclusion`) before any key is written into it, the exclusion following the folder through its rename;
@@ -628,9 +629,13 @@ two ways in, the old one unencrypted.
   under `~/Library/Developer/Auster/go/`, recorded in `CLAUDE.md`'s places outside the repo before it is made; a
   download, the owner's to allow.
 
-## 14. Decisions for the owner
+## 14. The owner's decisions
 
-| | Question | Recommended |
+**The owner accepted every recommendation on 2026-12-04** ("Accept all", after the third check); FD3 and R1 were
+decided earlier the same day. Each is the owner's to reopen, and a measurement in section 4 that contradicts one
+comes back here before the build.
+
+| | Question | Decided (owner, 2026-12-04) |
 |---|---|---|
 | FD1 | The front door's language | Go, standard library only, built reproducibly (section 5); not Swift with SwiftNIO, not the Apache macOS ships with bash behind it |
 | FD2 | Signing with the Apple Developer account in phase 4 | No: ad hoc by Go's linker, as the engine is; signing with the app |
@@ -699,9 +704,9 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 
 ## 16. Exit criteria
 
-1. FD1 to FD14 answered by the owner (FD3 and R1: 2026-12-04); section 4 measured and written up in
-   `docs/phase-4.md`, M2's count beside the baseline's, before the trust step's words are written, and every test
-   authority's key and profile removed.
+1. FD1 to FD14 answered by the owner (done 2026-12-04: FD3 and R1 first, the rest as recommended); section 4
+   measured and written up in `docs/phase-4.md`, M2's count beside the baseline's, before the trust step's words are
+   written, and every test authority's key and profile removed.
 2. This plan checked again (`check it`), with its fixes folded, before the first commit of the build.
 3. Every test in section 15 passes, each mutant seen red, and the whole suite green; the release gate's new
    questions pass on the tag.
