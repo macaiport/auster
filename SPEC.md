@@ -132,7 +132,7 @@ the engine kept out of Time Machine ([`docs/plans/backup.md`](docs/plans/backup.
 that does not have it, once its checks at the Mac pass at the release's step 5); both checked 2026-11-28, and Auster's conventions
 are on one page ([`docs/conventions.md`](docs/conventions.md)). Then `auster report`, a report
 a tester reads and emails to reports@auster.build ([`docs/plans/report.md`](docs/plans/report.md), re-checked
-and built 2026-12-01 on the branch `report`), after U8 and after v0.1.2, which is the home network's (Next, 1); the owner sets that address up with the domain. A tester's Mac, by section C:
+and built 2026-12-01 on the branch `report`), after U8 and after v0.1.2, which is the home network's (Next, 1); the owner set that address up with the domain, and it received a test message on 2026-12-04. A tester's Mac, by section C:
 Apple Silicon with 32 GB or more (24 GB is refused), on macOS 27 (BD15).
 
 **No one but the owner before phase 6 (owner, 2026-12-01, after the key test):** "I think we're going to get to
@@ -182,8 +182,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    Mac is expected within days: installed from the release line before the next release is published, it takes
    that release by `auster update`.
 3. `report` (`auster report`, built 2026-12-01, with issue #1's spelling sweep on top), released after item 1 as
-   v0.1.3, once reports@auster.build has received a test message and a report
-   made on the Studio has been read line by line (the report plan's exit criterion 4).
+   v0.1.3, once a report made on the Studio has been read line by line (the report plan's exit criterion 4);
+   reports@auster.build received its test message on 2026-12-04.
 4. Phase 1's last item: the power cut (AD15); the planned restart passed 2026-12-02 (`docs/phase-2.md` section 18).
 5. The app's checks left (`docs/phase-2.md` section 17): Handoff, with an iPhone by the Mac, before anyone else
    installs; Spotlight in a fresh account (UL11); the Dock through the first update that changes the app.
