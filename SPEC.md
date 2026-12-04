@@ -182,8 +182,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    Mac is expected within days: installed from the release line before the next release is published, it takes
    that release by `auster update`.
 3. `report` (`auster report`, built 2026-12-01, with issue #1's spelling sweep on top), released after item 1 as
-   v0.1.3, once a report made on the Studio has been read line by line (the report plan's exit criterion 4);
-   reports@auster.build received its test message on 2026-12-04.
+   v0.1.3. The report plan's exit criterion 4 is met (2026-12-04): reports@auster.build received a test message,
+   and a report made on the Studio, 26 fields, was read line by line by the owner, with no private value in it.
+   Left: the release (exit criterion 5); Help (criterion 3) waits for SD6.
 4. Phase 1's last item: the power cut (AD15); the planned restart passed 2026-12-02 (`docs/phase-2.md` section 18).
 5. The app's checks left (`docs/phase-2.md` section 17): Handoff, with an iPhone by the Mac, before anyone else
    installs; Spotlight in a fresh account (UL11); the Dock through the first update that changes the app.
