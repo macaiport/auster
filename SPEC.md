@@ -202,9 +202,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    `docs/plans/terminal.md` (the owner accepted its six recommendations on 2026-12-03: the line goes in `~/.zshrc`,
    under the install's yes, and an update adds it where it is missing), checked, and **built on 2026-12-03 on the
    branch `terminal`, for v0.1.4, after `report`'s v0.1.3**. It also fixes a fault in every release so far: `auster
-   remove` can cut `~/.zprofile` short or delete it when its write fails, as on a full disk. Left: merging `report`
-   first, the release, and the plan's exit criteria 4 and 5 (the update on the development Mac, on the owner's word;
-   a second Mac's install).
+   remove` can cut `~/.zprofile` short or delete it when its write fails, as on a full disk. `report` is merged into
+   it (2026-12-03), and is merged again if it changes before v0.1.3. Left: the release, and the plan's exit criteria
+   4 and 5 (the update on the development Mac, on the owner's word; a second Mac's install).
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

@@ -19,7 +19,8 @@
 > `au_zprofile_may`; the copy is made by `au_zprofile_copy`. **(4)** The words review (exit criterion 3) changed one
 sentence of section 4: `use.html`'s says the line "is not in `~/.zshrc`, or Terminal on this account does not read
 that file", since with another shell the line can be there and not read. Exit criteria 1 to 3 and 6 are met at the build; 4, 5 and
-> 7's release are not yet. **Verify against:** `common/auster` (`au_zprofile_may`, `au_zprofile_copy`,
+> 7's release are not yet. `report` was merged into the branch on 2026-12-03 (`9d9a39e`); section 1's cites stay those
+> of `f643552`, and the functions named below are where to look now. **Verify against:** `common/auster` (`au_zprofile_may`, `au_zprofile_copy`,
 > `au_zprofile_add`, `au_zprofile_remove`, `au_tmp_clean`, `au_remove`), `common/driver.sh` (`au_terminal_lines`,
 > `au_step6_question`, `au_update_question`, `au_update_programs_question`, `au_update_yes`, `au_update_line`, the
 > `remove` branch of `au_main`), `tests/t161-install-terminal-line.sh`, `tests/t162-update-terminal-line.sh`,
