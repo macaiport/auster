@@ -25,13 +25,19 @@ belong to them.
 
 - **A recipe is one folder:** a use, a model, the exact file to fetch, the engine and its settings, and
   the findings measured on real Macs.
-- **Auster contains no model weights.** Each file comes from its publisher and must match a size and a
-  checksum recorded here before it is used.
+- **Auster contains no model weights.** Each file comes from its publisher, or from a build the publisher's
+  own page links to, and must match a size and a checksum recorded here before it is used.
 - **Models come from a short list.** A model that is not on it is unsupported by design.
 - **It looks at the Mac it is on and adapts.** What fits in memory, how a model is swapped and how many
   earlier builds stay on disk are worked out on that Mac.
 - **It updates itself, on your word:** one small check a day, a plain account of what changed,
   and nothing downloaded or installed without a yes.
+
+**What v0.1.3 does of this:** all five, for one recipe, the household assistant. A second recipe, for coding in
+an editor on the same Mac, is planned (phase 3 in [SPEC.md](SPEC.md)). It has been measured on one Mac only
+(below), so how it adapts to a Mac with less memory is worked out by its rule but not yet seen. And updates have
+so far been taken only on the development Mac, not yet by `auster update` on a Mac installed from an earlier
+release.
 
 ## Principles
 

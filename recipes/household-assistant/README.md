@@ -2,7 +2,7 @@
 
 A chat assistant for a household. One Mac serves it on the home network with llama.cpp's
 `llama-server`, and each device uses the engine's own chat page with a key of its own. The plan it is
-built from is [`docs/plans/v0.1.md`](../../docs/plans/v0.1.md) (A6 and A7). It cannot be installed yet.
+built from is [`docs/plans/v0.1.md`](../../docs/plans/v0.1.md) (A6 and A7). Released in v0.1.0 (2026-12-02).
 
 For Auster the recipe is the id `rmmsi4vdvxsr4` in [`registry.tsv`](../../registry.tsv). This folder is
 for people; nothing on a Mac is found by its name.
