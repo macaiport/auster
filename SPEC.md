@@ -226,9 +226,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    through the front door. Checked again the same day: build-ready with fixes, folded. The second check moved two
    recommendations: the cookie to `SameSite=Lax` (FD5), and the profile to the trust page by default (FD14). A
    fitted check of that fold found the `Origin` rule grown to cover Bearer requests, which would have refused
-   Auster's own probes; folded. The owner accepted section 14's recommendations the same day ("Accept all"). Before
-   code: Go on the development Mac (a download, the owner's yes), and the measurements by hand (section 4). Its last
-   gate is the ease check.
+   Auster's own probes; folded. The owner accepted section 14's recommendations the same day ("Accept all"). Go
+   1.27.4 installed on the development Mac the same day, on the owner's yes (`CLAUDE.md`, places outside the repo).
+   Before code: the measurements by hand (section 4). Its last gate is the ease check.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

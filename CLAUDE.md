@@ -62,6 +62,13 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   and the repo is public. It is not the data root; section B of the v0.1 plan decides that. Phase 2's
   first step uses it too (`runs/p2-first-step/`), and so do phase 3's measurements (`store/` for the coding
   candidates, `runs/p3-*`, from 2026-12-02). Remove it when phases 2 and 3 no longer measure by hand.
+- **`~/Library/Developer/Auster/go/`**, Go on the development Mac (since 2026-12-04, the owner's yes): the
+  toolchain in `go1.27.4/` (from go.dev, its sha256 checked), with `path/` and `cache/` beside it. Needed to
+  build the front door (`docs/plans/front-door.md`, section 13a); households never get it. Outside the repo
+  because it is a 68 MB download of someone else's tools. Run it as `GOTOOLCHAIN=local
+  GOPATH=~/Library/Developer/Auster/go/path GOCACHE=~/Library/Developer/Auster/go/cache
+  ~/Library/Developer/Auster/go/go1.27.4/bin/go`, so it fetches no other toolchain and never makes `~/go`. It
+  is not on the PATH, and removing it is deleting the folder.
 
 ## Deliberate deviations from sibling-repo practice
 - **No phases, no SPEC.md** (from 1launcher, declined 2026-11-25). The work here is phased, and
