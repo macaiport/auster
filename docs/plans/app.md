@@ -241,7 +241,8 @@ A measurement that fails stops the part of the plan it carries: 1 sends AP6 to i
 recorded, and a Dock item lost at an update is weighed against signing, which needs the whole bundle
 replaced; 5 stops the app's update until it is understood; 7 stops the app until the origin is understood.
 **Made at v0.1.0's release, 2026-12-02** (`docs/phase-2.md`, section 17): 2, 5, 6 and 7 passed, and 3 for Apps;
-1 deferred (owner), 4 waiting for an update that changes the app, Spotlight's part of 3 for a fresh account.
+1 deferred (owner), then made on 2026-12-04 and passed; 4 waiting for an update that changes the app, Spotlight's
+part of 3 for a fresh account.
 **The code was built before these were made** (owner, 2026-11-28: "build now"), so none of them is yet
 reflected in it; the release that carries the app waits for them.
 

@@ -544,7 +544,7 @@ installed from the release does not see it.
 
 | | Check | Result |
 |---|---|---|
-| 1 | A key put on the clipboard by `key copy` stays off an iPhone nearby (Handoff), and out of Spotlight's clipboard history | **Deferred** (owner, 2026-12-02): no iPhone by the Mac. To make before anyone else installs (phase 6) |
+| 1 | A key put on the clipboard by `key copy` stays off an iPhone nearby (Handoff), and out of Spotlight's clipboard history | **Passed** (owner, 2026-12-04; deferred on 2026-12-02 for want of an iPhone by the Mac): a word copied on the Mac reached the iPhone by Handoff, so it was on; the key put on the clipboard by `auster key copy` did not, nor did Spotlight's clipboard history list it; Return cleared it |
 | 2 | The clear on Return empties the clipboard | Passed: `pbpaste` printed nothing |
 | 3 | Listed by Spotlight and Launchpad | Apps lists it. Spotlight indexes it as an application (`mdls`, `mdfind`) but did not show it, even once it had been opened, among the many files named "auster" on this Mac. To look again in a fresh account (UL11) |
 | 4 | Kept in the Dock, it survives an update that replaces it | Waits for the first update that changes the app; it is kept in the Dock |
@@ -586,8 +586,6 @@ second would be notified as a failure.
 ### Still open, and why
 
 These need the owner, another device or another Mac, or a lasting change to this Mac:
-
-- The app's Handoff check (section 17, check 1), with an iPhone by the Mac.
 
 - Whether `launchctl enable` after `bootout` leaves a label in launchd's list of overrides: the check
   itself writes a lasting entry into this Mac's launchd settings.
