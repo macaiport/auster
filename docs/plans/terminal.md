@@ -8,7 +8,7 @@
 > can cut short or delete `~/.zprofile` when its write fails (section 1). Tracking: `SPEC.md`, Next, item 9.
 
 > **🔧 As-built (2026-12-03):** built on the branch `terminal`, cut from `main` at `f643552` (before `report`'s v0.1.3
-> is merged, so the cites of section 1 are `main`'s), in the branch's first commit; to be released as v0.1.4 after
+> is merged, so the cites of section 1 are `main`'s), in `6b0ea38`; to be released as v0.1.4 after
 > v0.1.3 (T6). The build began from the code and tests the pass-1 builder left in its worktree, which predated the
 > fold, and brought them to sections 3 to 6. Deviations: **(1)** T162c and T162f are T24b and T24c, in T24, which has
 > the hand-built recipes a run with two questions needs (a test number's mutants run only that number's files); T24's
