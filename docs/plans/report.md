@@ -1,7 +1,8 @@
 # `auster report`: a report the person reads and sends
 
-> **🔧 As-built (2026-12-01):** built, on the branch `report`, made from `u8-withdrawn` (with `main`'s documents) and
-> held until v0.1.1 is out, then released as v0.1.2 (RD5). Commits: `3593734` (this plan's re-check folded), `3d064f0`
+> **🔧 As-built (2026-12-01; released 2026-12-04):** built, on the branch `report`, made from `u8-withdrawn` (with
+> `main`'s documents), and released as v0.1.3 on 2026-12-04 (tag and `release` at `5ba9c2b`), after v0.1.2, which the
+> home network took (RD5 allowed v0.1.2 at the earliest). Commits: `3593734` (this plan's re-check folded), `3d064f0`
 > (the command in `common/auster`: `au_cmd_report` and its `au_rep_*` helpers, `report:1`, `au_usage`, the EXIT trap's
 > `au_rep_clean`, the header's lists; `docs/report-fields.tsv`; T121 to T128 and their 39 mutants; `tests/run.sh`'s copy
 > of the field list; `tests/stubs/df` and the chip's name in `tests/stubs/sysctl`), then the documents of exit criterion
@@ -11,7 +12,9 @@
 > (`memory/gotchas.md`, 2026-12-01), and its start is tested apart; the guide's home page and What leaves the Mac now
 > say what Auster sends, where they said what is sent. T123 reads its hostile cases as the code has them: a link to a
 > file, or a folder, in a record's place gives `unreadable`; a link to a folder fails `au_root_check` (exit 1). Not yet
-> done: exit criteria 3 (the Help page, with SD6) and 5 (the release). Exit criterion 4 was met on 2026-12-04:
+> done: exit criterion 3 (the Help page, with SD6). Exit criterion 5: `docs/release.md` step 5 took v0.1.3 on the
+> development Mac through the update's driver, and `auster status` named it; not through `auster update` itself,
+> which needs a Mac still on an older version when `release` moves (`SPEC.md`, Next 2). Exit criterion 4 was met on 2026-12-04:
 > reports@auster.build received its test message, and a report made on the development Mac's real install, 26 fields
 > (the Mac's 18 and one recipe's 8), was read line by line by the owner, with no private value in it. The report is
 > kept in `private/`; this plan has no tracking issue, so this note is the record of the read. Verify against: `common/auster` (`au_cmd_report`,
