@@ -12,6 +12,8 @@
 #
 #   scripts/phase-3/measure-coding.sh <model.gguf> <label> [tool-call temperature, default 0.15]
 #
+# LONG=1 measures the context range instead (added 2026-12-04): the engine at 128K, the speeds at prompts of
+# about 64K and 120K, and long-context.py beside this file at about 32K, 64K and 120K.
 # FIGURES_ONLY=1 stops after item 1. The engine runs with -lv 4, as phase 1 measured: at its default verbosity
 # b12359 does not print its buffer sizes (the first runs of 2026-12-02 lacked them for that reason).
 #
@@ -84,14 +86,9 @@ say "== $LABEL: $(basename "$MODEL"), engine b12359, one person, $(date '+%F %T'
 say "template: $($PY "$ROOT/scripts/phase-2/gguf-template.py" "$MODEL" "$RUN/template.jinja" | tr '\n' ' ')"
 [ -s "$RUN/template.jinja" ] || { say "the model file carries no chat template"; exit 1; }
 
-# 1. Figures at 32K and 128K, then 64K, which stays up for the rest
-for c in 32768 131072; do start $c; figures $c; stop; done
-start 65536; figures 65536
-[ "${FIGURES_ONLY:-}" = 1 ] && { stop; say "figures only; run folder: $RUN"; exit 0; }
-
-# 2. Speeds, as phase 1 measured them (no prompt cache, 128 tokens written)
+speeds() {  # each $n: a prompt of about n tokens read, as phase 1 measured (no prompt cache, 128 tokens written)
 printf 'Authorization: Bearer %s\n' "$(cat "$RUN/keys.txt")" > "$RUN/ha"; chmod 600 "$RUN/ha"
-for n in 8192 32768; do
+for n in "$@"; do
   $PY - "$n" > "$RUN/p$n.json" <<'EOF'
 import json, sys
 n = int(sys.argv[1])
@@ -104,6 +101,23 @@ EOF
   code=$(curl -s -o "$RUN/p$n.out" -w '%{http_code}' --max-time 900 -H @"$RUN/ha" -H 'Content-Type: application/json' -d @"$RUN/p$n.json" "$URL/completion")
   say "prompt ~$n: code $code, $(json "$RUN/p$n.out" "'%d tokens read at %.0f tok/s; %d written at %.1f tok/s' % (d['timings']['prompt_n'], d['timings']['prompt_per_second'], d['timings']['predicted_n'], d['timings']['predicted_per_second'])")"
 done
+}
+
+if [ "${LONG:-}" = 1 ]; then
+  start 131072; figures 131072
+  speeds 65536 122880
+  $PY "$HERE/long-context.py" "$URL" "$RUN/keys.txt" "$RUN" 32768 65536 122880 | tee -a "$RUN/summary.txt"
+  connections long-context
+  stop; say "run folder: $RUN"; exit 0
+fi
+
+# 1. Figures at 32K and 128K, then 64K, which stays up for the rest
+for c in 32768 131072; do start $c; figures $c; stop; done
+start 65536; figures 65536
+[ "${FIGURES_ONLY:-}" = 1 ] && { stop; say "figures only; run folder: $RUN"; exit 0; }
+
+# 2. Speeds
+speeds 8192 32768
 
 # 3. Ten tool calls
 $PY "$HERE/tool-calls.py" "$URL" "$RUN/keys.txt" "$RUN" "$TEMP" | tee -a "$RUN/summary.txt"
