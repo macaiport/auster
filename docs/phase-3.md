@@ -164,3 +164,7 @@ two minutes to read whole, and one of 120K about six; writing slows from 34 to 1
 much of that an editor's agent pays again on each turn, which depends on how much of each request's beginning the
 engine's prompt cache can reuse; and the 32 GB Mac's GPU limit, which decides whether it can serve 32K (the iMac's
 runs, CD4).
+
+**Decided (owner, 2026-12-04): the coding recipe's context is 32,768 to 131,072 a person,** section C giving each Mac
+the most that fits (`docs/plans/coders-companion.md`, CD5). The other choice was a cap at 65,536, to keep the longest
+read near two minutes.

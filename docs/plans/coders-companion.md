@@ -1,12 +1,13 @@
 # `coders-companion`: a second recipe, as a test of the server's design
 
 > **Status: check-it'd 2026-12-02 — build-ready-with-fixes (pass 2), corrections folded.** Pass 1 found it needed
-> rework; the rework was re-checked the same day. CD1, CD3 and CD4 decided by the owner the same day; CD2's
-> principles set, its detail open (section 8). Devstral Small 2 taken as order 1 after section 5's first runs. Phase 3 (`SPEC.md`, "Phase 3 stays before the front door"). Kept small
-> on purpose: the owner wants the front door soon (2026-12-01), and this phase exists for what it settles before the
-> front door is designed, not as a finished coding product. Code is cited by function name, as it stands at commit
-> `f2faa81`. Its tests are numbered at the build, after T150. The corrections of the check are folded into the
-> sections below and listed at the end.
+> rework; the rework was re-checked the same day. CD1, CD3 and CD4 decided by the owner the same day; CD2's principles
+> set, its detail open (section 8). Devstral Small 2 taken as order 1 after section 5's first runs. The context range
+> set by the owner on 2026-12-04 after the long-context run (CD5). Phase 3 (`SPEC.md`, "Phase 3 stays before the front
+> door"). Kept small on purpose: the owner wants the front door soon (2026-12-01), and this phase exists for what it
+> settles before the front door is designed, not as a finished coding product. Code is cited by function name, as it
+> stands at commit `f2faa81`. Its tests are numbered at the build, after T150. The corrections of the check are folded
+> into the sections below and listed at the end.
 
 ## 1. Why
 
@@ -26,7 +27,7 @@ household's in every place v0.1 had only one answer:
 | Who | up to four people, on their phones and iPads | one person, at this Mac |
 | Where it serves | `127.0.0.1` and the Mac's home-network address | `127.0.0.1` only |
 | A home network | needed at install, and checked at every start (BD9) | not needed: nothing asks about it |
-| Context per person | 8,192 to 32,768 | long: coding agents send whole files; the range is measured (section 5) |
+| Context per person | 8,192 to 32,768 | 32,768 to 131,072, section C giving each Mac the most that fits (CD5) |
 | The client | the engine's chat page | an editor's coding agent, through the OpenAI-style API with tool calls |
 | A device's key | a QR code (B7) | `auster key copy`, this Mac's clipboard only (built for the app); never a QR code |
 | Its test | household questions | code questions with fixed answers, and tool calls (section 4) |
@@ -64,7 +65,8 @@ person: the coding recipe's minimum context, set from section 5, decides whether
 128 GB Mac would hold it beside order 1 if its GPU limit is in the same proportion as the development Mac's, which is
 not measured. An engine cannot see another engine's memory, and a pair over the limit broke both (`docs/phase-2.md`,
 section 6), so section C's sum is the only guard. **Measured 2026-12-02** (`docs/phase-3.md`): both Devstrals need
-18,686 MiB on the GPU for one person at 32K; beside order 2 they miss by 1,073 MiB at 32K and fit at 25,600 a person.
+18,686 MiB on the GPU for one person at 32K; beside order 2 they miss by 1,073 MiB at 32K and fit at 25,600 a person. **With the minimum set at 32,768 (CD5),
+option 3 does not help a 64 GB Mac:** the coding recipe fits beside neither of the household's builds there.
 
 | | Option | What it costs | Decided |
 |---|---|---|---|
@@ -229,6 +231,7 @@ so that one can still be tried (owner, 2026-12-02; the concept's "trust-requires
 | CD2 | The entry rule for a coding build (section 5) | **Principles set:** stable, operable on the hardware, not malicious "or at least approved with emphatic awareness of risk"; then good at its job, licensed for its use, private, and shown rather than claimed. **The detail is open** |
 | CD3 | Candidates: Devstral Small 2 (the newest, 256K, a third party's GGUF: `endorsed`) and Devstral Small 2507 (Mistral's own GGUF: `publisher`, 128K), both measured, with the household's build as a control only; or a second family | **Agreed.** After section 5's first runs: **Devstral Small 2 is order 1** (section 2) |
 | CD4 | Where section 5 runs: the Studio with the household's engine stopped for each run, or the iMac | **Both, and more:** the Studio now, the iMac soon, a lot more runs after that |
+| CD5 | The context a person (decided 2026-12-04, after the long-context run in `docs/phase-3.md`): 32,768 to 131,072, or 32,768 to 65,536 | **32,768 to 131,072,** section C giving each Mac the most that fits. Answers stayed right to 120K; a prompt of 120K takes about six minutes to read whole, which a person pays only when they send one |
 
 ## 9. Tests
 
