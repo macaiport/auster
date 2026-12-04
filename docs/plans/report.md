@@ -11,8 +11,10 @@
 > (`memory/gotchas.md`, 2026-12-01), and its start is tested apart; the guide's home page and What leaves the Mac now
 > say what Auster sends, where they said what is sent. T123 reads its hostile cases as the code has them: a link to a
 > file, or a folder, in a record's place gives `unreadable`; a link to a folder fails `au_root_check` (exit 1). Not yet
-> done: exit criteria 3 (the Help page, with SD6), 4 (a run on the development Mac, read line by line;
-> reports@auster.build received its test message on 2026-12-04) and 5 (the release). Verify against: `common/auster` (`au_cmd_report`,
+> done: exit criteria 3 (the Help page, with SD6) and 5 (the release). Exit criterion 4 was met on 2026-12-04:
+> reports@auster.build received its test message, and a report made on the development Mac's real install, 26 fields
+> (the Mac's 18 and one recipe's 8), was read line by line by the owner, with no private value in it. The report is
+> kept in `private/`; this plan has no tracking issue, so this note is the record of the read. Verify against: `common/auster` (`au_cmd_report`,
 > `au_rep_mac`, `au_rep_recipe`, `au_rep_write`, `au_rep_disk`), `docs/report-fields.tsv`, `tests/t121-report.sh` to
 > `tests/t128-report-recipes.sh`, `tests/report-helpers.sh`.
 
