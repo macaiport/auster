@@ -11,8 +11,9 @@ A pasted line installs a recipe, and the result is something a household can lea
 
 **Status, 2026-12-04: an alpha.** The first release, v0.1.0, came out on 2026-12-02, and v0.1.1 to
 v0.1.3 have followed ([CHANGELOG.md](CHANGELOG.md)). The first recipe, a household assistant, runs on the
-development Mac, which has taken each release. No one else has been asked to install it yet: adding a device
-to it is still too fiddly to hand to a tester, and a later phase makes that simple first ([SPEC.md](SPEC.md)).
+development Mac, which has taken each release, and is in daily use in one household. No one else has been
+asked to install it yet: adding a device to it is still too fiddly to hand to a tester, and a later phase
+makes that simple first ([SPEC.md](SPEC.md)).
 
 Auster began from the pattern of [1launcher](https://github.com/macgameport/1launcher), which does
 the same for Windows games on the Mac, and stands on its own from there. The name is Latin for the south wind.
