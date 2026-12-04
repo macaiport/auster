@@ -3,7 +3,7 @@
 Auster is at the planning stage and is mostly one person's working notes. Corrections are welcome,
 especially:
 
-- **A fact that is wrong or out of date.** Model sizes, licences, access rules and engine behaviour in
+- **A fact that is wrong or out of date.** Model sizes, licenses, access rules and engine behavior in
   `docs/shortlist.md` and `docs/plans/` were read on the dates they give. Say what changed and where
   you read it.
 - **Measurements from other Macs.** Everything measured so far comes from one Mac, an M5 Max with
@@ -22,4 +22,4 @@ especially:
 
 - Adding models that are not on the list, including modified builds whose changes cannot be traced to
   the model's publisher.
-- Ways around a model's licence or its publisher's access terms.
+- Ways around a model's license or its publisher's access terms.

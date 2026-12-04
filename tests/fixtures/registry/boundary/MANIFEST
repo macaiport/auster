@@ -50,9 +50,9 @@ out-sha256-63.tsv	in-upper.tsv	2	engine sha256 of 63 hex digits
 out-sha256-65.tsv	in-upper.tsv	2	engine sha256 of 65 hex digits
 out-sha256-g.tsv	in-upper.tsv	3	model sha256 holding g
 out-sha256-upper.tsv	in-upper.tsv	4	template sha256 with capital hex
-out-licence-31.tsv	in-upper.tsv	3	licence of 31 characters
-out-licence-1.tsv	in-upper.tsv	3	licence of 1 character
-out-licence-upper.tsv	in-upper.tsv	3	licence Apache-2.0
+out-licence-31.tsv	in-upper.tsv	3	license of 31 characters
+out-licence-1.tsv	in-upper.tsv	3	license of 1 character
+out-licence-upper.tsv	in-upper.tsv	3	license Apache-2.0
 out-temperature-1.001.tsv	in-upper.tsv	4	temperature 1.001
 out-temperature-4-places.tsv	in-upper.tsv	4	temperature 0.9999
 out-temperature-01.tsv	in-upper.tsv	4	temperature 01

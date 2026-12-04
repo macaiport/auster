@@ -1,0 +1,3 @@
+# file: common/auster
+# the router's hardware address added
+s/^      au_rep_add memory "\$(au_rep_memory "\$m")"$/&; au_rep_add router "$AU_MAC_ROUTER"/

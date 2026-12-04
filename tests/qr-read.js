@@ -1,6 +1,6 @@
 // tests/qr-read.js: reads back the QR codes common/auster draws (B7, AU_QR_JS), for V7's tests. Run as
 //   osascript -l JavaScript tests/qr-read.js FILE
-// FILE is what a test's AU_SCREEN received. Each run of lines that begin with the drawing's colours is one
+// FILE is what a test's AU_SCREEN received. Each run of lines that begin with the drawing's colors is one
 // code, two module rows a line in half-block characters; each is made into an image, eight pixels a module,
 // and read by Core Image's CIDetector, as phase 2 read its code back (docs/phase-2.md, section 7). It prints
 // one line for each code, in order: the text it holds, or `unreadable`. Pure ASCII.

@@ -233,7 +233,7 @@ What was done first:
    `private/`, which is never tracked. `docs/concept.md` is an edited public version.
 2. The GitHub repo was deleted and created again from a history of one commit, so no commit carries
    those notes. The earlier history is kept privately.
-3. An MIT licence, in the name of the contributors.
+3. An MIT license, in the name of the contributors.
 4. README, CHANGELOG, CONTRIBUTING, SECURITY and CODE_OF_CONDUCT.
 5. A scan of every commit and file for references to the owner's other projects: none.
 6. Repo settings: issues and discussions on, wiki off, private vulnerability reporting on.
@@ -271,7 +271,7 @@ Measured on the Mac Studio (M5 Max, 64 GB) unless a source is named.
   - Its no-egress sandbox is the mechanism `kids-homework-box` and the trust tiers need.
 - **The household server has not been built by hand yet.**
 - **Checked later the same day** ([docs/shortlist.md](docs/shortlist.md)):
-  Mistral Small 4 is 119.4B and Apache 2.0, with no service clause in its licence field; its 4-bit
+  Mistral Small 4 is 119.4B and Apache 2.0, with no service clause in its license field; its 4-bit
   files are 69.5–73.8 GB. Apertus 70B fits at 4 bits (43.7 GB).
 - **Disk:** the Studio had 64.2 GB free of 2.0 TB on 2026-11-26. Phase 1's candidates are about
   44 GB each. **Planning assumption (owner, 2026-11-26): at least 500 GB will be free** once another

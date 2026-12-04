@@ -1,0 +1,31 @@
+# The fields of `auster report` (docs/plans/report.md, section 4): the only lines a report holds. Each line here is a
+# block (mac, once; recipe, once for each recipe), a key and the pattern its value matches whole (an extended regular
+# expression), separated by tabs, in the order a report gives them. Values are made on the Mac from a matched value, a
+# count or a band; `none` means no record, `unreadable` one that cannot be read, `newer` one of a newer format. The tests
+# hold `auster report` to this file (T121 to T128), and auster.build publishes it. A field not here is never added.
+mac	report	^auster-report 1$
+mac	auster	^(v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8}) (release|tag)|none|unreadable|newer)$
+mac	week	^([0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])|unreadable)$
+mac	mac	^(laptop|desktop|unreadable)$
+mac	chip	^(Apple M[1-9][0-9]?( Pro| Max| Ultra)?|other)$
+mac	memory	^(8|16|18|24|32|36|48|64|96|128|192|256|512|other|none|unreadable|newer)$
+mac	gpu-limit	^([0-9]|[1-9][0-9]|100|none|unreadable|newer)$
+mac	macos	^([1-9][0-9]?|unreadable)$
+mac	keep-awake	^(yes|no|none|unreadable|newer)$
+mac	sleep	^(never|allowed|unreadable)$
+mac	disk-free	^(under 50 GB|50 to 99 GB|100 to 249 GB|250 GB or more|unreadable)$
+mac	devices	^(0|1|2 to 3|4 to 7|8 or more)$
+mac	probe	^((ok|slow|open|broken|failed|down|stopped)( [1-9][0-9]{0,6})?|none|unreadable|newer)$
+mac	stopped	^(no|household|open|unreadable|newer)$
+mac	newest-known	^(v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})|none|unreadable|newer)$
+mac	last-check	^([0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])|none|unreadable|newer)$
+mac	withdrawn-told	^(b[a-z2-7]{12} [12]|none|unreadable|newer)$
+mac	unchecked-programs	^(yes|no)$
+recipe	recipe	^r[a-z2-7]{12}$
+recipe	build	^(b[a-z2-7]{12}|none|unreadable|newer)$
+recipe	setting	^([1-9][0-9]? [1-9][0-9]{0,6}|none|unreadable|newer)$
+recipe	speed	^([1-9][0-9]{0,6}|unchecked|none|unreadable|newer)$
+recipe	start	^(starting|keys|engine-hash|not-home|no-network|none|unreadable|newer)$
+recipe	kept	^(0|[1-9][0-9]{0,5})(, [1-9][0-9]{0,5} unreadable)?(, [1-9][0-9]{0,5} newer)?$
+recipe	failed	^(0|[1-9][0-9]{0,5})(, [1-9][0-9]{0,5} unreadable)?(, [1-9][0-9]{0,5} newer)?( b[a-z2-7]{12}@[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])){0,16}( and [1-9][0-9]{0,5} more)?$
+recipe	held	^([0-9]|[1-5][0-9]|6[0-4]|none|unreadable|newer)$

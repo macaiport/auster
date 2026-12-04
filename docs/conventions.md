@@ -20,7 +20,7 @@
 | Whether each job is switched on | launchd's own record, by label, written by `launchctl enable` and `disable`; macOS keeps it outside the home folder, and `auster remove` leaves both labels marked enabled, since it can set that record but not delete it | macOS's | B4, B8 |
 | The line that lets Terminal find `auster`, added on the install's yes or an update's yes | the end of `~/.zshrc`, marked "added by Auster", written through a hidden `~/.zshrc.auster-new.<pid>` made 0600 and renamed into place; never written into a file Auster may not change (a link, not a regular file, not the account's own, or not both readable and writable by it), where the line is printed instead. Versions before v0.1.4 wrote it at the end of `~/.zprofile`, where it may still be. `auster remove` takes it out of both files where it is unchanged, the file itself deleted when nothing else is left in it | as it was; 0644 when Auster creates the file | B6; `docs/plans/terminal.md` |
 | The app (built, not yet released) | `~/Applications/Auster.app`, always a whole bundle: built beside it as a hidden `.Auster.app.new.<pid>` and renamed into place, the one it replaces renamed `.Auster.app.old.<pid>` first and then deleted; its four files also kept in the data root's `app/`, from which `auster app` writes it again | the account's; `~/Applications/` made 0700 when missing, never deleted | `docs/plans/app.md` sections 3 and 5 |
-| A report (planned) | `~/auster-report.txt`, shown in full first | 0600 | `docs/plans/report.md` |
+| A report (built, not yet released) | `~/auster-report.txt`, shown in full first by `auster report`, which the person reads and sends or not; written as a hidden `.auster-report.txt.XXXXXX` beside it, made by `mktemp`, and renamed into place with `mv -h`, so that a link at that name is replaced and never followed; the hidden file removed when the write fails and on any exit (`au_rep_clean`, in `bin/auster`'s EXIT trap) | 0600 | `docs/plans/report.md` |
 | A run's own temporary files | a folder made by `mktemp` in `$TMPDIR` named `auster-<what>.XXXXXX`, deleted on any exit, an interruption included (`common/driver.sh`'s `AU_RUN`, `install.sh`'s `AUSTER_TMP`, and those of `auster`'s server check, `people`, `cleanup`, the check job and the recipes' lines). In `common/auster`, `au_tmp` adds each folder to `AU_TMPS` in the same command that makes it, and the EXIT traps of `bin/auster` and of the driver (`au_cleanup`) delete them all. `common/updates.sh` sets its trap only while its folder exists, so a check stopped while curl waits still ends at once (T136, T137) | 0700 | the code; B1 says what Auster writes outside the data root |
 | `Update Auster.command`, which `auster update` opens in Terminal | a folder of its own made by `mktemp`, which outlives the command that made it; the `.command` file deletes itself and its folder when it ends | 0700 | `common/updates.sh` |
 
@@ -88,9 +88,17 @@ How Auster speaks to a person, in Terminal, in a notification, in an alert or in
 - **US English spelling** (owner, 2026-11-30): learned, license, color. **Codes and identifiers are English labels,
   never translated or respelled:** a translation, when the native apps bring one, changes the words around a code and
   never the code.
+  Left in British spelling on purpose (the sweep of 2026-12-01, issue #1): identifiers in code and tests (the stub
+  engine's `behaviour` setting, `COLOURS` in `tests/qr-read.js`), the registry's term `judgement` (a family in
+  `common/registry-lib.js`), fixture file names, the recipe's test questions in `assets/` (pinned by sha256, so a released
+  version reads them) and the measured inputs in `scripts/` and their copies in `tests/fixtures/`, as they were run.
 - **Plain words,** no jargon a household would need to look up. Numbers with commas (`32,768`); sizes as
   Finder gives them (GB of 1,000); memory as About This Mac gives it (GB of 1,024 MiB) (`au_commas`,
   `au_bytes`, `au_memory` in `common/auster`).
+- **The report's lines are the one exception** to the rules on codes and numbers above: each is a key, a tab and a
+  value by `docs/report-fields.tsv`'s patterns, read against that published list rather than as a sentence, so a
+  code stands alone there (`starting` for the engine job's last start) and a number has no commas (`4 32768` for
+  the setting). Every word around them is a fixed sentence (`docs/plans/report.md` sections 3 and 4).
 - **A claim about what runs where is a measurement,** with the Mac it was measured on (`README.md`'s
   principles).
 - **Exit codes:** 0 done; 1 refused or answered no; 2 usage; 3 not everything was done; 4 the server is

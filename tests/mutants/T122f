@@ -1,0 +1,3 @@
+# file: common/auster
+# local time for the week
+s/^  v=\$(date -u +%G-W%V 2>\/dev\/null) \&\& \[\[ \$v =~ \$AU_RE_WEEK \]\] || v=unreadable$/  v=$(date +%G-W%V 2>\/dev\/null) \&\& [[ $v =~ $AU_RE_WEEK ]] || v=unreadable/

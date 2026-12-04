@@ -25,7 +25,7 @@ under Apache-2.0. Credit: Unsloth, and Mistral AI, whose model it is made for.
 `beb4d612c75af9d10bb0865b20422c8778fa7ea4`). Copied from the llama.cpp repository at tag `b12359`
 (commit `b1b770d90`, as the engine reports itself), and checked against GitHub's hash. Magistral's model
 file carries no template, and Mistral publishes none for it. Credit: the llama.cpp authors, MIT
-licence. ([phase 1, step 3](../../docs/phase-1.md))
+license. ([phase 1, step 3](../../docs/phase-1.md))
 
 ## What the templates do
 

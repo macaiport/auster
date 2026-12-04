@@ -1,0 +1,3 @@
+# file: common/auster
+# <= for < at the disk's lowest edge
+s/^  if \[ "\$b" -lt 50000000000 \]; then printf .under 50 GB.$/  if [ "$b" -le 50000000000 ]; then printf 'under 50 GB'/

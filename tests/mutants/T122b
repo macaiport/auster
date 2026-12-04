@@ -1,0 +1,3 @@
+# file: common/auster
+# the devices' names in place of their count
+s/^  au_rep_add devices "\$v"$/  au_rep_add devices "${AU_KEY_NAMES[*]}"/

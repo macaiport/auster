@@ -209,7 +209,7 @@ bent() { # name, sed expression -> a test file changed by it
 usage "format 2" "$(bent format 's/"auster-test": 1/"auster-test": 2/')" "$URL" "$W/test.key"
 usage "temperature 0.7" "$(bent temp 's/"temperature": 0,/"temperature": 0.7,/')" "$URL" "$W/test.key"
 usage "the speed question at temperature 0.7" "$(bent stemp 's/"max_tokens": 128, "temperature": 0}/"max_tokens": 128, "temperature": 0.7}/')" "$URL" "$W/test.key"
-usage "a misspelt key" "$(bent typo '1,/"mandatory": true/s/"mandatory": true/"mandatroy": true/')" "$URL" "$W/test.key"
+usage "a misspelled key" "$(bent typo '1,/"mandatory": true/s/"mandatory": true/"mandatroy": true/')" "$URL" "$W/test.key"
 usage "a question with no mandatory" "$(bent nomand '1,/"mandatory": true, /s/"mandatory": true, //')" "$URL" "$W/test.key"
 usage "an unknown kind" "$(bent kind 's/"kind": "yesno"/"kind": "yesnoo"/')" "$URL" "$W/test.key"
 usage "a pattern the grader cannot translate" "$(bent pattern 's/"(3(rd)? june|june 3(rd)?)"/"\\\\w+ june"/')" "$URL" "$W/test.key"

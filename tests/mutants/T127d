@@ -1,0 +1,4 @@
+# file: common/auster
+# the .local name added, from scutil
+/^  au_rep_add chip "\$v"$/a\
+  au_rep_add name "$(scutil --get LocalHostName 2>\/dev\/null)"

@@ -1,0 +1,3 @@
+# file: common/auster
+# tried's time in place of its week
+s/&& v=\$(au_rep_week "\${AU_LF\[0\]}"); then :; else v=unreadable; fi$/\&\& v=${AU_LF[0]}; then :; else v=unreadable; fi/

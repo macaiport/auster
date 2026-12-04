@@ -81,8 +81,8 @@ re=$(sed -n "s/^AUSTER_RE_RECIPE='\(.*\)'\$/\1/p" "$I")
 R="$ROOT/registry.tsv"
 ids=$(awk -F'\t' '$1 == "recipe" { lab[$2] = $3 } END { for (i in lab) if (lab[i] == "household-assistant") print i }' "$R")
 case "$ids" in
-  '') fail "registry.tsv has no recipe labelled household-assistant" ;;
-  *$'\n'*) fail "registry.tsv has more than one recipe labelled household-assistant" ;;
+  '') fail "registry.tsv has no recipe labeled household-assistant" ;;
+  *$'\n'*) fail "registry.tsv has more than one recipe labeled household-assistant" ;;
 esac
 ID=$ids
 [[ $ID =~ $re ]] || fail "the household recipe's id in registry.tsv does not match install.sh's AUSTER_RE_RECIPE"

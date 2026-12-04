@@ -1,8 +1,8 @@
-/* The guide's one stylesheet (docs/plans/site.md, SD7 and section 6). Its colours are the website's (auster.works),
+/* The guide's one stylesheet (docs/plans/site.md, SD7 and section 6). Its colors are the website's (auster.works),
    whose stylesheet is the original: a change there is copied here. Links are the mark's pearl, as there.
    System fonts only, and nothing fetched: no other stylesheet, no web font, no image. Light and dark follow the
    system, with no switch. Contrast, WCAG 2 (the site plan's design lens, 2026-11-28): text 16.18 light and 13.80
-   dark, muted text 6.60 and 6.54, links 6.76 and 9.24; on the code colour, text 14.55 and 11.94, muted 5.94 and
+   dark, muted text 6.60 and 6.54, links 6.76 and 9.24; on the code color, text 14.55 and 11.94, muted 5.94 and
    5.66, links 6.08 and 8.00. A link against text is 2.39 and 1.49, below 3:1, so links in text keep their
    underline. */
 

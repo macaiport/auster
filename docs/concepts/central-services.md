@@ -19,7 +19,7 @@ that passes this, is off until a person turns it on, and shows what it sends is 
 
 ## 2. Two roles
 
-- **A collector of figures** (`docs/plans/local-layer.md`, T1) can be built so that the centre learns little: a
+- **A collector of figures** (`docs/plans/local-layer.md`, T1) can be built so that the center learns little: a
   published list of fields, the exact bytes shown on the Mac first, the collector's code and the totals
   published, a relay that hides the sender's address from the collector (Oblivious HTTP, RFC 9458), and
   perhaps aggregation in which no one server sees one household's figures (the IETF's Distributed
@@ -113,7 +113,7 @@ as a Swiss one is of Swiss law; holding nothing is what limits that, whichever t
   foundation](https://proton.me/foundation) as majority owner, without whose consent the company cannot
   change hands.
 - **How trust is spent:** in 2026 an internal memo on staff use of AI drew a backlash from its users;
-  Proton [apologised](https://cybernews.com/ai-news/proton-apology-ai/) and promised to publish more of
+  Proton [apologized](https://cybernews.com/ai-news/proton-apology-ai/) and promised to publish more of
   its code, including how it was made.
 
 **What Auster would take from it:** published code for anything central; independent audits with their

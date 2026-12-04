@@ -64,7 +64,7 @@ What the help of this build says about running it for a household:
 | 1 | Fetched `Magistral-Small-2509-Q4_K_M.gguf` from `mistralai/Magistral-Small-2509-GGUF` at commit `429b90d8…`, with no login, HTTPS only, resumable | 14,334,432,256 bytes in 444 s: 32.3 MB/s, about 7.4 minutes |
 | 2 | Compared the size, then the sha256 | Both equal to the publisher's. Renamed from `.part` only after both matched, and made read-only |
 | 3 | Hashed it twice, to time it (AD13) | `shasum -a 256`: **24.5 s**. `openssl dgst -sha256`: **5.4 s**, the same hash. Both runs probably read from memory, since the file had just been written. Auster should hash with `openssl` |
-| 4 | Read the file's own metadata | Architecture `llama`, 40 layers, 8 key-value heads of 128. **Its context limit is 40,960 tokens.** Mistral's card says 128K, with quality falling past 40K; this file says 40K. **It carries no chat template and no licence field** |
+| 4 | Read the file's own metadata | Architecture `llama`, 40 layers, 8 key-value heads of 128. **Its context limit is 40,960 tokens.** Mistral's card says 128K, with quality falling past 40K; this file says 40K. **It carries no chat template and no license field** |
 
 ## Step 3. Speed, memory, keys and the chat page (2026-11-26, 03:53 to 04:30)
 
@@ -187,7 +187,7 @@ bytes in 1,971 s (22.5 MB/s, sharing the line with model C's download). sha256 e
 **18.3 s** with `openssl`.
 
 **The file:** architecture `mistral4`, 36 layers, 128 experts with 4 used per token and one shared,
-compressed attention (a 256-wide latent). Context stated as 1,048,576. Licence field Apache-2.0. **It
+compressed attention (a 256-wide latent). Context stated as 1,048,576. License field Apache-2.0. **It
 carries its own chat template** (14,121 characters, with tools, reasoning and a default system prompt).
 
 **Memory, from the engine's own report** (`-lv 4`; the process's resident size is not a reliable
@@ -244,7 +244,7 @@ recipe's model is chosen.
 
 **The file:** architecture `apertus`, 80 layers, 8 key-value heads of 128. **Its context limit is
 65,536 tokens.** It carries its own chat template (14,244 characters, with tools; no reasoning marks).
-**No licence field** in the file; the publisher's card says Apache-2.0.
+**No license field** in the file; the publisher's card says Apache-2.0.
 
 **Memory** (the engine's own report):
 
@@ -397,7 +397,7 @@ token, so a longer first question probably reaches weights that were never read 
 question after each start, long enough to reach most of them, would hide this; how long it must be is
 for phase 2 to measure.
 
-## Step 11. When a model does not fit: the engine's two behaviours (2026-11-26)
+## Step 11. When a model does not fit: the engine's two behaviors (2026-11-26)
 
 Model C at a 48K context does not fit on the GPU of this Mac (step 6). Loaded three ways:
 

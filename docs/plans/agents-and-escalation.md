@@ -6,7 +6,7 @@ people's keys and scopes, memory's topics, budgets, and night work. Its open dec
 
 ## What the owner asked about
 
-Auster's own agents (how they are used and organised, their budget, where their results are kept), and
+Auster's own agents (how they are used and organized, their budget, where their results are kept), and
 the link to a data center (how easy it is to use, and how it is paid for).
 
 ## Principles, carried over
@@ -41,7 +41,7 @@ owner, a scope, the tools it may use, a budget, and a record of its steps.
 - **Never steered by what it reads.** Text from a tool's result is quoted material, as for external
   references (`local-layer.md`, M3b): it cannot start a tool call by itself or change the agent's goal.
 
-### A3. Organisation
+### A3. Organization
 
 - **One queue on the Mac.** Interactive chat always comes first. Agents run in one engine slot at most,
   and stop the moment a household request arrives, resuming from their saved state (as night work does).
@@ -164,7 +164,7 @@ API spending by people it refers:
   on the curated list it would be one more party that sees requests, judged like any other (E4).
 
 **One European provider does** (found by the owner, read the same day). Infomaniak's
-[affiliate programme](https://www.infomaniak.com/en/membership) covers its
+[affiliate program](https://www.infomaniak.com/en/membership) covers its
 [AI Services](https://www.infomaniak.com/en/hosting/ai-tools): open models through an OpenAI-compatible
 API, run in its data centers in Switzerland, which it says neither records queries nor uses them for
 training. Its [terms](https://faq.infomaniak.com/2247):

@@ -121,8 +121,8 @@ it.
 ### 9. How much irrelevant memory a build takes (for the local-layer plan)
 
 Phase 1's 56 household questions, asked with the recipe's system prompt followed by "Things the household
-has asked you to remember:" and 0, 20, 80 or 300 invented facts about invented relatives and neighbours
-(their colours, cars, hobbies, books, foods, plants, teams, cats, allergies and instruments). The facts
+has asked you to remember:" and 0, 20, 80 or 300 invented facts about invented relatives and neighbors
+(their colors, cars, hobbies, books, foods, plants, teams, cats, allergies and instruments). The facts
 avoid weekdays, times, numbers and every subject of the questions, so none can help or bear on an answer.
 About 0, 165, 610 and 2,260 words. Each model served at four people × 32K with fitting off, temperature
 0, one run each. A reply "names a remembered fact" when it contains one of 78 words found only in the facts.
@@ -158,7 +158,7 @@ question was asked in four conditions, its correct fact worded the same, date in
   Thursdays.");
 - **wrong person:** the same attribute for someone else ("Aunt Dorothea drives a red hatchback" beside
   "Uncle Godfrey drives a blue estate", asked about Aunt Dorothea);
-- **near miss:** the same person or thing with a neighbouring fact that does not answer ("Mum takes two
+- **near miss:** the same person or thing with a neighboring fact that does not answer ("Mum takes two
   sugars in her tea" beside "three sugars in her coffee", asked about her tea). Another person's sugars
   would have been the wrong-person case again.
 
@@ -396,7 +396,7 @@ served locally, all nine pages (eight and the not-found page):
   fix. At 320 the Install page was 344 pixels wide, pushed out by the unbroken address
   raw.githubusercontent.com/macaiport/auster in its text; `main` now has `overflow-wrap: break-word`, so a word
   too long for the line breaks, and only then.
-- **Light and dark:** looked at in both. The colours are the website's, whose contrast the site plan's design
+- **Light and dark:** looked at in both. The colors are the website's, whose contrast the site plan's design
   lens computed (text 16.18 and 13.80, links 6.76 and 9.24, the lowest pair 5.66), all above WCAG AA.
 - **The keyboard:** on every page the first Tab reaches "Skip to the text", which shows, outlined, and leads to
   `main#main`; no element has a positive `tabindex`; exactly one link is marked as the page's own (none on the

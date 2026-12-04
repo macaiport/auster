@@ -1,0 +1,3 @@
+# file: common/auster
+# the chip's name passed unmatched
+s/^  \[\[ \$v =~ \$s \]\] || v=other$/  :/

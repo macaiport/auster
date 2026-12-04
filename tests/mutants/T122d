@@ -1,0 +1,4 @@
+# file: common/auster
+# a field for the computer's name, from scutil
+/^  au_rep_add chip "\$v"$/a\
+  au_rep_add computer "$(scutil --get ComputerName 2>\/dev\/null)"

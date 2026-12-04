@@ -1,0 +1,3 @@
+# file: common/auster
+# the day in place of the week
+s/^  au_rep_add week "\$v"$/  au_rep_add week "$(date -u +%F)"/

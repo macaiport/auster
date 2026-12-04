@@ -6,6 +6,7 @@
 #   kern.bootsessionuuid    STUB_BOOT_SESSION (5E1A2B3C-0D4E-4F60-8A7B-9C0D1E2F3A4B)
 #   sysctl.proc_translated  1 when STUB_ROSETTA=1 (a Terminal under Rosetta), else 0
 #   kern.osproductversion   STUB_MACOS (27.2);  kern.osrelease 27.2.0;  hw.ncpu 12
+#   machdep.cpu.brand_string  STUB_CPU_BRAND (Apple M5 Max); set it empty for an unknown oid, as STUB_ARM64
 # Any other name is an unknown oid, as on a real Mac: a message on stderr and exit 1.
 . "$(dirname "$0")/../stub-lib.sh"
 stub_begin "$@"
@@ -24,6 +25,7 @@ for name in "$@"; do
     kern.osproductversion) v=${STUB_MACOS:-27.2} ;;
     kern.osrelease) v=27.2.0 ;;
     hw.ncpu) v=12 ;;
+    machdep.cpu.brand_string) v=${STUB_CPU_BRAND-Apple M5 Max} ;;
   esac
   if [ -z "$v" ]; then echo "sysctl: unknown oid '$name'" >&2; rc=1; continue; fi
   if [ "$bare" = 1 ]; then echo "$v"; else echo "$name: $v"; fi

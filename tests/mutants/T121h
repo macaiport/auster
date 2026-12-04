@@ -1,0 +1,3 @@
+# file: common/auster
+# the full macOS version, not its major
+s/then v=\${v%%\.\*}; else v=unreadable; fi$/then :; else v=unreadable; fi/

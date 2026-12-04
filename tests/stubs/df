@@ -1,0 +1,12 @@
+#!/bin/bash
+# Stub df: `df -k PATH` answers from STUB_DF_KB, the free space in KiB, in macOS's own form, on a volume
+# 1,000,000,000 KiB larger than that; with STUB_DF_KB unset, every call goes to the real /bin/df as it is,
+# so that the install's disk rule (C6) reads the real disk as before (docs/plans/report.md, section 8).
+. "$(dirname "$0")/../stub-lib.sh"
+stub_begin "$@"
+[ -n "${STUB_DF_KB:-}" ] || exec /bin/df "$@"
+[ "$#" = 2 ] && [ "$1" = -k ] || stub_untold "df $* is not answered"
+total=$((STUB_DF_KB + 1000000000)) used=1000000000
+printf 'Filesystem     1024-blocks       Used  Available Capacity iused      ifree %%iused  Mounted on\n'
+printf '/dev/disk3s5   %11s %10s %10s      %s%%   4321 1234567890    0%%   /System/Volumes/Data\n' \
+  "$total" "$used" "$STUB_DF_KB" $((used * 100 / total))

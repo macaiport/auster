@@ -1,0 +1,3 @@
+# file: common/auster
+# the speed truncated, not rounded half up
+s/^  case "\$f" in \[5-9\]\*) i=\$((i + 1)) ;; esac$/  :/

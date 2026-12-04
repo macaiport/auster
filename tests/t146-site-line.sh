@@ -46,7 +46,7 @@ fx_install() { # PATTERN LINE... -> the tree's install.sh: a header holding each
     printf "AUSTER_SELF_VERSION=v0.4.2\nAUSTER_RE_RECIPE='%s'\n" "$re"
   } > "$X/install.sh"
 }
-fx_registry() { # ID LABEL -> the tree's registry.tsv: a recipe for code first, then recipe ID labelled LABEL, each with
+fx_registry() { # ID LABEL -> the tree's registry.tsv: a recipe for code first, then recipe ID labeled LABEL, each with
   # its own build, both of one engine
   printf '%s\n' "auster-registry	1	v0.4.2" \
     "engine	eaaaaaaaaaaaa	macos-arm64	b20001	llama-b20001-bin-macos-arm64.tar.gz	1000	$SHA	14" \

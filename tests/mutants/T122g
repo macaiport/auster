@@ -1,0 +1,3 @@
+# file: common/auster
+# the recipe folder's name taken unmatched
+s/^    \[\[ \$r =~ \$AU_RE_RECIPE \]\] \&\& \[ -d "\$d" \] \&\& \[ ! -L "\$d" \] || continue$/    [ -d "$d" ] \&\& [ ! -L "$d" ] || continue/

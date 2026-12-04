@@ -1,0 +1,3 @@
+# file: common/auster
+# a $RANDOM token in the report
+s/^  au_rep_add report 'auster-report 1'$/  au_rep_add report "auster-report 1 $RANDOM"/

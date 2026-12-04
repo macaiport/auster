@@ -1,0 +1,4 @@
+# file: common/auster
+# a field for the Mac's model, from hw.model
+/^  au_rep_add chip "\$v"$/a\
+  au_rep_add model "$(sysctl -n hw.model 2>\/dev\/null)"

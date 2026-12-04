@@ -1,0 +1,3 @@
+# file: common/auster
+# an id made from the data root's path
+s/^  au_rep_add report 'auster-report 1'$/  au_rep_add report "auster-report 1 $(printf %s "$AU_DATA" | cksum | cut -d' ' -f1)"/

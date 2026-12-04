@@ -1,0 +1,3 @@
+# file: common/auster
+# the memory in bytes, not the nearest size in GB
+s/^      au_rep_add memory "\$(au_rep_memory "\$m")"$/      au_rep_add memory "$m"/

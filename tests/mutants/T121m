@@ -1,0 +1,3 @@
+# file: common/auster
+# a field not in the list: the model file of the build
+s/^    au_rep_add setting "\$AU_SV_PEOPLE \$AU_SV_CONTEXT"$/&; au_rep_add model "$AU_SV_MODEL_FILE"/
