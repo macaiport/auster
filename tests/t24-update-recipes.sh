@@ -5,8 +5,11 @@
 # serves one recipe, so launchd's job is played here by a stand-in that serves every recipe's serving on its own port and
 # waits on builds/paused as the engine job does. Answered yes four times: exit 3; A, B and C each still serve their old
 # build, which answers a household key on its own port, with C's candidate in its failed/; the household recipe, after
-# them, is updated to order 1, which serves.
-# Mutant: tests/mutants/T24a (stop at the first failure).
+# them, is updated to order 1, which serves. The home's ~/.zshrc is a link, so Auster leaves it as it is
+# (docs/plans/terminal.md): the first question's account says so, the sentence to add the line yourself is said once,
+# at the first yes, and no later question shows a Terminal line; the link's target is unchanged.
+# Mutants: tests/mutants/T24a (stop at the first failure), T24b (the line's once-a-run flag dropped from the add: the
+# sentence said at each yes), T24c (the account line shown again after the run's attempt).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -21,7 +24,8 @@ REPO_C=example-org/model-c COMMIT_C=3c5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c
 REPO_D=example-org/model-d COMMIT_D=4d6f8a0c2e4a6c8e0a2c4e6a8c0e2a4c6e8a0c2e
 URL_C=https://huggingface.co/$REPO_C/resolve/$COMMIT_C/standin-c.gguf
 URL_D=https://huggingface.co/$REPO_D/resolve/$COMMIT_D/standin-d.gguf
-update_install
+update_install --zshrc-link
+cp "$W/zshrc-elsewhere" "$W/zshrc-target-before"
 waiting_b1   # the household recipe serves order 2 for four at 32,768, order 1 waiting
 
 # models C and D, and D's wrong copy (its last byte changed)
@@ -102,6 +106,11 @@ for x in "$RECA $OA" "$RECB $OB" "$RECC $OC"; do set -- $x; eval "s0_$1=\$(cat \
 
 update_run $'yes\nyes\nyes\nyes\n'
 same "$RC" 3 "three recipes failing, each its own way, and the household recipe after them: exit 3"
+same "$(grep -cF "  Terminal    ~/.zshrc is a link, or not a file Auster may change, so it is left as it is." "$W/out")" 1 \
+  "  ...~/.zshrc a link: the first question's account says it is left as it is, and no later one shows it"
+same "$(grep -cF "~/.zshrc is a link, or not a file Auster may change, so Auster does not change it. For Terminal to find auster" "$W/out")" 1 \
+  "  ...the sentence to add the line yourself is said once in the run"
+[ -L "$H/.zshrc" ] && cmp -s "$W/zshrc-elsewhere" "$W/zshrc-target-before" && ok "  ...the link and its target as they were" || bad "  ...~/.zshrc changed"
 says "The model's download stopped (it answered 200, then the connection was cut) at 100 bytes" "  ...recipe A: its download cut off"
 says "The model that arrived is not the file the registry names (its sha256 differs), so it was deleted." "  ...recipe B: the wrong content"
 says "Build $NC did not pass the recipe's test on this Mac. The recipe recipe-c stays on build $OC." "  ...recipe C: its candidate failed the test"

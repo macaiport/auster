@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the line added before Auster's programs are checked, so a run whose programs fail adds it
+/^au_update_yes()/,/^}/s/^  au_update_programs$/  au_update_line; au_update_programs/

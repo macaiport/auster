@@ -15,7 +15,8 @@ never moved. No tag is ever named `release`.
 These hold before `release` first moves, and need doing only once.
 
 1. **The name's checks are settled** (D3.9). Several names that can never move once anyone has installed
-   carry the name Auster: the data root's path, the job labels, the marked line in `~/.zprofile`. **Done
+   carry the name Auster: the data root's path, the job labels, the marked line in `~/.zshrc` and `~/.zprofile`
+   (`docs/plans/terminal.md`). **Done
    2026-11-28:** the owner's searches found no prior art, no legal clearance is sought, and the name stays.
 2. **The two rulesets are set and shown active** (AD10; D8, exit criterion 5). They stop `release` being
    rewound or deleted and a pushed `v` tag being moved or deleted, by anyone, while they stand. They do not

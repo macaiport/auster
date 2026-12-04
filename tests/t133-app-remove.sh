@@ -14,7 +14,7 @@
 cmd_install --app-link   # the install leaves the link as it is (T130)
 A="$H/Applications" APP="$H/Applications/Auster.app"
 LEFT="Auster.app in the Applications folder of your home folder is not Auster's own app, so it was left as it is."
-NAMES="This stops Auster's server on this Mac, removes its two background jobs, its line in ~/.zprofile and the app Auster in the Applications folder of your home folder."
+NAMES="This stops Auster's server on this Mac, removes its two background jobs, its line in ~/.zshrc or ~/.zprofile and the app Auster in the Applications folder of your home folder."
 
 # --- a link named Auster.app
 t0=$(snapshot "$W/app-elsewhere")

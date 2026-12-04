@@ -63,10 +63,11 @@ engine_program() { # DIR -> DIR/llama-server, a regular file that runs the stub 
   chmod 755 "$1/llama-server"
 }
 
-make_home() { # PARENT [--zprofile-link] [--data-root-link] [--applications] [--applications-link] [--app-link] ->
+make_home() { # PARENT [--zprofile-link] [--zshrc-link] [--data-root-link] [--applications] [--applications-link] [--app-link] ->
   # makes and prints a home folder whose path holds a space, an apostrophe and &, with Library and a two-line
-  # ~/.zprofile, and no ~/Applications unless an option makes one.
+  # ~/.zprofile, and no ~/.zshrc and no ~/Applications unless an option makes one.
   # --zprofile-link: ~/.zprofile is a link to PARENT/zprofile-elsewhere.
+  # --zshrc-link: ~/.zshrc is a link to PARENT/zshrc-elsewhere, which holds one line of the household's.
   # --data-root-link: the data root (B1) is a link to PARENT/data-root-elsewhere, which holds the
   # data root's marker and a file named sentinel.
   # --applications: ~/Applications, mode 0755, empty.
@@ -81,6 +82,7 @@ make_home() { # PARENT [--zprofile-link] [--data-root-link] [--applications] [--
   while [ $# -gt 0 ]; do
     case "$1" in
       --zprofile-link) printf '%s' "$zp" > "$parent/zprofile-elsewhere"; ln -s "$parent/zprofile-elsewhere" "$h/.zprofile" ;;
+      --zshrc-link) printf '# a line the household wrote in zshrc\n' > "$parent/zshrc-elsewhere"; ln -s "$parent/zshrc-elsewhere" "$h/.zshrc" ;;
       --data-root-link)
         mkdir -p "$parent/data-root-elsewhere"
         : > "$parent/data-root-elsewhere/.auster-data-root"; echo keep > "$parent/data-root-elsewhere/sentinel"

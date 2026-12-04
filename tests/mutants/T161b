@@ -1,0 +1,3 @@
+# file: common/auster
+# a ~/.zshrc that is a link is rewritten, not left alone
+/^au_zprofile_add()/,/^}/s/^  if ! au_zprofile_may "\$z"; then$/  if false; then/

@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the old question kept: the line is added only on an answer yes to a question of its own, and none is given
+s/\(au_mac_record; au_device_name;\) au_zprofile_add "\$HOME\/.zshrc"/\1 au_yes "Add one line to the end of ~\/.zshrc?" \&\& au_zprofile_add "$HOME\/.zshrc"/

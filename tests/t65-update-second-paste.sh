@@ -16,7 +16,7 @@
 . "$TESTS/update-run-helpers.sh"
 update_install
 engine_up
-before=$(data_snap); agents=$(snapshot "$H/Library/LaunchAgents"); zp=$(cat "$H/.zprofile")
+before=$(data_snap); agents=$(snapshot "$H/Library/LaunchAgents"); zp=$(cat "$H/.zprofile" "$H/.zshrc")
 pid=$(engine_pid); port=$(cat "$STUB_ENGINE_DIR/ports/8484")
 n=$(wc -l < "$STUB_LOG"); rm -rf "$STUB_CURL_DIR/requests"; : > "$W/screen"
 nc -z 127.0.0.1 8484 && ok "the stub says something answers on 8484" || bad "nothing answers on 8484"
@@ -24,7 +24,7 @@ repaste ''
 same "$RC" 0 "a second paste after a full install: exit 0"
 says "The recipe household: OK. Build $IB1 serves it, for 4 people at 32,768 tokens each." "it prints OK for the recipe"
 same "$(data_snap)" "$before" "nothing in the data root changed but logs/ (serving's port 8484 among it)"
-same "$(snapshot "$H/Library/LaunchAgents"):$(cat "$H/.zprofile")" "$agents:$zp" "the job files and ~/.zprofile as they were"
+same "$(snapshot "$H/Library/LaunchAgents"):$(cat "$H/.zprofile" "$H/.zshrc")" "$agents:$zp" "the job files, ~/.zprofile and ~/.zshrc as they were"
 same "$(job_calls "$n")" "" "no job loaded, booted out, kickstarted, enabled or disabled"
 same "$(engine_pid)" "$pid" "the engine's process is the same"
 same "$(cat "$STUB_ENGINE_DIR/ports/8484" 2>/dev/null)" "$port" "  ...with the same start"

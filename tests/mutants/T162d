@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the account line shown in `auster people`'s question, which never adds it
+s/^  \[ "\$AU_MODE" = people \] || au_terminal_lines .*$/  au_terminal_lines/

@@ -195,16 +195,16 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 8. The README by 2026-12-16 (above). Its status line is dated 2026-12-03 and says alpha. Left: the households
    in daily use, as a count; which of "What it is meant to do" v0.1 does; the links once the two sites are live.
 9. **Terminal finding `auster` after an install** (owner, 2026-12-03: "we need a similar process in the
-   install"). On the Studio, Terminal did not find `auster`, so its key could not be copied: the first install's
-   answers came from a file, which said no to the line in `~/.zprofile`, and nothing offers that line again
-   (`docs/phase-2.md`, section 17). The line was added by hand. Even then, a terminal built into another app did
-   not find `auster`: its shells are not login shells, and zsh reads `~/.zprofile` only in a login shell (a new
-   Terminal window is one, and found it). The install is to see to it itself, for both kinds of shell; how, and
-   whether a household can still say no, is planned in `docs/plans/terminal.md`, for v0.1.4: the owner accepted its
-   six recommendations (2026-12-03; the line goes in `~/.zshrc`, under the install's yes, and an update adds it where
-   it is missing), and it is checked (build-ready-with-fixes, corrections folded). The check found that `auster
-   remove`, in every release so far, can cut `~/.zprofile` short or delete it when its write fails, as on a full
-   disk; the plan fixes that too.
+   install"). On the development Mac, Terminal did not find `auster`, so its key could not be copied: the first
+   install's answers came from a file, which said no to the line in `~/.zprofile`, and nothing offers that line again
+   (`docs/phase-2.md`, section 17). The line was added by hand. Even then, a terminal built into another app did not
+   find `auster`: its shells are not login shells, and zsh reads `~/.zprofile` only in a login shell. Planned in
+   `docs/plans/terminal.md` (the owner accepted its six recommendations on 2026-12-03: the line goes in `~/.zshrc`,
+   under the install's yes, and an update adds it where it is missing), checked, and **built on 2026-12-03 on the
+   branch `terminal`, for v0.1.4, after `report`'s v0.1.3**. It also fixes a fault in every release so far: `auster
+   remove` can cut `~/.zprofile` short or delete it when its write fails, as on a full disk. Left: merging `report`
+   first, the release, and the plan's exit criteria 4 and 5 (the update on the development Mac, on the owner's word;
+   a second Mac's install).
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
