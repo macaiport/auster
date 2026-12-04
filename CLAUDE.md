@@ -69,6 +69,11 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   GOPATH=~/Library/Developer/Auster/go/path GOCACHE=~/Library/Developer/Auster/go/cache
   ~/Library/Developer/Auster/go/go1.27.4/bin/go`, so it fetches no other toolchain and never makes `~/go`. It
   is not on the PATH, and removing it is deleting the folder.
+- **`~/Library/Developer/Auster/phase-4/`**, the front door's measurements by hand (since 2026-12-04;
+  `docs/plans/front-door.md`, section 4): test authorities and certificates, the prototype's binary and its
+  launchd file, and run logs (`runs/`). Excluded from Time Machine (`tmutil addexclusion`, which marks the folder
+  itself), because the test authorities' keys must reach no backup; each run deletes its keys when it ends.
+  Outside the repo for the same reason. Remove it once section 4 is measured and written up in `docs/phase-4.md`.
 
 ## Deliberate deviations from sibling-repo practice
 - **No phases, no SPEC.md** (from 1launcher, declined 2026-11-25). The work here is phased, and
