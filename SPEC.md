@@ -190,7 +190,7 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    at the new version, `auster update` refuses when nothing is waiting (`au_cmd_update`), and `auster rollback` no
    longer gives back the earlier programs once the server check has passed (it deletes `jobs/previous/`). A second
    Mac is expected within days: v0.1.3 was published before it came (owner, 2026-12-04), so it installs v0.1.3
-   from the release line and takes v0.1.4 by `auster update`.
+   from the release line and takes v0.1.4 by `auster update`. Whether it is the iMac of item 6 is not recorded.
 3. `report` (`auster report`, built 2026-12-01, with issue #1's spelling sweep on top). **Released as v0.1.3 on
    2026-12-04** (tag and `release` at `5ba9c2b`), on the owner's word, after the report plan's exit criterion 4:
    reports@auster.build received a test message, and a report made on the Studio, 26 fields, was read line by line
