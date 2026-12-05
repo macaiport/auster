@@ -1,0 +1,3 @@
+# file: door/engine.go
+# answers outside the prefix passed
+s/ || !strings.HasPrefix(id, prefix) {$/ {/

@@ -1,0 +1,4 @@
+# file: door/engine.go
+# the header passed as is
+/^			delete(r.Header, k)$/d
+/^	r.Header.Set("X-Conversation-Id", prefix+id)$/d

@@ -1,0 +1,4 @@
+# file: door/engine.go
+# the header added, not set
+/^			delete(r.Header, k)$/d
+s/^	r.Header.Set("X-Conversation-Id", prefix+id)$/	r.Header.Add("X-Conversation-Id", prefix+id)/
