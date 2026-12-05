@@ -9,11 +9,20 @@ stopped.
 
 | | Status |
 |---|---|
-| M1 | On macOS, measured 2026-12-04 (the plan's row M1 holds the figures). In the browsers: with the owner, since it needs the test root trusted on the Mac |
-| M2, M3, M4, M8, M9 | With the owner's iPhone and iPad (owner, 2026-12-04: "I'll plan the other ones for tomorrow") |
+| M1 | On macOS, measured 2026-12-04 (the plan's row M1 holds the figures). In the browsers: not pursued (below) |
+| M2, M3, M4 | **Measured in part 2026-12-05** with the owner's iPhone, below; the rest not pursued |
 | M5 | **Measured 2026-12-04**, below |
-| M6 | **Measured 2026-12-04**, below, except the firewall's half, which needs a listener on the home network and someone at the screen |
-| M7 | If an Android phone is at hand |
+| M6 | **Measured 2026-12-04**, below; the firewall's half 2026-12-05 |
+| M7, M8 | Not pursued (below) |
+| M9 | Still to do: it is the app's measurement (the plan's section 6a) |
+
+**Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
+the same dev path but just not get sidetracked on browser rabbit holes. keep the eye on the prize so to speak"*. The
+browser's way to trust the Mac (way A) has given its answer, and the app (way D) is the prize. So M1 in the browsers,
+the rest of M2 to M4 (AirDrop, Stolen Device Protection, the iPad, a Home Screen web app, Private Browsing, Chrome,
+Safari's seven-day rule, HTTPS-first), M7 (Android) and M8 (Shortcuts) stop here. And from the same day: *"any
+testing can be done with an automated tool, should be done with an automated tool"*: the owner's hands are for
+what no tool reaches, a real device's camera and a phone on the home network.
 
 **For the session with the devices,** `scripts/phase-4/devices.sh` (written 2026-12-04, tried on the loopback
 address only, with curl in place of a device):
@@ -33,6 +42,9 @@ address only, with curl in place of a device):
   the firewall a new binary under the same job; `stop` deletes every key, waits for both jobs to go, and lists the
   events, the handshakes each listener's clients refused, and the paths.
 - **The firewall** is turned on by the owner beforehand. The script never reads its state.
+- **Changed during the session (2026-12-05):** `start` finds the home address when the default route's interface
+  has none; a plain HTTP request on an HTTPS port gets a 308 to the same path over HTTPS; the trust page links to
+  the chat page.
 
 ## M5: the engine serves TLS itself (2026-12-04)
 
@@ -147,7 +159,7 @@ page's own code at the same tag (`tools/ui/src/lib/services/chat.service.ts`, `u
   prompt and the answer only when the engine's environment sets `LLAMA_SERVER_SLOTS_DEBUG`, which Auster's job does
   not (it starts the engine with `env -i`).
 
-**The choice this leaves for the plan's next check** (not decided here):
+**The choice this left for the plan's next check. Decided (owner, 2026-12-05): "Keep resume, per device",** the first:
 - **Pass the three stream paths, each device's ids kept apart.** The front door puts the device's own identity in
   front of the id, in the header, in `conv_id` and in the lookup's body, and takes it off the lookup's answers, so
   one device cannot reach another's answer even holding its id. The page keeps its resume.
@@ -155,11 +167,10 @@ page's own code at the same tag (`tools/ui/src/lib/services/chat.service.ts`, `u
   stops when its device goes away, as item 4 measured, and frees its slot; an answer is lost when a phone sleeps
   mid-answer. How the page takes the refusals is to be seen.
 
-**Still to measure in M6, with the owner:**
-- **The firewall.** Turn macOS's firewall on (the owner's setting), then run the prototype listening on the
-  Mac's home-network address, not loopback (`devices.sh start`, then `devices.sh rebuild`). Does macOS ask about
-  it, and does it ask again after the prototype is rebuilt?
-- **What the screen shows** while the job starts.
+**The firewall's half (2026-12-05),** with `devices.sh` on the Mac's home address: the owner saw no prompt from
+macOS at `start` or after `rebuild` (a different binary, its `CDHash` new, under the same job), and the iPhone
+reached the program throughout. The script does not read the firewall's state, and whether macOS put the program
+on the firewall's list without asking was not looked at.
 
 **What it says so far.**
 - FD2 holds: the prototype runs under launchd with only the linker's signature, as the engine does.
@@ -168,7 +179,70 @@ page's own code at the same tag (`tools/ui/src/lib/services/chat.service.ts`, `u
 - Two changes for the plan's next check (exit criterion 2), for the list in section 11:
   - `GET /props` passed with `model_path` removed;
   - resumable streaming (`POST /v1/streams/lookup`, `GET` and `DELETE /v1/stream`): passed with each device's ids
-    kept apart, or taken away (read in the engine's source, above).
+    kept apart (owner, 2026-12-05).
+
+## The session with the iPhone (2026-12-05)
+
+The owner's iPhone on iOS 27.2 (Safari's user agent), its default browser Firefox Focus, later switched to Safari.
+`devices.sh` on the Mac's home address; run folder `runs/devices-20261205-133046`, whose `summary.txt` holds each
+step with its time. Two runs of `codes`.
+
+**The trust step (M2), in Focus, the default browser.** The Camera opened the trust code in Focus, and the page
+loaded. Focus cannot take the step at all:
+- the profile, served as `application/x-apple-aspen-config`, showed as its XML, as text on the page;
+- the root alone, served as an attachment, gave "Frame load interrupted".
+
+**The trust step in Safari,** reached from Focus with the page's session kept. iOS's screens, in order:
+1. *"“<the Mac's address>” is trying to download a configuration profile. Do you want to allow this?"*, Ignore or Allow.
+   It names the trust page's host, so a household reads a bare address.
+2. *"Profile Downloaded. Review the profile in the Settings app if you want to install it."*, with Close alone; it
+   does not open Settings.
+3. In Settings, a "Profile Downloaded" row under the account. Install Profile: the profile's name, *"Signed by: Not
+   Signed"* in red, *"Contains: Web Clip, Certificate"*, Install.
+4. Warning: *"Unmanaged Root Certificate"* (added to the trusted list, but *"not trusted for websites until you enable
+   it in Certificate Trust Settings"*) and *"Unsigned Profile"*. Install again, then Profile Installed.
+5. The owner looked under VPN & Device Management for the switch; it is under General, About, Certificate Trust
+   Settings, *"Enable Full Trust for Root certificates"*.
+6. Turning it on: *"Warning: enabling this certificate for websites will allow third parties to view any private
+   data sent to websites."*, Cancel or Continue. The same words whatever the name constraint allows.
+7. Back in Safari the page said the device trusts the Mac with no tap from the owner, but Safari had reloaded the
+   page itself on return. That the page's own probe notices was not shown.
+
+From the trust code to trusted: 657.5 s, the detour through Focus included. The owner, during it: *"Kludge city"*,
+then *"Kludge County Seat"*, and after: *"This is the state of kludge"*.
+
+**The codes (M4).** The Camera read both from Terminal and opened each in the default browser: the `http://` link to
+the Mac's address, and the `https://` link to its `.local` name, which once the root was trusted loaded with no
+warning, in Focus as in Safari (the trust is the system's). A second trust code opened in Safari's tab already on
+the trust page: only the fragment changed, so Safari did not reload, the page kept its old session and the Mac
+waited until the owner reloaded. A page that keeps its session in the fragment must read it again on
+`hashchange`. And when reloading changes nothing on screen, it looks as if it did nothing.
+
+| Run | Trusted after the trust code | Paired after the pairing code | Browser |
+|---|---|---|---|
+| 1 | 657.5 s, the Focus detour included | 57 s | Trust in Safari, pairing in Focus |
+| 2 | 45.2 s, the stuck tab included | 103 s | Safari |
+
+**The credential (M3).**
+- **Focus paired,** loaded the chat page, and streamed an answer through the front door (10,005 bytes in 9.9 s, on
+  the CPU). Closed and reopened, it sent no credential (401; `/cookie`: *"No credential came with this request"*).
+  Focus cannot hold a pairing.
+- **Safari kept it** through being closed and reopened. `/cookie` showed it set again 104 times in three minutes,
+  once on every request the page makes; once a day would do.
+- **With a default browser other than Safari, one device uses two browsers:** the trust step only works in Safari,
+  and the pairing code opens in the default browser. Safari's trust page then offered no way on (the test page
+  now links to the chat page), and Safari was not paired anyway.
+- **The `.local` name typed without `https://`** reached the HTTPS port as plain HTTP, and Go answered "Client sent
+  an HTTP request to an HTTPS server". The test front door now answers with a 308 to the same path over HTTPS.
+- **The chat page on iOS also fetched** its web-app files: `manifest.webmanifest`, `sw.js` and `workbox-*.js`, 48
+  `apple-splash-*.png`, `apple-touch-icon-180x180.png`, `pwa-*.png`, `maskable-icon-512x512.png`, the favicons and
+  `/recommended-mcp/*` (the page's own files, as in M6's table).
+
+**What it says.** Way A works in Safari, fails in Focus at every step, and in Safari fails the ease check: about ten
+minutes and fifteen actions in Settings past warnings meant to frighten, in the owner's words a kludge. That is
+the case for way D, the app, which trusts the Mac by the fingerprint the same codes carry (section 6a); M9 measures
+it. For the plan's next check: the trust page reads its session again on `hashchange` and links onward; an HTTPS
+port answers plain HTTP with a redirect; the credential is renewed less often than on every request.
 
 ## Removals (section 4 asks for each)
 
@@ -177,8 +251,10 @@ page's own code at the same tag (`tools/ui/src/lib/services/chat.service.ts`, `u
   - Each run deleted its server key and the engine's test key when it ended: M5's two runs, M6's run, and the
     `--alias` check.
   - The run folders hold certificates, logs and summaries, and no key.
-- **Launchd jobs.** `local.auster.test-m6` and `local.auster.test-m6-engine` were booted out. Neither is loaded,
-  and no test engine is running.
-- **Profiles and trust.** No profile was installed and no root trusted anywhere. M5 and M6 trust the test root only
-  in each client's own command.
+- **Launchd jobs.** `local.auster.test-m6` and `local.auster.test-m6-engine` were booted out, and on 2026-12-05
+  `local.auster.test-p4-devices` and `local.auster.test-p4-engine` (`devices.sh stop`, which also deleted the run's
+  server keys and the engine's key). None is loaded, and no test engine is running.
+- **Profiles and trust.** M5 and M6 trust the test root only in each client's own command. On 2026-12-05 the
+  iPhone installed authority A's profile, with its Web Clip, and trusted its root fully: **to be removed** by the
+  owner (Settings, General, VPN & Device Management), and the default browser set back.
 - **The scratch folder** stays until section 4 is measured, then is removed (`CLAUDE.md`).

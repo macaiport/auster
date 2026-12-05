@@ -234,7 +234,13 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    fitted check of that fold found the `Origin` rule grown to cover Bearer requests, which would have refused
    Auster's own probes; folded. The owner accepted section 14's recommendations the same day ("Accept all"). Go
    1.27.4 installed on the development Mac the same day, on the owner's yes (`CLAUDE.md`, places outside the repo).
-   Before code: the measurements by hand (section 4). Its last gate is the ease check.
+   Before code: the measurements by hand (section 4). Its last gate is the ease check. **Section 4 measured
+   2026-12-05** (`docs/phase-4.md`): with the iPhone, the browser's trust step works in Safari, fails in Firefox
+   Focus at every step, and fails the ease check in Safari (owner: "This is the state of kludge"); macOS's firewall
+   asked nothing. The rest of the browser measurements stop there (owner, 2026-12-05: "continue along the same dev
+   path but just not get sidetracked on browser rabbit holes. keep the eye on the prize so to speak"); M9, the app's,
+   remains. Resumable answers stay, each device's kept apart (owner, 2026-12-05: "Keep resume, per device"). Next:
+   the plan's next check, folding section 4's findings, then the build.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

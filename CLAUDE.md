@@ -27,6 +27,9 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   on the household's Mac. `registry.tsv` is the registry (A3).
 
 ## How to run things
+- **A tool tests whatever a tool can reach** (owner, 2026-12-05: "any testing can be done with an automated tool,
+  should be done with an automated tool"). The owner's hands are only for what no tool reaches, such as a real
+  device's camera or a phone on the home network.
 - **Tests:** `tests/run.sh` runs every test file under `/bin/bash` 3.2 with an empty environment and a
   PATH of what macOS ships less `timeout`, `jq`, `git`, `brew`, `base32` and `python3` (T98).
   `tests/run.sh 47` runs one test's file; `tests/run.sh --mutants` applies each mutant in
