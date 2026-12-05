@@ -1,0 +1,3 @@
+# file: door/routes.go
+# /health behind the check
+s/^	case p == "\/health" \&\& get:$/	case false \&\& p == "\/health" \&\& get:/

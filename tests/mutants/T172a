@@ -1,0 +1,3 @@
+# file: door/routes.go
+# a revoked credential gets its own words
+/^	if d == nil || r.URL.RawPath != "" {$/{n;s/^		refuse(w, r, l.local())$/		if cred != "" { apiError(w, http.StatusUnauthorized, "revoked", "This device was revoked."); return }; refuse(w, r, l.local())/;}
