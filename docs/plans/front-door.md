@@ -3,7 +3,9 @@
 > **Status: a draft, 2026-12-04; check-it'd 2026-12-04 — needs-rework (pass 1); reworked the same day; check-it'd
 > 2026-12-04 — build-ready-with-fixes (pass 2), its fixes folded the same day; check-it'd 2026-12-04 —
 > build-ready-with-fixes (pass 3, a fitted check of that fold), folded the same day. Section 4 measured 2026-12-05,
-> as far as the owner took it, and its findings folded the same day: not checked since (exit criterion 2).** Phase 4 (`SPEC.md`: "Auster's
+> as far as the owner took it, and its findings folded the same day; check-it'd 2026-12-05 — build-ready-with-fixes
+> (pass 4, a fitted check of that fold), folded the same day; two measurements by tool before the build (exit
+> criterion 2).** Phase 4 (`SPEC.md`: "Auster's
 > own front door, first part: pairing in place of pasted keys, encryption on the home network, accounts with an
 > admin"). Asked for by the owner on 2026-12-01 ("get to phase 4 asap"); written on 2026-12-04, while phase 3 waits
 > for its context range. **FD3 decided the same day (owner): "let's build now with CA step and plan for app in the
@@ -113,7 +115,7 @@ they touch, and listed under "Section 4's findings folded (2026-12-05)" below.
 | | What | Why it decides something |
 |---|---|---|
 | M1 | An authority made with the shipped `openssl` (LibreSSL 3.3.6): a root that signs one name-constrained intermediate, the root's key then deleted, and a server certificate under it for the Mac's `.local` name; checked in Safari on iOS and macOS, Chrome, Firefox and Android's Chrome if at hand, with a certificate for a name outside the constraint, which each must refuse, and against a root carrying the constraint itself | FD13: that every verifier honors the intermediate's constraint. Already measured on macOS (2026-12-04, `security verify-cert` with the authority as its only anchor): the constraint honored, a certificate with one name outside it refused for all its names, 825 days accepted and 826 refused; a certificate for a public address accepted while the constraint only permitted DNS `local`, and refused once every IPv4 and IPv6 address was excluded (LibreSSL's own `verify` refused it either way, so the suite reads the constraint's text); and certificates LibreSSL signed without `-sha256` refused (`CSSMERR_CSP_ALGID_MISMATCH`): with an EC key its `x509 -req` signs with SHA-1 unless told otherwise (measured again 2026-12-04; `req -x509` used SHA-256, and RSA keys SHA-256 either way) |
-| M2 | That authority's profile on an iPhone and an iPad, from the trust page and by AirDrop from the Mac (to a contact, to someone who is not, under Everyone for 10 Minutes and, from iOS 26.2, with the code typed at the Mac, and to the same Apple Account; opened by `auster pair` from Terminal, and what happens over SSH, where no window can open), then turned on for full trust: every tap and every screen's words, with the iOS version; Stolen Device Protection on, at home and away from a familiar place; Chrome as the default browser; a Web Clip payload in the profile; whether the trust page notices trust without a reload; two timed runs | Section 7's trust step and FD14: its words and pictures, the code's life (set from the slowest run), and whether AirDrop takes a profile in no more actions than the download |
+| M2 | That authority's profile on an iPhone and an iPad, from the trust page and by AirDrop from the Mac (to a contact, to someone who is not, under Everyone for 10 Minutes and, from iOS 26.2, with the code typed at the Mac, and to the same Apple Account; opened by `auster pair` from Terminal, and what happens over SSH, where no window can open), then turned on for full trust: every tap and every screen's words, with the iOS version; Stolen Device Protection on, at home and away from a familiar place; Chrome as the default browser; a Web Clip payload in the profile; whether the trust page notices trust without a reload; two timed runs | Section 7's trust step and FD14: its words and pictures, the trust step's time (the pairing code's life is M4's), and whether AirDrop takes a profile in no more actions than the download |
 | M3 | Safari, then Chrome, at `https://<name>.local:<port>/`: trusted with no warning; the `__Host-` cookie kept and sent, and renewed; Safari on the Mac at `http://127.0.0.1:<port>/` with a cookie without `Secure`; a Home Screen web app, and whether it shares Safari's cookie; a Private Browsing tab; whether a certificate warning clicked through earlier makes `/trusted` answer with no profile installed; the chat page's own storage working, and whether Safari deletes it after seven days of use without a visit (a rule of Safari's that, if it applies, reaches v0.1's conversations today) | FD5: the credential's form in a browser; what the guide must say about conversations |
 | M4 | The Camera reading a code that holds an `http://` link to the Mac's address and one that holds an `https://` link to its `.local` name: which it offers to open, and in what; the full-length codes drawn in Terminal, read by the iPad; the trust page under Safari's HTTPS-first try and with its Not Secure Connection Warning on; the time from trust to the second scan, timed twice | Section 7's two scans and the pairing code's life; FD4 |
 | M5 | `llama-server` `b12359` with `--ssl-key-file` and `--ssl-cert-file`, which its `--help` lists and whose files link BoringSSL (read 2026-12-04): whether it serves TLS | Whether TLS could ever sit in the engine instead |
@@ -155,9 +157,10 @@ program; the tag and a reproducible build already say where it came from. **The 
 connection on the local network** (no Bonjour, no `.local` lookups of its own): macOS asks a launch agent's
 permission for those (Apple's TN3179: "The exception for launchd daemons doesn't apply to launchd agents"), and an
 ad hoc identity is tracked unreliably; listening and answering need no permission. **Measured (M6):** the
-prototype started under launchd with the linker's signature alone (2026-12-04), and macOS's firewall asked nothing
-when the test front door started on the home address or after it was rebuilt, a new binary under the same job, and
-an iPhone reached it throughout (2026-12-05; `docs/phase-4.md`, M6). So FD2 holds. Signing and notarizing come with the app.
+prototype started under launchd with the linker's signature alone (2026-12-04), and macOS's firewall, turned on
+for the test by the owner, asked nothing when the test front door started on the home address or after it was
+rebuilt, a new binary under the same job, and an iPhone reached it throughout (2026-12-05; `docs/phase-4.md`, M6;
+the script did not read the firewall's state). So FD2 holds. Signing and notarizing come with the app.
 
 ## 6. Encryption: how a device comes to trust the Mac (FD3, FD4, FD13)
 
@@ -195,10 +198,11 @@ certificate needs no address, and the authority cannot vouch for a router's page
 over a VPN. A constraint that only permits DNS names leaves addresses free (RFC 5280 constrains only the forms it
 names), and macOS accepted a certificate for a public address under it until every address was excluded (section 4,
 M1). Android has resolved `.local` names since November 2021, though not over a VPN (AOSP's DNS resolver). The
-iPhone reached the `.local` name (M4, 2026-12-05); M7 was not pursued. If a device is found that cannot reach it, the fallback is the recorded home subnet alone (BD9), not
-every private range; that costs a new authority, and the trust step again on every device, when the household
-changes router. A Mac restored from a backup has no authority and makes a new one, and every device takes the trust
-step again, as the rewritten guide is to tell (section 16, criterion 6).
+iPhone reached the `.local` name (M4, 2026-12-05); M7 was not pursued. If a device is found that cannot reach it,
+the fallback is the recorded home subnet alone (BD9), not every private range; that costs a new authority, and the
+trust step again on every device, when the household changes router. A Mac restored from a backup has no authority
+and makes a new one, and every device takes the trust step again, as the rewritten guide is to tell (section 16,
+criterion 6).
 
 **FD4, the certificate's names.** The front door's certificate names the Mac's `.local` name alone
 (`subjectAltName=DNS:<name>.local`), for `serverAuth`, with a lifetime of 397 days, inside Apple's limit of 825 for
@@ -257,11 +261,16 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
   which needs no CORS and fails silently: `http://<name>.local:<old port>/ping`, which says whether the device finds
   the Mac by its name, and `https://<name>.local:<https port>/trusted?s=<session>&n=<counter>`, which reaches the
   front door only if the device trusts the Mac; `/trusted` answers a 1×1 image with `Cache-Control: no-store` and
-  marks the session trusted. The page takes the session from the fragment when it loads and again on `hashchange`,
-  probing at once with the new one: a second trust code opened in a tab already on the page changes only the
-  fragment, and Safari does not reload it (measured, M4: the Mac waited until the page was reloaded by hand). Then:
-  - **Trusted:** the page says to scan the new code on the Mac's screen, and beside it, for a device already
-    paired, a link to the chat page.
+  marks the session trusted. The page reads the session from `location.hash` at every probe, and probes at once on
+  `hashchange`: a second trust code opened in a tab already on the page changes only the fragment, and Safari does
+  not reload it (measured, M4: the Mac waited until the page was reloaded by hand); whether Safari fires
+  `hashchange` then is not measured, so the read at every probe is what is relied on. While it waits, the page says
+  that it is checking and when it last did, so that a reload that changes nothing does not look like nothing (M4).
+  The page's script is a file of its own, `door/trust.js`, and the pairing page's is `door/pair.js`; the program
+  embeds each (Go's `embed`) and puts it in its page as it is, so that section 15 can run the same file. Then:
+  - **Trusted:** the page says to scan the new code on the Mac's screen, and beside it a link to the chat page,
+    worded for a device already paired (the page cannot tell: the probe is cross-site, and the `Lax` cookie is not
+    sent on it).
   - **Not trusted:** the page walks the trust step: one sentence on what comes and why; each iOS screen with its
     words and a picture, before it appears, as M2 recorded them on iOS 27.2 (`docs/phase-4.md`): the first names the
     page's host, the Mac's bare address, and the page's picture shows it so; the profile; after iOS's Close, "Open
@@ -276,7 +285,9 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
     and the certificate alone as "Frame load interrupted"), and the Camera opens both codes in the default browser,
     so the device would pair in a browser that may not keep it (M3: Focus forgot the credential when closed). The
     page says that this device needs Safari as its default browser, or the Auster app once there is one (section
-    6a), and walks nothing. A browser that passes as Safari gets Safari's steps.
+    6a), and walks nothing. A browser that passes as Safari gets Safari's steps. (Focus's user agent carried `FxiOS`,
+    M2.) The pairing page does the same: in a browser that names itself as another it posts nothing, so the code is
+    not spent there, and says the same words; once Safari is the default, the code on the Mac's screen still works.
   - **The name not found:** "This device can't find the Mac by its name. If a VPN app is on, turn it off while at
     home." (Android does not resolve `.local` names over a VPN.)
   - **No session,** as from an old bookmark or icon (section 13): to a device that trusts the Mac, a button to the
@@ -284,8 +295,8 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
   - **In a Home Screen web app** (`navigator.standalone`), which keeps its cookies apart from Safari's: "This icon
     can't use Auster. Delete it, and use the Auster icon the profile added." The profile carries a Web Clip to
     `https://<name>.local:<https port>/` that opens in Safari, `FullScreen` false, and the guide never suggests Add
-    to Home Screen. That the Web Clip's page shares Safari's cookie is not measured (M3 was not pursued; the profile
-    on the iPhone carried the Web Clip, unopened): the ease check (section 16, criterion 5) opens Auster from it,
+    to Home Screen. That the Web Clip's page shares Safari's cookie is not measured (M3 was not pursued, though the
+    profile on the iPhone carried the Web Clip): the ease check opens Auster from it (section 16, criterion 5 (e)),
     and if it does not share the cookie, the Web Clip comes out of the profile before the release.
 - **When the session is marked trusted,** `auster pair` swaps the trust code for **the pairing code**,
   `https://<name>.local:<https port>/pair#<code>.<fingerprint>`, with beside it: "Scan this with the device whose
@@ -298,11 +309,11 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
   `location.replace('/')`. Nothing is typed.
 - **The pairing code's life is five minutes,** set from M4's timed second scan, since it is drawn only once the
   device trusts the Mac: from the code on screen to the device paired took 57 s and 103 s (2026-12-05), and five
-  minutes is about three times the slower. While `auster pair` runs, a code that expires is replaced on screen by a fresh one, and every code
-  dies when `auster pair` exits (Control-C, a closed window, a dropped SSH session). A code used a second time gets
-  its own words on the device ("This code was already used by another device. Tell whoever runs the Mac.") and in
-  `auster pair`, which names the device that took it and how to revoke it. A wrong code gets the words of an unknown
-  one.
+  minutes is about three times the slower. While `auster pair` runs, a code that expires is replaced on screen by a
+  fresh one, and every code dies when `auster pair` exits (Control-C, a closed window, a dropped SSH session). A
+  code used a second time gets its own words on the device ("This code was already used by another device. Tell
+  whoever runs the Mac.") and in `auster pair`, which names the device that took it and how to revoke it. A wrong
+  code gets the words of an unknown one.
 - **A browser that already holds a good credential and posts a code:** when the code is for the same account, no
   device is made, the code dies unused, and the page goes to the chat page; when it is for another account, the
   first `POST /pair` takes nothing and says so, the page asks, and a second, with `replace: true`, takes the code,
@@ -316,7 +327,8 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
 
 **FD5, the credential in a browser. Decided (owner, 2026-12-04): a cookie,** named `__Host-auster`, `Secure`,
 `HttpOnly`, `SameSite=Lax`, `Path=/`, with a `Max-Age` of 400 days, set again on a request that carries it when the
-program writes that device's `door/seen` (section 9a), at most once an hour, so that a device in use never loses it,
+program writes that device's `door/seen` (section 9a), which it does when the file's modification time is an hour
+old or more, so that a device in use never loses it,
 and a revoked one is refused at once by the check of every request: browsers cap a cookie at 400 days (RFC 6265bis;
 Chrome since version 104), and one with no expiry is dropped when the browser closes. (Set again on every use, it was
 sent 104 times in three minutes, once on every request the page makes: M3, 2026-12-05. Safari kept it through being
@@ -428,7 +440,7 @@ the ownership rule and the newer-format rule. As D3.1 exempts what the engine re
 | `door/devices/<sha256 of the credential>` | A device: its id, its account, its kind, the day it paired, and whether it is Auster's own probe | The program at pairing; the installer and the move, for the probe; deleted by `auster device revoke`, `auster account remove`, and a pairing that replaces it (section 7) |
 | `door/codes/<sha256 of the code>` | A pairing code: its account, its label, its session, its end | `auster pair` and `auster open`; taken by the program by rename; deleted by the program once a minute when past their end, and by `auster pair` on exit |
 | `door/sessions/<session>` | A run of `auster pair`, made when it draws the trust code; beside it `<session>.trusted`, then `<session>.paired` holding the device's id | `auster pair` makes the session, and deletes it and its marks on exit; the program makes the marks beside a session that exists |
-| `door/seen/<device id>` | The day a device was last used, written at most once an hour | The program |
+| `door/seen/<device id>` | The day a device was last used, written when its modification time is an hour old or more (or it is missing), and then the cookie is set again (FD5) | The program |
 | `logs/door.log` | As the engine's log, never a question, an answer, a code or a credential; capped | The program |
 
 **Two writers, no shared list.** Bash and the program each make or delete whole files, by rename or by unlinking,
@@ -439,10 +451,12 @@ trust page can tell trust in every branch, and marks only a session whose file e
 pairing is. A credential is good while its device's file and its account's file both exist. The program looks at
 both on every request, and at least once a second and between streamed chunks for each request in progress; on a
 miss it cancels that request, which closes its connection to the engine, and when the request carried
-`X-Conversation-Id` it also sends the engine `DELETE /v1/stream` with that device's prefixed id, since the engine
-keeps such an answer running after its client leaves (section 11). So a revoke or an account removed takes effect at
-the next request and ends an answer under way within a few seconds (section 15 allows 3 s). An answer whose client
-had already gone when the device was revoked runs to its end, bounded by the engine's limits, and no one can read it:
+`X-Conversation-Id`, or was a `GET /v1/stream` following a kept answer, it also sends the engine `DELETE /v1/stream`
+with that device's prefixed id, since the engine keeps such an answer running after its client leaves (section 11).
+The delete evicts the answer, so no id reaches it again; whether it also frees the engine's slot at once is measured
+before the build (section 11, the two measurements). So a revoke or an account removed takes effect at the next
+request and ends an answer under way within a few seconds (section 15 allows 3 s). An answer whose client had
+already gone when the device was revoked runs to its end, bounded by the engine's limits, and no one can read it:
 the device's credential is refused, and no other device's prefix reaches it. A pairing that
 races an account's removal is refused at its first request. Taking a code is a rename of its record, which only one
 of two racing devices can win. `auster pair` learns of the trust and the pairing from the marks beside its session,
@@ -484,7 +498,7 @@ and `--bound FILE`.
 | `auster report` | Devices as a range | The same, from `door/devices/`, the probe not counted; nothing else of `door/` |
 | `au_root_check` | Its list of top-level folders | `door` added |
 | `tools/mint-id` | `r|b|e|m|k` | Also `a` and `d` |
-| The firewall | Its global state read (`AU_FIREWALL`) | Unchanged: macOS's firewall asked nothing of the front door at its start or after a rebuild (M6, 2026-12-05), so the installer has no question to explain |
+| The firewall | Its global state read (`AU_FIREWALL`) | Unchanged: macOS's firewall, turned on for the test, asked nothing of the front door at its start or after a rebuild (M6, 2026-12-05; section 5), so the installer has no question to explain |
 | The update's question | Its download figures | Says that each device pairs once and that its conversations stay at the old address |
 | The guide | Phones and iPads: the Camera, the key, the page's settings | The two codes and the trust step, with pictures verified against an iOS version (section 16, criterion 6) |
 | `docs/conventions.md` | Its labels that never change | `local.auster.door` added |
@@ -506,7 +520,9 @@ written down as one document and has held through a release" (`SPEC.md`). This p
   request in plain HTTP on this port (the `.local` name typed without `https://`, measured in M3) is answered, when
   its `Host` is one of the listener's names and its method is GET or HEAD, with a 308 to
   `https://<name>.local:<https port>` and the same path and query, the name and port the listener's own, never the
-  request's; anything else in plain HTTP is refused, and nothing in plain HTTP reaches the API;
+  request's; anything else in plain HTTP is refused, a request carrying `Authorization` among it, with words that
+  say to use `https://` (its credential has crossed the network in the clear, and a client following a redirect
+  would drop it anyway), and nothing in plain HTTP reaches the API;
 - **the loopback listener,** at `127.0.0.1:<old port>`: `GET /pair` and `POST /pair`, the API, the chat page and
   `/health`; not `/start` or `/trusted`;
 - the OpenAI-style API passed through: `/v1/chat/completions`, streamed or not; `/v1/models`, rewritten to list the
@@ -530,10 +546,22 @@ written down as one document and has held through a release" (`SPEC.md`). This p
     /v1/stream` and `DELETE /v1/stream`; and in each string of `conversation_ids` in `POST /v1/streams/lookup`,
     whose answer it passes back with the prefix taken off each `conversation_id`, leaving out any that does not
     carry it. The engine's lookup also matches `<id>::<model>` (read in its source, `server-stream.cpp`, at `b12359`),
-    which stays inside the device's prefix;
-- **every other path of the engine is refused** with the words of a refused credential, among them `/completion`,
-  `/infill`, `/tokenize`, `/detokenize`, `/apply-template`, `/slots`, `/metrics`, `POST /props` and `POST
-  /lora-adapters`, which bypass the chat template, show other devices' work or change state for every account;
+    which stays inside the device's prefix, and the page splits the answer's id at its first `::` and sends it back
+    as it came, so the separator is `.`, never `::`. **The front door rebuilds these requests, it does not edit
+    them:** `X-Conversation-Id` is set to the prefixed id, replacing every value the request carried under any case
+    of its name, and dropped when empty; the query of `GET` and `DELETE /v1/stream` is made anew from `conv_id`,
+    prefixed and encoded, and `from`, and nothing else; the lookup's body is new JSON made from the string ids of the
+    body it parsed, and a body that does not parse is refused. What resume costs: an answer the page asked to keep
+    holds one of the engine's slots until it ends, a locked phone's included (`docs/phase-4.md`, M6);
+- on a request whose answer it rewrites (`GET /props`, `/v1/models`, the lookup), the front door drops
+  `Accept-Encoding`, so the answer comes plain;
+- **every other path of the engine is refused** with the words of a refused credential, the API's paths matched
+  whole, never by prefix: among them `/completion`, `/infill`, `/tokenize`, `/detokenize`, `/apply-template`,
+  `/slots`, `/metrics`, `POST /props` and `POST /lora-adapters`, which bypass the chat template, show other devices'
+  work or change state for every account; and `POST /v1/chat/completions/control` and `POST
+  /v1/chat/completions/input_tokens`, the first of which the page calls to end a model's reasoning early: it carries
+  a completion's id, which no device's prefix can hold, so the page's end-reasoning action fails quietly, which is
+  accepted (read in the page's source, `api-endpoints.constants.ts`, at `b12359`);
 - `GET /health`, open, as the engine's is;
 - the version: a path prefix for Auster's own routes, and a header with the front door's version; a change that
   would break a client is a new prefix, and the old one is kept for a stated time.
@@ -541,7 +569,13 @@ written down as one document and has held through a release" (`SPEC.md`). This p
 **The test client** is a bash script in the suite, using `/usr/bin/curl` by its path (the suite's stub `curl` comes
 first on its PATH), with the Mac's root as its only trust: it opens the trust step, pairs, keeps its credential,
 chats over TLS with an answer streamed, and is refused once its device is revoked (`SPEC.md`, the guard agreed
-2026-12-01).
+2026-12-01). It asks for the chat page with `--compressed`, since the engine serves the page gzipped only (M5).
+
+**Two measurements by tool before the build's first commit** (exit criterion 2), with the engine `b12359` on the
+CPU on a test port, as M6 was taken: (1) a kept answer, then `DELETE /v1/stream` for its id, then the time to the
+first chunk of a next answer, which says whether the delete frees the engine's slot (the engine's comment says the
+generation runs on; its code stops the stream on the cancel); (2) the page's files, listed from the engine's own
+page at `b12359` (the precache list in its `sw.js` among them) and each matched against the patterns above.
 
 **FD9, an app on a real iPhone or iPad before phase 7.** Settled by FD3: the app of section 6a, right after phase 4.
 M9 measures first; M8 was not pursued (section 4).
@@ -591,13 +625,13 @@ What the front door must hold, each with its test in section 15:
   connection, which is the one way that code could reach a Mac that is not this one.
 - **Device labels are never a client's text** (section 8).
 - **Revoking ends that device's own answer in progress** within a few seconds (section 9a), closing its request to
-  the engine and, for a kept answer, stopping it with `DELETE /v1/stream`.
+  the engine and, for a kept answer, evicting it with `DELETE /v1/stream`, after which no id reaches it.
 - **A device's kept answers are its own** (section 11): the engine ties a kept answer to nothing but its id, and
   behind the front door every device reaches the engine with the one key, so the device's prefix on every id is what
   keeps one device from reading, stopping or replacing another's answer, even knowing its id; the lookup never
   answers an id outside the asking device's prefix.
 - **Plain HTTP on the HTTPS port** gets a 308 to the listener's own name and port, never one taken from the request,
-  for GET and HEAD alone (section 11).
+  for GET and HEAD alone and never with `Authorization` (section 11).
 - **Under `--any`,** no trust page and no pairing away from the recorded home network (section 9).
 - **Limits:** header and idle timeouts, a header size cap and a connection cap; pairing attempts and `/trusted`
   limited per address, not for everyone at once; the log capped in size.
@@ -716,7 +750,7 @@ comes back here before the build.
 | FD10 | Moving an installed Mac | One move in v0.2.0, checked through the front door; `keys/` deleted once it passes (section 13); not two steps |
 | FD11 | When section 4's measurements run | First, before the build: they change nothing installed, and M2's count shapes the trust step's words |
 | FD12 | Where the program comes from | Built in this repo and committed, delivered with Auster's programs in the tagged tree; not a registry line (section 13a) |
-| FD13 | The authority's reach | An intermediate constrained to `.local` names with every address excluded, under a root whose key is deleted; the home subnet only if M4 or M7 needs an address |
+| FD13 | The authority's reach | An intermediate constrained to `.local` names with every address excluded, under a root whose key is deleted; the home subnet only if a device is found that cannot reach the name (section 6) |
 | FD14 | Delivering the profile | The trust page, with the full fingerprint at the Mac; AirDrop only where M2 finds it costs no more actions (changed at the second check). M2 did not reach AirDrop, so the trust page alone (2026-12-05) |
 
 ## 15. Tests
@@ -736,21 +770,21 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 | Two pairings at once | Two runs of `auster pair`, two sessions, two codes, two devices, each named | (a) `common/auster`: one session file for every run |
 | Re-pairing | A browser with a good cookie that posts a code for the same account makes no device and the code dies unused; one that posts a code for another account is asked first, and after its yes its old device's record is gone and it has one device | (a) `door/`: a new device for every code, cookie or not; (b) `door/`: the old device's record kept |
 | The same refusal | No credential, an unknown one and a revoked one get the same words, and the stub engine sees none of them; a document request with none gets Auster's unpaired page, which on the loopback listener points to the Auster app and `auster open`; `/health` answers with none | (a) `door/`: a revoked credential gets its own words; (b) `door/`: `/health` behind the check; (c) `door/`: the network's words on the loopback listener |
-| Revoke, at once | A revoked device is refused at its next request with no engine restart; its own streamed answer ends within 3 s, the stub engine seeing the connection closed and, for an answer asked with `X-Conversation-Id`, a `DELETE /v1/stream` with that device's prefixed id; another device's answer finishes | (a) `common/auster`: revoke restarts the engine; (b) `door/`: the device's file looked at once a connection; (c) `door/`: no cancel on revoke; (d) `door/`: no `DELETE` for a kept answer |
-| Kept answers, each device's own | Device A streams with `X-Conversation-Id: X`; the stub engine records `<A's id>.X`; device B's lookup of `X` answers nothing, its `GET /v1/stream?conv_id=X` reaches the engine as `<B's id>.X`, and its `DELETE` of `X` leaves A's answer running; A's lookup of `X` answers `X`, and of `X::m` too, with no prefix in the answer; a lookup answer the stub gives without A's prefix is left out | (a) `door/`: the header passed as is; (b) `door/`: the lookup's answer passed with the prefix; (c) `door/`: `conv_id` passed as is on `DELETE`; (d) `door/`: answers outside the prefix passed |
+| Revoke, at once | A revoked device is refused at its next request with no engine restart; its own streamed answer ends within 3 s, the stub engine seeing the connection closed and, for an answer asked with `X-Conversation-Id` and for one followed by `GET /v1/stream`, a `DELETE /v1/stream` with that device's prefixed id; another device's answer finishes | (a) `common/auster`: revoke restarts the engine; (b) `door/`: the device's file looked at once a connection; (c) `door/`: no cancel on revoke; (d) `door/`: no `DELETE` for a kept answer |
+| Kept answers, each device's own | Device A streams with `X-Conversation-Id: X` and again with `X::m`; the stub engine records `<A's id>.X` and `<A's id>.X::m`; device B's lookup of `X`, and of `<A's id>.X`, answers nothing; B's `GET /v1/stream?conv_id=<A's id>.X` reaches the engine as `<B's id>.<A's id>.X`; B's `DELETE` of `<A's id>.X` leaves A's answer running, and A's own `DELETE` of `X` reaches the engine as `<A's id>.X` and stops it; A's lookup of `X` answers `X` and `X::m`, with no prefix; a lookup answer the stub gives without A's prefix is left out; a request with two `X-Conversation-Id` headers, or one named in lower case, reaches the stub with exactly one, prefixed; a lookup body that does not parse is refused and the stub sees nothing | (a) `door/`: the header passed as is; (b) `door/`: the lookup's answer passed with the prefix; (c) `door/`: `conv_id` passed as is on `DELETE`; (d) `door/`: answers outside the prefix passed; (e) `door/`: the lookup's body passed as is; (f) `door/`: the header added, not set |
 | Revoke racing pairings | Fifty pairings in a loop while one device is revoked: it stays revoked every time, and each of the fifty works | (a) `common/auster`: revoke rebuilds `door/devices/` from a listing less the device and renames it over |
 | Remove an account | Every device of that account is refused; the household's are not; a pairing that races the removal is refused at its first request; the household account cannot be removed | (a) `common/auster`: only the first device deleted; (b) `door/`: the account's file not looked at |
 | The probe | `door/probe` is answered, as a device of the household account; `auster status`, `auster device` and `auster report` pass over it | (a) `common/auster`: the probe's record written with no account; (b) `common/auster`: the probe listed by `auster device` |
 | Nothing kept in the clear | After pairing and chatting, no code or credential appears in any record or log under the data root but `door/probe`, which holds Auster's own; credentials are there as hashes | (a) `door/`: the credential written as is |
 | The engine off the network | The stub engine's recorded arguments are `--host 127.0.0.1` and the engine's port from `door/ports` | (a) `common/auster-engine`: `--host` left as v0.1's |
 | The engine's port | The check job probes the engine at the engine's port and the front door at the old port; an update's wait for the engine to stop watches the engine's port, and ends while the front door still listens | (a) `common/auster-check`: the engine probed at serving's port; (b) `common/driver.sh`: the wait on `AU_SV_PORT` |
-| Only the page's paths | `/completion`, `/tokenize`, `/slots`, `/metrics`, `POST /props` and `POST /lora-adapters` are refused; `/`, `/_app/x.js`, `/manifest.webmanifest`, `/sw.js` and `/apple-splash-1.png` pass, with a credential; `GET /props` passes with no `model_path` in its answer, the stub engine having sent one; `GET` and `POST /tools` get the engine's 403 words and the stub engine sees neither; the stub engine receives no `Cookie`, `Authorization` or `Origin` | (a) `door/`: every path passed; (b) `door/`: `Cookie` passed on; (c) `door/`: `/props` passed as is; (d) `door/`: `/tools` passed to the engine |
-| Plain HTTP on the HTTPS port | A plain HTTP GET to the HTTPS port, with a `Host` of the listener's, gets a 308 to `https://<name>.local:<https port>` with the same path and query; with a foreign `Host`, a refusal; a plain HTTP POST, a refusal, and the stub engine sees nothing; no response carries `Strict-Transport-Security` | (a) `door/`: the `Location` built from the request's `Host`; (b) `door/`: a POST redirected |
+| Only the page's paths | `/completion`, `/tokenize`, `/slots`, `/metrics`, `POST /props`, `POST /lora-adapters`, `POST /v1/chat/completions/control` and `POST /v1/chat/completions/input_tokens` are refused; `/`, `/_app/x.js`, `/manifest.webmanifest`, `/sw.js` and `/apple-splash-1.png` pass, with a credential; `GET /props` passes with no `model_path` in its answer, the stub engine having sent one; `GET` and `POST /tools` get the engine's 403 words and the stub engine sees neither; the stub engine receives no `Cookie`, `Authorization` or `Origin`, and no `Accept-Encoding` on `/props` | (a) `door/`: every path passed; (b) `door/`: `Cookie` passed on; (c) `door/`: `/props` passed as is; (d) `door/`: `/tools` passed to the engine; (e) `door/`: the API's paths matched by prefix |
+| Plain HTTP on the HTTPS port | A plain HTTP GET to the HTTPS port, with a `Host` of the listener's, gets a 308 to `https://<name>.local:<https port>` with the same path and query; with a foreign `Host`, a refusal; a plain HTTP POST, and a GET carrying `Authorization`, a refusal whose words say to use `https://`, and the stub engine sees nothing; no response carries `Strict-Transport-Security` | (a) `door/`: the `Location` built from the request's `Host`; (b) `door/`: a POST redirected; (c) `door/`: a GET with `Authorization` redirected |
 | Another site, another name | A foreign `Host` is refused on each of the three listeners; a request from another origin (another port of the same host included) or with `null` is refused; a request other than GET or HEAD that carries the cookie, and a `POST /pair` that carries one, is refused with no `Origin`; a Bearer POST of `/v1/chat/completions` with no `Origin` and no cookie is answered; a navigation with `Sec-Fetch-Site: none` and no `Origin`, carrying the cookie, gets the chat page; a same-origin GET of `/v1/models` with no `Origin` passes; a GET carrying the cookie with `Sec-Fetch-Site: cross-site` that is not a navigation is refused; no permissive CORS header | (a) `door/`: the `Host` check removed; (b) `door/`: the `Origin` check removed; (c) `door/`: `Access-Control-Allow-Origin: *`; (d) `door/`: `Origin` required on GET; (e) `door/`: `Origin` required with Bearer |
 | No HSTS | No response on any listener carries `Strict-Transport-Security` | (a) `door/`: the header sent on HTTPS |
 | The trust listener | It serves `/`, `/start`, `/ping`, the profile and `/auster.crt` and nothing of the API; the profile holds the root and a Web Clip to `https://<name>.local:<https port>/` with `FullScreen` false; the trust code holds no pairing code, and no request to that listener ever carries one | (a) `door/`: the API reachable there; (b) `common/auster`: the code added to the trust link; (c) `door/`: the Web Clip's `FullScreen` true |
-| The cookie | `__Host-auster` with `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` and a `Max-Age` of 34560000, set again on the request that writes the device's `door/seen` and not on the next request within the hour; `auster-local` on the loopback listener with `HttpOnly`, `SameSite=Lax` and `Path=/`, without `Secure` | (a) `door/`: no `Max-Age`; (b) `door/`: `Secure` on the loopback cookie; (c) `door/`: `SameSite=Strict`; (d) `door/`: the cookie set on every request |
-| The trust page's script | Run under `osascript -l JavaScript` with stand-ins for `location`, `window`, `document`, `navigator` and `Image`: loaded with session S it probes `/trusted?s=S`; after a `hashchange` to session T, its next probe carries T; with a user agent holding `FxiOS` or `CriOS` it shows the not-Safari words and makes no link to the profile; when trusted, it shows the link to the chat page | (a) `door/`: the session read at load only; (b) `door/`: the not-Safari branch left out |
+| The cookie | `__Host-auster` with `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` and a `Max-Age` of 34560000, set again on a request when the device's `door/seen` is missing or its modification time is set back an hour, and not on the next request; `auster-local` on the loopback listener with `HttpOnly`, `SameSite=Lax` and `Path=/`, without `Secure` | (a) `door/`: no `Max-Age`; (b) `door/`: `Secure` on the loopback cookie; (c) `door/`: `SameSite=Strict`; (d) `door/`: the cookie set on every request |
+| The trust page's script | The scripts in the pages the program serves at `/start` and `/pair` are `door/trust.js` and `door/pair.js` byte for byte; the first, run under `osascript -l JavaScript` with stand-ins for `location`, `window`, `document`, `navigator`, `Image`, `setTimeout` and `setInterval`: loaded with session S it probes `/trusted?s=S`; with the hash changed to T and no `hashchange` fired, its next timed probe carries T, and with `hashchange` fired, a probe with T comes at once; while waiting it shows the time of its last check; with a user agent holding `FxiOS` or `CriOS` it shows the not-Safari words and makes no link to the profile; when trusted, it shows the link to the chat page; `door/pair.js`, under the same stand-ins and `fetch`, with `FxiOS` posts nothing and with Safari's user agent posts the code | (a) `door/`: the session cached at load; (b) `door/`: the not-Safari branch left out; (c) `door/`: the pairing page posting whatever the browser |
 | Labels | A `User-Agent` holding escape sequences gives a label from the fixed list and the time; an admin's label is kept; every label written or printed matches `AU_RE_LABEL` (section 8) | (a) `door/`: the `User-Agent` stored as the label |
 | Pair, rename and revoke by number | `auster pair` with no account pairs to the household; `device revoke` and `rename` with no argument act on the device whose number was chosen | (a) `common/auster`: the account required; (b) `common/auster`: the list off by one |
 | `auster pair` at the Mac | It runs `caffeinate -d -w` on its own process and says to keep the window open; it takes no lock | (a) `common/auster`: `caffeinate` left out |
@@ -776,11 +810,14 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 1. FD1 to FD14 answered by the owner (done 2026-12-04: FD3 and R1 first, the rest as recommended); section 4
    measured and written up in `docs/phase-4.md`, M2's count beside the baseline's, before the trust step's words are
    written, and every test authority's key and profile removed. **Done 2026-12-05 as far as the owner took it**
-   (section 4: M1 on macOS, M2 to M4 in part, M5 and M6; M2's count, about fifteen actions of iOS's own, beside the
-   baseline's ten); every test key deleted; **still open:** the test profile on the owner's iPhone, to be removed by
-   the owner and the removal recorded in `docs/phase-4.md`. M9 is the app's (section 6a) and does not hold this
+   (section 4: M1 on macOS, M2 to M4 in part, M5 and M6; M2's count, fifteen actions of iOS's own counted from the
+   recorded screens, two of them not shown, beside the baseline's ten, `docs/phase-4.md`); every test key deleted;
+   **still open:** the test profile on the owner's iPhone, to be removed by the owner and the removal recorded in
+   `docs/phase-4.md`. M9 is the app's (section 6a) and does not hold this
    criterion.
-2. This plan checked again (`check it`), with its fixes folded, before the first commit of the build.
+2. This plan checked again (`check it`), with its fixes folded, before the first commit of the build; and the two
+   measurements by tool of section 11 taken (the delete's effect on the engine's slot, the page's files against the
+   patterns), with whatever they change folded first.
 3. Every test in section 15 passes, each mutant seen red, and the whole suite green; the release gate's new
    questions pass on the tag.
 4. `docs/api.md` written, and the test client using only what it says.
@@ -796,7 +833,9 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
    after 8 minutes, a return to Safari before the switch is on, a VPN that hides the Mac's name, each leads back to
    the right next step with at most one action on Auster's page, and iOS's own way back to Settings is counted, not
    excused; (c) they finish both devices without help; (d) both devices answer over HTTPS at once, and one revoked
-   leaves the other's answer to finish. "Fewer than v0.1's ten actions, the trust step included" is the app's
+   leaves the other's answer to finish; (e) on each device, Auster opened from the profile's Web Clip is already
+   paired; if not, the Web Clip comes out of the profile, with "The trust listener" test's Web Clip assertions, and
+   this part is run again. "Fewer than v0.1's ten actions, the trust step included" is the app's
    criterion (section 6a), and no one but the owner adds a device by way A alone before the app has passed it. A
    fail stops the release (section 1).
 6. The guide's Phones and iPads page rewritten for the two codes and the trust step, its pictures headed with the
@@ -1057,15 +1096,16 @@ measured before it was accepted, and folded the same day:
   exists; the stub `curl`'s new options; the order of the door job's file made observable; criterion 5 (c) worded
   for one person.
 
-### Section 4's findings folded (2026-12-05): not yet checked
+### Section 4's findings folded (2026-12-05)
 
 Section 4 was measured on 2026-12-05 as far as the owner took it (`docs/phase-4.md`; the owner then stopped the
 browser measurements, section 4). What it changes, and where each landed:
 
-- **Way A works in Safari alone, and fails the ease check** (M2, iOS 27.2): about fifteen actions of iOS's own and
-  eleven minutes, warnings meant to frighten, and the full-trust switch somewhere the owner did not look first. The
-  plan already gave the full bar to the app (section 6a); section 6's table and section 7's walk now carry the
-  measured screens, the bare address in iOS's first dialog, and where the switch is.
+- **Way A works in Safari alone, and is far from the full bar of fewer than ten actions (section 6a)** (M2, iOS
+  27.2): fifteen actions of iOS's own and eleven minutes, warnings meant to frighten, and the full-trust switch
+  somewhere the owner did not look first. The plan already gave the full bar to the app (section 6a); section 6's
+  table and section 7's walk now carry the measured screens, the bare address in iOS's first dialog, and where the
+  switch is.
 - **A browser that is not Safari cannot take the step,** and the Camera opens both codes in the default browser, so
   such a device pairs in a browser that may not keep it (Firefox Focus did not): section 7 gains a branch that says
   the device needs Safari as its default browser, or the app, and section 15 a test of the page's script.
@@ -1101,6 +1141,37 @@ front door instead of passed on.
 - **The Web Clip and Safari's cookie** (M3): the ease check opens Auster from the Web Clip, and the Web Clip comes
   out of the profile if it does not share the cookie (section 7).
 
+### Fourth pass, a fitted check of section 4's fold (2026-12-05): build-ready with fixes
+
+One review read the fold (uncommitted on `2ffc3d3`, committed as `7c1984d`) against `docs/phase-4.md` and the
+engine's and the page's source at `b12359`. It confirmed the measured figures, the prefix's isolation (device ids
+are a letter and twelve base32 characters, never a `.`; the lookup's `::` match stays inside the prefix; the page
+splits at the first `::` and sends back what it got, so the prefix taken off returns its own id), and that no route
+of the engine's matches the page-file patterns. The two claims about the engine were read again inline. What it
+found, folded the same day:
+
+- **The tests of kept answers missed:** B's unprefixed `DELETE` of `X` could never hit A's answer, so its mutant
+  stayed green, and A's lookup of `X::m` matched nothing A had sent. The row now has B name A's prefixed id, A send
+  `X::m`, duplicate and lower-case headers, a body that does not parse, and two more mutants; section 11 says the
+  front door rebuilds these requests rather than edits them.
+- **The page calls `POST /v1/chat/completions/control`** to end a model's reasoning early, with a completion's id
+  no prefix can hold: refused with `/input_tokens`, the page's action failing quietly, accepted; the API's paths
+  matched whole.
+- **Revoke:** a device following its kept answer through `GET /v1/stream` gets the `DELETE` too; the engine's comment
+  says a delete leaves the generation running while its code stops the stream on the cancel, so section 12 rests on
+  the eviction, and the slot's release is measured by tool before the build (section 11; exit criterion 2), with the
+  page's files checked against the patterns the same way.
+- **Words stronger than the measurement:** "fails the ease check" (criterion 5 has not run) and M2's count, which
+  `docs/phase-4.md` now holds action by action (fifteen, two of them not shown on the recorded screens).
+- **The Web Clip** joins criterion 5 as (e); the trust page reads `location.hash` at every probe, since whether
+  Safari fires `hashchange` then is not measured, says when it last checked, and its script and the pairing page's
+  are files of their own that the test runs, with timers among the stand-ins; the pairing page posts nothing in a
+  browser that is not Safari, so the code is not spent there.
+- Smaller: the chat-page link worded for a device already paired, which the page cannot tell; the renewal's hour
+  from `door/seen`'s modification time; `Authorization` over plain HTTP refused, not redirected; `Accept-Encoding`
+  dropped on answers the front door rewrites; the test client's `--compressed`; what resume costs in slots; the
+  firewall turned on for the test; the M2 and FD13 rows.
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Model | Verified against | Verdict |
@@ -1108,6 +1179,7 @@ front door instead of passed on.
 | 2026-12-04 | 1, full | architecture and rollout; security; platform facts; builder and test plan; ease for a household | five agents, read only, and every blocker read again inline | Opus 5.5, five | `8d2684b` | needs-rework |
 | 2026-12-04 | 2, fitted | pairing, trust, platform facts and ease; builder simulation and the rework's mechanics | two agents, read only, one throwaway authority measured and deleted, and every blocker read again inline | Opus 5.5, two | `445fe07` | build-ready-with-fixes |
 | 2026-12-04 | 3, fitted, of the fold | the fold against both pass-2 reports and the code | one agent, read only, one throwaway authority measured and deleted, and the blocker and the measurement read again inline | Opus 5.5, one | `88b3b04` | build-ready-with-fixes |
+| 2026-12-05 | 4, fitted, of section 4's fold | the fold against `docs/phase-4.md` and the engine's and page's source at `b12359` | one agent, read only, and the engine claims read again inline | Opus 5.5, one | `2ffc3d3`, the fold on top | build-ready-with-fixes |
 
 Key paths: `common/auster-engine`, `common/auster-check`, `common/auster` (`au_key_*`, `au_cmd_key_*`,
 `au_cmd_people`), `common/driver.sh` (`au_port`), `registry.tsv`, `docs/plans/home-network.md`,

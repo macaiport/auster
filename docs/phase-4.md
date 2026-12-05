@@ -128,9 +128,10 @@ with `--compressed`.
    `/models` and `/slots` each answer 401. With the key each answers 200, and only `/props` holds a home-folder
    path. **This reaches v0.1 today:** a device holding a household key can read the Mac user's account name in
    `/props`. That is small inside a household, but it should be gone before an office uses Auster. The front door
-   removes it. `/slots`, which the page does not call, answered here because this test engine was started without
-   `--no-slots`; Auster's engine job passes `--no-slots`, so on a household's Mac it answers 501 (`docs/phase-1.md`).
-   What it shows is read below. The allowlist leaves it out.
+   removes it. `/slots`, which the page did not call in this run (its source calls it to see whether the engine is
+   idle, and takes a refusal as idle), answered here because this test engine was started without `--no-slots`;
+   Auster's engine job passes `--no-slots`, so on a household's Mac it answers 501 (`docs/phase-1.md`). What it
+   shows is read below. The allowlist leaves it out.
 
 **Read in the engine's source (2026-12-04):** llama.cpp at the tag `b12359`, read on GitHub
 (`tools/server/server.cpp`, `server-stream.h` and `.cpp`, `server-context.cpp`, `README-dev.md`), with the chat
@@ -187,8 +188,8 @@ The owner's iPhone on iOS 27.2 (Safari's user agent), its default browser Firefo
 `devices.sh` on the Mac's home address; run folder `runs/devices-20261205-133046`, whose `summary.txt` holds each
 step with its time. Two runs of `codes`.
 
-**The trust step (M2), in Focus, the default browser.** The Camera opened the trust code in Focus, and the page
-loaded. Focus cannot take the step at all:
+**The trust step (M2), in Focus, the default browser.** The Camera opened the trust code in Focus (its user agent
+carries `FxiOS`, as the run's log shows), and the page loaded. Focus cannot take the step at all:
 - the profile, served as `application/x-apple-aspen-config`, showed as its XML, as text on the page;
 - the root alone, served as an attachment, gave "Frame load interrupted".
 
@@ -207,6 +208,13 @@ loaded. Focus cannot take the step at all:
    data sent to websites."*, Cancel or Continue. The same words whatever the name constraint allows.
 7. Back in Safari the page said the device trusts the Mac with no tap from the owner, but Safari had reloaded the
    page itself on return. That the page's own probe notices was not shown.
+
+**M2's count, from these screens,** for the step itself, the scans and the detour left out: Allow (1); Close (2);
+open Settings (3); the "Profile Downloaded" row (4); Install (5); the passcode, where the device has one (6; not on
+the screenshots); Install on the warning (7), and again (8); Done on Profile Installed (9, not on the screenshots);
+General (10); About (11); Certificate Trust Settings (12); the switch (13); Continue (14); back to Safari (15).
+**Fifteen,** against v0.1's about ten for a whole first time, the Camera's scans included (`docs/phase-2.md`,
+section 16).
 
 From the trust code to trusted: 657.5 s, the detour through Focus included. The owner, during it: *"Kludge city"*,
 then *"Kludge County Seat"*, and after: *"This is the state of kludge"*.
@@ -238,11 +246,12 @@ waited until the owner reloaded. A page that keeps its session in the fragment m
   `apple-splash-*.png`, `apple-touch-icon-180x180.png`, `pwa-*.png`, `maskable-icon-512x512.png`, the favicons and
   `/recommended-mcp/*` (the page's own files, as in M6's table).
 
-**What it says.** Way A works in Safari, fails in Focus at every step, and in Safari fails the ease check: about ten
-minutes and fifteen actions in Settings past warnings meant to frighten, in the owner's words a kludge. That is
-the case for way D, the app, which trusts the Mac by the fingerprint the same codes carry (section 6a); M9 measures
-it. For the plan's next check: the trust page reads its session again on `hashchange` and links onward; an HTTPS
-port answers plain HTTP with a redirect; the credential is renewed less often than on every request.
+**What it says.** Way A works in Safari, fails in Focus at every step, and in Safari is far from the ease check's
+full bar: eleven minutes (657.5 s, the detour included) and fifteen actions of iOS's own past warnings meant to
+frighten, in the owner's words a kludge. That is the case for way D, the app, which trusts the Mac by the
+fingerprint the same codes carry (section 6a); M9 measures it. Folded into the plan on 2026-12-05 (its "Section 4's
+findings folded"): the trust page reads its session again on `hashchange` and links onward; an HTTPS port answers
+plain HTTP with a redirect; the credential is renewed less often than on every request.
 
 ## Removals (section 4 asks for each)
 

@@ -239,8 +239,10 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    Focus at every step, and fails the ease check in Safari (owner: "This is the state of kludge"); macOS's firewall
    asked nothing. The rest of the browser measurements stop there (owner, 2026-12-05: "continue along the same dev
    path but just not get sidetracked on browser rabbit holes. keep the eye on the prize so to speak"); M9, the app's,
-   remains. Resumable answers stay, each device's kept apart (owner, 2026-12-05: "Keep resume, per device"). Next:
-   the plan's next check, folding section 4's findings, then the build.
+   remains. Resumable answers stay, each device's kept apart (owner, 2026-12-05: "Keep resume, per device").
+   Section 4's findings are folded into the plan and checked the same day (build-ready with fixes, folded). Next:
+   two measurements by tool with the engine (whether deleting a kept answer frees its slot, and the page's files
+   against the plan's patterns), then the build.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
