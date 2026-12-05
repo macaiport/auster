@@ -195,6 +195,7 @@ AU_RE_LABEL="^[A-Za-z0-9][A-Za-z0-9 ,:'.-]{0,39}\$"   # a label of an account or
 AU_RE_ACCOUNT='^a[a-z2-7]{12}$'
 AU_RE_DEVID='^d[a-z2-7]{12}$'
 AU_CODE_LIFE=300   # a pairing code's life in seconds (front-door.md, section 7)
+AU_PAIR_LIMIT=1800   # how long `auster pair` waits for a device, since it keeps the display awake meanwhile
 AU_RE_UTC='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
 AU_RE_DATE='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'   # mac's, as capability-lib.js has it
 AU_RE_NUM='^(0|[1-9][0-9]{0,8})$'       # A3's numbers
@@ -209,6 +210,7 @@ AU_T=$'\t'
 AU_TMPS=()   # the temporary folders this run made in $TMPDIR (au_tmp), which its EXIT trap deletes (au_tmp_clean)
 if [[ ${AU_SERVER_CHECK_SECS:-} =~ ^[1-9][0-9]{0,2}$ ]]; then AU_CHECK_SECS=$AU_SERVER_CHECK_SECS; fi   # a test's limit
 if [[ ${AU_PAIR_CODE_SECS:-} =~ ^[1-9][0-9]{0,2}$ ]]; then AU_CODE_LIFE=$AU_PAIR_CODE_SECS; fi   # a test's pairing code life
+if [[ ${AU_PAIR_SECS:-} =~ ^[1-9][0-9]{0,3}$ ]]; then AU_PAIR_LIMIT=$AU_PAIR_SECS; fi   # a test's wait for a device
 
 # B6: the line the installer adds to ~/.zprofile on a yes, so that Terminal finds `auster`. Quoted, marked as
 # Auster's, and the same on every Mac, so that `remove` takes out exactly it and nothing that resembles it.
@@ -2274,7 +2276,7 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
   # whenever one expires, until a device pairs; then which device it was and how to revoke it. It takes no lock, so two
   # can run at once; it reads the marks beside its session every half second. 0 once a device paired; 1 refused; 2 a
   # label Auster does not take. Over SSH it works as at the Mac, the codes drawn on that terminal
-  local ac label=${2:--} fp rfp link s now dev
+  local ac label=${2:--} fp rfp link s now dev t0 w
   au_door_ready || return 1
   if [ "$label" != - ]; then au_label_ok "$label" || return 2; fi
   au_accounts
@@ -2306,8 +2308,15 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
     au_say "There is no terminal here to draw the code on. In Terminal, at this Mac or over SSH, \`auster pair\` draws it."
     return 1
   fi
+  t0=$SECONDS   # bash's own clock: never the stub date's
   while :; do
     if [ -f "$AU_DATA/door/sessions/$s.paired" ]; then break; fi
+    if [ $((SECONDS - t0)) -ge "$AU_PAIR_LIMIT" ]; then
+      au_qr_leave
+      w="$(( (AU_PAIR_LIMIT + 59) / 60 )) minutes"; [ "$w" != "1 minutes" ] || w="a minute"
+      au_say "No device paired within $w, so its codes no longer work. \`auster pair\` starts again."
+      return 1
+    fi
     now=$(date +%s)
     if [ -f "$AU_DATA/door/sessions/$s.trusted" ] && { [ -z "$AU_CODE_HASH" ] || [ "$now" -ge "$AU_CODE_END" ]; }; then
       [ -z "$AU_CODE_HASH" ] || rm -f "$AU_DATA/door/codes/$AU_CODE_HASH"

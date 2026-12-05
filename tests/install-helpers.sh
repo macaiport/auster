@@ -85,6 +85,7 @@ install_env() { # -> W, a work folder; H, a home from make_home (a space, an apo
   launchd_hook
   export STUB_OPENSSL_RAND_COUNTER="$W/rand"
   export AU_SCREEN="$W/screen"   # V7: the terminal the QR code is drawn on (common/auster), never the test's own
+  export AU_PAIR_SECS=1   # `auster pair` at the end of an install or of the move gives up after a second (au_cmd_pair)
   export AU_DISK_FREE_BYTES=500000000000 AU_DISK_TOTAL_BYTES=1000000000000
 }
 
@@ -126,6 +127,10 @@ install_tree() { # REGISTRY [COMMIT [PAX-COMMIT [FOLDER]]] -> the tree of COMMIT
   rm -rf "$src"; mkdir -p "$src"
   cp "$INSTALL_FX" "$src/install.sh"
   cp -R "$ROOT/common" "$ROOT/tools" "$FX/assets" "$src/"
+  # the front door: the stub (tests/stubs/frontdoor) with its state folder and log, since the door job starts it with an
+  # empty environment; never the committed binary, which listens (docs/plans/front-door.md, section 15)
+  printf '#!/bin/bash\nexec %q --stub-dir %q --stub-log %q "$@"\n' "$TESTS/stubs/frontdoor" "$STUB_ENGINE_DIR" "$STUB_LOG" > "$src/common/frontdoor"
+  chmod 755 "$src/common/frontdoor"
   cp "$reg" "$src/registry.tsv"
   printf '# Changelog\n\n## Unreleased\n\n## %s (2026-11-27)\n\n**The tree of %s.** Made by the tests.\n' \
     "$(head -n 1 "$reg" | cut -f3)" "$c" > "$src/CHANGELOG.md"
@@ -165,13 +170,16 @@ tree_archive() { # DIR FOLDER PAX-COMMIT OUT -> a gzipped tar as codeload serves
   rm -rf "$w"
 }
 
-launchd_hook() { # -> the stub launchctl starts the engine job's program when the job is bootstrapped or
-  # kickstarted, and stops it when it is booted out or disabled, as launchd would; it runs with the
+launchd_hook() { # -> the stub launchctl starts the engine job's program, and the front door's, when the job is
+  # bootstrapped or kickstarted, and stops it when it is booted out or disabled, as launchd would; it runs with the
   # test's PATH (the stubs), not the job file's
+  local l
   mkdir -p "$STUB_LAUNCHCTL_DIR/hooks" "$STUB_LAUNCHCTL_DIR/pids"
-  cat > "$STUB_LAUNCHCTL_DIR/hooks/local.auster.engine" <<'EOF'
+  for l in local.auster.engine local.auster.door; do
+  sed "s/^L=LABEL\$/L=$l/" > "$STUB_LAUNCHCTL_DIR/hooks/$l" <<'EOF'
 #!/bin/bash
-S=$STUB_LAUNCHCTL_DIR L=local.auster.engine
+S=$STUB_LAUNCHCTL_DIR
+L=LABEL
 stop() { local p; p=$(cat "$S/pids/$L" 2>/dev/null); [ -z "$p" ] || kill "$p" 2>/dev/null; rm -f "$S/pids/$L"; }
 start() {
   local plist prog log
@@ -184,7 +192,8 @@ start() {
 case "$1" in bootstrap) start ;; kickstart) stop; start ;; bootout|disable) stop ;; esac
 exit 0
 EOF
-  chmod 755 "$STUB_LAUNCHCTL_DIR/hooks/local.auster.engine"
+  chmod 755 "$STUB_LAUNCHCTL_DIR/hooks/$l"
+  done
 }
 
 run_install() { # ANSWERS ARG... -> the pasted line, `bash -c "$(install.sh)" auster-install ARG...`, run

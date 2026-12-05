@@ -45,9 +45,10 @@ job_install() {
   fixture_hook
   run_install $'no\nyes\nipad\n' "$IR"
   if [ "$RC" != 0 ]; then bad "the fixture's install: exit $RC: $(tail -n 20 "$W/out")"; done_; fi
+  EP=$(awk -F'\t' '$1 == "engine" { print $2 }' "$DATA/door/ports")   # the engine's port (front-door.md, section 7)
   launchctl bootout "gui/$UIDN/local.auster.engine"
   local i
-  for i in $(seq 100); do [ -f "$STUB_ENGINE_DIR/ports/8484" ] || break; sleep 0.1; done
+  for i in $(seq 100); do [ -f "$STUB_ENGINE_DIR/ports/$EP" ] || break; sleep 0.1; done
   launchd_hook
   ED=$(cd "$DATA"/engines/[0-9a-f]* && pwd -P)
   ESHA=${ED##*/}
@@ -57,23 +58,24 @@ job_install() {
 
 fixture_hook() { # -> while the fixture installs, the stub launchctl runs a stand-in for the engine job, so that
   # a mutant of the program under test cannot fail the fixture: it writes `start` and starts the stub engine
-  # on 127.0.0.1 and the home address with the install's key file, as B4 step 8 would. launchd_hook puts the
-  # real program back afterwards.
+  # on 127.0.0.1, at the engine's port from door/ports, with door/engine.keys, as B4 step 8 does since the front
+  # door (docs/plans/front-door.md, section 7). launchd_hook puts the real program back afterwards.
   mkdir -p "$STUB_LAUNCHCTL_DIR/hooks" "$STUB_LAUNCHCTL_DIR/pids"
   cat > "$STUB_LAUNCHCTL_DIR/hooks/local.auster.engine" <<'EOF'
 #!/bin/bash
 S=$STUB_LAUNCHCTL_DIR L=local.auster.engine
 stop() { local p; p=$(cat "$S/pids/$L" 2>/dev/null); [ -z "$p" ] || kill "$p" 2>/dev/null; rm -f "$S/pids/$L"; }
 start() {
-  local plist prog log data r
+  local plist prog log data r ep
   plist=$(cat "$S/loaded/$L")
   prog=$(/usr/bin/plutil -extract ProgramArguments.1 raw -o - "$plist")
   log=$(/usr/bin/plutil -extract StandardErrorPath raw -o - "$plist")
   data=${prog%/jobs/auster-engine}
   for r in "$data"/builds/r*/serving; do r=${r%/serving}; break; done
+  ep=$(/usr/bin/awk -F'\t' '$1 == "engine" { print $2 }' "$data/door/ports")
   printf 'auster-record 1\ncode\tstarting\naddress\t10.0.0.5\nboot\t%s\ntime\t%s\n' "$(sysctl -n kern.bootsessionuuid)" "$(/bin/date +%s)" > "$r/start"
   ( cd "$data/store" && exec "$data"/engines/*/root/llama-stub/llama-server -m stand-in --alias stand-in \
-      --host 127.0.0.1,10.0.0.5 --port 8484 --api-key-file ../keys/engine.keys ) >> "$log" 2>&1 < /dev/null &
+      --host 127.0.0.1 --port "$ep" --api-key-file ../door/engine.keys ) >> "$log" 2>&1 < /dev/null &
   echo $! > "$S/pids/$L"
 }
 case "$1" in bootstrap) start ;; kickstart) stop; start ;; bootout|disable) stop ;; esac

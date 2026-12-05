@@ -120,7 +120,7 @@ AU_RE_ENTRY='^[A-Za-z0-9._+@-]+(/[A-Za-z0-9._+@-]+)*/?$'
 
 AU_AWAKE=no AU_DEVICE= AU_LOCKED=0 AU_ROOT_NEW=0 AU_MADE_ROOT=0 AU_CANDIDATE= AU_CANDIDATE_WATCH= AU_CREATED=()
 AU_FETCH_SECS=0 AU_FETCH_BYTES=0 AU_WITHDRAWALS= AU_MEASURED_ENGINE=
-AU_PROGRAMS_CHANGE=0 AU_PROGRAMS_DONE=0 AU_MAC_DONE=0 AU_CHANGED=0 AU_JGPUL= AU_JGPUFROM=
+AU_PROGRAMS_CHANGE=0 AU_PROGRAMS_DONE=0 AU_MAC_DONE=0 AU_CHANGED=0 AU_JGPUL= AU_JGPUFROM= AU_MOVING=0 AU_MOVED=0
 AU_UPDATING=0 AU_RETRY=0 AU_JFAILED= AU_PAUSED=0
 AU_RP= AU_RP_RECIPE= AU_RP_BAD=0 AU_RP_GONE=0 AU_RP_DONE=0 AU_RP_WAIT= AU_REPAIRING=0 AU_PROGRAMS_IN=0 AU_JMOVEOFF=0   # the repair (D3.6; U6)
 AU_TM=   # ok or failed: whether Time Machine was told to leave out store/ and engines/ (step 3; docs/plans/backup.md)
@@ -180,7 +180,8 @@ au_cleanup() {
   au_paused_release
   au_lock_release
   rm -rf "$AU_RUN"
-  au_tmp_clean   # the server check's folder, which holds a household key (common/auster's au_tmp; T136)
+  [ -z "$AU_DOOR_NEW" ] || rm -rf "$AU_DOOR_NEW"   # a front door's folder not yet in place, which may hold its keys
+  au_tmp_clean   # the server check's folder, which holds the probe's credential (common/auster's au_tmp; T136)
 }
 
 au_made() { AU_CREATED+=("$1"); }
@@ -281,7 +282,8 @@ au_bd14() { # -> refuses when the Mac already serves another recipe (BD14), befo
 AU_PROGRAMS="common/auster:bin/auster:755 common/auster-engine:jobs/auster-engine:644
 common/auster-check:jobs/auster-check:644 common/registry-lib.js:jobs/registry-lib.js:644
 common/capability-lib.js:jobs/capability-lib.js:644 common/capability.js:jobs/capability.js:644
-common/registry.js:jobs/registry.js:644 tools/mint-id:jobs/mint-id:644 common/clipboard.js:jobs/clipboard.js:644"
+common/registry.js:jobs/registry.js:644 tools/mint-id:jobs/mint-id:644 common/clipboard.js:jobs/clipboard.js:644
+common/auster-door:jobs/auster-door:644 common/frontdoor:jobs/frontdoor:755"
 
 au_step3_root() { # -> the data root (made at a first install), its folders, the lock, and no record of a newer format;
   # the same for an install and an update, which writes no program here (au_step3_programs is a first install's). Last,
@@ -299,7 +301,7 @@ au_step3_root() { # -> the data root (made at a first install), its folders, the
     AU_MADE_ROOT=1
     : > "$AU_DATA/$AU_ROOT_MARKER"
   fi
-  for sub in builds store engines keys logs bin jobs; do
+  for sub in builds store engines logs bin jobs; do   # not keys: v0.1's, deleted once the move to the front door passed
     if [ ! -e "$AU_DATA/$sub" ]; then au_mkdir "$AU_DATA/$sub" || au_refuse "$AU_DATA/$sub could not be made."; au_made "$AU_DATA/$sub"; fi
   done
   au_lock_take || au_refuse
@@ -310,6 +312,10 @@ au_step3_root() { # -> the data root (made at a first install), its folders, the
   if [ "$AU_MODE" = check ]; then AU_TM=ok
   elif tmutil addexclusion "$AU_DATA/store" "$AU_DATA/engines" > /dev/null 2>&1; then AU_TM=ok
   else AU_TM=failed; fi
+  # door/, which holds the front door's keys, in a call of its own and only when it exists (front-door.md, section 13,
+  # step 1), so that a missing door/ never fails store/ and engines/; it was left out when it was made, and asking again
+  # is harmless
+  if [ "$AU_MODE" != check ] && au_dir_ok "$AU_DATA/door"; then tmutil addexclusion "$AU_DATA/door" > /dev/null 2>&1; fi
 }
 
 au_tm_said() { # -> section 4's sentence of docs/plans/backup.md, once, straight after step 3 at an update, a second paste
@@ -484,7 +490,8 @@ au_home_network() { # -> AU_ADDR, AU_ROUTER and AU_HOSTNAME, the home network (B
   fi
   AU_ADDR=$AU_NET_ADDR AU_ROUTER=$AU_NET_ROUTER
   AU_HOSTNAME=$(scutil --get LocalHostName 2>/dev/null)
-  [[ $AU_HOSTNAME =~ ^[A-Za-z0-9-]{1,63}$ ]] || AU_HOSTNAME=
+  [[ $AU_HOSTNAME =~ ^[A-Za-z0-9-]{1,63}$ ]] ||   # the front door's certificate names it (front-door.md, FD4)
+    au_refuse "This Mac has no local network name, which Auster's front door needs (System Settings, General, Sharing, Local hostname). Nothing was installed."
 }
 
 au_port() { # -> AU_PORT: 8484 when nothing answers there, otherwise the next port nothing answers on
@@ -678,17 +685,20 @@ au_step6_question() { # -> on a yes, AU_AWAKE and the choice are settled; a no r
   au_refuse "Nothing was installed."
 }
 
-au_device_name() { # -> AU_DEVICE: the name of the first device, asked with the question so that nothing is
-  # asked after it (B3 step 11 makes its key); empty when a device already has a key
+au_device_name() { # -> AU_DEVICE: the label of the first device, asked with the question so that nothing is asked
+  # after it; the pairing at the end of the install gives it to that device (au_pair_end; front-door.md, section 8). Empty
+  # when a device is already paired, or with no answer Auster takes: the front door then labels the device by its kind
   local i
   AU_DEVICE=
-  ! ls "$AU_DATA"/keys/k*.name > /dev/null 2>&1 || return 0
+  if au_dir_ok "$AU_DATA/door"; then
+    au_accounts; au_devices
+    [ "${#AU_DV_IDS[@]}" = 0 ] || return 0
+  fi
   for i in 1 2 3 4 5; do
-    au_ask "Name the first device that will use Auster (lower-case letters, digits and -, such as ipad):" || break
-    if [[ $AU_REPLY =~ $AU_RE_DEVICE ]]; then AU_DEVICE=$AU_REPLY; return 0; fi
+    au_ask "Name the first device that will use Auster (letters, digits, spaces and - , : ' ., such as Kitchen iPad):" || break
+    if [[ $AU_REPLY =~ $AU_RE_LABEL ]]; then AU_DEVICE=$AU_REPLY; return 0; fi
     au_say "That name is not one Auster takes."
   done
-  AU_DEVICE=device-1
 }
 
 au_zprofile_question() { # -> on a yes, the line that lets Terminal find `auster` added to ~/.zprofile (B6): asked
@@ -941,31 +951,168 @@ au_step10_test() { # -> 0 on a pass; on a fail the descriptor goes to failed/ an
 
 # --- steps 11 to 15 ------------------------------------------------------------------------------------
 
-au_step11_keys() { # one key for each device, named by the household, and Auster's own for the probe (B7), by
-  # common/auster's functions, which `auster key add` uses too; then the engine's key file, written and checked
-  AU_NEW_DEVICES=() AU_NEW_KEYS=()
-  au_key_list
-  if [ "${#AU_KEY_IDS[@]}" = 0 ]; then
-    au_key_mint "${AU_DEVICE:-device-1}" || au_stop "A device key could not be made."
-    AU_NEW_DEVICES+=("${AU_DEVICE:-device-1}")
-    AU_NEW_KEYS+=("$AU_KEY_ID")
+# --- the front door's folder (docs/plans/front-door.md, sections 6, 9a and 13, step 1) -----------------
+
+AU_DOOR_FILES="tls/root.crt tls/ca.crt tls/ca.key tls/server.crt tls/server.key engine.keys probe ports"
+AU_DOOR_DIRS="tls accounts names devices codes sessions seen"
+AU_DOOR_NEW=   # the folder au_door_prepare is making, which au_cleanup deletes when the run ends before its rename
+
+au_door_whole() { # DIR -> 0 when DIR holds every file au_door_prepare makes, as it makes them: its folders this account's
+  # alone, each file a regular file that is not empty, two keys in engine.keys, a credential in probe whose device is
+  # Auster's own probe of the household account, and three different ports in ports
+  local d=$1 f c h
+  au_dir_ok "$d" || return 1
+  for f in $AU_DOOR_DIRS; do au_dir_ok "$d/$f" || return 1; done
+  for f in $AU_DOOR_FILES; do [ -f "$d/$f" ] && [ ! -L "$d/$f" ] && [ -s "$d/$f" ] || return 1; done
+  [ "$(wc -l < "$d/engine.keys" | tr -d ' ')" = 2 ] && [[ $(sed -n 1p "$d/engine.keys") =~ $AU_RE_KEY ]] &&
+    [[ $(sed -n 2p "$d/engine.keys") =~ $AU_RE_KEY ]] || return 1
+  IFS= read -r c < "$d/probe" && [[ $c =~ $AU_RE_SHA ]] || return 1
+  h=$(printf '%s' "$c" | openssl dgst -sha256 2>/dev/null); h=${h##* }
+  [[ $h =~ $AU_RE_SHA ]] && au_rec_read "$d/devices/$h" account probe && [ "$AU_RV_probe" = 1 ] &&
+    [[ $AU_RV_account =~ $AU_RE_ACCOUNT ]] && au_rec_read "$d/accounts/$AU_RV_account" kind &&
+    [ "$AU_RV_kind" = household ] || return 1
+  au_rec_read "$d/ports" https old engine || return 1
+  for f in "$AU_RV_https" "$AU_RV_old" "$AU_RV_engine"; do [[ $f =~ ^[1-9][0-9]{3,4}$ ]] && [ "$f" -le 65535 ] || return 1; done
+  [ "$AU_RV_https" != "$AU_RV_old" ] && [ "$AU_RV_https" != "$AU_RV_engine" ] && [ "$AU_RV_old" != "$AU_RV_engine" ]
+}
+
+au_door_free() { # FROM ADDRESS... -> AU_FREE, the first port from FROM, within 100, that nothing answers on at any ADDRESS
+  local p a from=$1 busy
+  shift
+  for ((p = from; p < from + 100 && p <= 65535; p++)); do
+    busy=0
+    for a in "$@"; do nc -z -w 1 "$a" "$p" > /dev/null 2>&1 && { busy=1; break; }; done
+    [ "$busy" = 1 ] || { AU_FREE=$p; return 0; }
+  done
+  return 1
+}
+
+au_door_authority() { # DIR NAME -> in DIR: the authority (FD13), a root that signs one intermediate constrained to .local
+  # names, every address excluded, path length 0, serverAuth alone, the root's key deleted at once; and the front door's
+  # certificate for NAME (FD4), followed by the intermediate in server.crt. Every key EC P-256, every signature sha256.
+  # Made in a folder of mktemp's inside DIR, deleted on any end; 0 when root.crt, ca.crt, ca.key, server.crt and
+  # server.key are in DIR
+  local d=$1 name=$2 t s1 s2 rc=0
+  t=$(mktemp -d "$d/.authority.XXXXXX") || return 1
+  cat > "$t/ca.cnf" <<EOF
+[req]
+distinguished_name = dn
+[dn]
+[root]
+basicConstraints = critical, CA:TRUE
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+[inter]
+basicConstraints = critical, CA:TRUE, pathlen:0
+keyUsage = critical, keyCertSign, cRLSign
+extendedKeyUsage = serverAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid
+nameConstraints = critical, permitted;DNS:local, excluded;IP:0.0.0.0/0.0.0.0, excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0
+[server]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:$name
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid
+EOF
+  s1=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n') s2=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
+  [[ $s1 =~ ^[0-9a-f]{16}$ ]] && [[ $s2 =~ ^[0-9a-f]{16}$ ]] || { rm -rf "$t"; return 1; }
+  ( cd "$t" && umask 077 &&
+    openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out root.key &&
+    openssl req -new -x509 -sha256 -key root.key -days 3650 -subj "/CN=Auster on $name" -config ca.cnf -extensions root -out root.crt &&
+    openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out ca.key &&
+    openssl req -new -sha256 -key ca.key -subj "/CN=Auster on $name, for .local names" -config ca.cnf -out ca.csr &&
+    openssl x509 -req -sha256 -in ca.csr -CA root.crt -CAkey root.key -set_serial "0x$s1" -days 3650 \
+      -extfile ca.cnf -extensions inter -out ca.crt &&
+    rm -f root.key &&
+    openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out server.key &&
+    openssl req -new -sha256 -key server.key -subj "/CN=$name" -config ca.cnf -out server.csr &&
+    openssl x509 -req -sha256 -in server.csr -CA ca.crt -CAkey ca.key -set_serial "0x$s2" -days 397 \
+      -extfile ca.cnf -extensions server -out leaf.crt &&
+    openssl verify -CAfile root.crt -untrusted ca.crt -purpose sslserver leaf.crt &&
+    cat leaf.crt ca.crt > server.crt &&
+    mv root.crt ca.crt ca.key server.crt server.key ../ ) > /dev/null 2>&1 || rc=1
+  rm -rf "$t"
+  return "$rc"
+}
+
+au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). A door/ that holds every file this step makes
+  # is reused (no device can trust its authority yet: `auster pair` refuses while keys/ exists, au_door_ready); one that
+  # does not is deleted first, so that a rename never targets a folder that exists. Otherwise made as .door.new.<pid>,
+  # left out of Time Machine (tmutil addexclusion, which follows the folder through its rename) before any key is written
+  # into it; then the authority and the certificate (au_door_authority), door/engine.keys (line 1 the front door's key,
+  # line 2 the probe's), door/probe and its device, Auster's own probe of the household account, which is made too, and
+  # door/ports: the old port (OLD-PORT, serving's), the front door's HTTPS port the next free one above it, and the
+  # engine's the first free one above that on 127.0.0.1; and renamed into place. 0 when door/ is whole; 1 with
+  # AU_DOOR_WHY, the reason in words, and nothing of this step's left
+  local d="$AU_DATA/door" n="$AU_DATA/.door.new.$$" name sub k1 k2 c h ha pd hp ep day
+  AU_DOOR_WHY=
+  au_door_whole "$d" && return 0
+  name=$(scutil --get LocalHostName 2>/dev/null)
+  [[ $name =~ ^[A-Za-z0-9-]{1,63}$ ]] || { AU_DOOR_WHY="this Mac has no local network name (System Settings, General, Sharing, Local hostname)"; return 1; }
+  name=$name.local
+  if [ -e "$d" ] || [ -L "$d" ]; then rm -rf "$d" || { AU_DOOR_WHY="the door folder an earlier try left could not be deleted"; return 1; }; fi
+  rm -rf "$n"
+  AU_DOOR_NEW=$n
+  au_mkdir "$n" || { AU_DOOR_WHY="its folder could not be made"; rm -rf "$n"; AU_DOOR_NEW=; return 1; }
+  if ! tmutil addexclusion "$n" > /dev/null 2>&1; then
+    rm -rf "$n"; AU_DOOR_NEW=
+    AU_DOOR_WHY="Time Machine could not be told to leave out the folder that is to hold its keys"
+    return 1
   fi
-  [ -f "$AU_DATA/keys/probe" ] || au_key_new "$AU_DATA/keys/probe" || au_stop "Auster's own key could not be made."
-  au_keys_write || au_stop "The engine's key file is not as written, so the engine is not started."
+  for sub in $AU_DOOR_DIRS; do au_mkdir "$n/$sub" || { AU_DOOR_WHY="its folders could not be made"; break; }; done
+  [ -n "$AU_DOOR_WHY" ] || au_door_authority "$n/tls" "$name" || AU_DOOR_WHY="its certificate authority could not be made"
+  if [ -z "$AU_DOOR_WHY" ]; then
+    k1=$(openssl rand -hex 16 2>/dev/null) k2=$(openssl rand -hex 16 2>/dev/null) c=$(openssl rand -hex 32 2>/dev/null)
+    h=$(printf '%s' "$c" | openssl dgst -sha256 2>/dev/null); h=${h##* }
+    ha=$(/bin/bash "$AU_MINT" a 2>/dev/null) pd=$(/bin/bash "$AU_MINT" d 2>/dev/null)
+    day=$(date -u +%Y-%m-%d)
+    if ! [[ $k1 =~ $AU_RE_KEY ]] || ! [[ $k2 =~ $AU_RE_KEY ]] || [ "$k1" = "$k2" ] || ! [[ $c =~ $AU_RE_SHA ]] ||
+       ! [[ $h =~ $AU_RE_SHA ]] || ! [[ $ha =~ $AU_RE_ACCOUNT ]] || ! [[ $pd =~ $AU_RE_DEVID ]]; then
+      AU_DOOR_WHY="its keys could not be made"
+    elif ! ( umask 077; printf '%s\n%s\n' "$k1" "$k2" > "$n/engine.keys" && printf '%s\n' "$c" > "$n/probe" ) 2>/dev/null ||
+         ! au_rec_write "$n/names/$ha" label Household || ! au_rec_write "$n/accounts/$ha" kind household ||
+         ! au_rec_write "$n/names/$pd" label 'Auster probe' ||
+         ! au_rec_write "$n/devices/$h" id "$pd" account "$ha" kind auster paired "$day" probe 1 reach loopback; then
+      AU_DOOR_WHY="its records could not be written"
+    fi
+  fi
+  if [ -z "$AU_DOOR_WHY" ]; then
+    if ! au_door_free $(($1 + 1)) 127.0.0.1 ${AU_ADDR:+"$AU_ADDR"}; then AU_DOOR_WHY="no port above $1 is free for it"
+    else
+      hp=$AU_FREE
+      if ! au_door_free $((hp + 1)) 127.0.0.1; then AU_DOOR_WHY="no port above $hp is free for the engine"
+      else
+        ep=$AU_FREE
+        au_rec_write "$n/ports" https "$hp" old "$1" engine "$ep" || AU_DOOR_WHY="its ports could not be recorded"
+      fi
+    fi
+  fi
+  if [ -z "$AU_DOOR_WHY" ] && ! au_door_whole "$n"; then AU_DOOR_WHY="what was made is not as written"; fi
+  if [ -z "$AU_DOOR_WHY" ] && ! mv "$n" "$d" 2>/dev/null; then AU_DOOR_WHY="its folder could not be put in place"; fi
+  if [ -n "$AU_DOOR_WHY" ]; then rm -rf "$n"; AU_DOOR_NEW=; return 1; fi
+  AU_DOOR_NEW=
+}
+
+au_step11_door() { # the front door's folder (B3 step 11 with the front door; docs/plans/front-door.md, section 10): door/
+  # made whole as the move makes it, before the switch, so that the engine job finds door/engine.keys and door/ports
+  au_door_prepare "$AU_PORT" || au_stop "Auster's front door could not be prepared: $AU_DOOR_WHY."
 }
 
 au_xml() { local s=$1; s=${s//&/&amp;}; s=${s//</&lt;}; s=${s//>/&gt;}; printf '%s' "$s"; }
 
 au_plist() { # LABEL -> the job file (B4, B5), with every path escaped for XML
-  local data logs
+  local data logs j
   data=$(au_xml "$AU_DATA")
   printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
     '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
     '<plist version="1.0">' '<dict>' "	<key>Label</key>" "	<string>$1</string>" "	<key>ProgramArguments</key>" "	<array>" \
     "		<string>/bin/bash</string>"
-  if [ "$1" = "$AU_LABEL_ENGINE" ]; then
-    logs="$data/logs/engine.log"
-    printf '%s\n' "		<string>$data/jobs/auster-engine</string>" "	</array>" "	<key>KeepAlive</key>" "	<true/>" \
+  if [ "$1" = "$AU_LABEL_ENGINE" ] || [ "$1" = "$AU_LABEL_DOOR" ]; then   # the door job's is the engine job's (front-door.md, 10)
+    if [ "$1" = "$AU_LABEL_ENGINE" ]; then j=auster-engine logs="$data/logs/engine.log"; else j=auster-door logs="$data/logs/door.log"; fi
+    printf '%s\n' "		<string>$data/jobs/$j</string>" "	</array>" "	<key>KeepAlive</key>" "	<true/>" \
       "	<key>ProcessType</key>" "	<string>Interactive</string>" "	<key>ThrottleInterval</key>" "	<integer>30</integer>"
   else
     logs="$data/logs/check.log"
@@ -980,51 +1127,62 @@ au_plist() { # LABEL -> the job file (B4, B5), with every path escaped for XML
     "	<key>EnvironmentVariables</key>" "	<dict>" "		<key>PATH</key>" "		<string>$AU_ENGINE_PATH</string>" "	</dict>" '</dict>' '</plist>'
 }
 
-au_jobs_write() { # -> both job files in ~/Library/LaunchAgents, written by rename when they differ
-  local l f t
+au_job_write() { # LABEL -> its job file in ~/Library/LaunchAgents, written by rename when it differs
+  local f t
   [ -d "$HOME/Library/LaunchAgents" ] || mkdir -p "$HOME/Library/LaunchAgents" || au_stop "$HOME/Library/LaunchAgents could not be made."
   [ ! -L "$HOME/Library/LaunchAgents" ] || au_stop "$HOME/Library/LaunchAgents is a link, so no job was written."
-  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_CHECK"; do
-    f=$(au_job_file "$l") t="$HOME/Library/LaunchAgents/.$l.plist.new.$$"
-    au_plist "$l" > "$t" && plutil -lint "$t" > /dev/null 2>&1 || { rm -f "$t"; au_stop "The job file for $l could not be written."; }
-    if [ -f "$f" ] && [ ! -L "$f" ] && cmp -s "$t" "$f"; then rm -f "$t"; else mv -f "$t" "$f"; fi
-  done
+  f=$(au_job_file "$1") t="$HOME/Library/LaunchAgents/.$1.plist.new.$$"
+  au_plist "$1" > "$t" && plutil -lint "$t" > /dev/null 2>&1 || { rm -f "$t"; au_stop "The job file for $1 could not be written."; }
+  if [ -f "$f" ] && [ ! -L "$f" ] && cmp -s "$t" "$f"; then rm -f "$t"; else mv -f "$t" "$f"; fi
 }
 
-au_step12_switch() { # the switch: serving written by rename with a speed of 0, then the jobs (B3 step 12)
+au_jobs_write() { # -> the three job files (the engine's, the front door's and the check's), each written when it differs
+  local l
+  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_DOOR" "$AU_LABEL_CHECK"; do au_job_write "$l"; done
+}
+
+au_step12_switch() { # the switch: serving written by rename with a speed of 0, then the jobs (B3 step 12): the engine's,
+  # then the front door's, then the check's
   local r="$AU_DATA/builds/$AU_RECIPE"
   au_mkdir "$r" && au_mkdir "$r/kept" || au_stop "$r could not be made."
   au_descriptor "$r/serving" 0 || au_stop "The record of what serves could not be written."
   au_jobs_write
   rm -rf "$AU_DATA/builds/stopped"   # whatever it is: a stopped that cannot be read means stopped (D3.1)
   AU_T0=$(date +%s)
-  au_job_load "$AU_LABEL_ENGINE" && au_job_load "$AU_LABEL_CHECK" || au_stop "launchd did not load Auster's jobs."
+  au_job_load "$AU_LABEL_ENGINE" && au_job_load "$AU_LABEL_DOOR" && au_job_load "$AU_LABEL_CHECK" ||
+    au_stop "launchd did not load Auster's jobs."
 }
 
-au_step13_check() { # the server check (B3 step 13): passed goes on; open and not answered end with exit 4
-  au_say "Checking the server on the home network..."
+au_step13_check() { # the server check (B3 step 13), through the front door: passed goes on; open and not answered end
+  # with exit 4
+  au_say "Checking the server through its front door..."
   au_server_check "$AU_RECIPE" "$AU_T0"
   case "$AU_CHECK" in
-    passed) au_say "The server answered, at $AU_CHECK_SPEED tokens a second, and refused a request with no key." ;;
+    passed) au_say "The server answered through its front door, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential." ;;
     open)
-      au_say "The server did not refuse a request that carried no key, so Auster stopped it. It stays stopped until \`auster start\`."
-      au_say "The device keys are made but not shown, and the install is not finished. Remove it with: \"$AU_DATA/bin/auster\" remove"
+      au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY. It stays stopped until \`auster start\`."
+      au_say "No device is paired yet, and the install is not finished. Remove it with: \"$AU_DATA/bin/auster\" remove"
       exit 4 ;;
     *)
       au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY."
-      au_say "Its jobs stay loaded, so the engine job keeps trying; \`auster status\` says how its last start went."
-      au_say "The device keys are made but not shown, and the install is not finished: paste the line again to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
+      au_say "Its jobs stay loaded, so they keep trying; \`auster status\` says how their last starts went."
+      au_say "No device is paired yet, and the install is not finished: paste the line again to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
       exit 4 ;;
   esac
 }
 
-au_step14_show() { # each new device's key as a QR code (B7), only after a passed server check (step 13). With no
-  # terminal to draw it on, it says how to show it later, and the install goes on
-  local i
-  for ((i = 0; i < ${#AU_NEW_KEYS[@]}; i++)); do
-    au_say "A key is made for the device ${AU_NEW_DEVICES[$i]}."
-    au_qr_show "${AU_NEW_DEVICES[$i]}" "${AU_NEW_KEYS[$i]}" || true
-  done
+AU_PAIRED_RC=   # `auster pair`'s exit code at the end of a run, once it ran (au_pair_end)
+au_pair_end() { # -> the first device paired at the end of an install or of the move (front-door.md, sections 7 and 13): the
+  # new bin/auster's `pair`, for the household account, labelled with the install's answer (AU_DEVICE) when there is one,
+  # run in this window after everything else is done and said. Control-C ends the pairing, not the run: this run waits
+  # for it under an INT handler of its own (one ignored at entry could not be trapped by the child bash), and says how to
+  # pair later. Its exit code never changes the run's
+  au_say ""
+  trap 'AU_PAIRED_RC=130' INT
+  AU_PAIRED_RC=0
+  /bin/bash "$AU_DATA/bin/auster" pair "" "${AU_DEVICE:--}" || AU_PAIRED_RC=$?
+  trap 'exit 130' INT
+  [ "$AU_PAIRED_RC" = 0 ] || au_say "No device was paired now. \`auster pair\`, in Terminal at this Mac, pairs one whenever you like."
 }
 
 au_step_app() { # [update] -> the app's step (docs/plans/app.md, section 5; the header's paragraph): this tree's common/app/
@@ -1853,11 +2011,11 @@ au_update_test() { # RECIPE WAY -> D3.6 steps 4 and 5 for the build au_update_bu
   au_server_check "$r" "$AU_T0"
   case "$AU_CHECK" in
     passed)
-      au_say "The server answered on build $now, at $AU_CHECK_SPEED tokens a second, and refused a request with no key."
+      au_say "The server answered through its front door on build $now, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential."
       [ "$rc" != 1 ] || au_say "$AU_JNAME keeps serving build $now; build $pick is not offered again until \`auster update --retry\`."
       return 1 ;;
     open)
-      au_say "The server did not refuse a request that carried no key, so Auster stopped it. It stays stopped until \`auster start\`."
+      au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY. It stays stopped until \`auster start\`."
       exit 4 ;;
     *)
       au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY. \`auster status\` says how the engine's last start went."
@@ -1890,6 +2048,17 @@ au_update_programs() { # -> B3 step 6 after the yes (BD18, T94), once a run, bef
   local p d t prev="$AU_DATA/jobs/previous" r
   [ "$AU_PROGRAMS_DONE" = 0 ] || return 0
   AU_PROGRAMS_DONE=1
+  if [ "$AU_PROGRAMS_CHANGE" = 1 ] || [ -e "$prev" ] || [ -L "$prev" ]; then
+    # the front door's folder first, with nothing in use changed (front-door.md, section 13, step 1): reused when whole,
+    # made otherwise, with serving's port as the old one; a failure leaves what serves as it was
+    au_serving_read "${AU_URECIPES[0]}" ||
+      { au_say "The record of what serves cannot be read, so Auster's front door was not prepared and nothing was changed."; exit 3; }
+    if ! au_dir_ok "$AU_DATA/door" || [ -e "$AU_DATA/keys" ] || [ -L "$AU_DATA/keys" ]; then AU_MOVING=1; fi
+    if ! au_door_prepare "$AU_SV_PORT"; then
+      au_say "Auster's front door could not be prepared: $AU_DOOR_WHY. Nothing in use was changed, so devices reach the server as before."
+      exit 3
+    fi
+  fi
   if [ "$AU_PROGRAMS_CHANGE" = 1 ]; then
     au_say "Putting Auster's own programs of $AU_VERSION in place, on the build this Mac serves..."
     t="$AU_DATA/bin/.auster.new.$$"
@@ -1927,25 +2096,29 @@ au_update_programs() { # -> B3 step 6 after the yes (BD18, T94), once a run, bef
       au_put "$AU_TREE/${p%%:*}" "$AU_DATA/$d" "${p##*:}" ||
         au_stop "$d could not be put in place. \`auster rollback\` puts the previous programs back."
     done
+    au_job_write "$AU_LABEL_DOOR"   # last, so that only a bin/auster that knows the door job ever meets it (section 13, step 2)
     au_say "Auster's programs of $AU_VERSION are in place. The server restarts once on the build it serves, to check them..."
   elif [ -e "$prev" ] || [ -L "$prev" ]; then
     au_say "Auster's own programs were changed by an earlier update whose server check never passed (jobs/previous holds the ones before)."
     au_say "The server restarts once to check them, before anything else changes..."
+    au_job_write "$AU_LABEL_DOOR"
   else
     return 0
   fi
   AU_RP_WAIT=   # this restart and check are a repair's too (D3.6, "Order against B3 step 6")
   if ! au_engine_start; then
-    au_say "launchd did not start Auster's engine job, so the server was not checked. \`auster status\` says why."
+    au_say "launchd did not start Auster's engine job or its front door, so the server was not checked. \`auster status\` says why."
     au_programs_failed
   fi
   for r in "${AU_URECIPES[@]}"; do
     au_serving_read "$r" || continue
     au_server_check "$r" "$AU_T0"
     case "$AU_CHECK" in
-      passed) au_say "The server answered, at $AU_CHECK_SPEED tokens a second, and refused a request with no key: Auster's programs pass." ;;
+      passed)
+        au_say "The server answered through its front door, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential: Auster's programs pass."
+        [ "$AU_MOVING" != 1 ] || AU_MOVED=1 ;;
       open)
-        au_say "The server did not refuse a request that carried no key, so Auster stopped it. It stays stopped until \`auster rollback\` or \`auster start\`."
+        au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY. It stays stopped until \`auster rollback\` or \`auster start\`."
         au_programs_failed ;;
       *)
         au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY."
@@ -2004,12 +2177,12 @@ au_switch_check() { # RECIPE -> the server check (B3 step 13) after a switch, of
   # Mac's baseline for what it now serves (A5), and returns; open and not answered end the run with exit 4, naming
   # `auster rollback`, which goes back with no download. Nothing switches back by itself, and nothing goes in failed/
   local r=$1
-  au_say "Checking the server on the home network..."
+  au_say "Checking the server through its front door..."
   au_server_check "$r" "$AU_T0"
   case "$AU_CHECK" in
-    passed) au_say "The server answered, at $AU_CHECK_SPEED tokens a second, and refused a request with no key." ;;
+    passed) au_say "The server answered through its front door, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential." ;;
     open)
-      au_say "The server did not refuse a request that carried no key, so Auster stopped it. It stays stopped until \`auster rollback\` or \`auster start\`."
+      au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY. It stays stopped until \`auster rollback\` or \`auster start\`."
       au_say "Nothing switches back by itself: \`auster rollback\` goes back to what it served before and starts it, with no download."
       exit 4 ;;
     *)
@@ -2039,13 +2212,13 @@ au_update_check() { # B3 step 13 before step 15, on a run that changed nothing o
   done
   [ "${#need[@]}" -gt 0 ] || return 0
   if [ "$prev" = 1 ]; then
-    au_say "Auster's own programs were changed by an earlier update whose server check never passed (jobs/previous holds the ones before), so the server is started again and checked on the home network before anything else..."
+    au_say "Auster's own programs were changed by an earlier update whose server check never passed (jobs/previous holds the ones before), so the server is started again and checked through its front door before anything else..."
   elif [ "$why" = repair ]; then
-    au_say "The files of the build this Mac serves are whole again, so the server is started again on them and checked on the home network..."
+    au_say "The files of the build this Mac serves are whole again, so the server is started again on them and checked through its front door..."
   elif [ "$why" = hash ]; then
-    au_say "The engine job's last start found a file it checks changed (engine-hash), and every file of the build is whole now, so the server is started again and checked on the home network..."
+    au_say "The engine job's last start found a file it checks changed (engine-hash), and every file of the build is whole now, so the server is started again and checked through its front door..."
   else
-    au_say "The server has not passed a check since its build was last switched, so it is started again and checked on the home network..."
+    au_say "The server has not passed a check since its build was last switched, so it is started again and checked through its front door..."
   fi
   if ! au_engine_start; then
     au_say "launchd did not start Auster's engine job, so the server was not checked. \`auster status\` says why."
@@ -2056,9 +2229,9 @@ au_update_check() { # B3 step 13 before step 15, on a run that changed nothing o
   for r in "${need[@]}"; do
     au_server_check "$r" "$AU_T0"
     case "$AU_CHECK" in
-      passed) au_say "The server answered, at $AU_CHECK_SPEED tokens a second, and refused a request with no key." ;;
+      passed) au_say "The server answered through its front door, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential." ;;
       open)
-        au_say "The server did not refuse a request that carried no key, so Auster stopped it. It stays stopped until \`auster start\`."
+        au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY. It stays stopped until \`auster start\`."
         au_update_unfinished "$r"
         exit 4 ;;
       *)
@@ -2071,7 +2244,7 @@ au_update_check() { # B3 step 13 before step 15, on a run that changed nothing o
 
 au_update_unfinished() { # RECIPE -> after a server check that failed, what is not done and the way on (B3 step 13)
   if [ "$AU_HAD_STAMP" = 0 ]; then
-    au_say "The device keys are made but not shown, and the install is not finished: paste the line again to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
+    au_say "No device is paired yet, and the install is not finished: paste the line again to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
   elif [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then
     au_say "\`auster rollback\` puts Auster's previous programs back, with no download; pasting the line again checks again."
   elif [ -n "$(ls -A "$AU_DATA/builds/$1/kept" 2>/dev/null)" ]; then
@@ -2081,15 +2254,18 @@ au_update_unfinished() { # RECIPE -> after a server check that failed, what is n
   fi
 }
 
-au_update_keys() { # B3 step 14 for a run that finishes an install: with no stamp when the run began, the install that made the
-  # devices' keys did not finish, and step 14 shows a key only after a passed check, just before the stamp; so each device's
-  # key is shown now, after the check above (T65). A Mac whose _update was moved to the Trash shows them again
-  local i
-  au_key_list
-  for ((i = 0; i < ${#AU_KEY_IDS[@]}; i++)); do
-    au_say "The install is finished: the key for the device ${AU_KEY_NAMES[$i]} is shown now."
-    au_qr_show "${AU_KEY_NAMES[$i]}" "${AU_KEY_IDS[$i]}" || true
-  done
+au_update_pair() { # -> after the update's own result: the first device paired (au_pair_end) when this run moved the Mac to its
+  # front door and the move's check passed (AU_MOVED; front-door.md, section 13, step 4), and when it finished an install
+  # (no stamp when it began, T65) with the front door in place and no device paired yet. Nothing otherwise
+  if [ "$AU_MOVED" != 1 ]; then
+    [ "$AU_HAD_STAMP" = 0 ] && au_dir_ok "$AU_DATA/door" && [ ! -e "$AU_DATA/keys" ] || return 0
+    au_accounts; au_devices
+    [ "${#AU_DV_IDS[@]}" = 0 ] || return 0
+  fi
+  au_door_start_read; au_door_ports_read
+  au_say "Each device pairs once, with \`auster pair\`, which starts now; after that it opens https://$AU_DS_NAME:$AU_DP_HTTPS/"
+  AU_DEVICE=
+  au_pair_end
 }
 
 au_update_known() { # -> after a run that wrote a new stamp on the release line: _update/registry, notes.md and offer from this
@@ -2163,17 +2339,18 @@ au_update() { # -> the update (D3.6; the comment above): exits. 0 done, or nothi
   fi
   [ "$AU_RP_BAD" = 0 ] || au_repair_end   # D3.6: no restart, no server check, no program changed and no step 15
   au_update_check
-  [ "$AU_HAD_STAMP" = 1 ] || au_update_keys
   if [ "$AU_HAD_STAMP" = 1 ]; then au_step_app update; else au_step_app; fi   # the app's own step (docs/plans/app.md, section 5)
   au_step15_stamp
   [ "$AU_STAMP_NEW" = 0 ] || au_update_known
   au_say ""
   if [ "$short" = 1 ]; then
     au_say "Auster $AU_VERSION is on this Mac, but not everything was updated: the lines above say why."
+    au_update_pair
     exit 3
   fi
-  if [ "$did" = 1 ]; then au_say "Auster $AU_VERSION is on this Mac, and the update is finished."; exit 0; fi
+  if [ "$did" = 1 ]; then au_say "Auster $AU_VERSION is on this Mac, and the update is finished."; au_update_pair; exit 0; fi
   au_say "Auster $AU_VERSION is on this Mac, and nothing else needed changing."
+  au_update_pair
   exit 0
 }
 
@@ -2367,18 +2544,15 @@ au_main() {
   au_step8_assets
   au_step9_engine
   au_step10_test
-  au_step11_keys
+  au_step11_door
   au_step12_switch
   au_step13_check
-  au_step14_show
   au_step_app
   au_step15_stamp
   au_say ""
-  if [ -n "$AU_HOSTNAME" ]; then
-    au_say "Auster is installed. On a device on the home network, open http://$AU_HOSTNAME.local:$AU_PORT/"
-  else
-    au_say "Auster is installed. On a device on the home network, open http://$AU_ADDR:$AU_PORT/"
-  fi
+  au_door_start_read; au_door_ports_read
+  au_say "Auster is installed. A device pairs once, with \`auster pair\`, which starts now; after that it opens https://$AU_DS_NAME:$AU_DP_HTTPS/"
+  au_pair_end
   exit 0
 }
 

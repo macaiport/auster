@@ -1,4 +1,4 @@
-#!/#   tools/usage: mint-id r|b|e|m|k|a|d"int-id r|b|e|m|k|a|d  recipe, build, engine, model, device key (v0.1), account, device (the front door)in/bash
+#!/bin/bash
 # Mints an Auster id (docs/plans/v0.1.md, A2): the kind's letter, then 12 characters of lowercase base32
 # made from 60 random bits. macOS ships no base32 command, so the encoding is done here.
 #
