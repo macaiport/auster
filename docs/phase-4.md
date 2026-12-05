@@ -15,6 +15,7 @@ stopped.
 | M6 | **Measured 2026-12-04**, below; the firewall's half 2026-12-05 |
 | M7, M8 | Not pursued (below) |
 | M9 | Still to do: it is the app's measurement (the plan's section 6a) |
+| Section 11's two, by tool | **Measured 2026-12-05**, below: a delete frees the slot; `.svg` joins the page's patterns |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
 the same dev path but just not get sidetracked on browser rabbit holes. keep the eye on the prize so to speak"*. The
@@ -253,6 +254,33 @@ fingerprint the same codes carry (section 6a); M9 measures it. Folded into the p
 findings folded"): the trust page reads its session again on `hashchange` and links onward; an HTTPS port answers
 plain HTTP with a redirect; the credential is renewed less often than on every request.
 
+## Section 11's two measurements by tool (2026-12-05)
+
+Asked for by the plan's fourth check (`docs/plans/front-door.md`, section 11, and exit criterion 2), and taken with
+no one's hands: `scripts/phase-4/section-11.sh` starts `llama-server` `b12359` on the CPU with Devstral Small 2,
+one slot (`-np 1`) and `--no-slots`, as a launch agent on a test port of the loopback address, measures, then boots
+it out and deletes its key. Run folder: `runs/s11-20261205-152341`.
+
+**1. Deleting a kept answer frees the engine's slot.** Each long answer's client left after 2 s; then a short
+answer was asked, and the time to its first chunk says whether the slot was still busy (`stream-times.py`, which
+now sends `X-Conversation-Id` when `CONV` is set).
+
+| The long answer | Then | The next answer's first chunk |
+|---|---|---|
+| No `X-Conversation-Id` (the control) | nothing | 0.55 s |
+| Kept (`X-Conversation-Id`) | nothing; the lookup said it was running (`is_done` false) | 54.52 s |
+| Kept | `DELETE /v1/stream`, 204 | 0.53 s |
+
+The lookup of the deleted id answered `[]`. So the engine's comment beside its delete ("does not interrupt the
+underlying generation itself", `server-stream.cpp`) does not hold at `b12359`: its code stops the generation on the
+cancel, as the fourth check read, and the slot is free at once.
+
+**2. The page's files.** The script listed every path the page names: its index, its manifest, and the 67 entries of
+the precache list in `sw.js`, which also loads `workbox-b3c04f83.js`. That came to 67 paths, every one answering 200.
+Section 11's patterns covered 65 of them. The two they missed were `/favicon.svg` and `/favicon-dark.svg`, so `.svg`
+joins them. The page's other requests seen on the iPhone and in M6 (`/sw.js`, `workbox-*.js`,
+`/_app/version.json`, `/build.json`) match as they were.
+
 ## Removals (section 4 asks for each)
 
 - **Keys.**
@@ -262,8 +290,10 @@ plain HTTP with a redirect; the credential is renewed less often than on every r
   - The run folders hold certificates, logs and summaries, and no key.
 - **Launchd jobs.** `local.auster.test-m6` and `local.auster.test-m6-engine` were booted out, and on 2026-12-05
   `local.auster.test-p4-devices` and `local.auster.test-p4-engine` (`devices.sh stop`, which also deleted the run's
-  server keys and the engine's key). None is loaded, and no test engine is running.
+  server keys and the engine's key), then `local.auster.test-s11-engine` (`section-11.sh`, which deleted its key on
+  exit). None is loaded, and no test engine is running.
 - **Profiles and trust.** M5 and M6 trust the test root only in each client's own command. On 2026-12-05 the
-  iPhone installed authority A's profile, with its Web Clip, and trusted its root fully: **to be removed** by the
-  owner (Settings, General, VPN & Device Management), and the default browser set back.
+  iPhone installed authority A's profile, with its Web Clip, and trusted its root fully. **Removed** by the owner the
+  same day, as soon as it was asked for (the owner: "i removed the CA from my phone the first time you mentioned
+  it"). Setting the default browser back is the owner's choice.
 - **The scratch folder** stays until section 4 is measured, then is removed (`CLAUDE.md`).

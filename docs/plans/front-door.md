@@ -2,23 +2,22 @@
 
 > **Status: a draft, 2026-12-04; check-it'd 2026-12-04 — needs-rework (pass 1); reworked the same day; check-it'd
 > 2026-12-04 — build-ready-with-fixes (pass 2), its fixes folded the same day; check-it'd 2026-12-04 —
-> build-ready-with-fixes (pass 3, a fitted check of that fold), folded the same day. Section 4 measured 2026-12-05,
-> as far as the owner took it, and its findings folded the same day; check-it'd 2026-12-05 — build-ready-with-fixes
-> (pass 4, a fitted check of that fold), folded the same day; two measurements by tool before the build (exit
-> criterion 2).** Phase 4 (`SPEC.md`: "Auster's
-> own front door, first part: pairing in place of pasted keys, encryption on the home network, accounts with an
-> admin"). Asked for by the owner on 2026-12-01 ("get to phase 4 asap"); written on 2026-12-04, while phase 3 waits
-> for its context range. **FD3 decided the same day (owner): "let's build now with CA step and plan for app in the
-> near term"** (section 6), so the front door is built next, ahead of phase 3's build, whose one answer the front
-> door needed (BD14) is already decided (CD1). The first check found that the trust step could not pass the ease
-> check as written, that the pairing link was not safe, and that the move, rollback, records, release and tests
-> needed design; **the owner restated the ease check (R1, answer (a), 2026-12-04)**, and the rework folds the rest
-> into the sections below (Review corrections, at the foot, keeps each pass's findings). The owner accepted section
-> 14's recommendations the same day ("Accept all"); nothing is built before section 4 has been measured (section 16,
-> criterion 1). Its last gate is the ease check (section 1). Code is cited by function name as it stands at
-> `8d2684b` (`main`; only documents changed after `d715993`, v0.1.3). Its tests are numbered at the build. Facts
-> measured for this draft are dated; the rest are marked as still to measure, and section 4 measures them first.
-
+> build-ready-with-fixes (pass 3, a fitted check of that fold), folded the same day. Section 4 measured 2026-12-05, as
+> far as the owner took it, and its findings folded the same day; check-it'd 2026-12-05 — build-ready-with-fixes (pass
+> 4, a fitted check of that fold), folded the same day; its two measurements by tool taken and folded the same day
+> (exit criterion 2).** Phase 4 (`SPEC.md`: "Auster's own front door, first part: pairing in place of pasted keys,
+> encryption on the home network, accounts with an admin"). Asked for by the owner on 2026-12-01 ("get to phase 4
+> asap"); written on 2026-12-04, while phase 3 waits for its context range. **FD3 decided the same day (owner): "let's
+> build now with CA step and plan for app in the near term"** (section 6), so the front door is built next, ahead of
+> phase 3's build, whose one answer the front door needed (BD14) is already decided (CD1). The first check found that
+> the trust step could not pass the ease check as written, that the pairing link was not safe, and that the move,
+> rollback, records, release and tests needed design; **the owner restated the ease check (R1, answer (a),
+> 2026-12-04)**, and the rework folds the rest into the sections below (Review corrections, at the foot, keeps each
+> pass's findings). The owner accepted section 14's recommendations the same day ("Accept all"); nothing is built
+> before section 4 has been measured (section 16, criterion 1). Its last gate is the ease check (section 1). Code is
+> cited by function name as it stands at `8d2684b` (`main`; only documents changed after `d715993`, v0.1.3). Its tests
+> are numbered at the build. Facts measured for this draft are dated; the rest are marked as still to measure, and
+> section 4 measures them first.
 ## 1. Why
 
 **Adding a device to v0.1 takes about ten actions and has two traps** (`docs/phase-2.md`, section 16): a command in
@@ -453,14 +452,14 @@ both on every request, and at least once a second and between streamed chunks fo
 miss it cancels that request, which closes its connection to the engine, and when the request carried
 `X-Conversation-Id`, or was a `GET /v1/stream` following a kept answer, it also sends the engine `DELETE /v1/stream`
 with that device's prefixed id, since the engine keeps such an answer running after its client leaves (section 11).
-The delete evicts the answer, so no id reaches it again; whether it also frees the engine's slot at once is measured
-before the build (section 11, the two measurements). So a revoke or an account removed takes effect at the next
-request and ends an answer under way within a few seconds (section 15 allows 3 s). An answer whose client had
-already gone when the device was revoked runs to its end, bounded by the engine's limits, and no one can read it:
-the device's credential is refused, and no other device's prefix reaches it. A pairing that
-races an account's removal is refused at its first request. Taking a code is a rename of its record, which only one
-of two racing devices can win. `auster pair` learns of the trust and the pairing from the marks beside its session,
-which it reads every half second.
+The delete evicts the answer, so no id reaches it again, and it frees the engine's slot at once (measured, section
+11: the next answer's first chunk after 0.53 s, against 54.52 s with nothing deleted). So a revoke or an account
+removed takes effect at the next request and ends an answer under way within a few seconds (section 15 allows 3 s).
+An answer whose client had already gone when the device was revoked runs to its end, bounded by the engine's
+limits, and no one can read it: the device's credential is refused, and no other device's prefix reaches it. A
+pairing that races an account's removal is refused at its first request. Taking a code is a rename of its record,
+which only one of two racing devices can win. `auster pair` learns of the trust and the pairing from the marks
+beside its session, which it reads every half second.
 
 **Ports.** Serving's port stays the old port (`au_port`'s, 8484 unless taken), now the front door's: `auster open`,
 `auster status` and a v0.1 that comes back by rollback read it. Every reader that means the engine at `127.0.0.1`
@@ -530,7 +529,7 @@ written down as one document and has held through a release" (`SPEC.md`). This p
 - the engine's chat page and the paths it calls, as M6 and M3 found them (`docs/phase-4.md`), behind the credential
   like the rest:
   - the page's own files, GET and HEAD only: `/`, any path under `/_app/` or `/recommended-mcp/`, and a path of one
-    segment ending `.js`, `.json`, `.webmanifest`, `.png` or `.ico` (among them `/build.json`, the favicons,
+    segment ending `.js`, `.json`, `.webmanifest`, `.png`, `.svg` or `.ico` (among them `/build.json`, the favicons,
     `manifest.webmanifest`, `sw.js`, `workbox-*.js`, and the icons and splash pictures iOS asks for), which no route
     of the engine's API matches;
   - `GET /props`, passed with `model_path` taken out of its answer, since it is the model file's full path, which
@@ -572,10 +571,12 @@ chats over TLS with an answer streamed, and is refused once its device is revoke
 2026-12-01). It asks for the chat page with `--compressed`, since the engine serves the page gzipped only (M5).
 
 **Two measurements by tool before the build's first commit** (exit criterion 2), with the engine `b12359` on the
-CPU on a test port, as M6 was taken: (1) a kept answer, then `DELETE /v1/stream` for its id, then the time to the
-first chunk of a next answer, which says whether the delete frees the engine's slot (the engine's comment says the
-generation runs on; its code stops the stream on the cancel); (2) the page's files, listed from the engine's own
-page at `b12359` (the precache list in its `sw.js` among them) and each matched against the patterns above.
+CPU on a test port, as M6 was taken. **Taken 2026-12-05** (`scripts/phase-4/section-11.sh`; `docs/phase-4.md`):
+(1) a kept answer, then `DELETE /v1/stream` for its id, then the time to the first chunk of a next answer: 0.53 s,
+against 54.52 s with nothing deleted and 0.55 s for an answer never kept, and the lookup empty after it, so the delete
+frees the engine's slot at once, whatever the engine's comment says; (2) the page's files, listed from the engine's
+own page (its index, its manifest, and the 67 entries of the precache list in `sw.js`): 67 paths, all answering 200,
+65 matched by the patterns above, and the other two, `/favicon.svg` and `/favicon-dark.svg`, brought `.svg` in.
 
 **FD9, an app on a real iPhone or iPad before phase 7.** Settled by FD3: the app of section 6a, right after phase 4.
 M9 measures first; M8 was not pursued (section 4).
@@ -778,7 +779,7 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 | Nothing kept in the clear | After pairing and chatting, no code or credential appears in any record or log under the data root but `door/probe`, which holds Auster's own; credentials are there as hashes | (a) `door/`: the credential written as is |
 | The engine off the network | The stub engine's recorded arguments are `--host 127.0.0.1` and the engine's port from `door/ports` | (a) `common/auster-engine`: `--host` left as v0.1's |
 | The engine's port | The check job probes the engine at the engine's port and the front door at the old port; an update's wait for the engine to stop watches the engine's port, and ends while the front door still listens | (a) `common/auster-check`: the engine probed at serving's port; (b) `common/driver.sh`: the wait on `AU_SV_PORT` |
-| Only the page's paths | `/completion`, `/tokenize`, `/slots`, `/metrics`, `POST /props`, `POST /lora-adapters`, `POST /v1/chat/completions/control` and `POST /v1/chat/completions/input_tokens` are refused; `/`, `/_app/x.js`, `/manifest.webmanifest`, `/sw.js` and `/apple-splash-1.png` pass, with a credential; `GET /props` passes with no `model_path` in its answer, the stub engine having sent one; `GET` and `POST /tools` get the engine's 403 words and the stub engine sees neither; the stub engine receives no `Cookie`, `Authorization` or `Origin`, and no `Accept-Encoding` on `/props` | (a) `door/`: every path passed; (b) `door/`: `Cookie` passed on; (c) `door/`: `/props` passed as is; (d) `door/`: `/tools` passed to the engine; (e) `door/`: the API's paths matched by prefix |
+| Only the page's paths | `/completion`, `/tokenize`, `/slots`, `/metrics`, `POST /props`, `POST /lora-adapters`, `POST /v1/chat/completions/control` and `POST /v1/chat/completions/input_tokens` are refused; `/`, `/_app/x.js`, `/manifest.webmanifest`, `/sw.js`, `/favicon.svg` and `/apple-splash-1.png` pass, with a credential; `GET /props` passes with no `model_path` in its answer, the stub engine having sent one; `GET` and `POST /tools` get the engine's 403 words and the stub engine sees neither; the stub engine receives no `Cookie`, `Authorization` or `Origin`, and no `Accept-Encoding` on `/props` | (a) `door/`: every path passed; (b) `door/`: `Cookie` passed on; (c) `door/`: `/props` passed as is; (d) `door/`: `/tools` passed to the engine; (e) `door/`: the API's paths matched by prefix |
 | Plain HTTP on the HTTPS port | A plain HTTP GET to the HTTPS port, with a `Host` of the listener's, gets a 308 to `https://<name>.local:<https port>` with the same path and query; with a foreign `Host`, a refusal; a plain HTTP POST, and a GET carrying `Authorization`, a refusal whose words say to use `https://`, and the stub engine sees nothing; no response carries `Strict-Transport-Security` | (a) `door/`: the `Location` built from the request's `Host`; (b) `door/`: a POST redirected; (c) `door/`: a GET with `Authorization` redirected |
 | Another site, another name | A foreign `Host` is refused on each of the three listeners; a request from another origin (another port of the same host included) or with `null` is refused; a request other than GET or HEAD that carries the cookie, and a `POST /pair` that carries one, is refused with no `Origin`; a Bearer POST of `/v1/chat/completions` with no `Origin` and no cookie is answered; a navigation with `Sec-Fetch-Site: none` and no `Origin`, carrying the cookie, gets the chat page; a same-origin GET of `/v1/models` with no `Origin` passes; a GET carrying the cookie with `Sec-Fetch-Site: cross-site` that is not a navigation is refused; no permissive CORS header | (a) `door/`: the `Host` check removed; (b) `door/`: the `Origin` check removed; (c) `door/`: `Access-Control-Allow-Origin: *`; (d) `door/`: `Origin` required on GET; (e) `door/`: `Origin` required with Bearer |
 | No HSTS | No response on any listener carries `Strict-Transport-Security` | (a) `door/`: the header sent on HTTPS |
@@ -811,13 +812,12 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
    measured and written up in `docs/phase-4.md`, M2's count beside the baseline's, before the trust step's words are
    written, and every test authority's key and profile removed. **Done 2026-12-05 as far as the owner took it**
    (section 4: M1 on macOS, M2 to M4 in part, M5 and M6; M2's count, fifteen actions of iOS's own counted from the
-   recorded screens, two of them not shown, beside the baseline's ten, `docs/phase-4.md`); every test key deleted;
-   **still open:** the test profile on the owner's iPhone, to be removed by the owner and the removal recorded in
-   `docs/phase-4.md`. M9 is the app's (section 6a) and does not hold this
-   criterion.
+   recorded screens, two of them not shown, beside the baseline's ten, `docs/phase-4.md`); every test key deleted,
+   and the test authority removed from the owner's iPhone by the owner the same day (`docs/phase-4.md`, removals).
+   M9 is the app's (section 6a) and does not hold this criterion.
 2. This plan checked again (`check it`), with its fixes folded, before the first commit of the build; and the two
    measurements by tool of section 11 taken (the delete's effect on the engine's slot, the page's files against the
-   patterns), with whatever they change folded first.
+   patterns), with whatever they change folded first (taken and folded 2026-12-05).
 3. Every test in section 15 passes, each mutant seen red, and the whole suite green; the release gate's new
    questions pass on the tag.
 4. `docs/api.md` written, and the test client using only what it says.
@@ -1128,7 +1128,7 @@ browser measurements, section 4). What it changes, and where each landed:
 - **The firewall asked nothing** (M6), so FD2 holds and section 10's row is unchanged from v0.1 (section 5).
 - **No AirDrop route:** FD14 chose it only where M2 found it no dearer, and M2 did not reach it (FD14; sections 12,
   14 and 16).
-- FD9 rests on M9 alone; exit criterion 1 stands done but for the test profile on the owner's iPhone.
+- FD9 rests on M9 alone; exit criterion 1 stands done, the test profile on the owner's iPhone removed the same day.
 
 **Choices made in this fold, each the owner's to reopen:** the five minutes; the hourly renewal; the 308 for GET and
 HEAD alone; a non-Safari browser told it needs Safari instead of walked through the step; `/tools` answered by the
@@ -1160,7 +1160,8 @@ found, folded the same day:
 - **Revoke:** a device following its kept answer through `GET /v1/stream` gets the `DELETE` too; the engine's comment
   says a delete leaves the generation running while its code stops the stream on the cancel, so section 12 rests on
   the eviction, and the slot's release is measured by tool before the build (section 11; exit criterion 2), with the
-  page's files checked against the patterns the same way.
+  page's files checked against the patterns the same way. **Both taken the same day** (`docs/phase-4.md`): the delete
+  frees the slot at once, and `.svg` joined the patterns.
 - **Words stronger than the measurement:** "fails the ease check" (criterion 5 has not run) and M2's count, which
   `docs/phase-4.md` now holds action by action (fifteen, two of them not shown on the recorded screens).
 - **The Web Clip** joins criterion 5 as (e); the trust page reads `location.hash` at every probe, since whether

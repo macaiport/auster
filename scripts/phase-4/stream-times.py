@@ -8,7 +8,8 @@
 # one line: the label, the TLS version, the status, the time to the first chunk, the number of chunks, and their
 # gaps: the median, the largest, and how many came within 5 ms of the one before, which a buffering proxy makes many.
 # CUT=<seconds> in the environment closes the connection that long after the request instead, as a client that
-# goes away does, and asks for a long answer; the engine should then stop writing it.
+# goes away does, and asks for a long answer; the engine should then stop writing it. CONV=<id> sends the id as
+# X-Conversation-Id, as the chat page does, which asks the engine to keep the answer going after the client leaves.
 import http.client, json, os, socket, ssl, sys, time, urllib.parse
 
 url, cafile, keyfile = sys.argv[1:4]
@@ -26,6 +27,8 @@ conn.sock = sock
 headers = {"Content-Type": "application/json"}
 if keyfile != "-":
     headers["Authorization"] = "Bearer " + open(keyfile).readline().strip()
+if os.environ.get("CONV"):
+    headers["X-Conversation-Id"] = os.environ["CONV"]
 body = {"messages": [{"role": "user", "content": "Count from one to thirty in words, separated by commas."}],
         "max_tokens": 100, "temperature": 0, "stream": True}
 cut = float(os.environ.get("CUT", "0"))
