@@ -27,6 +27,18 @@
 # as its host and no route is refused too, as a port with nothing listening is. Every other address
 # with no route fails loudly (exit 99) and is added to STUB_CURL_DIR/unrouted.
 #
+# Front doors: an address whose port STUB_ENGINE_DIR/doors/PORT registers (tests/stubs/frontdoor) is answered as the
+# front door would answer it, not by the routes. Its HTTPS listener, https://NAME:PORT/..., is reached only through
+# --resolve NAME:PORT:ADDRESS to its address (a .local name does not resolve here: exit 6), connects only to that
+# address (exit 7 otherwise, or when its process is gone), and is trusted only by --cacert naming its data root's
+# door/tls/root.crt (exit 60 otherwise, and for a NAME that is not its own); plain HTTP to it gets 400. Its loopback
+# listener is http://127.0.0.1:PORT/... (TLS to it: exit 35). /health needs no credential. Anything else needs
+# `Authorization: Bearer CREDENTIAL` whose sha256 names a file in door/devices/ whose account has a file in
+# door/accounts/; with none, or another, 401 and the front door's words (door/pages.go), unless it runs as `open`. A
+# request it lets through goes to the stub engine registered at its engine port, which must listen on 127.0.0.1, its
+# Authorization, Cookie and Origin taken off and the engine's key (line 1 of door/engine.keys) put on; no such engine
+# is 502.
+#
 # Records:
 #   STUB_LOG                    "curl" and the arguments; "curl <stdin> ..." when it reads its input
 #   STUB_CURL_DIR/requests/NNNN one folder per request sent (redirects too): method, url, headers
@@ -41,7 +53,7 @@
 # --data-raw --max-time --connect-timeout --user-agent --dump-header --speed-limit --speed-time --proto
 # --proto-redir --max-redirs --max-filesize --retry --retry-delay --retry-max-time --url --create-dirs
 # --include --verbose --tlsv1.2 --tlsv1.3 --http1.1 --http2 --compressed --no-progress-meter
-# --progress-bar --globoff --remote-time. -H and -d take @file and @-. Any other option fails loudly.
+# --progress-bar --globoff --remote-time --resolve --cacert. -H and -d take @file and @-. Any other option fails loudly.
 # -w knows %{http_code} %{response_code} %{size_download} %{url_effective} %{redirect_url}
 # %{num_redirects} %{content_type} %{exitcode} %header{name}, and \n \r \t.
 . "$(dirname "$0")/../stub-lib.sh"
@@ -52,8 +64,8 @@ trap 'rm -rf "$work"' EXIT
 
 out= wfmt= method= head=0 range= cont= follow=0 fail=0 failbody=0 silent=0 showerr=0 maxtime=
 include=0 dumphdr= proto= protoredir= maxredirs=50 maxfilesize= createdirs=0 ua=curl/8.7.1
-url= urls=0 stdin_file=
-hdrs=() data=()
+url= urls=0 stdin_file= cacert=
+hdrs=() data=() resolves=()
 
 read_stdin() { # once: what curl reads from its standard input, logged
   if [ -z "$stdin_file" ]; then stdin_file="$work/stdin"; cat > "$stdin_file"; stub_log_input "$stdin_file"; fi
@@ -64,7 +76,7 @@ set_value() { # option letter, value
     o) out=$2 ;; w) wfmt=$2 ;; X) method=$2 ;; r) range=$2 ;; C) cont=$2 ;; H) hdrs+=("$2") ;;
     d) data+=("d$2") ;; b) data+=("b$2") ;; R) data+=("r$2") ;; m) maxtime=$2 ;; A) ua=$2 ;;
     D) dumphdr=$2 ;; Y|y|T|t) ;; P) proto=$2 ;; p) protoredir=$2 ;; M) maxredirs=$2 ;;
-    F) maxfilesize=$2 ;; U) url=$2; urls=$((urls + 1)) ;;
+    F) maxfilesize=$2 ;; U) url=$2; urls=$((urls + 1)) ;; Z) resolves+=("$2") ;; K) cacert=$2 ;;
   esac
 }
 
@@ -84,7 +96,7 @@ long_option() { # --name -> "v X" for an option with a value, "f X" for a flag, 
     --dump-header) echo v D ;; --speed-limit) echo v Y ;; --speed-time) echo v y ;;
     --connect-timeout|--retry|--retry-delay|--retry-max-time) echo v T ;;
     --proto) echo v P ;; --proto-redir) echo v p ;; --max-redirs) echo v M ;; --max-filesize) echo v F ;;
-    --url) echo v U ;;
+    --url) echo v U ;; --resolve) echo v Z ;; --cacert) echo v K ;;
     --fail) echo f f ;; --fail-with-body) echo f E ;; --silent) echo f s ;; --show-error) echo f S ;;
     --disable) echo f q ;; --location) echo f L ;; --head) echo f I ;; --include) echo f i ;;
     --verbose|--progress-bar|--no-progress-meter|--globoff|--remote-time) echo f v ;;
@@ -336,6 +348,61 @@ engine_answer() { # request folder -> sets r_* from a live stub engine, or retur
   r_headers="$(cat "$work/engine/headers")"$'\n'"X-Stub-No-Ranges: 1"$'\n'
 }
 
+door_answer() { # request folder -> sets r_* as a live stub front door answers, or returns 1 when none is registered
+  [ -n "${STUB_ENGINE_DIR:-}" ] && [ -f "$STUB_ENGINE_DIR/doors/$port" ] || return 1
+  local df="$STUB_ENGINE_DIR/doors/$port" dpid kind ddata dname daddr eport dopen at= r cred dev acct k
+  dpid=$(sed -n 's/^pid=//p' "$df"); kind=$(sed -n 's/^kind=//p' "$df"); ddata=$(sed -n 's/^data=//p' "$df")
+  dname=$(sed -n 's/^name=//p' "$df"); daddr=$(sed -n 's/^address=//p' "$df"); eport=$(sed -n 's/^engine=//p' "$df")
+  dopen=$(sed -n 's/^open=//p' "$df")
+  case "$kind:$scheme" in
+    https:https)
+      for r in ${resolves[@]+"${resolves[@]}"}; do [ "${r%:*}" = "$host:$port" ] && at=${r##*:}; done
+      is_ip_host "$host" && at=$host
+      [ -n "$at" ] || finish 6 "Could not resolve host: $host"
+      stub_alive "$dpid" && [ "$at" = "$daddr" ] || finish 7 "Failed to connect to $host port $port after 0 ms: Couldn't connect to server"
+      [ "$(printf '%s' "$host" | tr 'A-Z' 'a-z')" = "$(printf '%s' "$dname" | tr 'A-Z' 'a-z')" ] ||
+        finish 60 "SSL: no alternative certificate subject name matches target host name '$host'"
+      [ -n "$cacert" ] && cmp -s "$cacert" "$ddata/door/tls/root.crt" ||
+        finish 60 "SSL certificate problem: unable to get local issuer certificate" ;;
+    loopback:http)
+      [ "$host" = 127.0.0.1 ] && stub_alive "$dpid" || finish 7 "Failed to connect to $host port $port after 0 ms: Couldn't connect to server" ;;
+    loopback:https) finish 35 "LibreSSL SSL_connect: SSL_ERROR_SYSCALL in connection to $host:$port " ;;
+    *)
+      stub_alive "$dpid" || finish 7 "Failed to connect to $host port $port after 0 ms: Couldn't connect to server"
+      r_status=400 r_body="$work/door-body" r_headers=$'Content-Type: text/plain; charset=utf-8\n'
+      printf 'This is Auster'"'"'s front door: use https://%s:%s/.\n' "$dname" "$port" > "$r_body"
+      return 0 ;;
+  esac
+  if [ "$path" != /health ] && [ "$dopen" != 1 ]; then
+    cred=$(sed -n 's/^[Aa]uthorization: Bearer //p' "$1/headers" | head -n 1)
+    dev= acct=
+    [ -z "$cred" ] || dev="$ddata/door/devices/$(printf '%s' "$cred" | shasum -a 256 | cut -c1-64)"
+    [ -z "$dev" ] || acct=$(sed -n 's/^account	//p' "$dev" 2>/dev/null)
+    if [ -z "$acct" ] || [ ! -f "$ddata/door/accounts/$acct" ]; then
+      r_status=401 r_body="$work/door-body" r_headers=$'Content-Type: application/json\n'
+      if [ "$kind" = loopback ]; then k="Open Auster from the Auster app, or run \`auster open\` in Terminal."
+      else k="This device isn't paired with this Mac. Ask whoever runs the Mac to run \`auster pair\`."; fi
+      printf '{"error":{"code":401,"message":"%s","type":"not_paired"}}' "$k" > "$r_body"
+      return 0
+    fi
+  fi
+  if [ ! -f "$STUB_ENGINE_DIR/ports/$eport" ] || ! stub_alive "$(sed -n 's/^pid=//p' "$STUB_ENGINE_DIR/ports/$eport")" ||
+    ! sed -n 's/^hosts=//p' "$STUB_ENGINE_DIR/ports/$eport" | tr ',' '\n' | grep -qx 127.0.0.1; then
+    r_status=502 r_body="$work/door-body" r_headers=$'Content-Type: application/json\n'
+    printf '{"error":{"code":502,"message":"The engine is not answering.","type":"unavailable"}}' > "$r_body"
+    return 0
+  fi
+  mkdir -p "$work/fwd"
+  cp "$1/method" "$1/url" "$work/fwd/"
+  [ ! -f "$1/body" ] || cp "$1/body" "$work/fwd/body"
+  grep -v -i -E '^(authorization|cookie|origin):' "$1/headers" > "$work/fwd/headers"
+  printf 'Authorization: Bearer %s\n' "$(head -n 1 "$ddata/door/engine.keys")" >> "$work/fwd/headers"
+  "$STUB_BIN/llama-server" --stub-answer "$STUB_ENGINE_DIR/ports/$eport" "$cur_method" "$path" "$work/fwd" "$work/engine" ||
+    stub_untold "the stub engine could not answer"
+  r_status=$(cat "$work/engine/status"); r_body="$work/engine/body"
+  r_headers="$(cat "$work/engine/headers")"$'\n'"X-Stub-No-Ranges: 1"$'\n'
+}
+
 is_ip_host() {
   case "$1" in localhost|\[*\]) return 0 ;; esac
   [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -382,7 +449,7 @@ while :; do
   req=$(record_request)
 
   r_status= r_body= r_headers=
-  if ! engine_answer "$req"; then
+  if ! door_answer "$req" && ! engine_answer "$req"; then
     if ! find_route; then
       if is_ip_host "$host"; then finish 7 "Failed to connect to $host port $port after 0 ms: Couldn't connect to server"; fi
       [ -z "${STUB_CURL_DIR:-}" ] || printf '%s %s\n' "$cur_method" "$cur_url" >> "$STUB_CURL_DIR/unrouted"

@@ -24,7 +24,7 @@
 #   1. the update check: `_update/updates.sh --refresh` (U1 deploys it); while it is absent, or while
 #      builds/updating names a live run (U4, T26: no check changes `offer` during an update), no update check,
 #      and the log says so;
-#   2. the engine probe on 127.0.0.1 (below);
+#   2. the probe: the engine on 127.0.0.1, then the front door's loopback listener (below);
 #   3. the address: the home address now, found as the engine job finds it (B4 step 5: the Mac's ports walked, the
 #      default route never read; docs/plans/home-network.md), against `start`'s. builds/network is read once
 #      before it: under the rule `any` (`auster network --any`) the address is, failing the home network, that of
@@ -43,12 +43,17 @@
 # writes `_update` at its step 15 a minute later (the first real install, docs/phase-2.md section 13). The lock is read
 # by its own reader (live, below), before the ownership rule, for nothing but which sentence the log gets. Its test is
 # T119 (tests/t119-check-first-run.sh).
+# The front door (2026-12-05, docs/plans/front-door.md, section 10): the engine listens on 127.0.0.1 alone, at its own
+# port from door/ports, and its probe's key is line 2 of door/engine.keys; the front door is probed after it, through
+# its loopback listener with Auster's own credential (door/probe), and a front door that is down is the result `door`,
+# notified in a sentence chosen by door/start's code. Its tests: T180.
 #
 # Time limits. Each request has curl's --max-time; each part also has a watchdog of this job's own, since
 # /usr/bin/timeout is not assumed (it may not exist before macOS 26, T79): the part runs in the background,
 # and a part still running at its limit is left behind and counted as failed. Nothing here signals it: when
 # the job ends, launchd ends what is left of its process group (launchd.plist, AbandonProcessGroup). Limits:
-# /health 10 s, the speed question 120 s, the request with no key 30 s, the probe 170 s in all; the update
+# /health 10 s, the speed question 120 s, the request with no key 30 s, the front door's two 10 s and 30 s, the probe 210
+# s in all; the update
 # check 60 s, and each of the two asks of updates.sh at step 6 (--recipes, on every run, and --noted) the same;
 # the address 30 s, the figures 60 s, the logs 60 s, a notification 30 s. Test variable: AU_CHECK_LIMIT, a whole
 # number of seconds from 1, replaces the probe's three limits and the update check's, and the probe's slack, so
@@ -57,9 +62,13 @@
 # The probe (B5 step 2). Skipped, with the result `stopped` (never notified), while builds/stopped exists,
 # whatever it holds; skipped with nothing recorded while builds/updating or builds/paused names a live run of
 # Auster (an install, update or command that makes its own server check, B3 step 13), or serving cannot be
-# read. Otherwise, to http://127.0.0.1:<port>: /health; the speed question (A5) with Auster's own key
-# (keys/probe), passed in a header file and never on a command line; and the request with no key, the same
-# question asking for one token. Results:
+# read. Otherwise, to the engine at http://127.0.0.1:<the engine's port, door/ports>: /health; the speed question (A5)
+# with Auster's own key (line 2 of door/engine.keys), passed in a header file and never on a command line; and the
+# request with no key, the same question asking for one token. Then, once the engine has answered the question, the
+# front door through its loopback listener, http://127.0.0.1:<the old port, door/ports> (docs/plans/front-door.md,
+# section 10; never through .local, since a launch agent's outgoing connections on the local network need a
+# permission): GET /v1/models with Auster's own credential (door/probe), in a header file, and the same with none.
+# Results:
 #   down     nothing listens (the question's connection is refused);
 #   open     the engine is up (/health 200, or the question answered 200) and the request with no key was not
 #            refused: refused is HTTP 401 or 403 and nothing else, and any other code, a time-out or no
@@ -67,17 +76,21 @@
 #   ok       the question answered 200 with a writing rate at least half this Mac's own baseline, the speed
 #            in serving's launch line (A5), or with any rate while that speed is 0;
 #   slow     a rate below half the baseline (never while it is 0);
+#   door     the engine answered, and the front door did not answer GET /v1/models with door/probe with 200 (or
+#            door/probe cannot be read): no device can reach the server. A front door that answers the request
+#            with no credential with anything but 401 or 403 is `open`;
 #   broken   /health 200 and the question HTTP 500, while the speed is not 0 (BD19);
 #   failed   anything else: another code, an answer with no rate, no answer within 120 s, a probe stopped
 #            by its watchdog, and /health 200 with HTTP 500 while the speed is 0.
 #
 # Notifications (B5 step 6), each one fixed sentence passed to osascript as an argument: an update waiting;
-# the build served withdrawn; `open` and `broken` at once; `failed` or `down` on the second run in a row, or at once
-# while the speed is 0, in a sentence that names `auster rollback` when kept/ holds an entry and `auster status` when it
-# does not, or, in their place, one that says the Mac is not on its home network while that is why (S_NOT_HOME, at
-# step 6; docs/plans/home-network.md, 3.8); the address changed; the build no longer fits. Each once for each change
-# of state: `ok` or `slow` (and `stopped`) clear the probe's, an address equal to `start`'s clears the address's, a
-# build that fits clears the figures'.
+# the build served withdrawn; `open` and `broken` at once; `door` on the second run in a row, in a sentence chosen by
+# door/start's code (cert, ports, or any other); `failed` or `down` on the second run in a row, or at once while the
+# speed is 0, in a sentence that names `auster rollback` when kept/ holds an entry and `auster status` when it does not,
+# or, in their place, one that says the Mac is not on its home network while that is why (S_NOT_HOME, at step 6;
+# docs/plans/home-network.md, 3.8); the address changed; the build no longer fits. Each once for each change of state:
+# `ok` or `slow` (and `stopped`) clear the probe's, an address equal to `start`'s clears the address's, a build that
+# fits clears the figures'.
 #
 # The rule file's recipe lines (U8): at step 6, after the exit for a newer `_update/engine`, not while builds/updating
 # names a live run, and only while `_update/updates.sh` is a regular file, `updates.sh --recipes` is asked once on every
@@ -124,9 +137,9 @@
 # and treats anything else as absent (nothing notified, no failures counted):
 #   auster-record 1
 #   probe<TAB><result or ->        <TAB><speed or -><TAB><seconds since 1970, or ->   the last probe
-#   failures<TAB><n>               failed or down runs in a row
+#   failures<TAB><n>               failed, down or door runs in a row
 #   address<TAB><address or ->     the home address the last run found
-#   told-probe<TAB><open|broken|failed|down|->   the probe's state already notified
+#   told-probe<TAB><open|broken|failed|down|door|->   the probe's state already notified
 #   told-address<TAB><address or ->              the changed address already notified
 #   told-fit<TAB><yes|no>          whether "no longer fits" is already notified
 # A record of a newer format is left as it is, and nothing is notified.
@@ -140,7 +153,7 @@ L_HEALTH=10 L_QUESTION=120 L_NOKEY=30 L_UPDATE=60 SLACK=10
 if [[ ${AU_CHECK_LIMIT:-} =~ ^[1-9][0-9]{0,3}$ ]]; then
   L_HEALTH=$AU_CHECK_LIMIT L_QUESTION=$AU_CHECK_LIMIT L_NOKEY=$AU_CHECK_LIMIT L_UPDATE=$AU_CHECK_LIMIT SLACK=$AU_CHECK_LIMIT
 fi
-L_PROBE=$((L_HEALTH + L_QUESTION + L_NOKEY + SLACK))
+L_PROBE=$((2 * L_HEALTH + L_QUESTION + 2 * L_NOKEY + SLACK))
 L_ADDRESS=30 L_FIT=60 L_LOGS=60 L_NOTIFY=30
 
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 0
@@ -182,6 +195,9 @@ S_ADDRESS="This Mac's address on the home network has changed, so devices cannot
 S_ADDRESS_ANY="This Mac's network address has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address, on whichever network this Mac is on now."
 S_OPEN_ANY="Auster's server on this Mac did not refuse a request that carried no key, so anyone on its network may be able to use it. auster restart checks it again, and stops it if it is still open."
 S_FIT="The build Auster serves no longer fits this Mac's memory. auster update chooses one that does."
+S_DOOR="Auster's front door on this Mac did not answer its check twice in a row, though its engine did, so devices cannot reach the server. auster restart starts it again, and auster status says how its last start went."
+S_DOOR_CERT="Auster's front door on this Mac is not running, because its certificate could not be made, so devices cannot reach the server. auster status says more."
+S_DOOR_PORTS="Auster's front door on this Mac is not running, because its ports are not recorded as it needs them, so devices cannot reach the server. auster status says more."
 # A build withdrawn (U8; docs/plans/withdrawn.md, section 3): one sentence for each of the five alarming codes and one for
 # any other value, each in a form for no other build offered and one for a build waiting. The code in each is a literal.
 S_WD_SECURITY="The build Auster serves on this Mac has been withdrawn because a security problem was found in it (security). It keeps serving; auster stop stops the server, and auster status says more."
@@ -341,11 +357,49 @@ start_read() { # RECIPE -> START_CODE, START_ADDR and START_BOOT from builds/<re
   START_CODE=$code START_ADDR=$addr START_BOOT=$boot
 }
 
+ports_read() { # -> EPORT and OLD, the engine's port and the old port from door/ports (docs/plans/front-door.md, section
+  # 9a), and 0, when the whole record reads: `auster-record 1`, then `https`, `old` and `engine` in that order, each a
+  # port and the three different, one tab before each value, every line ending in a newline; bound 4,096 bytes. 1
+  # otherwise, a record of a newer format among them. common/auster-door's ports_read, copied
+  local f="$DATA/door/ports" l n=0 v=()
+  EPORT= OLD=
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 4096 ] && ends_in_newline "$f" || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    split "$l"
+    [ "${#F[@]}" -eq 2 ] && [[ ${F[1]} =~ ^[1-9][0-9]{3,4}$ ]] && [ "${F[1]}" -le 65535 ] || return 1
+    case "$n:${F[0]}" in 2:https|3:old|4:engine) v+=("${F[1]}") ;; *) return 1 ;; esac
+  done < "$f"
+  [ "$n" = 4 ] || return 1
+  [ "${v[0]}" != "${v[1]}" ] && [ "${v[0]}" != "${v[2]}" ] && [ "${v[1]}" != "${v[2]}" ] || return 1
+  OLD=${v[1]} EPORT=${v[2]}
+}
+
+door_code_read() { # -> DOOR_CODE, the code of door/start (the door job's last start; common/auster-door, start_record),
+  # when the whole record reads: seven lines, each ending in a newline, these keys in this order, one tab before each
+  # value, the code one the door job writes; bound 1,024 bytes. Empty otherwise. Only the code is used, and only to
+  # choose which fixed sentence names a front door that is down
+  local f="$DATA/door/start" l n=0 code= keys=(code address trust name boot time)
+  DOOR_CODE=
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 1024 ] && ends_in_newline "$f" || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    [ "$n" -le 7 ] || return 1
+    split "$l"
+    [ "${#F[@]}" -eq 2 ] && [ "${F[0]}" = "${keys[$((n - 2))]}" ] || return 1
+    [ "$n" != 2 ] || { [[ ${F[1]} =~ ^(serving|not-home|no-network|cert|ports)$ ]] || return 1; code=${F[1]}; }
+  done < "$f"
+  [ "$n" = 7 ] || return 1
+  DOOR_CODE=$code
+}
+
 # --- the parts --------------------------------------------------------------------------------------------
 
 probe() { # -> one line: the result and the rate (or -), as the header gives them
-  local key base health q qexit n rate=- f w fr
-  IFS= read -r key < "$DATA/keys/probe" && [[ $key =~ $RE_KEY ]] || { printf 'failed\t-\n'; return; }
+  local key cred base health q qexit n rate=- f w fr
+  ports_read && key=$(sed -n 2p "$DATA/door/engine.keys" 2>/dev/null) && [[ $key =~ $RE_KEY ]] || { printf 'failed\t-\n'; return; }
   ( umask 077; printf 'Authorization: Bearer %s\n' "$key" > "$WORK/probe-key" )
   osascript -l JavaScript -e '
 function run(a) {
@@ -364,7 +418,7 @@ function run(a) {
 }' "$DATA/store/$SV_TEST" > "$WORK/probe-bodies" 2>/dev/null
   head -n 1 "$WORK/probe-bodies" > "$WORK/probe-body"; sed -n 2p "$WORK/probe-bodies" > "$WORK/probe-nokey"
   [ -s "$WORK/probe-body" ] && [ -s "$WORK/probe-nokey" ] || { printf 'failed\t-\n'; return; }
-  f="http://127.0.0.1:$SV_PORT"
+  f="http://127.0.0.1:$EPORT"
   health=$(curl -q -s --max-time "$L_HEALTH" -o /dev/null -w '%{http_code}' "$f/health" 2>/dev/null)
   q=$(curl -q -s --max-time "$L_QUESTION" -o "$WORK/probe-answer" -w '%{http_code}' -H @"$WORK/probe-key" \
     -H 'Content-Type: application/json' --data-binary @"$WORK/probe-body" "$f/v1/chat/completions" 2>/dev/null)
@@ -383,7 +437,20 @@ function run(a) {
     while [ -n "$fr" ] && [ "${fr: -1}" = 0 ]; do fr=${fr%0}; done
     rate=$((10#$w))${fr:+.$fr}
     base=$SV_SPEED
-    if [ "$base" != 0 ] && [ $(( 2 * $(milli "$rate") )) -lt "$(milli "$base")" ]; then printf 'slow\t%s\n' "$rate"; else printf 'ok\t%s\n' "$rate"; fi
+    r=ok
+    if [ "$base" != 0 ] && [ $(( 2 * $(milli "$rate") )) -lt "$(milli "$base")" ]; then r=slow; fi
+    # The front door, through its loopback listener (never through .local: a launch agent's outgoing connections on the
+    # local network need a permission, front-door.md section 5), only once the engine has answered: GET /v1/models
+    # with Auster's own credential (door/probe) answered 200, else `door`; the same with none refused, else `open`
+    IFS= read -r cred 2>/dev/null < "$DATA/door/probe" && [[ $cred =~ $RE_SHA ]] || { printf 'door\t-\n'; return; }
+    ( umask 077; printf 'Authorization: Bearer %s\n' "$cred" > "$WORK/probe-key" )
+    f="http://127.0.0.1:$OLD"
+    q=$(curl -q -s --max-time "$L_HEALTH" -o /dev/null -w '%{http_code}' -H @"$WORK/probe-key" "$f/v1/models" 2>/dev/null)
+    rm -f "$WORK/probe-key"
+    [ "$q" = 200 ] || { printf 'door\t-\n'; return; }
+    n=$(curl -q -s --max-time "$L_NOKEY" -o /dev/null -w '%{http_code}' "$f/v1/models" 2>/dev/null)
+    if [ "$n" != 401 ] && [ "$n" != 403 ]; then printf 'open\t-\n'; return; fi
+    printf '%s\t%s\n' "$r" "$rate"
     return
   fi
   if [ "$health" = 200 ] && [ "$q" = 500 ] && [ "$SV_SPEED" != 0 ]; then printf 'broken\t-\n'; return; fi
@@ -537,9 +604,9 @@ state_read() { # -> ST_* from _update/engine; absent gives the empty state; 1 wh
     v+=("${F[@]:1}")
     case "${F[0]}" in probe) [ "${#F[@]}" -eq 4 ] || return 0 ;; *) [ "${#F[@]}" -eq 2 ] || return 0 ;; esac
   done < "$f"
-  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $RE_SPEED ]]; } || return 0
+  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|door|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $RE_SPEED ]]; } || return 0
   { [ "${v[2]}" = - ] || [[ ${v[2]} =~ ^[1-9][0-9]{0,11}$ ]]; } && [[ ${v[3]} =~ ^(0|[1-9][0-9]{0,5})$ ]] || return 0
-  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|-)$ ]] || return 0
+  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|door|-)$ ]] || return 0
   { [ "${v[6]}" = - ] || [[ ${v[6]} =~ $RE_IPV4 ]]; } && [[ ${v[7]} =~ ^(yes|no)$ ]] || return 0
   ST_RESULT=${v[0]} ST_SPEED=${v[1]} ST_TIME=${v[2]} ST_FAILURES=${v[3]} ST_ADDRESS=${v[4]}
   ST_TOLD_PROBE=${v[5]} ST_TOLD_ADDRESS=${v[6]} ST_TOLD_FIT=${v[7]}
@@ -689,7 +756,7 @@ elif [ "$SERVING" = 0 ]; then
   log "nothing that serves can be read, so the engine is not probed"
 else
   if part "$L_PROBE" probe probe && IFS="$T" read -r ST_RESULT ST_SPEED < "$PART_DIR/out" &&
-     [[ $ST_RESULT =~ ^(ok|slow|open|broken|failed|down)$ ]]; then :; else ST_RESULT=failed ST_SPEED=-; fi
+     [[ $ST_RESULT =~ ^(ok|slow|open|broken|failed|down|door)$ ]]; then :; else ST_RESULT=failed ST_SPEED=-; fi
   [ -n "$ST_SPEED" ] || ST_SPEED=-
   ST_TIME=$(date +%s) probed=1
   log "probe: $ST_RESULT, speed $ST_SPEED"
@@ -755,6 +822,17 @@ if [ "$probed" = 1 ]; then
         elif [ -n "$(ls -A "$DATA/builds/$RECIPE/kept" 2>/dev/null)" ]; then notify "$S_NEW_KEPT"
         else notify "$S_NEW_ALONE"; fi
         ST_TOLD_PROBE=$ST_RESULT
+      fi ;;
+    door)   # the engine answered and the front door did not: door/start's code chooses the sentence (front-door.md, 10)
+      ST_FAILURES=$((ST_FAILURES + 1))
+      if [ "$ST_FAILURES" -ge 2 ] && [ "$ST_TOLD_PROBE" != door ]; then
+        door_code_read
+        case "$DOOR_CODE" in
+          cert) notify "$S_DOOR_CERT" ;;
+          ports) notify "$S_DOOR_PORTS" ;;
+          *) notify "$S_DOOR" ;;
+        esac
+        ST_TOLD_PROBE=door
       fi ;;
   esac
 fi

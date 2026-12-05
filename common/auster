@@ -171,6 +171,7 @@
 
 AU_LABEL_ENGINE=local.auster.engine
 AU_LABEL_CHECK=local.auster.check
+AU_LABEL_DOOR=local.auster.door        # the front door's job (docs/plans/front-door.md, section 9)
 AU_RE_APP='^local\.auster\.app$'      # the app's identifier (docs/plans/app.md, section 3), matched whole
 # The app's four files (docs/plans/app.md, section 3), each `name in the tree's common/app/ and the data root's
 # app/:path in the bundle:mode`, Info.plist first, so that a bundle cut short in the making is already Auster's
@@ -598,9 +599,14 @@ au_job_load() { # LABEL -> enabled, then bootstrapped (B3 step 12, as `auster st
   launchctl bootstrap "gui/$AU_UID" "$(au_job_file "$1")" || return 1
 }
 
-au_engine_stop() { # -> the engine stopped so that it stays stopped across logins: disable, then bootout
-  launchctl disable "gui/$AU_UID/$AU_LABEL_ENGINE"
-  au_job_loaded "$AU_LABEL_ENGINE" && launchctl bootout "gui/$AU_UID/$AU_LABEL_ENGINE"
+au_engine_stop() { # -> the engine stopped so that it stays stopped across logins: disable, then bootout; then the front door's
+  # job the same way, when its job file is there (docs/plans/front-door.md, section 10: both jobs, the door job after the engine)
+  local l
+  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_DOOR"; do
+    [ "$l" = "$AU_LABEL_ENGINE" ] || [ -f "$(au_job_file "$l")" ] || au_job_loaded "$l" || continue
+    launchctl disable "gui/$AU_UID/$l"
+    au_job_loaded "$l" && launchctl bootout "gui/$AU_UID/$l"
+  done
   return 0
 }
 
@@ -835,42 +841,43 @@ au_rate() { # ANSWER-FILE -> the writing rate it reports (timings.predicted_per_
   printf '%s' "$r"
 }
 
-au_server_check() { # RECIPE T0 [KEYFILE] -> AU_CHECK: passed, open or unanswered (B3 step 13). Never exits.
-  # From this Mac to its home address, within 180 s of T0 (this run's start of the engine), the speed
-  # question with a household key (KEYFILE's, when given: `auster key add` asks with the new one) must be
-  # answered; only then must a request with no key be refused.
+au_server_check() { # RECIPE T0 -> AU_CHECK: passed, open or unanswered (B3 step 13). Never exits. Through the front door since
+  # phase 4 (docs/plans/front-door.md, section 10): once the engine job and the door job have both started since T0 (this
+  # run's start of the jobs), within 180 s of it, the recipe's speed question to https://<name>.local:<https port>, the
+  # name pinned to door/start's address (curl --resolve) and trusted by the Mac's own authority alone (--cacert
+  # door/tls/root.crt), with Auster's own credential (door/probe), must be answered; only then must a request through the
+  # front door with no credential be refused, and the engine's port at that address answer nothing at all, the engine
+  # listening on 127.0.0.1 alone.
   # Refused is HTTP 401 or 403 and nothing else: that request asks for one token, so that an open server
   # answers it at once, and any other code, a time-out or no answer is open (it fails closed; V6). Its
-  # limit is what is left of the 180 s, at least 5 s and at most 30 s.
+  # limit is what is left of the 180 s, at least 5 s and at most 30 s. The engine's port must give no HTTP answer within 5 s.
   # passed deletes jobs/previous/ (Auster's programs from before an update changed them, B3 step 6: those now in
-  # place have passed), then writes the speed into serving when it holds 0, so that nothing the server runs from is
-  # written by programs still unchecked while jobs/previous/ exists (U6: `auster rollback`); open stops the engine (disable,
-  # then bootout) and writes builds/stopped with the reason open; unanswered does nothing. AU_CHECK_WHY says why.
-  # The household key it asks with is written into a folder of its own in $TMPDIR (au_tmp), which goes on any exit of the
-  # run, an interruption included, so that no key is left outside keys/ (B7; docs/conventions.md; T136)
-  local r=$1 t0=$2 w key= kf now i=0 code rc left
+  # place have passed) and keys/ (v0.1's device keys, which nothing reads once the front door has passed: section 13), then
+  # writes the speed into serving when it holds 0, so that nothing the server runs from is written by programs still
+  # unchecked while jobs/previous/ exists (U6: `auster rollback`); open stops the engine and the front door (disable, then
+  # bootout) and writes builds/stopped with the reason open; unanswered does nothing. AU_CHECK_WHY says why.
+  # The credential it asks with is written into a folder of its own in $TMPDIR (au_tmp), which goes on any exit of the
+  # run, an interruption included, so that no credential is left outside door/ (docs/conventions.md; T136)
+  local r=$1 t0=$2 w cred= now i=0 code rc left url resolve ca="$AU_DATA/door/tls/root.crt"
   AU_CHECK=unanswered AU_CHECK_WHY= AU_CHECK_SPEED=
   au_serving_read "$r" || { AU_CHECK_WHY="its descriptor cannot be read"; return 0; }
-  for kf in ${3:+"$3"} "$AU_DATA"/keys/k*; do
-    case "${kf##*/}" in *.*) continue ;; esac
-    [ -f "$kf" ] && [ ! -L "$kf" ] || continue
-    IFS= read -r key < "$kf" && [[ $key =~ $AU_RE_KEY ]] && break
-    key=
-  done
-  [ -n "${key:-}" ] || { AU_CHECK_WHY="no household key could be read"; return 0; }
+  au_door_ports_read || { AU_CHECK_WHY="the front door's ports (door/ports) cannot be read"; return 0; }
+  { [ -f "$AU_DATA/door/probe" ] && [ ! -L "$AU_DATA/door/probe" ] && IFS= read -r cred < "$AU_DATA/door/probe" &&
+    [[ $cred =~ ^[0-9a-f]{64}$ ]]; } || { AU_CHECK_WHY="Auster's own credential (door/probe) cannot be read"; return 0; }
   au_tmp check || { au_tmp_drop "$AU_TMP"; AU_CHECK_WHY="no temporary folder"; return 0; }
   w=$AU_TMP
-  ( umask 077; printf 'Authorization: Bearer %s\n' "$key" > "$w/key" )
+  ( umask 077; printf 'Authorization: Bearer %s\n' "$cred" > "$w/key" )
   au_speed_request "$AU_DATA/store/$AU_SV_TEST" "$w/body" && au_speed_request "$AU_DATA/store/$AU_SV_TEST" "$w/nokey" 1 ||
     { au_tmp_drop "$w"; AU_CHECK_WHY="the recipe's test file cannot be read"; return 0; }
   while :; do
     now=$(date +%s)
     left=$((t0 + AU_CHECK_SECS - now))
     [ "$left" -gt 0 ] && [ "$i" -le "$AU_CHECK_SECS" ] || break
-    if au_start_read "$r" && [ "$AU_ST_TIME" -ge "$t0" ] && [ "$AU_ST_CODE" = starting ]; then
-      code=$(curl -q -sS --max-time "$left" -o "$w/answer" -w '%{http_code}' -H @"$w/key" \
-        -H 'Content-Type: application/json' --data-binary @"$w/body" \
-        "http://$AU_ST_ADDR:$AU_SV_PORT/v1/chat/completions" 2>/dev/null)
+    if au_start_read "$r" && [ "$AU_ST_TIME" -ge "$t0" ] && [ "$AU_ST_CODE" = starting ] &&
+       au_door_start_read && [ "$AU_DS_TIME" -ge "$t0" ] && [ "$AU_DS_CODE" = serving ]; then
+      url="https://$AU_DS_NAME:$AU_DP_HTTPS/v1/chat/completions" resolve="$AU_DS_NAME:$AU_DP_HTTPS:$AU_DS_ADDR"
+      code=$(curl -q -sS --max-time "$left" --resolve "$resolve" --cacert "$ca" -o "$w/answer" -w '%{http_code}' -H @"$w/key" \
+        -H 'Content-Type: application/json' --data-binary @"$w/body" "$url" 2>/dev/null)
       if [ "$code" = 200 ] && AU_CHECK_SPEED=$(au_rate "$w/answer"); then break; fi
       AU_CHECK_SPEED=
     fi
@@ -879,12 +886,22 @@ au_server_check() { # RECIPE T0 [KEYFILE] -> AU_CHECK: passed, open or unanswere
   done
   if [ -z "$AU_CHECK_SPEED" ]; then
     au_tmp_drop "$w"
-    if au_start_read "$r" && [ "$AU_ST_TIME" -ge "$t0" ]; then
+    if au_door_start_read && [ "$AU_DS_TIME" -ge "$t0" ] && [ "$AU_DS_CODE" != serving ]; then
+      # door/start's code, in a fixed sentence for each, the code itself after it in parentheses (T143)
+      case "$AU_DS_CODE" in
+        cert) AU_CHECK_WHY="the front door's certificate could not be made, so the door job did not start the front door (cert)" ;;
+        ports) AU_CHECK_WHY="the front door's ports are not recorded as it needs them, so the door job did not start the front door (ports)" ;;
+        not-home) AU_CHECK_WHY="this Mac is not on the home network Auster was installed on, so the door job did not start the front door (not-home)" ;;
+        no-network) AU_CHECK_WHY="this Mac had no network connection, so the door job did not start the front door (no-network)" ;;
+      esac
+      au_network_read
+      [ "$AU_DS_CODE:$AU_NETWORK" != not-home:any ] ||
+        AU_CHECK_WHY="this Mac had no Wi-Fi or wired network that the server could answer on, so the door job did not start the front door (not-home)"
+    elif au_start_read "$r" && [ "$AU_ST_TIME" -ge "$t0" ] && [ "$AU_ST_CODE" != starting ]; then
       # A code au_start_read matched, in a fixed sentence for each, the code itself after it in parentheses, as
       # au_start_words says it in `status` (docs/conventions.md section 2; T143)
       case "$AU_ST_CODE" in
-        starting) AU_CHECK_WHY="the engine job started the engine, but the engine did not answer the recipe's question (starting)" ;;
-        keys) AU_CHECK_WHY="the engine's key file (keys/engine.keys) holds no key it can use, so the engine job did not start the engine (keys)" ;;
+        keys) AU_CHECK_WHY="the engine's key file (door/engine.keys) or its port (door/ports) cannot be used, so the engine job did not start the engine (keys)" ;;
         engine-hash) AU_CHECK_WHY="a check the engine job makes at every start failed, so it did not start the engine (engine-hash)" ;;
         not-home) AU_CHECK_WHY="this Mac is not on the home network Auster was installed on, so the engine job did not start the engine (not-home)" ;;
         no-network) AU_CHECK_WHY="this Mac had no network connection, so the engine job did not start the engine (no-network)" ;;
@@ -892,25 +909,37 @@ au_server_check() { # RECIPE T0 [KEYFILE] -> AU_CHECK: passed, open or unanswere
       au_network_read   # under the rule `any`, not-home has another cause (docs/plans/home-network.md, 3.2)
       [ "$AU_ST_CODE:$AU_NETWORK" != not-home:any ] ||
         AU_CHECK_WHY="this Mac had no Wi-Fi or wired network that the server could answer on, so the engine job did not start the engine (not-home)"
-    else
+    elif ! au_start_read "$r" || [ "$AU_ST_TIME" -lt "$t0" ]; then
       AU_CHECK_WHY="the engine job has not run since this run started it"
+    elif ! au_door_start_read || [ "$AU_DS_TIME" -lt "$t0" ]; then
+      AU_CHECK_WHY="the door job has not run since this run started it"
+    else
+      AU_CHECK_WHY="the engine and the front door started, but the recipe's question through the front door was not answered (starting)"
     fi
     return 0
   fi
   left=$((t0 + AU_CHECK_SECS - $(date +%s)))
   [ "$left" -le 30 ] || left=30
   [ "$left" -ge 5 ] || left=5
-  code=$(curl -q -sS --max-time "$left" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
-    --data-binary @"$w/nokey" "http://$AU_ST_ADDR:$AU_SV_PORT/v1/chat/completions" 2>/dev/null)
+  code=$(curl -q -sS --max-time "$left" --resolve "$resolve" --cacert "$ca" -o /dev/null -w '%{http_code}' \
+    -H 'Content-Type: application/json' --data-binary @"$w/nokey" "$url" 2>/dev/null)
   rc=$?
   au_tmp_drop "$w"
   if [ "$code" != 401 ] && [ "$code" != 403 ]; then
     au_engine_stop
     au_stopped_write open
-    AU_CHECK=open AU_CHECK_WHY="it did not refuse a request that carried no key ($(au_fetch_said "$rc" "$code"))"
+    AU_CHECK=open AU_CHECK_WHY="the front door did not refuse a request that carried no credential ($(au_fetch_said "$rc" "$code"))"
+    return 0
+  fi
+  code=$(curl -q -sS --max-time 5 -o /dev/null -w '%{http_code}' "http://$AU_DS_ADDR:$AU_DP_ENGINE/health" 2>/dev/null)
+  if [ -n "$code" ] && [ "$code" != 000 ]; then
+    au_engine_stop
+    au_stopped_write open
+    AU_CHECK=open AU_CHECK_WHY="the engine answered on the network at its own port, $AU_DP_ENGINE, where it should answer only this Mac"
     return 0
   fi
   if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then rm -rf "$AU_DATA/jobs/previous"; fi
+  if [ -e "$AU_DATA/keys" ] || [ -L "$AU_DATA/keys" ]; then rm -rf "$AU_DATA/keys"; fi
   [ "$AU_SV_SPEED" = 0 ] && au_serving_speed "$r" "$AU_CHECK_SPEED"
   AU_CHECK=passed
 }
@@ -979,23 +1008,33 @@ au_refuse_stopped() { # -> 0 when builds/stopped does not exist; otherwise says 
 }
 
 au_engine_start() { # -> AU_T0, then the engine's job enabled and loaded (B6: enable, then bootstrap; kickstart -k
-  # when it is loaded already, so that the server check sees a start of this run); 1 when launchd did not
+  # when it is loaded already, so that the server check sees a start of this run), then the front door's job the same way
+  # when its job file is there (docs/plans/front-door.md, section 10); 1 when launchd did not
+  local l
   AU_T0=$(date +%s)
-  launchctl enable "gui/$AU_UID/$AU_LABEL_ENGINE" > /dev/null 2>&1 || return 1
-  if au_job_loaded "$AU_LABEL_ENGINE"; then
-    launchctl kickstart -k "gui/$AU_UID/$AU_LABEL_ENGINE" > /dev/null 2>&1
-  else
-    launchctl bootstrap "gui/$AU_UID" "$(au_job_file "$AU_LABEL_ENGINE")" > /dev/null 2>&1
-  fi
+  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_DOOR"; do
+    [ "$l" = "$AU_LABEL_ENGINE" ] || [ -f "$(au_job_file "$l")" ] || continue
+    launchctl enable "gui/$AU_UID/$l" > /dev/null 2>&1 || return 1
+    if au_job_loaded "$l"; then
+      launchctl kickstart -k "gui/$AU_UID/$l" > /dev/null 2>&1
+    else
+      launchctl bootstrap "gui/$AU_UID" "$(au_job_file "$l")" > /dev/null 2>&1
+    fi || return 1
+  done
 }
 
-au_engine_restart() { # -> AU_T0, then kickstart -k (B6); says why and returns 1 when the engine's job is not loaded
+au_engine_restart() { # -> AU_T0, then kickstart -k (B6) of the engine's job and then of the front door's, when its job file is
+  # there; says why and returns 1 when one of them is not loaded
+  local l
   AU_T0=$(date +%s)
-  if au_job_loaded "$AU_LABEL_ENGINE" && launchctl kickstart -k "gui/$AU_UID/$AU_LABEL_ENGINE" > /dev/null 2>&1; then
-    return 0
-  fi
-  au_say "launchd has not loaded Auster's engine job, so it was not restarted. \`auster status\` says why."
-  return 1
+  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_DOOR"; do
+    [ "$l" = "$AU_LABEL_ENGINE" ] || [ -f "$(au_job_file "$l")" ] || continue
+    if ! au_job_loaded "$l" || ! launchctl kickstart -k "gui/$AU_UID/$l" > /dev/null 2>&1; then
+      if [ "$l" = "$AU_LABEL_ENGINE" ]; then au_say "launchd has not loaded Auster's engine job, so it was not restarted. \`auster status\` says why."
+      else au_say "launchd has not loaded Auster's front door, so it was not restarted. \`auster status\` says why."; fi
+      return 1
+    fi
+  done
 }
 
 au_checked() { # [KEYFILE] -> the server check (B3 step 13) after this run's start of the engine, said in plain
@@ -1003,10 +1042,10 @@ au_checked() { # [KEYFILE] -> the server check (B3 step 13) after this run's sta
   au_server_check "$AU_RECIPE" "$AU_T0" ${1:+"$1"}
   case "$AU_CHECK" in
     passed)
-      au_say "The server answered, at $AU_CHECK_SPEED tokens a second, and refused a request with no key."
+      au_say "The server answered through its front door, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential."
       return 0 ;;
     open)
-      au_say "The server did not refuse a request that carried no key, so Auster stopped it: $AU_CHECK_WHY."
+      au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY."
       au_say "It stays stopped until \`auster start\`, which starts it and checks it again."
       return 4 ;;
   esac
@@ -1446,7 +1485,8 @@ au_rollback_programs() { # -> B3 step 6's way back (D3.6, BD18, T94): the progra
   # rollback"). The lock is released, and the bin/auster put back starts the engine and checks it (`auster start`:
   # enable, then bootstrap, or kickstart -k when the job is loaded), so that every record written from then on is
   # theirs. Its exit code is that start's: 0, 4, or 1 when it refuses
-  local prev="$AU_DATA/jobs/previous" f n
+  local prev="$AU_DATA/jobs/previous" f n door=0
+  [ ! -f "$prev/auster-door" ] || door=1   # whether the programs put back know the front door (front-door.md, section 13)
   au_say "Putting back Auster's programs from before the last update changed them (jobs/previous); no build is changed."
   for f in "$prev"/*; do
     n=${f##*/}
@@ -1454,6 +1494,10 @@ au_rollback_programs() { # -> B3 step 6's way back (D3.6, BD18, T94): the progra
     if [ "$n" = auster ]; then mv -f "$f" "$AU_DATA/bin/auster"; else mv -f "$f" "$AU_DATA/jobs/$n"; fi ||
       { au_say "$n could not be put back; jobs/previous keeps the programs not yet put back, and \`auster rollback\` tries again."; return 1; }
   done
+  if [ "$door" = 0 ]; then   # programs that know no front door: its job unloaded and its file deleted; door/ stays
+    au_job_loaded "$AU_LABEL_DOOR" && launchctl bootout "gui/$AU_UID/$AU_LABEL_DOOR"
+    rm -f "$(au_job_file "$AU_LABEL_DOOR")"
+  fi
   rm -rf "$prev" "$AU_DATA"/builds/r*/start "$AU_DATA/_update/engine" "$AU_DATA/builds/stopped"
   au_lock_release
   au_say "The previous programs are back in place. They start the server and check it:"
@@ -2109,14 +2153,14 @@ au_cmd_account_remove() { # [NAME] -> a person's account removed on a yes: its r
 au_door_start_read() { # -> AU_DS_CODE, AU_DS_ADDR, AU_DS_TRUST and AU_DS_NAME from door/start, written by the door job
   # (common/auster-door's header gives its form), each matched: 0 when it reads; 2 for a newer format; 1 absent
   local rc
-  AU_DS_CODE= AU_DS_ADDR= AU_DS_TRUST= AU_DS_NAME=
+  AU_DS_CODE= AU_DS_ADDR= AU_DS_TRUST= AU_DS_NAME= AU_DS_TIME=
   au_rec_read "$AU_DATA/door/start" code address trust name boot time
   rc=$?
   [ "$rc" = 0 ] || return "$rc"
   [[ $AU_RV_code =~ ^(serving|not-home|no-network|cert|ports)$ ]] || return 1
   { [ "$AU_RV_address" = - ] || [[ $AU_RV_address =~ $AU_RE_IPV4 ]]; } && { [ "$AU_RV_trust" = - ] || [[ $AU_RV_trust =~ $AU_RE_IPV4 ]]; } || return 1
   { [ "$AU_RV_name" = - ] || [[ $AU_RV_name =~ ^[A-Za-z0-9-]{1,63}\.local$ ]]; } && [[ $AU_RV_time =~ ^[1-9][0-9]{0,11}$ ]] || return 1
-  AU_DS_CODE=$AU_RV_code AU_DS_ADDR=$AU_RV_address AU_DS_TRUST=$AU_RV_trust AU_DS_NAME=$AU_RV_name
+  AU_DS_CODE=$AU_RV_code AU_DS_ADDR=$AU_RV_address AU_DS_TRUST=$AU_RV_trust AU_DS_NAME=$AU_RV_name AU_DS_TIME=$AU_RV_time
 }
 
 au_door_ports_read() { # -> AU_DP_HTTPS, AU_DP_OLD and AU_DP_ENGINE from door/ports (section 9a): 0 when each is a port;
@@ -2591,19 +2635,23 @@ au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engi
   local l f
   au_root_check "$AU_DATA" || return 1
   if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed in $AU_DATA."; return 1; fi
-  au_say "This stops Auster's server on this Mac, removes its two background jobs, its line in ~/.zprofile and the app Auster in the Applications folder of your home folder."
+  au_say "This stops Auster's server on this Mac, removes its three background jobs, its line in ~/.zprofile and the app Auster in the Applications folder of your home folder."
   au_yes "Remove Auster?" || { au_say "Nothing was changed."; return 1; }
   au_mkdir "$AU_DATA/builds" && au_lock_take || return 1
-  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_CHECK"; do
+  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_DOOR" "$AU_LABEL_CHECK"; do
     au_job_loaded "$l" && launchctl bootout "gui/$AU_UID/$l"
     f=$(au_job_file "$l")
     if [ -f "$f" ] || [ -L "$f" ]; then rm -f "$f"; fi
     launchctl enable "gui/$AU_UID/$l"
   done
   rm -rf "$AU_DATA/builds/stopped"
+  # the front door's keys go at the first yes, even when the files are kept (front-door.md, section 10)
+  rm -f "$AU_DATA/door/tls/ca.key" "$AU_DATA/door/tls/server.key"
   au_zprofile_remove
   au_app_remove   # docs/plans/app.md, section 5: at the first yes, since without the jobs it opens nothing
   au_say "Auster's server is stopped, and its jobs and its app are removed."
+  [ ! -d "$AU_DATA/door/tls" ] ||
+    au_say "Each device that trusts this Mac keeps trusting its authority until its profile is removed: in Settings, General, VPN & Device Management."
   au_left
   if ! au_yes "Delete all of it, the models included?"; then
     au_lock_release
@@ -2636,9 +2684,9 @@ au_probe_read() { # -> AU_PR_RESULT, AU_PR_SPEED from the check job's record, _u
     v+=("${AU_F[@]:1}")
   done < "$f"
   [ "$n" = 7 ] || return 1
-  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $AU_RE_SPEED ]]; } || return 1
+  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|door|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $AU_RE_SPEED ]]; } || return 1
   { [ "${v[2]}" = - ] || [[ ${v[2]} =~ ^[1-9][0-9]{0,11}$ ]]; } && [[ ${v[3]} =~ ^(0|[1-9][0-9]{0,5})$ ]] || return 1
-  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $AU_RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|-)$ ]] || return 1
+  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $AU_RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|door|-)$ ]] || return 1
   { [ "${v[6]}" = - ] || [[ ${v[6]} =~ $AU_RE_IPV4 ]]; } && [[ ${v[7]} =~ ^(yes|no)$ ]] || return 1
   AU_PR_RESULT=${v[0]} AU_PR_SPEED=${v[1]}
 }
@@ -2650,7 +2698,7 @@ au_start_words() { # CODE -> the engine job's last start (builds/<recipe>/start,
   # the rule `any` (AU_NETWORK, read by au_status too), that it starts once the Mac is on a network it can take
   case "$1" in
     starting) au_say "The engine job's last start: it started the engine (starting)." ;;
-    keys) au_say "The engine job's last start: the engine's key file (keys/engine.keys) holds no key it can use, so it did not start the engine (keys)." ;;
+    keys) au_say "The engine job's last start: the engine's key file (door/engine.keys) or its port (door/ports) cannot be used, so it did not start the engine (keys)." ;;
     engine-hash) au_say "The engine job's last start: a check it makes at every start failed (engine-hash)." ;;   # status says why next
     not-home)
       if [ "$AU_NETWORK" = any ]; then   # the rule `any`: no port the server could take
@@ -2662,6 +2710,24 @@ au_start_words() { # CODE -> the engine job's last start (builds/<recipe>/start,
       [ "$AU_STOPPED" != no ] || au_say "The server starts by itself, within about a minute, once this Mac is on its home network again."
       au_say "If the router at home is new, \`auster network\`, run at home, records it." ;;
     no-network) au_say "The engine job's last start: this Mac had no network connection, so it did not start the engine (no-network)." ;;
+  esac
+}
+
+au_door_start_words() { # -> the door job's last start (door/start, read by au_door_start_read) as `status` says it: a
+  # fixed sentence for each code, with the code itself after it in parentheses (front-door.md, sections 9a and 10); nothing
+  # while door/start does not read
+  au_door_start_read || return 0
+  case "$AU_DS_CODE" in
+    serving) au_say "The door job's last start: it started the front door (serving)." ;;
+    cert) au_say "The door job's last start: the front door's certificate could not be made, so it did not start the front door (cert). Its log, logs/door.log, says why." ;;
+    ports) au_say "The door job's last start: the front door's ports (door/ports) are not recorded as it needs them, so it did not start the front door (ports)." ;;
+    not-home)
+      if [ "$AU_NETWORK" = any ]; then
+        au_say "The door job's last start: this Mac had no Wi-Fi or wired network that the server could answer on, so it did not start the front door (not-home)."
+      else
+        au_say "The door job's last start: this Mac is not on the home network Auster was installed on, so it did not start the front door (not-home)."
+      fi ;;
+    no-network) au_say "The door job's last start: this Mac had no network connection, so it did not start the front door (no-network)." ;;
   esac
 }
 
@@ -2678,6 +2744,7 @@ au_probe_words() { # RESULT SPEED -> the check job's last probe (_update/engine,
     broken) au_say "The check job's last probe: the server is up, but failed to answer a question (broken)." ;;
     failed) au_say "The check job's last probe: the server did not answer a question as it should (failed)." ;;
     down) au_say "The check job's last probe: nothing was listening on the server's address (down)." ;;
+    door) au_say "The check job's last probe: the engine answered, but the front door did not (door)." ;;
     stopped) au_say "The check job's last probe: none was made, since the server is stopped (stopped)." ;;
   esac
 }
@@ -2865,6 +2932,7 @@ au_status() { # -> B6: what serves, the engine job's last start, why the engine 
       au_say "So it did not start the engine: a file it checks at every start (the engine's files, the template or the system prompt) has changed, or the record of what serves cannot be read. \`auster verify\` says which file, and pasting the installer line again fetches it again."
     fi
   done
+  au_door_start_words
   [ "$AU_NETWORK" != any ] ||   # docs/plans/home-network.md, 3.7
     au_say "The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, and anyone on such a network can reach it. \`auster network --home\` goes back to the home network alone."
   if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then   # B3 step 6, T94
@@ -2890,15 +2958,16 @@ au_status() { # -> B6: what serves, the engine job's last start, why the engine 
     *) au_say "The engine is stopped, for a reason that cannot be read (builds/stopped). \`auster start\` starts it." ;;
   esac
   pd=$(launchctl print-disabled "gui/$AU_UID" 2>/dev/null)
-  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_CHECK"; do
-    if [ "$l" = "$AU_LABEL_ENGINE" ]; then job="engine job"; else job="check job"; fi
+  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_DOOR" "$AU_LABEL_CHECK"; do
+    case "$l" in "$AU_LABEL_ENGINE") job="engine job" ;; "$AU_LABEL_DOOR") job="door job" ;; *) job="check job" ;; esac
+    [ "$l" != "$AU_LABEL_DOOR" ] || [ -f "$AU_DATA/jobs/auster-door" ] || continue   # none before the front door
     if printf '%s\n' "$pd" | grep -qF -e "\"$l\" => disabled" -e "\"$l\" => true"; then
-      [ "$l" = "$AU_LABEL_ENGINE" ] && [ "$AU_STOPPED" != no ] && continue   # Auster's own stop, said above
+      [ "$l" != "$AU_LABEL_CHECK" ] && [ "$AU_STOPPED" != no ] && continue   # Auster's own stop, said above
       au_say "macOS has Auster's $job switched off (System Settings, General, Login Items, Allow in the Background), so it does not start at login."
-      if [ "$l" = "$AU_LABEL_ENGINE" ]; then au_say "\`auster start\` switches it on again and starts it."
+      if [ "$l" != "$AU_LABEL_CHECK" ]; then au_say "\`auster start\` switches it on again and starts it."
       else au_say "Switch it on again there: without it, nobody is told when the server stops answering."; fi
     elif ! au_job_loaded "$l"; then
-      [ "$l" = "$AU_LABEL_ENGINE" ] && [ "$AU_STOPPED" != no ] && continue
+      [ "$l" != "$AU_LABEL_CHECK" ] && [ "$AU_STOPPED" != no ] && continue
       au_say "Auster's $job is not loaded."
     fi
   done

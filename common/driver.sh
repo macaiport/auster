@@ -1767,7 +1767,7 @@ au_update_test() { # RECIPE WAY -> D3.6 steps 4 and 5 for the build au_update_bu
   # `auster rollback` when it fails (T109); after a fail, passed says the test failed, and not answered ends the run with
   # exit 4 naming `auster restart`, since serving is the build it was (T32, T115). 0 once switched and checked; 1 when the
   # recipe stopped, having said why (exit 3 at the end)
-  local r=$1 way=$2 pick=$AU_JPICK p=$AU_JP c=$AU_JC rc=0 tp=1 tc=8192 up=1 i now f
+  local r=$1 way=$2 pick=$AU_JPICK p=$AU_JP c=$AU_JC rc=0 tp=1 tc=8192 up=1 i now f wp
   if ! au_update_measure again; then
     au_say "This Mac's memory cannot be read now (sysctl hw.memsize), so build $pick was not tested. $AU_JNAME keeps serving build $AU_JNOW."
     return 1
@@ -1799,7 +1799,10 @@ au_update_test() { # RECIPE WAY -> D3.6 steps 4 and 5 for the build au_update_bu
       au_say "This Mac cannot hold both builds at once: the server stops while build $pick is tested."
       launchctl kickstart -k "gui/$AU_UID/$AU_LABEL_ENGINE" > /dev/null 2>&1
     fi
-    for ((i = 0; i < 60; i++)); do nc -z -w 1 127.0.0.1 "$AU_SV_PORT" > /dev/null 2>&1 || break; sleep 1; done
+    # the engine's own port (door/ports), never serving's, where the front door keeps listening (front-door.md, 9a);
+    # serving's while there is no front door yet
+    wp=$AU_SV_PORT; au_door_ports_read && wp=$AU_DP_ENGINE
+    for ((i = 0; i < 60; i++)); do nc -z -w 1 127.0.0.1 "$wp" > /dev/null 2>&1 || break; sleep 1; done
     if [ "$i" = 60 ]; then
       au_paused_release
       au_say "The server did not stop within a minute, so build $pick was not tested. $AU_JNAME keeps serving build $now."
