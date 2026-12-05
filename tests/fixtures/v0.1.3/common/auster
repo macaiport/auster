@@ -1,0 +1,2972 @@
+#!/bin/bash
+# auster: the `auster` command (docs/plans/v0.1.md, B6), and the shell functions the driver
+# (common/driver.sh) shares with it. The driver copies this file byte for byte to <data root>/bin/auster
+# (B3 step 3) and loads it with `.`, which defines functions and constants only; run as a program, it
+# runs auster_main.
+#
+# Built by V5 (2026-11-26): the shared functions (the data root and its ownership, the lock, questions
+# from the terminal, the job verbs, the server check), `remove` and the start of `status`. V6 made the
+# server check fail closed. V7 (2026-11-26): every subcommand of B6 that needs no update, the keys and the
+# QR code (B7), the line in ~/.zprofile (B6), and removal whole (B8); tests T72 (its revoke clause), T81 to
+# T87, T106, T108, T113 and T114. U2 (2026-11-27): the readers of D3.1's records, below; the ownership
+# rule over the whole data root (au_root_check); the sweep for records of a newer format, which every
+# command that writes runs first (au_ready); the update check's state in `status`, from updates.sh; and
+# builds/local-name, the `.local` name the household's devices were given, which `status` compares with
+# the Mac's name now and `network` records anew (T5, T6, T95, T116). U3 (2026-11-27): each recipe's line in
+# `status`, from the rule file's --recipes, with what a build waiting would change (B6, D3.3; T35). U4 (2026-11-27):
+# `update`, which opens the update's .command file in Terminal at the Mac's screen and runs it in the session over
+# SSH (D3.6; T5, T26, T35, T38). U5, its first half (2026-11-27): `people`, which runs release's install.sh with
+# `people <n>` for the driver's change of setting (B6, C4); the switch's two writes, kept/ then serving (au_kept_add,
+# au_serving_launch); a passed server check deletes jobs/previous/ (B3 step 13); and `status` says when kept/ gives
+# `auster rollback` a way back from a speed of 0, and when jobs/previous/ holds programs never checked (T94, T107, T109,
+# T111, T112). U5, its middle part (2026-11-27): `update --retry`, which runs the update with a build that failed its
+# test on this Mac offered again (D3.7, BD12; T99). U5, its last part (2026-11-27): `status` reports a run that holds the
+# lock, and one that ended without releasing it (D3.6 step 5, T25). U6, its first part (2026-11-27): `rollback`, which puts
+# back Auster's previous programs from jobs/previous/, or goes back to a build or setting in kept/ (D3.6, BD18); the record
+# `hold`, which a rollback writes (AD8); and `unhold` (T12, T27, T57, and the rollback clauses of T94, T107, T109, T112).
+# U6, its second part (2026-11-27): `cleanup`, the disk rule's removals at the household's asking (D3.6 step 6, C6); the
+# disk holdings (au_holdings) and the removal of what the disk rule names (au_builds_remove), which the driver's update
+# now shares; and `status`'s sentence for a start stopped by a changed file (T17, T26's cleanup half, T30, T34, T45).
+# U6, its third part (2026-11-28): `verify`'s closing words and `status`'s sentence after engine-hash say that pasting the
+# installer line again fetches a changed file again, which the driver now does (D3.6, "A changed file of the build in use is
+# fetched again"; T34, T117).
+# U9 (2026-11-28): with the word `unknown` and _update/tried readable, `status` and `update` say when the last check was
+# tried and that it did not read the release, not that no check has been made (au_tried_when; the first real install,
+# docs/phase-2.md section 13; T120).
+# The conventions' audit (2026-11-28, docs/conventions.md sections 1 and 2): the server check's key, and the folders of
+# `people` and `cleanup`, in folders of $TMPDIR that the EXIT traps of bin/auster and the driver delete on any exit, an
+# interruption included (au_tmp; T136, T137); curl's numbers in plain words (au_fetch_said; T138, T139); every value from a
+# program matched before a sentence names it, the account's short name among them, and the rule file's own sentences
+# never printed (au_update_why; T140, T141); `status`'s record codes, its serving line, the time the engine was stopped, and
+# `remove`'s sizes, each in the plain form section 2 gives (au_start_words, au_probe_words; T142). Its second pass
+# (2026-11-28): the server check's reason when it is not answered says the engine job's last start in a fixed sentence
+# for each code au_start_read matches, the code after it in parentheses, as `status` does, never the code alone (T143).
+# The app (2026-11-28, docs/plans/app.md): `open`, which opens the chat page on this Mac at http://127.0.0.1:<port>/ only
+# when the server can answer it, and `open --app`, the same with each sentence as one alert, which the app's program
+# passes (au_cmd_open, au_alert); the app's step, which writes ~/Applications/Auster.app as a whole bundle replaced by
+# rename, never part of B3 step 6 and never a restart (au_app_put, with au_app_ours, au_app_tidy and au_app_build, which the
+# driver calls at a first install and before every stamp); `app`, which writes it again from the data root's app/
+# (au_cmd_app); `key copy`, a device's key on this Mac's clipboard only, through jobs/clipboard.js (au_cmd_key_copy);
+# `key add`'s words naming it; `remove` taking the app out at its first yes (au_app_remove); tests T129 to T134.
+# U8 (2026-11-30, docs/plans/withdrawn.md): a withdrawn build in Auster's own words, by the code of its reason, in `status`,
+# `rollback` and the driver's update (au_wd_words: a fixed text for each of A3's seven codes, and `other`'s for any other
+# value, so that nothing read is printed); `status` says the stopped forms while builds/stopped exists, the reasons the
+# other builds are ruled out, and the withdrawal line only beside `waiting` and `passed-over`; `rollback` marks each
+# withdrawn entry with its reason, and goes back to a `superseded` or `corrected` build with no flag (au_rollback_withdrawn
+# keeps each build's code); au_newer_records lists the check job's new record, _update/withdrawn (T13, T21, T27, T52, T151,
+# T153 to T156).
+#
+# The readers (D3.1, Reading). Each checks the format first, from the first field of the first 4,096 bytes
+# (au_format): `auster-record 1` (`auster-descriptor 1` for a descriptor) is read on; the same word with a
+# larger number is a newer format's, which is left as it is and makes every command that writes refuse and
+# say how to update or remove (T95); anything else is absent. Then a regular file, not a link, within its
+# bound, every value matched whole before use; nothing read is ever run, sourced, or used in arithmetic
+# unmatched. A record that cannot be read counts as absent, except `hold` (its recipe is passed over) and
+# `stopped` (stopped, the reason unknown):
+#   au_line_read   the one-line records: `stopped`, `local-name`, and the stamp `_update/scripts` (updates.sh
+#                  reads it and `offer`, `tried` and `noted` with its own copy of this reader): 4,096 bytes,
+#                  one line, exactly its fields
+#   au_desc_read   a descriptor (A5): `serving`, or an entry of `kept/` or `failed/`; 8,192 bytes, five lines
+#   au_hold_read   `hold`: 1,024 bytes, its format line then at most 64 build ids
+#   au_start_read  `start`: 1,024 bytes, five lines;  au_mac_read  `mac`: 1,024 bytes, seven lines
+#   au_probe_read  `_update/engine`: 1,024 bytes, seven lines;  au_lock_read  the lock `updating`, its own
+# The engine job and the check job load nothing from this file (B4): their own readers of `serving`, `mac`,
+# `start`, `updating`, `paused` and `_update/engine` follow the same rules, and T6 runs each of them through
+# the same table.
+#
+# The commands (B6). Exit codes: 0 done; 1 refused; 2 usage; 4 the server is down (`people` gives the installer's own,
+# 3 among them; `key copy` gives 3 when it could not clear the clipboard, and `report` when it could not write its file). `start`, `restart`, `key add`, `key revoke`
+# and `rollback` exit 0 when the server check passes and 4 otherwise, naming `auster start` after open and `auster
+# status` after not answered.
+#   status                       what serves, the engine job's last start, the check job's last probe, why
+#                                the engine is stopped, a job macOS has switched off, the devices, a `.local`
+#                                name macOS has changed, the sleep setting, whether update checks are made,
+#                                each recipe's line (same, waiting with what would change, passed over and
+#                                why, withdrawn), a run that holds the lock or one that died holding it, and every
+#                                record of a newer format
+#   report                       a report of fixed fields (docs/report-fields.tsv) shown in full and written to
+#                                ~/auster-report.txt for the person to read and send, or not; it sends nothing, takes no
+#                                lock and writes nothing in the data root (docs/plans/report.md); 0, 1 when nothing was
+#                                read, or 3 when the report was shown but its file not written
+#   stop                         launchctl disable, then bootout; builds/stopped says `household`
+#   start                        enable, then bootstrap (kickstart -k if it is loaded); builds/stopped
+#                                deleted, whatever the check then gives; the server check
+#   restart                      kickstart -k; the server check
+#   network                      the router of the Wi-Fi or wired network the Mac is on now, into builds/mac (BD9)
+#   network --any                after a question, builds/network: the server may answer on other Wi-Fi and wired
+#                                networks too, from its next start (docs/plans/home-network.md, 2.2)
+#   network --home               builds/network removed: the home network alone again, from its next start
+#   verify                       every file serving names, against its sha256 (AD13)
+#   people <n>                   the number of people at a time (B6, C4): release's install.sh fetched into a file and
+#                                run with `people <n>`, whose driver (au_people) changes the setting of the build
+#                                served and nothing else, after a question; refused while stopped or locked; its exit
+#                                code is the installer's (0, 1, 3, 4 or 5)
+#   key add|revoke|show <name>   B7, below
+#   key copy <name>              that device's key on this Mac's clipboard only, for a browser on this Mac itself, cleared
+#                                when the person presses Return (docs/plans/app.md, section 6); refused over SSH; 0, 1, 2 or 3
+#   open [--app]                 the chat page on this Mac (docs/plans/app.md, section 4); --app, only from the app's program,
+#                                says each refusal in one alert and prints nothing; 0 opened, 1 not
+#   app                          the app written again in ~/Applications (docs/plans/app.md, section 5, AP5); 0 or 1
+#   remove                       B8, and `install.sh remove`'s through the driver; the app at its first yes
+#   update [--retry]             the update (D3.6): its .command file opened in Terminal at the Mac's screen,
+#                                or run in this session over SSH (SSH_CONNECTION or SSH_TTY set); refused
+#                                while stopped or locked and unless the rule file's word is ready. --retry: the
+#                                file runs `update --retry`, whose driver offers again a build in failed/ (D3.7,
+#                                BD12); it goes on when the word is current too, and refuses with no build in failed/
+#   rollback [--withdrawn-ok] [<recipe id>]   back with no download (D3.6): while jobs/previous/ exists, Auster's
+#                                previous programs put back, the records only the programs write deleted, and the bin/auster
+#                                put back runs `start`; otherwise kept/ listed newest first (never checked, failed here and
+#                                withdrawn marked), one picked by its number, its files hashed again, serving copied into
+#                                kept/ and the entry written as serving with a speed of 0, the engine started and checked;
+#                                on a pass, the build left behind held. No test, no failed/, no fetch; 0, 1 or 4
+#   unhold [<recipe id>]         the recipe's holds cleared (builds/<recipe>/hold deleted)
+#   cleanup [<recipe id>]        what the disk rule would remove listed, then removed on a yes and nothing on a no
+#                                (D3.6 step 6, C6): downloads cut short and files no descriptor names, always; the
+#                                recipe's earlier builds only while free disk is below the floor, failed first, then
+#                                the oldest kept; never the build in use, nor a file another descriptor names; 0, 1 or 2
+# Each that stops or starts the engine or writes or deletes a record takes the lock, and so does `app`, so that it never
+# meets an update writing the app. While builds/stopped exists, whatever it holds and whether or not it can be read,
+# `update`, `people`, `restart`, `key add` and `key revoke` refuse and name `auster start`; `start`, `rollback`,
+# `status`, `report`, `key show`, `key copy`, `app`, `verify`, `network`, `unhold`, `cleanup` and `remove` work, and `open`
+# says that the server is stopped. A `stopped` of a newer format is left as it is: `start` and `stop` then refuse.
+#
+# Records written here (D3.1): the lock `builds/updating` (one line: `auster-record 1`, the process, the
+# boot session, the process's start time); `builds/stopped` (one line: `auster-record 1`, `household` or
+# `open`, and the time, `date -u +%Y-%m-%dT%H:%M:%SZ`); the launch line of serving, by rename, with the speed a
+# server check measured or with a new setting and a speed of 0 (au_serving_launch); an entry of kept/, a copy of
+# serving byte for byte named by the time and its build, `2026-11-26T15:04:05Z-b...` (au_kept_add), and taken out of kept/
+# when a rollback goes back to it; an entry of kept/ or failed/ deleted, with the files in store/ and engines/ that only it
+# named, when the disk rule names it (au_builds_remove: an update's removals and `cleanup`); builds/<recipe>/hold
+# (`auster-record 1`, then each build id a line, at most 64, by rename; deleted when none is left, and by `unhold`:
+# au_hold_write); the router in builds/mac (`auster network`, in capability-lib.js's form); builds/local-name (one
+# line: `auster-record 1`, the Mac's `.local` name, its LocalHostName, when the household's devices were given its
+# address, or - when it had none, and the time as `stopped` gives it; written by the driver after the yes at a first
+# install and by `auster network`, read by `status`); builds/network (one line: `auster-record 1` and `any`, mode
+# 600, by rename: written by `auster network --any` alone and removed by `auster network --home` alone; the engine
+# job and the check job read it with readers of their own). And what the engine reads, which carries no
+# format number (B7): each device's key in keys/<id> (32 hex characters and a newline, mode 0600), its name
+# in keys/<id>.name (one line, AU_RE_DEVICE), Auster's own probe key in keys/probe, and keys/engine.keys:
+# every named device's key in the order of their ids, then the probe key, one a line, mode 0600, written to
+# a temporary file and renamed, and never written without a device key.
+#
+# The QR code (B7). AU_QR_JS, run by JavaScript for Automation, reads the key on its standard input (never
+# its command line) and draws it with Core Image's CIQRCodeGenerator, correction level M, in half-block
+# characters, black on white whatever the terminal's colors, with a quiet zone of four modules. It is drawn
+# on the terminal's alternate screen (AU_SCREEN), never on standard output, which may be a log; the screen
+# and the scrollback are erased once the person says the device has read it, or on an interrupt.
+#
+# The line in ~/.zprofile (B6): AU_ZPROFILE_LINE, a constant that names no path but $HOME's, added at the
+# end on the household's yes and removed by `remove` where it is equal byte for byte, every other line as
+# it was. A ~/.zprofile that is a link is never rewritten: the line is printed instead.
+#
+# Everything runs under /bin/bash 3.2 with what macOS ships (T98). Test variables: AU_TTY names a file
+# that stands for the terminal the questions are read from (a test's answers, one a line); AU_SCREEN, the
+# file that stands for the terminal the QR code is drawn on (/dev/tty otherwise); AU_SERVER_CHECK_SECS, a
+# whole number of seconds from 1 to 999, replaces the server check's 180; AU_MINT, the id minter
+# (tools/mint-id in the tree, which the driver names; jobs/mint-id in the data root, which step 3 copies).
+
+AU_LABEL_ENGINE=local.auster.engine
+AU_LABEL_CHECK=local.auster.check
+AU_RE_APP='^local\.auster\.app$'      # the app's identifier (docs/plans/app.md, section 3), matched whole
+# The app's four files (docs/plans/app.md, section 3), each `name in the tree's common/app/ and the data root's
+# app/:path in the bundle:mode`, Info.plist first, so that a bundle cut short in the making is already Auster's
+AU_APP_FILES="Info.plist:Contents/Info.plist:644 PkgInfo:Contents/PkgInfo:644 Auster:Contents/MacOS/Auster:755 Auster.icns:Contents/Resources/Auster.icns:644"
+AU_OPEN_FAILED="Auster could not open its page. In Terminal, \`auster status\` says why."   # also the app's own, held in it
+AU_ROOT_MARKER=.auster-data-root
+AU_CHECK_SECS=180                     # B3 step 13: the server check's limit from this run's start of the engine
+AU_INSTALL_URL=https://raw.githubusercontent.com/macaiport/auster/refs/heads/release/install.sh   # what `people` runs (B6)
+AU_RE_RECIPE='^r[a-z2-7]{12}$'
+AU_RE_BUILD='^b[a-z2-7]{12}$'
+AU_RE_KEYID='^k[a-z2-7]{12}$'
+AU_RE_KEY='^[0-9a-f]{32}$'
+AU_RE_SHA='^[0-9a-f]{64}$'
+AU_RE_PID='^[1-9][0-9]{0,9}$'
+AU_RE_BOOT='^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$'
+AU_RE_LSTART='^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [ 123][0-9] [0-2][0-9]:[0-5][0-9]:[0-5][0-9] [0-9]{4}$'
+AU_RE_SPEED='^(0|[1-9][0-9]{0,5})(\.[0-9]{1,3})?$'
+AU_RE_IPV4='^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$'
+AU_RE_DEVICE='^[a-z][a-z0-9-]{0,39}$'   # a device's name (B7): what the household calls it, never a path
+AU_RE_UTC='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+AU_RE_DATE='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'   # mac's, as capability-lib.js has it
+AU_RE_NUM='^(0|[1-9][0-9]{0,8})$'       # A3's numbers
+AU_RE_SIZE='^(0|[1-9][0-9]{0,14})$'     # A3's sizes
+AU_RE_UNIT='^(0(\.[0-9]{1,3})?|1(\.0{1,3})?)$'   # A3's temperature and top-p
+AU_RE_ROUTER='^[0-9a-f]{2}(:[0-9a-f]{2}){5}$'
+AU_RE_LOCALNAME='^[A-Za-z0-9-]{1,63}$'  # a LocalHostName, as `scutil --get LocalHostName` gives it
+AU_RE_VERSION='^v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$'   # a version of Auster (D3.2)
+AU_RE_MACOS='^[1-9][0-9]?\.(0|[1-9][0-9]?)(\.(0|[1-9][0-9]?))?$'   # a macOS version, as sw_vers -productVersion gives it
+AU_RE_USER='^[A-Za-z0-9_][A-Za-z0-9_.-]{0,254}$'   # an account's short name, as `id -un` gives it on macOS
+AU_T=$'\t'
+AU_TMPS=()   # the temporary folders this run made in $TMPDIR (au_tmp), which its EXIT trap deletes (au_tmp_clean)
+if [[ ${AU_SERVER_CHECK_SECS:-} =~ ^[1-9][0-9]{0,2}$ ]]; then AU_CHECK_SECS=$AU_SERVER_CHECK_SECS; fi   # a test's limit
+
+# B6: the line the installer adds to ~/.zprofile on a yes, so that Terminal finds `auster`. Quoted, marked as
+# Auster's, and the same on every Mac, so that `remove` takes out exactly it and nothing that resembles it.
+AU_ZPROFILE_LINE='export PATH="$HOME/Library/Application Support/Auster/bin:$PATH"   # added by Auster; auster remove removes this line'
+
+# B7: the QR code of the key on standard input (32 hex characters and a newline, nothing else), as lines of
+# half-block characters, black on white, with a quiet zone of four modules (Core Image adds one). Pure ASCII.
+AU_QR_JS='ObjC.import("AppKit");
+ObjC.import("CoreImage");
+function run() {
+  var d = $.NSFileHandle.fileHandleWithStandardInput.readDataOfLength(34);
+  var s = ObjC.unwrap($.NSString.alloc.initWithDataEncoding(d, $.NSASCIIStringEncoding));
+  if (typeof s !== "string" || !/^[0-9a-f]{32}\n$/.test(s)) return "";
+  var f = $.CIFilter.filterWithName("CIQRCodeGenerator");
+  f.setValueForKey($(s.slice(0, 32)).dataUsingEncoding($.NSASCIIStringEncoding), "inputMessage");
+  f.setValueForKey($("M"), "inputCorrectionLevel");
+  var rep = $.NSBitmapImageRep.alloc.initWithCIImage(f.outputImage);
+  var n = Number(rep.pixelsWide), g = $.NSColorSpace.genericGrayColorSpace, q = 3, m = [], out = [], x, y, r, l;
+  if (!(n >= 21 && n <= 200) || n !== Number(rep.pixelsHigh)) return "";
+  for (y = -q; y < n + q + 1; y++) {
+    r = [];
+    for (x = -q; x < n + q; x++) r.push(y >= 0 && y < n && x >= 0 && x < n && rep.colorAtXY(x, y).colorUsingColorSpace(g).whiteComponent < 0.5);
+    m.push(r);
+  }
+  for (y = 0; y + 1 < m.length; y += 2) {
+    l = "\u001b[38;5;16;48;5;231m";
+    for (x = 0; x < m[y].length; x++) l += m[y][x] ? (m[y + 1][x] ? "\u2588" : "\u2580") : (m[y + 1][x] ? "\u2584" : " ");
+    out.push(l + "\u001b[0m");
+  }
+  return out.join("\n");
+}'
+
+au_say() { printf '%s\n' "$*"; }
+
+au_split() { # LINE -> array AU_F, split on single tabs, empty fields kept
+  local rest=$1
+  AU_F=()
+  while :; do
+    case "$rest" in
+      *"$AU_T"*) AU_F+=("${rest%%"$AU_T"*}"); rest=${rest#*"$AU_T"} ;;
+      *) AU_F+=("$rest"); break ;;
+    esac
+  done
+}
+
+au_trim() { # TEXT -> without leading and trailing blanks
+  local s=$1
+  s=${s#"${s%%[![:space:]]*}"}; s=${s%"${s##*[![:space:]]}"}
+  printf '%s' "$s"
+}
+
+au_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+au_sha() { # FILE -> its sha256, by openssl (B3 step 7), or nothing
+  local out
+  out=$(openssl dgst -sha256 "$1" 2>/dev/null) || return 1
+  out=${out##*= }
+  [[ $out =~ $AU_RE_SHA ]] || return 1
+  printf '%s' "$out"
+}
+
+au_size() { stat -f %z "$1" 2>/dev/null; }
+
+au_commas() { # N -> N with commas between thousands
+  local n=$1 out=
+  while [ ${#n} -gt 3 ]; do out=",${n: -3}$out"; n=${n:0:${#n}-3}; done
+  printf '%s' "$n$out"
+}
+
+au_tenths() { # NUMERATOR DENOMINATOR -> the quotient to one decimal place, rounded
+  local t=$(( ($1 * 10 + $2 / 2) / $2 ))
+  printf '%s.%s' $((t / 10)) $((t % 10))
+}
+
+au_bytes() { # BYTES -> a size as Finder gives it: GB and MB of 1,000, bytes below
+  if [ "$1" -ge 1000000000 ]; then printf '%s GB' "$(au_tenths "$1" 1000000000)"
+  elif [ "$1" -ge 1000000 ]; then printf '%s MB' "$(au_tenths "$1" 1000000)"
+  else printf '%s bytes' "$(au_commas "$1")"; fi
+}
+
+au_memory() { # MIB -> memory as About This Mac gives it: GB of 1,024 MiB
+  printf '%s GB' "$(au_tenths "$1" 1024)"
+}
+
+au_fetch_said() { # RC CODE -> what a fetch by curl came to, in plain words with no full stop, for the parentheses of a
+  # sentence about it (docs/conventions.md, Words: no jargon, and nothing a program printed unmatched): the HTTP code of
+  # its answer, once CODE is matched as one (^[0-9]{1,3}$, and not 000, which curl gives for none), and from curl's exit
+  # code RC why the connection failed, never the number itself (T138, T139)
+  local rc=$1 code=$2 net
+  [[ $code =~ ^[0-9]{1,3}$ ]] && [[ $code =~ [1-9] ]] || code=
+  case "$rc" in
+    0) net= ;;
+    6) net="its address could not be found" ;;
+    7) net="it could not be reached" ;;
+    28) net="it was too slow, or did not answer in time" ;;
+    18|56) net="the connection was cut" ;;
+    63) net="it sent more than Auster takes" ;;
+    35|51|53|54|58|59|60|66|77|80|83|90|91) net="the secure connection failed" ;;
+    *) net="the connection failed" ;;
+  esac
+  if [ -n "$code" ] && [ -n "$net" ]; then printf 'it answered %s, then %s' "$code" "$net"
+  elif [ -n "$code" ]; then printf 'it answered %s' "$code"
+  elif [ -n "$net" ]; then printf '%s' "$net"
+  else printf 'it gave no answer Auster can read'; fi
+}
+
+au_tmp() { # WHAT -> AU_TMP: a new folder of mode 0700 in $TMPDIR named auster-WHAT.XXXXXX (mktemp -d), put in AU_TMPS by the
+  # command that makes it, so that the EXIT traps of bin/auster and the driver delete it on any exit, an interruption
+  # included (au_tmp_clean; docs/conventions.md, "A run's own temporary files"; T136, T137); 1 when none could be made
+  AU_TMPS+=("$(mktemp -d "${TMPDIR:-/tmp}/auster-$1.XXXXXX")")
+  AU_TMP=${AU_TMPS[${#AU_TMPS[@]} - 1]}
+  [ -n "$AU_TMP" ] && [ -d "$AU_TMP" ]
+}
+
+au_tmp_drop() { # DIR -> DIR, one of au_tmp's, deleted now and taken out of AU_TMPS
+  local d keep=()
+  [ -z "$1" ] || rm -rf "$1"
+  for d in ${AU_TMPS[@]+"${AU_TMPS[@]}"}; do [ "$d" = "$1" ] || keep+=("$d"); done
+  AU_TMPS=(${keep[@]+"${keep[@]}"})
+}
+
+au_tmp_clean() { # -> every folder au_tmp made and au_tmp_drop has not deleted, deleted (the EXIT traps)
+  local d
+  for d in ${AU_TMPS[@]+"${AU_TMPS[@]}"}; do [ -z "$d" ] || rm -rf "$d"; done
+  AU_TMPS=()
+}
+
+au_identity() { # -> AU_UID, AU_USER, AU_DATA, AU_BOOT, AU_SELF_START; prints why and returns 1 when any is unknown. The
+  # account's short name is matched once here (AU_RE_USER), since sentences name it (T140, T141)
+  AU_UID=$(id -u 2>/dev/null)
+  AU_USER=$(id -un 2>/dev/null)
+  case "$AU_UID" in ''|*[!0-9]*) au_say "Auster cannot tell which account it runs as."; return 1 ;; esac
+  [[ $AU_USER =~ $AU_RE_USER ]] || { au_say "Auster cannot tell which account it runs as."; return 1; }
+  if [ "$AU_UID" = 0 ]; then au_say "Auster does not run as root (with sudo): run it from your own account."; return 1; fi
+  case "${HOME:-}" in /*) ;; *) au_say "Auster cannot tell where your home folder is."; return 1 ;; esac
+  [ -d "$HOME" ] || { au_say "Your home folder is missing."; return 1; }
+  AU_DATA="$HOME/Library/Application Support/Auster"
+  AU_BOOT=$(sysctl -n kern.bootsessionuuid 2>/dev/null)
+  [[ $AU_BOOT =~ $AU_RE_BOOT ]] || { au_say "Auster cannot read this Mac's boot session (sysctl kern.bootsessionuuid)."; return 1; }
+  AU_SELF_START=$(au_trim "$(ps -p $$ -o lstart= 2>/dev/null)")
+  [[ $AU_SELF_START =~ $AU_RE_LSTART ]] || { au_say "Auster cannot read its own start time (ps)."; return 1; }
+}
+
+# --- the data root (B1) and ownership (D3.1) -------------------------------------------------------
+
+au_dir_ok() { # DIR -> 0 when DIR is a folder, not a link, owned by this account, that nobody else may write
+  local s m
+  [ -d "$1" ] && [ ! -L "$1" ] || return 1
+  s=$(stat -f '%u %Lp' "$1" 2>/dev/null) || return 1
+  [ "${s%% *}" = "$AU_UID" ] || return 1
+  m=${s#* }; m=00$m; m=${m: -3}
+  case "${m:1:1}${m:2:1}" in *[2367]*) return 1 ;; esac
+}
+
+au_root_check() { # DATA -> 0 when DATA is absent (AU_ROOT_NEW=1) or is Auster's data root, whole (AU_ROOT_NEW=0):
+  # mode 0700, with its marker, and it and every folder in it, at any depth, this account's and nobody else's to
+  # write, none of them a link (D3.1, Ownership); otherwise prints why and returns 1. Nothing is written either way,
+  # and the driver and every command of bin/auster run it before they write anything.
+  local d=$1 p sub
+  for p in "$HOME/Library" "$HOME/Library/Application Support"; do
+    if [ -L "$p" ]; then au_say "$p is a link; Auster writes nowhere that passes through a link."; return 1; fi
+  done
+  [ -d "$HOME/Library/Application Support" ] || { au_say "$HOME/Library/Application Support is missing."; return 1; }
+  if [ -L "$d" ]; then
+    au_say "$d is a link. Auster's data root must be a folder of its own; nothing was changed."
+    return 1
+  fi
+  if [ ! -e "$d" ]; then AU_ROOT_NEW=1; return 0; fi
+  AU_ROOT_NEW=0
+  if ! au_dir_ok "$d" || [ "$(stat -f %Lp "$d" 2>/dev/null)" != 700 ]; then
+    au_say "$d must be a folder of mode 0700 that only $AU_USER owns and can write; nothing was changed."
+    return 1
+  fi
+  if [ ! -f "$d/$AU_ROOT_MARKER" ] || [ -L "$d/$AU_ROOT_MARKER" ]; then
+    au_say "$d is not Auster's data root (it has no $AU_ROOT_MARKER); nothing was changed."
+    return 1
+  fi
+  for sub in builds store engines keys logs bin jobs _update app; do
+    if [ -e "$d/$sub" ] || [ -L "$d/$sub" ]; then
+      au_dir_ok "$d/$sub" || { au_say "$d/$sub must be a folder that only $AU_USER owns and can write; nothing was changed."; return 1; }
+    fi
+  done
+  for sub in "$d"/builds/r* "$d"/builds/r*/kept "$d"/builds/r*/failed "$d"/engines/*; do
+    [ -e "$sub" ] || [ -L "$sub" ] || continue
+    au_dir_ok "$sub" || { au_say "$sub must be a folder that only $AU_USER owns and can write; nothing was changed."; return 1; }
+  done
+  if ! sub=$(au_own_tree "$d"); then
+    case "$sub" in
+      .) au_say "$d cannot be read whole, so it is not known that only $AU_USER can write in it; nothing was changed." ;;
+      *) au_say "$d/${sub#./} must be a folder that only $AU_USER owns and can write, and no link in the data root may lead to a folder; nothing was changed." ;;
+    esac
+    return 1
+  fi
+}
+
+au_own_tree() { # DIR -> 0 when every folder in DIR, at any depth, is this account's and nobody else may write to it, and
+  # no link in it leads to a folder (D3.1, Ownership; the links inside an engine's unpacked tree point inside it, which
+  # B3 step 9 checked); otherwise prints the first path that breaks the rule (from DIR, ./ first) and returns 1, as it
+  # does when find cannot walk the whole of it
+  local bad
+  bad=$(cd "$1" 2>/dev/null && find . \( -type d \( ! -user "$AU_UID" -o -perm +022 \) \) -print -o \
+    \( -type l ! -path './engines/*/root/*' -exec test -d {} \; \) -print 2>/dev/null) || { printf '.'; return 1; }
+  [ -z "$bad" ] && return 0
+  printf '%s' "${bad%%$'\n'*}"
+  return 1
+}
+
+au_mkdir() { # DIR -> a folder of mode 0700, made if absent; 1 if it cannot be, or is not ours
+  if [ ! -e "$1" ] && [ ! -L "$1" ]; then mkdir -m 700 "$1" 2>/dev/null || return 1; fi
+  au_dir_ok "$1"
+}
+
+au_put() { # SOURCE DEST MODE -> DEST holds SOURCE's bytes, written by rename; skipped when already equal
+  if [ -f "$2" ] && [ ! -L "$2" ] && cmp -s "$1" "$2"; then chmod "$3" "$2"; return 0; fi
+  local t="${2%/*}/.${2##*/}.new.$$"
+  rm -f "$t"
+  cp "$1" "$t" && chmod "$3" "$t" && mv -f "$t" "$2"
+}
+
+# --- the lock (D3.1, D3.6): builds/updating, read by its own reader ----------------------------------
+
+au_record_first() { # FILE -> the first field of its first 4,096 bytes (D3.1 Reading: the format first)
+  local line
+  line=$(head -c 4096 "$1" 2>/dev/null | head -n 1)
+  printf '%s' "${line%%"$AU_T"*}"
+}
+
+au_newer() { # FILE -> 0 when it is a record of a newer format than this version reads (D3.1, T95): its
+  # first field says `auster-record <n>` or `auster-descriptor <n>` with n above 1, whatever else it holds
+  local first n
+  [ -f "$1" ] && [ ! -L "$1" ] || return 1
+  first=$(au_record_first "$1")
+  case "$first" in 'auster-record '*|'auster-descriptor '*) n=${first#* } ;; *) return 1 ;; esac
+  [[ $n =~ ^[1-9][0-9]{0,8}$ ]] && [ "$n" -gt 1 ]
+}
+
+au_newer_records() { # -> AU_NEWER: every record of D3.1 in the data root of a newer format than this version reads,
+  # and 0 when there is one (T95). An older version that meets one refuses whatever would write, says how to update
+  # or remove, and leaves it as it is
+  local f
+  AU_NEWER=()
+  for f in "$AU_DATA"/builds/updating "$AU_DATA"/builds/paused "$AU_DATA"/builds/stopped "$AU_DATA"/builds/mac \
+    "$AU_DATA"/builds/local-name "$AU_DATA"/builds/network "$AU_DATA"/_update/scripts "$AU_DATA"/_update/offer "$AU_DATA"/_update/tried \
+    "$AU_DATA"/_update/noted "$AU_DATA"/_update/engine "$AU_DATA"/_update/withdrawn "$AU_DATA"/builds/r*/start "$AU_DATA"/builds/r*/hold \
+    "$AU_DATA"/builds/r*/serving "$AU_DATA"/builds/r*/kept/* "$AU_DATA"/builds/r*/failed/*; do
+    if au_newer "$f"; then AU_NEWER+=("$f"); fi
+  done
+  [ "${#AU_NEWER[@]}" -gt 0 ]
+}
+
+au_nl_end() { [ "$(tail -c 1 "$1" 2>/dev/null | od -An -tx1 | tr -d ' \n')" = 0a ]; }   # FILE -> 0 when it ends in a newline
+
+au_format() { # FILE KIND -> D3.1's format first, from the first field of the first 4,096 bytes: 0 for `KIND 1`; 2 for
+  # KIND with a larger number, a newer format's, left as it is (T95); 1 for anything else (absent). KIND is
+  # auster-record, or auster-descriptor for a descriptor
+  local first n
+  first=$(au_record_first "$1")
+  [ "$first" = "$2 1" ] && return 0
+  case "$first" in "$2 "*) n=${first#"$2 "} ;; *) return 1 ;; esac
+  [[ $n =~ ^[1-9][0-9]{0,8}$ ]] && return 2
+  return 1
+}
+
+au_line_read() { # FILE N -> a one-line record (D3.1): 0 with its N fields after the format field in AU_LF, each still
+  # to be matched whole by the caller; 2 when it is of a newer format; 1 when it counts as absent. The format first;
+  # then a regular file, not a link, of at most 4,096 bytes and one line (a final newline or none: a second read
+  # must find nothing), split on single tabs into exactly N + 1 fields, none empty
+  local f=$1 line= more= r2=0 x
+  AU_LF=()
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  au_format "$f" auster-record || return $?
+  [ "$(au_size "$f")" -le 4096 ] || return 1
+  { IFS= read -r line || true; IFS= read -r more || r2=1; } < "$f" 2>/dev/null || return 1
+  [ "$r2" = 1 ] && [ -z "$more" ] || return 1
+  au_split "$line"
+  [ "${#AU_F[@]}" -eq $(($2 + 1)) ] || return 1
+  AU_LF=("${AU_F[@]:1}")
+  for x in "${AU_LF[@]}"; do [ -n "$x" ] || return 1; done
+}
+
+au_lock_read() { # FILE -> AU_LOCK: absent, newer, or held, with AU_LOCK_PID, AU_LOCK_BOOT, AU_LOCK_START.
+  # A link, a folder, anything but `auster-record 1` with exactly four fields on one line of at most
+  # 4,096 bytes is absent; `auster-record <n>` with a larger n is newer, whatever else it holds.
+  local f=$1 first n line
+  AU_LOCK=absent AU_LOCK_PID= AU_LOCK_BOOT= AU_LOCK_START=
+  [ -f "$f" ] && [ ! -L "$f" ] || return 0
+  first=$(au_record_first "$f")
+  case "$first" in
+    'auster-record 1') ;;
+    'auster-record '*)
+      n=${first#auster-record }
+      [[ $n =~ ^[1-9][0-9]{0,8}$ ]] && [ "$n" -gt 1 ] && AU_LOCK=newer
+      return 0 ;;
+    *) return 0 ;;
+  esac
+  [ "$(au_size "$f")" -le 4096 ] || return 0
+  [ "$(wc -l < "$f" | tr -d ' ')" = 1 ] && [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 0
+  IFS= read -r line < "$f"
+  au_split "$line"
+  [ "${#AU_F[@]}" -eq 4 ] || return 0
+  [[ ${AU_F[1]} =~ $AU_RE_PID ]] && [[ ${AU_F[2]} =~ $AU_RE_BOOT ]] && [[ ${AU_F[3]} =~ $AU_RE_LSTART ]] || return 0
+  AU_LOCK=held AU_LOCK_PID=${AU_F[1]} AU_LOCK_BOOT=${AU_F[2]} AU_LOCK_START=${AU_F[3]}
+}
+
+au_alive() { # PID BOOT START -> 0 when that process, of this boot, is alive: all three must match (D3.1)
+  local s
+  [ "$2" = "$AU_BOOT" ] || return 1
+  s=$(ps -p "$1" -o lstart= 2>/dev/null) || return 1
+  s=$(au_trim "$s")
+  [ -n "$s" ] && [ "$s" = "$3" ]
+}
+
+au_lock_take() { # -> 0 holding builds/updating (AU_LOCKED=1); prints why and returns 1 when a live run
+  # holds it, or the record is a newer version's (left as it is). A lock whose process is gone, whose
+  # number now belongs to another process, or from an earlier boot, is taken over.
+  local f="$AU_DATA/builds/updating" t
+  au_lock_read "$f"
+  if [ "$AU_LOCK" = newer ]; then
+    au_say "$f was written by a newer version of Auster, so this one leaves it as it is."
+    au_say "Paste the installer line from the guide to update, or remove Auster with: \"$AU_DATA/bin/auster\" remove"
+    return 1
+  fi
+  if [ "$AU_LOCK" = held ] && au_alive "$AU_LOCK_PID" "$AU_LOCK_BOOT" "$AU_LOCK_START"; then
+    au_say "Another run of Auster (process $AU_LOCK_PID) is installing, updating or changing the server. Wait for it to end, then try again."
+    return 1
+  fi
+  t="$AU_DATA/builds/.updating.$$"
+  printf 'auster-record 1\t%s\t%s\t%s\n' "$$" "$AU_BOOT" "$AU_SELF_START" > "$t" || return 1
+  if [ "$AU_LOCK" = absent ] && [ ! -e "$f" ] && [ ! -L "$f" ]; then
+    if ! ln "$t" "$f" 2>/dev/null; then rm -f "$t"; au_say "Another run of Auster took the lock just now. Try again when it ends."; return 1; fi
+    rm -f "$t"
+  else
+    mv -f "$t" "$f" || return 1
+  fi
+  au_lock_read "$f"
+  if [ "$AU_LOCK" != held ] || [ "$AU_LOCK_PID" != "$$" ] || [ "$AU_LOCK_START" != "$AU_SELF_START" ]; then
+    au_say "Another run of Auster took the lock just now. Try again when it ends."
+    return 1
+  fi
+  AU_LOCKED=1
+}
+
+au_lock_release() { # -> builds/updating removed, when it is still this run's
+  [ "${AU_LOCKED:-0}" = 1 ] || return 0
+  local f="$AU_DATA/builds/updating"
+  au_lock_read "$f"
+  if [ "$AU_LOCK" = held ] && [ "$AU_LOCK_PID" = "$$" ] && [ "$AU_LOCK_START" = "$AU_SELF_START" ]; then rm -f "$f"; fi
+  AU_LOCKED=0
+}
+
+# --- questions, from the terminal ---------------------------------------------------------------------
+
+au_ask() { # PROMPT -> AU_REPLY, one line read from the terminal (or the file AU_TTY names); 1 at its end
+  local tty=${AU_TTY:-/dev/tty}
+  if [ "${AU_TTY_OPEN:-0}" != 1 ]; then
+    ( exec 3< "$tty" ) 2>/dev/null || { au_say "Auster needs a terminal to ask its questions."; return 1; }
+    exec 3< "$tty"
+    AU_TTY_OPEN=1
+  fi
+  printf '%s ' "$1"
+  AU_REPLY=
+  IFS= read -r AU_REPLY <&3 || { printf '\n'; return 1; }
+  [ -t 3 ] || printf '\n'   # a terminal ends the line itself when the answer is typed
+  AU_REPLY=$(au_trim "$AU_REPLY")
+}
+
+au_yes() { # PROMPT -> 0 only on the answer yes; asked again, at most five times, for anything but yes or no
+  local i
+  for i in 1 2 3 4 5; do
+    au_ask "$1 [yes/no]" || return 1
+    case "$AU_REPLY" in yes|YES|Yes) return 0 ;; no|NO|No) return 1 ;; esac
+    au_say "Please type yes or no."
+  done
+  return 1
+}
+
+# --- the jobs (B4, B5) ----------------------------------------------------------------------------------
+
+au_job_file() { printf '%s' "$HOME/Library/LaunchAgents/$1.plist"; }
+
+au_job_loaded() { launchctl print "gui/$AU_UID/$1" > /dev/null 2>&1; }
+
+au_job_load() { # LABEL -> enabled, then bootstrapped (B3 step 12, as `auster start` does); 0 when loaded after
+  au_job_loaded "$1" && return 0
+  launchctl enable "gui/$AU_UID/$1" || return 1
+  launchctl bootstrap "gui/$AU_UID" "$(au_job_file "$1")" || return 1
+}
+
+au_engine_stop() { # -> the engine stopped so that it stays stopped across logins: disable, then bootout
+  launchctl disable "gui/$AU_UID/$AU_LABEL_ENGINE"
+  au_job_loaded "$AU_LABEL_ENGINE" && launchctl bootout "gui/$AU_UID/$AU_LABEL_ENGINE"
+  return 0
+}
+
+# --- records the server check reads and writes --------------------------------------------------------
+
+au_desc_read() { # FILE -> AU_SV_* from a descriptor (A5): `serving`, or an entry of kept/ or failed/. 0 when it reads;
+  # 2 when it is of a newer format; 1 when it counts as absent. The format first (`auster-descriptor 1`); then a
+  # regular file, not a link, of at most 8,192 bytes ending in a newline, of five lines of at most 1,000 bytes: the
+  # format line alone; the build, engine and model lines as the registry has them (A3), each known field matched
+  # whole and any field after the last one this version knows kept and not read (T55), the build's engine and
+  # model being those lines' own; and the launch line, exactly six fields: people (1 to 64), context per person (1
+  # to 1,048,576), port (1 to 65,535), the sha256 of the engine's file list, and the writing speed. The engine
+  # job's and the check job's own readers of `serving` take the same fields by the same patterns
+  local f=$1 l n=0 be bm
+  AU_SV_LINES=()
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  au_format "$f" auster-descriptor || return $?
+  [ "$(au_size "$f")" -le 8192 ] && au_nl_end "$f" || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    [ "$n" -le 5 ] && [ "${#l}" -le 1000 ] || return 1
+    AU_SV_LINES+=("$l")
+  done < "$f"
+  [ "$n" = 5 ] && [ "${AU_SV_LINES[0]}" = 'auster-descriptor 1' ] || return 1
+  au_split "${AU_SV_LINES[1]}"
+  [ "${#AU_F[@]}" -ge 14 ] && [ "${AU_F[0]}" = build ] || return 1
+  [[ ${AU_F[1]} =~ $AU_RE_BUILD ]] && [[ ${AU_F[2]} =~ ^e[a-z2-7]{12}$ ]] && [[ ${AU_F[3]} =~ ^m[a-z2-7]{12}$ ]] || return 1
+  [[ ${AU_F[4]} =~ $AU_RE_SHA ]] && [[ ${AU_F[5]} =~ $AU_RE_SHA ]] && [[ ${AU_F[6]} =~ $AU_RE_SHA ]] || return 1
+  [[ ${AU_F[7]} =~ $AU_RE_NUM ]] && [[ ${AU_F[8]} =~ $AU_RE_NUM ]] && [[ ${AU_F[9]} =~ $AU_RE_NUM ]] && [[ ${AU_F[10]} =~ $AU_RE_NUM ]] || return 1
+  [[ ${AU_F[11]} =~ $AU_RE_UNIT ]] && [[ ${AU_F[12]} =~ $AU_RE_UNIT ]] && [[ ${AU_F[13]} =~ ^[a-z][a-z0-9-]{1,40}$ ]] || return 1
+  AU_SV_BUILD=${AU_F[1]} AU_SV_TEMPLATE=${AU_F[4]} AU_SV_SYSTEM=${AU_F[5]} AU_SV_TEST=${AU_F[6]} be=${AU_F[2]} bm=${AU_F[3]}
+  au_split "${AU_SV_LINES[2]}"
+  [ "${#AU_F[@]}" -ge 8 ] && [ "${AU_F[0]}" = engine ] && [ "${AU_F[1]}" = "$be" ] && [ "${AU_F[2]}" = macos-arm64 ] || return 1
+  [[ ${AU_F[3]} =~ ^b[0-9]{4,7}$ ]] && [[ ${AU_F[4]} =~ ^llama-b[0-9]{4,7}-bin-macos-arm64\.(tar\.gz|zip)$ ]] || return 1
+  [[ ${AU_F[5]} =~ $AU_RE_SIZE ]] && [[ ${AU_F[6]} =~ $AU_RE_SHA ]] && [[ ${AU_F[7]} =~ $AU_RE_NUM ]] || return 1
+  AU_SV_ENGINE=${AU_F[6]} AU_SV_ENGINE_SIZE=${AU_F[5]}
+  au_split "${AU_SV_LINES[3]}"
+  [ "${#AU_F[@]}" -ge 10 ] && [ "${AU_F[0]}" = model ] && [ "${AU_F[1]}" = "$bm" ] || return 1
+  [[ ${AU_F[2]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$ ]] && [[ ${AU_F[3]} =~ ^[0-9a-f]{40}$ ]] || return 1
+  [[ ${AU_F[4]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.gguf$ ]] && [[ ${AU_F[5]} =~ $AU_RE_SIZE ]] && [[ ${AU_F[6]} =~ $AU_RE_SHA ]] || return 1
+  [[ ${AU_F[7]} =~ ^[a-z0-9.-]{2,30}$ ]] && [[ ${AU_F[8]} =~ ^(publisher|endorsed|third-party)$ ]] && [[ ${AU_F[9]} =~ $AU_RE_NUM ]] || return 1
+  AU_SV_MODEL=${AU_F[6]} AU_SV_MODEL_FILE=${AU_F[4]} AU_SV_MODEL_SIZE=${AU_F[5]}
+  au_split "${AU_SV_LINES[4]}"
+  [ "${#AU_F[@]}" -eq 6 ] && [ "${AU_F[0]}" = launch ] || return 1
+  [[ ${AU_F[1]} =~ ^[1-9][0-9]?$ ]] && [ "${AU_F[1]}" -le 64 ] || return 1
+  [[ ${AU_F[2]} =~ ^[1-9][0-9]{0,6}$ ]] && [ "${AU_F[2]}" -le 1048576 ] || return 1
+  [[ ${AU_F[3]} =~ ^[1-9][0-9]{0,4}$ ]] && [ "${AU_F[3]}" -le 65535 ] || return 1
+  [[ ${AU_F[4]} =~ $AU_RE_SHA ]] && [[ ${AU_F[5]} =~ $AU_RE_SPEED ]] || return 1
+  AU_SV_PEOPLE=${AU_F[1]} AU_SV_CONTEXT=${AU_F[2]} AU_SV_PORT=${AU_F[3]} AU_SV_LIST=${AU_F[4]} AU_SV_SPEED=${AU_F[5]}
+}
+
+au_serving_read() { au_desc_read "$AU_DATA/builds/$1/serving"; }   # RECIPE -> AU_SV_* from its serving, as au_desc_read
+
+au_entry_read() { # FILE -> as au_desc_read, for an entry of kept/ or failed/, whose name is also matched: the date and the
+  # build id (D3.1), `2026-11-26T15:04:05Z-b...`, the build its own build line names
+  local n=${1##*/}
+  [[ $n =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z-b[a-z2-7]{12}$ ]] || return 1
+  au_desc_read "$1" || return $?
+  [ "${n#*Z-}" = "$AU_SV_BUILD" ]
+}
+
+au_hold_read() { # RECIPE -> AU_HOLD from builds/<recipe>/hold (D3.7; a rollback writes it): absent, when there is none (no holds);
+  # ok, with AU_HOLD_IDS, the builds this recipe is not to be moved to; newer, left as it is; or unreadable, which
+  # passes the recipe over and is never taken as no holds (D3.1, T6). Its form: `auster-record 1`, then one build id
+  # a line, at most 64, every line ending in a newline; bound 1,024 bytes. A link or a folder is unreadable
+  local f="$AU_DATA/builds/$1/hold" l n=0 rc=0
+  AU_HOLD=absent AU_HOLD_IDS=()
+  [ -e "$f" ] || [ -L "$f" ] || return 0
+  AU_HOLD=unreadable
+  [ -f "$f" ] && [ ! -L "$f" ] || return 0
+  au_format "$f" auster-record || rc=$?
+  if [ "$rc" = 2 ]; then AU_HOLD=newer; return 0; fi
+  [ "$rc" = 0 ] && [ "$(au_size "$f")" -le 1024 ] && au_nl_end "$f" || return 0
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 0; continue; fi
+    [ "$n" -le 65 ] && [[ $l =~ $AU_RE_BUILD ]] || { AU_HOLD_IDS=(); return 0; }
+    AU_HOLD_IDS+=("$l")
+  done < "$f"
+  AU_HOLD=ok
+}
+
+au_mac_read() { # -> AU_MAC from builds/mac (C1): ok, absent or newer, with AU_MAC_LINES, its seven lines, and
+  # AU_MAC_ROUTER. capability-lib.js's header gives its form and auCapParseMac reads it for section C, by these rules:
+  # seven lines, each ending in a newline, exactly these keys in this order with one tab before the value, each
+  # value matched whole; bound 1,024 bytes
+  local f="$AU_DATA/builds/mac" l n=0 rc=0 lines=() router=
+  AU_MAC=absent AU_MAC_LINES=() AU_MAC_ROUTER=
+  [ -f "$f" ] && [ ! -L "$f" ] || return 0
+  au_format "$f" auster-record || rc=$?
+  if [ "$rc" = 2 ]; then AU_MAC=newer; return 0; fi
+  [ "$rc" = 0 ] && [ "$(au_size "$f")" -le 1024 ] && au_nl_end "$f" || return 0
+  while IFS= read -r l; do
+    n=$((n + 1))
+    lines+=("$l")
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 0; continue; fi
+    au_split "$l"
+    [ "${#AU_F[@]}" -eq 2 ] || return 0
+    case "$n:${AU_F[0]}" in
+      2:gpu-mib) [[ ${AU_F[1]} =~ $AU_RE_NUM ]] && [ "${AU_F[1]}" -le 1048576 ] || return 0 ;;
+      3:memory-bytes) [[ ${AU_F[1]} =~ $AU_RE_SIZE ]] || return 0 ;;
+      4:macos) [[ ${AU_F[1]} =~ ^[1-9][0-9]?\.(0|[1-9][0-9]?)(\.(0|[1-9][0-9]?))?$ ]] || return 0 ;;
+      5:measured) [[ ${AU_F[1]} =~ $AU_RE_DATE ]] || return 0 ;;
+      6:router) [[ ${AU_F[1]} =~ $AU_RE_ROUTER ]] || return 0; router=${AU_F[1]} ;;
+      7:keep-awake) [[ ${AU_F[1]} =~ ^(yes|no)$ ]] || return 0 ;;
+      *) return 0 ;;
+    esac
+  done < "$f"
+  [ "$n" = 7 ] || return 0
+  AU_MAC=ok AU_MAC_LINES=("${lines[@]}") AU_MAC_ROUTER=$router
+}
+
+au_network_read() { # -> AU_NETWORK: `any` while builds/network sets that rule (docs/plans/home-network.md, 2.2), else
+  # `home`. The record is one line, `auster-record 1`, a tab and `any`, ending in a newline: au_line_read alone takes a
+  # line with no newline at its end, and the jobs' own readers do not, so au_nl_end is asked too. Anything else counts
+  # as absent, a record of a newer format among them (au_newer_records names that one)
+  local f="$AU_DATA/builds/network"
+  AU_NETWORK=home
+  if au_line_read "$f" 1 && au_nl_end "$f" && [ "${AU_LF[0]}" = any ]; then AU_NETWORK=any; fi
+  return 0
+}
+
+au_localname_read() { # -> AU_LN from builds/local-name: ok, absent or newer, with AU_LN_NAME, the Mac's `.local` name
+  # when the household's devices were given its address (- when it had none), and AU_LN_AT, when (B6, T116)
+  local rc=0
+  AU_LN=absent AU_LN_NAME= AU_LN_AT=
+  au_line_read "$AU_DATA/builds/local-name" 2 || rc=$?
+  if [ "$rc" = 2 ]; then AU_LN=newer; return 0; fi
+  [ "$rc" = 0 ] && { [ "${AU_LF[0]}" = - ] || [[ ${AU_LF[0]} =~ $AU_RE_LOCALNAME ]]; } && [[ ${AU_LF[1]} =~ $AU_RE_UTC ]] || return 0
+  AU_LN=ok AU_LN_NAME=${AU_LF[0]} AU_LN_AT=${AU_LF[1]}
+}
+
+au_localname_now() { # -> the Mac's `.local` name now (scutil's LocalHostName), or nothing when it has none it can give
+  local n
+  n=$(scutil --get LocalHostName 2>/dev/null)
+  [[ $n =~ $AU_RE_LOCALNAME ]] && printf '%s' "$n"
+}
+
+au_localname_write() { # NAME -> builds/local-name (D3.1): `auster-record 1`, NAME (- when it is empty) and the time, by
+  # rename. Written after the yes at a first install, and by `auster network`; an update leaves it as it is
+  local t="$AU_DATA/builds/.local-name.new.$$"
+  rm -f "$t"
+  printf 'auster-record 1\t%s\t%s\n' "${1:--}" "$(au_now)" > "$t" && chmod 600 "$t" && mv -f "$t" "$AU_DATA/builds/local-name" ||
+    { rm -f "$t"; return 1; }
+}
+
+au_serving_speed() { au_serving_read "$1" && au_serving_launch "$1" "$AU_SV_PEOPLE" "$AU_SV_CONTEXT" "$2"; }   # RECIPE SPEED -> A5
+
+au_serving_launch() { # RECIPE PEOPLE CONTEXT SPEED -> serving with that launch line, its port and engine list as they are and
+  # its other four lines byte for byte, replaced by rename (A5), never written in place
+  local f="$AU_DATA/builds/$1/serving" t
+  au_serving_read "$1" || return 1
+  t="$AU_DATA/builds/$1/.serving.new.$$"
+  rm -f "$t"
+  { printf '%s\n' "${AU_SV_LINES[0]}" "${AU_SV_LINES[1]}" "${AU_SV_LINES[2]}" "${AU_SV_LINES[3]}"
+    printf 'launch\t%s\t%s\t%s\t%s\t%s\n' "$2" "$3" "$AU_SV_PORT" "$AU_SV_LIST" "$4"; } > "$t" &&
+    chmod 600 "$t" && mv -f "$t" "$f" || { rm -f "$t"; return 1; }
+}
+
+au_kept_add() { # RECIPE -> serving copied into kept/ byte for byte, by rename, named by the time and its build (D3.1), as a
+  # switch does first, before serving is replaced (D3.6 step 5); AU_KEPT its path. A name already taken waits a second
+  local r="$AU_DATA/builds/$1" n= t i
+  AU_KEPT=
+  au_serving_read "$1" && au_mkdir "$r/kept" || return 1
+  for i in 1 2 3; do
+    n="$r/kept/$(au_now)-$AU_SV_BUILD"
+    [ -e "$n" ] || [ -L "$n" ] || break
+    sleep 1
+  done
+  [ ! -e "$n" ] && [ ! -L "$n" ] || return 1
+  t="$r/kept/.new.$$"
+  rm -f "$t"
+  cp "$r/serving" "$t" && chmod 600 "$t" && mv -f "$t" "$n" || { rm -f "$t"; return 1; }
+  AU_KEPT=$n
+}
+
+au_start_read() { # RECIPE -> AU_ST_CODE, AU_ST_ADDR, AU_ST_TIME from builds/<recipe>/start, written by the engine
+  # job (B4 step 6; common/auster-engine's header gives its form), and 0; 2 when it is of a newer format; 1 when it
+  # counts as absent. Five lines, each ending in a newline: `auster-record 1`, then code, address, boot and time,
+  # each a key, one tab and a value matched whole (the address and the boot - when the job had none); bound 1,024
+  local f="$AU_DATA/builds/$1/start" l n=0 code= addr= time=
+  AU_ST_CODE= AU_ST_ADDR= AU_ST_TIME=
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  au_format "$f" auster-record || return $?
+  [ "$(au_size "$f")" -le 1024 ] && au_nl_end "$f" || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    au_split "$l"
+    [ "${#AU_F[@]}" -eq 2 ] || return 1
+    case "$n:${AU_F[0]}" in
+      2:code) [[ ${AU_F[1]} =~ ^(starting|keys|engine-hash|not-home|no-network)$ ]] || return 1; code=${AU_F[1]} ;;
+      3:address) [ "${AU_F[1]}" = - ] || [[ ${AU_F[1]} =~ $AU_RE_IPV4 ]] || return 1; addr=${AU_F[1]} ;;
+      4:boot) [ "${AU_F[1]}" = - ] || [[ ${AU_F[1]} =~ $AU_RE_BOOT ]] || return 1 ;;
+      5:time) [[ ${AU_F[1]} =~ ^[1-9][0-9]{0,11}$ ]] || return 1; time=${AU_F[1]} ;;
+      *) return 1 ;;
+    esac
+  done < "$f"
+  [ "$n" = 5 ] || return 1
+  AU_ST_CODE=$code AU_ST_ADDR=$addr AU_ST_TIME=$time
+}
+
+au_stopped_write() { # REASON -> builds/stopped (D3.1), by rename
+  local t="$AU_DATA/builds/.stopped.new.$$"
+  printf 'auster-record 1\t%s\t%s\n' "$1" "$(au_now)" > "$t" && mv -f "$t" "$AU_DATA/builds/stopped"
+}
+
+au_speed_request() { # TEST-FILE OUT [TOKENS] -> the speed question (A5) as a request body, from the recipe's
+  # test file; with TOKENS, the same question asking for that many tokens (the request with no key asks for 1)
+  osascript -l JavaScript -e '
+function run(a) {
+  var d = $.NSData.dataWithContentsOfFile(a[0]);
+  if (d.isNil()) return "";
+  var t = JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding)));
+  var s = t.speed;
+  if (!s || typeof s.q !== "string" || s.temperature !== 0 || s.max_tokens !== Math.floor(s.max_tokens) ||
+      s.max_tokens < 1 || s.max_tokens > 32768) return "";
+  var n = a.length > 1 ? Number(a[1]) : s.max_tokens;
+  return JSON.stringify({ messages: [{ role: "user", content: s.q }], max_tokens: n, temperature: 0 });
+}' "$1" ${3:+"$3"} > "$2" 2>/dev/null && [ -s "$2" ]
+}
+
+au_rate() { # ANSWER-FILE -> the writing rate it reports (timings.predicted_per_second), as A5 keeps it
+  local r w f
+  r=$(plutil -extract timings.predicted_per_second raw -o - "$1" 2>/dev/null) || return 1
+  [[ $r =~ ^[0-9]{1,6}(\.[0-9]+)?$ ]] || return 1
+  w=${r%%.*} f=
+  case "$r" in *.*) f=${r#*.}; f=${f:0:3}; while [ -n "$f" ] && [ "${f: -1}" = 0 ]; do f=${f%0}; done ;; esac
+  w=$((10#$w))
+  if [ -n "$f" ]; then r="$w.$f"; else r=$w; fi
+  [ "$r" != 0 ] && [[ $r =~ $AU_RE_SPEED ]] || return 1
+  printf '%s' "$r"
+}
+
+au_server_check() { # RECIPE T0 [KEYFILE] -> AU_CHECK: passed, open or unanswered (B3 step 13). Never exits.
+  # From this Mac to its home address, within 180 s of T0 (this run's start of the engine), the speed
+  # question with a household key (KEYFILE's, when given: `auster key add` asks with the new one) must be
+  # answered; only then must a request with no key be refused.
+  # Refused is HTTP 401 or 403 and nothing else: that request asks for one token, so that an open server
+  # answers it at once, and any other code, a time-out or no answer is open (it fails closed; V6). Its
+  # limit is what is left of the 180 s, at least 5 s and at most 30 s.
+  # passed deletes jobs/previous/ (Auster's programs from before an update changed them, B3 step 6: those now in
+  # place have passed), then writes the speed into serving when it holds 0, so that nothing the server runs from is
+  # written by programs still unchecked while jobs/previous/ exists (U6: `auster rollback`); open stops the engine (disable,
+  # then bootout) and writes builds/stopped with the reason open; unanswered does nothing. AU_CHECK_WHY says why.
+  # The household key it asks with is written into a folder of its own in $TMPDIR (au_tmp), which goes on any exit of the
+  # run, an interruption included, so that no key is left outside keys/ (B7; docs/conventions.md; T136)
+  local r=$1 t0=$2 w key= kf now i=0 code rc left
+  AU_CHECK=unanswered AU_CHECK_WHY= AU_CHECK_SPEED=
+  au_serving_read "$r" || { AU_CHECK_WHY="its descriptor cannot be read"; return 0; }
+  for kf in ${3:+"$3"} "$AU_DATA"/keys/k*; do
+    case "${kf##*/}" in *.*) continue ;; esac
+    [ -f "$kf" ] && [ ! -L "$kf" ] || continue
+    IFS= read -r key < "$kf" && [[ $key =~ $AU_RE_KEY ]] && break
+    key=
+  done
+  [ -n "${key:-}" ] || { AU_CHECK_WHY="no household key could be read"; return 0; }
+  au_tmp check || { au_tmp_drop "$AU_TMP"; AU_CHECK_WHY="no temporary folder"; return 0; }
+  w=$AU_TMP
+  ( umask 077; printf 'Authorization: Bearer %s\n' "$key" > "$w/key" )
+  au_speed_request "$AU_DATA/store/$AU_SV_TEST" "$w/body" && au_speed_request "$AU_DATA/store/$AU_SV_TEST" "$w/nokey" 1 ||
+    { au_tmp_drop "$w"; AU_CHECK_WHY="the recipe's test file cannot be read"; return 0; }
+  while :; do
+    now=$(date +%s)
+    left=$((t0 + AU_CHECK_SECS - now))
+    [ "$left" -gt 0 ] && [ "$i" -le "$AU_CHECK_SECS" ] || break
+    if au_start_read "$r" && [ "$AU_ST_TIME" -ge "$t0" ] && [ "$AU_ST_CODE" = starting ]; then
+      code=$(curl -q -sS --max-time "$left" -o "$w/answer" -w '%{http_code}' -H @"$w/key" \
+        -H 'Content-Type: application/json' --data-binary @"$w/body" \
+        "http://$AU_ST_ADDR:$AU_SV_PORT/v1/chat/completions" 2>/dev/null)
+      if [ "$code" = 200 ] && AU_CHECK_SPEED=$(au_rate "$w/answer"); then break; fi
+      AU_CHECK_SPEED=
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  if [ -z "$AU_CHECK_SPEED" ]; then
+    au_tmp_drop "$w"
+    if au_start_read "$r" && [ "$AU_ST_TIME" -ge "$t0" ]; then
+      # A code au_start_read matched, in a fixed sentence for each, the code itself after it in parentheses, as
+      # au_start_words says it in `status` (docs/conventions.md section 2; T143)
+      case "$AU_ST_CODE" in
+        starting) AU_CHECK_WHY="the engine job started the engine, but the engine did not answer the recipe's question (starting)" ;;
+        keys) AU_CHECK_WHY="the engine's key file (keys/engine.keys) holds no key it can use, so the engine job did not start the engine (keys)" ;;
+        engine-hash) AU_CHECK_WHY="a check the engine job makes at every start failed, so it did not start the engine (engine-hash)" ;;
+        not-home) AU_CHECK_WHY="this Mac is not on the home network Auster was installed on, so the engine job did not start the engine (not-home)" ;;
+        no-network) AU_CHECK_WHY="this Mac had no network connection, so the engine job did not start the engine (no-network)" ;;
+      esac
+      au_network_read   # under the rule `any`, not-home has another cause (docs/plans/home-network.md, 3.2)
+      [ "$AU_ST_CODE:$AU_NETWORK" != not-home:any ] ||
+        AU_CHECK_WHY="this Mac had no Wi-Fi or wired network that the server could answer on, so the engine job did not start the engine (not-home)"
+    else
+      AU_CHECK_WHY="the engine job has not run since this run started it"
+    fi
+    return 0
+  fi
+  left=$((t0 + AU_CHECK_SECS - $(date +%s)))
+  [ "$left" -le 30 ] || left=30
+  [ "$left" -ge 5 ] || left=5
+  code=$(curl -q -sS --max-time "$left" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+    --data-binary @"$w/nokey" "http://$AU_ST_ADDR:$AU_SV_PORT/v1/chat/completions" 2>/dev/null)
+  rc=$?
+  au_tmp_drop "$w"
+  if [ "$code" != 401 ] && [ "$code" != 403 ]; then
+    au_engine_stop
+    au_stopped_write open
+    AU_CHECK=open AU_CHECK_WHY="it did not refuse a request that carried no key ($(au_fetch_said "$rc" "$code"))"
+    return 0
+  fi
+  if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then rm -rf "$AU_DATA/jobs/previous"; fi
+  [ "$AU_SV_SPEED" = 0 ] && au_serving_speed "$r" "$AU_CHECK_SPEED"
+  AU_CHECK=passed
+}
+
+
+# --- the engine's list of files (B3 step 9), shared with the driver -------------------------------------
+
+au_list() { # ROOT -> the engine's file list (B3 step 9): `path TAB size TAB sha256` for each file and
+  # `path TAB link TAB target` for each link, sorted by path; the engine job makes it again at each start
+  (cd "$1" && find . \( -type f -o -type l \) -print | sed 's|^\./||' | LC_ALL=C sort | while IFS= read -r p; do
+    if [ -L "$p" ]; then printf '%s\tlink\t%s\n' "$p" "$(readlink "$p")"
+    else printf '%s\t%s\t%s\n' "$p" "$(stat -f %z "$p")" "$(au_sha "$p")"; fi
+  done)
+}
+
+# --- what serves, `stopped`, and the engine's starts (B6) ------------------------------------------------
+
+au_ready() { # -> 0 when Auster is installed here and serves, with AU_RECIPE the recipe it serves (BD14: one), and no
+  # record in the data root is of a newer format (T95: each command that writes runs this first); otherwise says
+  # why and returns 1
+  local s r
+  au_root_check "$AU_DATA" || return 1
+  if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed on this Mac."; return 1; fi
+  if au_newer_records; then au_say_newer "${AU_NEWER[0]}"; return 1; fi
+  AU_RECIPE=
+  for s in "$AU_DATA"/builds/r*/serving; do
+    r=${s%/serving}; r=${r##*/}
+    if [[ $r =~ $AU_RE_RECIPE ]] && [ -f "$s" ] && [ ! -L "$s" ]; then AU_RECIPE=$r; break; fi
+  done
+  [ -n "$AU_RECIPE" ] && return 0
+  au_say "Nothing serves on this Mac yet: its install stopped before its server. Paste the installer line again to go on, or remove it with: \"$AU_DATA/bin/auster\" remove"
+  return 1
+}
+
+au_say_newer() { # FILE -> how to update or remove, for a record of a newer format, which is left as it is (D3.1, T95)
+  au_say "$1 was written by a newer version of Auster, so this one leaves it as it is."
+  au_say "Paste the installer line from the guide to update, or remove Auster with: \"$AU_DATA/bin/auster\" remove"
+}
+
+au_stopped_read() { # -> AU_STOPPED: no, yes or newer, from builds/stopped (D3.1), with AU_STOPPED_WHY (household, open
+  # or unknown) and AU_STOPPED_AT. One line of at most 4,096 bytes: `auster-record 1`, the reason, the time. A
+  # stopped that exists but cannot be read, a link or a folder among them, means stopped for a reason unknown;
+  # it is never taken as absent
+  local f="$AU_DATA/builds/stopped" rc=0
+  AU_STOPPED=no AU_STOPPED_WHY= AU_STOPPED_AT=
+  [ -e "$f" ] || [ -L "$f" ] || return 0
+  AU_STOPPED=yes AU_STOPPED_WHY=unknown
+  au_line_read "$f" 2 || rc=$?
+  if [ "$rc" = 2 ]; then AU_STOPPED=newer; return 0; fi
+  [ "$rc" = 0 ] || return 0   # it exists and cannot be read: stopped, the reason unknown
+  [[ ${AU_LF[0]} =~ ^(household|open)$ ]] && [[ ${AU_LF[1]} =~ $AU_RE_UTC ]] || return 0
+  AU_STOPPED_WHY=${AU_LF[0]} AU_STOPPED_AT=${AU_LF[1]}
+}
+
+au_refuse_stopped() { # -> 0 when builds/stopped does not exist; otherwise says so, names `auster start`, and returns 1
+  # (B6: whatever it holds, and whether or not it can be read)
+  au_stopped_read
+  [ "$AU_STOPPED" = no ] && return 0
+  case "$AU_STOPPED_WHY" in
+    household) au_say "Auster's server is stopped: the household stopped it (auster stop)." ;;
+    open) au_say "Auster's server is stopped: Auster stopped it, because it answered a request that carried no key." ;;
+    *) au_say "Auster's server is stopped." ;;
+  esac
+  au_say "Nothing is done while it is stopped. \`auster start\` starts it, and checks it."
+  return 1
+}
+
+au_engine_start() { # -> AU_T0, then the engine's job enabled and loaded (B6: enable, then bootstrap; kickstart -k
+  # when it is loaded already, so that the server check sees a start of this run); 1 when launchd did not
+  AU_T0=$(date +%s)
+  launchctl enable "gui/$AU_UID/$AU_LABEL_ENGINE" > /dev/null 2>&1 || return 1
+  if au_job_loaded "$AU_LABEL_ENGINE"; then
+    launchctl kickstart -k "gui/$AU_UID/$AU_LABEL_ENGINE" > /dev/null 2>&1
+  else
+    launchctl bootstrap "gui/$AU_UID" "$(au_job_file "$AU_LABEL_ENGINE")" > /dev/null 2>&1
+  fi
+}
+
+au_engine_restart() { # -> AU_T0, then kickstart -k (B6); says why and returns 1 when the engine's job is not loaded
+  AU_T0=$(date +%s)
+  if au_job_loaded "$AU_LABEL_ENGINE" && launchctl kickstart -k "gui/$AU_UID/$AU_LABEL_ENGINE" > /dev/null 2>&1; then
+    return 0
+  fi
+  au_say "launchd has not loaded Auster's engine job, so it was not restarted. \`auster status\` says why."
+  return 1
+}
+
+au_checked() { # [KEYFILE] -> the server check (B3 step 13) after this run's start of the engine, said in plain
+  # words: 0 when it passed; 4 after open (Auster has stopped the engine) and after not answered (B6)
+  au_server_check "$AU_RECIPE" "$AU_T0" ${1:+"$1"}
+  case "$AU_CHECK" in
+    passed)
+      au_say "The server answered, at $AU_CHECK_SPEED tokens a second, and refused a request with no key."
+      return 0 ;;
+    open)
+      au_say "The server did not refuse a request that carried no key, so Auster stopped it: $AU_CHECK_WHY."
+      au_say "It stays stopped until \`auster start\`, which starts it and checks it again."
+      return 4 ;;
+  esac
+  au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY."
+  au_say "\`auster status\` says how the engine's last start went."
+  return 4
+}
+
+# --- stop, start, restart, network, verify, people (B6) --------------------------------------------------
+
+au_cmd_stop() { # -> the engine stopped so that it stays stopped across logins (disable, then bootout), and
+  # builds/stopped saying `household`; a stop already recorded keeps its reason
+  au_ready || return 1
+  au_lock_take || return 1
+  au_stopped_read
+  if [ "$AU_STOPPED" = newer ]; then au_say_newer "$AU_DATA/builds/stopped"; return 1; fi
+  au_engine_stop
+  if [ "$AU_STOPPED" = no ] && ! au_stopped_write household; then
+    au_say "The engine is stopped, but builds/stopped could not be written."
+    return 1
+  fi
+  au_say "Auster's server is stopped, and stays stopped across logins and restarts until \`auster start\`."
+}
+
+au_cmd_start() { # -> the engine's job enabled and loaded, builds/stopped deleted whatever the check then gives, and
+  # the server check, which writes builds/stopped again if the server is open: 0 or 4
+  au_ready || return 1
+  au_lock_take || return 1
+  au_stopped_read
+  if [ "$AU_STOPPED" = newer ]; then au_say_newer "$AU_DATA/builds/stopped"; return 1; fi
+  if ! au_engine_start; then
+    au_say "launchd did not start Auster's engine job, so it stays as it was. \`auster status\` says why."
+    return 4
+  fi
+  rm -rf "$AU_DATA/builds/stopped"
+  au_network_read   # under the rule `any` the server may have started on another network than the home one
+  if [ "$AU_NETWORK" = any ]; then au_say "Auster's server is starting. Checking it on the network this Mac is on..."
+  else au_say "Auster's server is starting. Checking it on the home network..."; fi
+  au_checked
+}
+
+au_cmd_restart() { # -> kickstart -k, then the server check: 0 or 4
+  au_ready || return 1
+  au_lock_take || return 1
+  au_refuse_stopped || return 1
+  au_engine_restart || return 4
+  au_network_read
+  if [ "$AU_NETWORK" = any ]; then au_say "Auster's server is restarting. Checking it on the network this Mac is on..."
+  else au_say "Auster's server is restarting. Checking it on the home network..."; fi
+  au_checked
+}
+
+au_router_now() { # -> AU_NET_ROUTER and AU_NET_ADDR: the router and the address of the network this Mac is on now,
+  # when it is one Auster serves on (BD9, B4 step 5; docs/plans/home-network.md, 2.1). The Mac's Wi-Fi and wired ports
+  # are walked in macOS's service order, each by its own address, its own route and its own router, and the first whose
+  # router can be seen is the one; the default route is never read, so a VPN that holds it changes nothing. Otherwise
+  # 1, with AU_NET_FAIL (no-address: no port has an address; no-private: none has a private one; no-router: no
+  # router's hardware address was seen) and, in AU_NET_WHY, `auster network`'s sentence for it
+  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router
+  local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
+  AU_NET_ROUTER= AU_NET_ADDR= AU_NET_WHY= AU_NET_FAIL=no-address
+  hw=$(networksetup -listallhardwareports 2>/dev/null)
+  so=$(networksetup -listnetworkserviceorder 2>/dev/null)
+  while IFS= read -r line; do
+    [[ $line =~ $re_svc ]] || continue
+    dev=${BASH_REMATCH[1]}
+    case "$seen" in *" $dev "*) continue ;; esac
+    seen+="$dev "
+    printf '%s\n' "$hw" | grep -qxF "Device: $dev" || continue
+    devs+=("$dev")
+  done <<< "$so"
+  for dev in ${devs[@]+"${devs[@]}"}; do
+    # a. the port's address; none, or a self-assigned one, is a port with no address
+    a=$(ipconfig getifaddr "$dev" 2>/dev/null)
+    [[ $a =~ $AU_RE_IPV4 ]] || continue
+    IFS=. read -r -a parts <<< "$a"
+    ok=1; for p in "${parts[@]}"; do [ "$p" -le 255 ] || ok=0; done
+    [ "$ok" = 1 ] || continue
+    case "$a" in 169.254.*) continue ;; esac
+    [ "$AU_NET_FAIL" = no-router ] || AU_NET_FAIL=no-private
+    case "$a" in 10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) continue ;; esac
+    AU_NET_FAIL=no-router
+    # b. the port's own route: a gateway, and this device named as its interface
+    r=$(route -n get -ifscope "$dev" default 2>/dev/null)
+    if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
+    gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
+    [ "$if_" = "$dev" ] || continue
+    [[ $gw =~ $AU_RE_IPV4 ]] || continue
+    # c. the router's hardware address, as this port's own ARP table has it
+    mac=$(arp -n -i "$dev" "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
+    IFS=: read -r -a parts <<< "$mac"
+    [ "${#parts[@]}" -eq 6 ] || continue
+    router=; ok=1
+    for p in "${parts[@]}"; do
+      [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { ok=0; break; }
+      p=0$p; router+=${router:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
+    done
+    [ "$ok" = 1 ] || continue
+    # d. a recorder asks no more: this is the network to record
+    AU_NET_ROUTER=$router AU_NET_ADDR=$a AU_NET_FAIL=
+    return 0
+  done
+  case "$AU_NET_FAIL" in
+    no-address) AU_NET_WHY="This Mac has no network connection now, so no home network was recorded." ;;
+    no-private) AU_NET_WHY="This Mac's address on its Wi-Fi or wired network is not the kind a home router gives out (a private address), so nothing was recorded." ;;
+    *) AU_NET_WHY="This Mac cannot see its router's hardware address, so nothing was recorded." ;;
+  esac
+  return 1
+}
+
+au_cmd_network() { # -> `auster network` (BD9; docs/plans/home-network.md, 3.6): the home network recorded
+  # (au_network_record), the setting of builds/network left as it is; and, after every outcome, while that setting is
+  # `any`, the line that says so
+  local rc=0
+  au_ready || return 1
+  au_lock_take || return 1
+  au_network_record || rc=$?
+  au_network_read
+  [ "$AU_NETWORK" != any ] || au_say "The server is still set to answer on other networks too: \`auster network --home\` ends that."
+  return "$rc"
+}
+
+au_cmd_network_any() { # -> `auster network --any` (docs/plans/home-network.md, 2.2, 2.3, 3.6): after saying what it opens
+  # and a yes, builds/network: `auster-record 1`, a tab and `any`, mode 600, by rename; a folder in its place refuses
+  # the write, a link there is removed and never followed. It needs no network, records no router and no name, and
+  # starts, stops or restarts nothing: the engine job reads the rule at its next start
+  local f="$AU_DATA/builds/network" t="$AU_DATA/builds/.network.new.$$"
+  au_ready || return 1
+  au_lock_take || return 1
+  au_network_read
+  if [ "$AU_NETWORK" = any ]; then
+    au_say "Auster's server is already set to answer on other networks. \`auster network --home\` goes back to the home network alone."
+    return 0
+  fi
+  au_say "This lets Auster's server answer on other Wi-Fi and wired networks this Mac joins, not only at home."
+  au_say "Anyone on such a network can reach the server, which still asks every device for its key; and anyone on it who sets out to can read what is sent, the keys included."
+  au_yes "Let the server answer on other networks too?" || { au_say "Nothing was changed."; return 1; }
+  rm -f "$t"
+  if { [ ! -d "$f" ] || [ -L "$f" ]; } && printf 'auster-record 1\tany\n' > "$t" 2>/dev/null && chmod 600 "$t" &&
+     { [ ! -L "$f" ] || rm -f "$f"; } && mv -f "$t" "$f" 2>/dev/null; then
+    au_say "It takes hold when the server next starts: \`auster restart\` does that now (\`auster start\` if it is stopped)."
+    au_stopped_read   # a stopped server's job is not loaded, so nothing starts it by itself
+    [ "$AU_STOPPED" != no ] || au_say "A server that is not running because this Mac is away from home starts by itself within about a minute."
+    au_say "\`auster network --home\` goes back to the home network alone."
+    return 0
+  fi
+  rm -f "$t"
+  au_say "builds/network could not be written, so nothing was changed."
+  return 1
+}
+
+au_cmd_network_home() { # -> `auster network --home` (docs/plans/home-network.md, 2.2, 3.6): builds/network removed,
+  # whatever regular file or link is there, read as `any` or not; a folder is left. The record is read before and
+  # after, and the two readings choose the sentence. It needs no network and records nothing
+  local f="$AU_DATA/builds/network" was
+  au_ready || return 1
+  au_lock_take || return 1
+  au_network_read
+  was=$AU_NETWORK
+  if [ -L "$f" ] || [ -f "$f" ]; then rm -f "$f" 2>/dev/null; fi
+  au_network_read
+  if [ "$AU_NETWORK" = any ]; then
+    au_say "builds/network could not be removed, so the server is still set to answer on other networks. \`auster stop\` stops the server until \`auster start\`."
+    return 1
+  fi
+  if [ "$was" = any ]; then
+    au_say "Auster's server will answer on its home network alone, from its next start: \`auster restart\` does that now (\`auster start\` if it is stopped)."
+    au_say "Until then, a server that is running keeps answering where it is."
+  else
+    au_say "Auster's server is already set to answer on its home network alone. A server that started on another network keeps answering there until \`auster restart\`."
+  fi
+  return 0
+}
+
+au_network_record() { # -> BD9: the router of the Wi-Fi or wired network this Mac is on now, recorded in builds/mac as the home
+  # network, every other line of the record as it was, by rename; and the Mac's `.local` name now, recorded in
+  # builds/local-name as the one its devices use (B6, T116). The engine job reads the router at its next start
+  local f="$AU_DATA/builds/mac" t="$AU_DATA/builds/.mac.new.$$" name
+  au_router_now || { au_say "$AU_NET_WHY"; return 1; }
+  au_mac_read
+  if [ "$AU_MAC" != ok ]; then
+    au_say "This Mac's figures (builds/mac) cannot be read, so the home network was not recorded. Paste the installer line again."
+    return 1
+  fi
+  AU_MAC_LINES[5]="router$AU_T$AU_NET_ROUTER"
+  rm -f "$t"
+  { printf '%s\n' "${AU_MAC_LINES[@]}"; } > "$t" && chmod 600 "$t" && mv -f "$t" "$f" ||
+    { rm -f "$t"; au_say "builds/mac could not be written, so the home network was not recorded."; return 1; }
+  au_say "The home network is now the one whose router is $AU_NET_ROUTER, where this Mac is $AU_NET_ADDR."
+  name=$(au_localname_now)
+  if au_localname_write "$name"; then
+    [ -z "$name" ] || au_say "Its name there is $name.local, which is now the one recorded for its devices."
+  else
+    au_say "builds/local-name could not be written, so this Mac's name on the home network was not recorded."
+  fi
+  au_say "The engine listens on it from its next start: \`auster restart\` moves it there now."
+}
+
+au_cmd_verify() { # -> AD13: every file serving names, against its sha256: the model, the engine's archive and its
+  # unpacked files (against their list, whose sha256 the launch line holds), the template, the system prompt and
+  # the recipe's test. 0 when all match; 1, naming each one that does not, otherwise
+  local bad=0 what sha f out
+  au_ready || return 1
+  au_serving_read "$AU_RECIPE" || { au_say "The record of what serves cannot be read, so nothing was checked."; return 1; }
+  au_say "Checking every file the server uses against its sha256..."
+  for what in "model:$AU_SV_MODEL" "engine archive:$AU_SV_ENGINE" "template:$AU_SV_TEMPLATE" \
+      "system prompt:$AU_SV_SYSTEM" "recipe's test:$AU_SV_TEST"; do
+    sha=${what##*:} f="$AU_DATA/store/${what##*:}"
+    if [ -f "$f" ] && [ ! -L "$f" ] && [ "$(au_sha "$f")" = "$sha" ]; then au_say "  same      the ${what%:*}"
+    else au_say "  CHANGED   the ${what%:*} (store/$sha)"; bad=1; fi
+  done
+  f="$AU_DATA/engines/$AU_SV_ENGINE/root"
+  out=
+  if [ -d "$f" ] && [ ! -L "$f" ]; then out=$(au_list "$f" | openssl dgst -sha256 2>/dev/null); out=${out##*= }; fi
+  if [ "$out" = "$AU_SV_LIST" ]; then au_say "  same      the engine's unpacked files"
+  else au_say "  CHANGED   the engine's unpacked files (engines/$AU_SV_ENGINE)"; bad=1; fi
+  if [ "$bad" = 0 ]; then au_say "Every file is the one the registry names."; return 0; fi
+  au_say "A file has changed since it was checked. Pasting the installer line again fetches it again, and keeps the devices' keys."
+  return 1
+}
+
+au_cmd_people() { # N -> C4, B6: the update's procedure for the build served only, at N people. Release's install.sh is
+  # fetched into a file, never into a pipe, as the update's .command file fetches it (HTTPS only, the person's curl
+  # settings ignored, at most 1 MiB, run only on a 200), and run as the pasted line runs it with `people N`: it fixes
+  # release's commit and fetches its tree, whose registry gives the recipe's limits (1 to its default), and its driver
+  # (au_people) asks, switches the setting and makes the server check. No other build is chosen, nothing is downloaded or
+  # tested, no program changed and no stamp written. Refused (1) while builds/stopped exists (B6) and while a run holds the
+  # lock (D3.1); it takes no lock itself, since the driver it runs takes it. Its exit code is the installer's
+  local n=$1 w code rc
+  au_ready || return 1
+  au_refuse_stopped || return 1
+  au_lock_read "$AU_DATA/builds/updating"
+  if [ "$AU_LOCK" = held ] && au_alive "$AU_LOCK_PID" "$AU_LOCK_BOOT" "$AU_LOCK_START"; then
+    au_say "Another run of Auster (process $AU_LOCK_PID) is installing, updating or changing the server. Wait for it to end, then try again."
+    return 1
+  fi
+  au_tmp people || { au_tmp_drop "$AU_TMP"; au_say "A temporary folder could not be made, so nothing was changed."; return 1; }
+  w=$AU_TMP   # deleted on any exit, an interruption included (au_tmp; T137)
+  au_say "Fetching Auster's installer from github.com/macaiport/auster, for the recipe's limits ..."
+  code=$(curl -q --proto =https --proto-redir =https --tlsv1.2 -sS -L --max-time 60 --max-filesize 1048576 \
+    -o "$w/install.sh" -w '%{http_code}' "$AU_INSTALL_URL" 2>/dev/null)
+  rc=$?
+  if [ "$rc" != 0 ] || [ "$code" != 200 ] || [ ! -f "$w/install.sh" ] || [ -L "$w/install.sh" ] || [ "$(au_size "$w/install.sh")" -gt 1048576 ]; then
+    au_tmp_drop "$w"
+    au_say "GitHub did not give Auster's installer ($(au_fetch_said "$rc" "$code")), so nothing was changed. Check the network, then try again."
+    return 1
+  fi
+  /bin/bash -c "$(cat "$w/install.sh")" auster-install people "$n"
+  rc=$?
+  au_tmp_drop "$w"
+  return "$rc"
+}
+
+# --- rollback and the holds (D3.6, B6, AD8) ----------------------------------------------------------------
+
+au_recipe_pick() { # [RECIPE] -> AU_RECIPE: RECIPE, which must serve on this Mac, or with none the one that serves (BD14);
+  # with several serving and none named, says so and returns 2; an id that serves nothing, 1
+  local s r all=() i
+  if [ -n "$1" ]; then
+    if [ -f "$AU_DATA/builds/$1/serving" ] && [ ! -L "$AU_DATA/builds/$1/serving" ]; then AU_RECIPE=$1; return 0; fi
+    au_say "No recipe with the id $1 serves on this Mac, so nothing was changed."
+    return 1
+  fi
+  for s in "$AU_DATA"/builds/r*/serving; do
+    r=${s%/serving}; r=${r##*/}
+    [[ $r =~ $AU_RE_RECIPE ]] && [ -f "$s" ] && [ ! -L "$s" ] && all+=("$r")
+  done
+  [ "${#all[@]}" -le 1 ] && return 0
+  s=; for i in "${all[@]}"; do s+="${s:+, }$i"; done
+  au_say "This Mac serves more than one recipe ($s): name one, as in \`auster $AU_CMD ${all[0]}\`. Nothing was changed."
+  return 2
+}
+
+au_hold_write() { # RECIPE ID... -> builds/<recipe>/hold (D3.1): `auster-record 1`, then each build id a line, by rename,
+  # the newest 64 when there are more (the bound au_hold_read reads); with no id, the file is deleted: no holds
+  local f="$AU_DATA/builds/$1/hold" t="$AU_DATA/builds/$1/.hold.new.$$"
+  shift
+  if [ $# -eq 0 ]; then rm -rf "$f"; return; fi
+  while [ $# -gt 64 ]; do shift; done
+  rm -f "$t"
+  { printf 'auster-record 1\n'; printf '%s\n' "$@"; } > "$t" && chmod 600 "$t" && mv -f "$t" "$f" || { rm -f "$t"; return 1; }
+}
+
+au_rollback_hold() { # RECIPE LEFT BACK -> after rollback's passed check (D3.6, AD8): LEFT, the build left behind, put in
+  # the recipe's hold when it is not BACK, the build gone back to, which is taken off it; the same build at another
+  # setting holds nothing. A hold that cannot be read is left as it is, never taken as empty (D3.1)
+  local r=$1 left=$2 back=$3 id ids=() change=0
+  au_hold_read "$r"
+  if [ "$AU_HOLD" != absent ] && [ "$AU_HOLD" != ok ]; then
+    au_say "builds/$r/hold cannot be read, so it is left as it is: every build counts as held until \`auster unhold\`."
+    return 0
+  fi
+  for id in ${AU_HOLD_IDS[@]+"${AU_HOLD_IDS[@]}"}; do
+    if [ "$id" = "$back" ]; then
+      au_say "Build $back was held on this Mac; going back to it takes it off the list."
+      change=1
+    elif [ "$id" != "$left" ] || [ "$left" = "$back" ]; then
+      ids+=("$id")
+    fi
+  done
+  if [ "$left" != "$back" ]; then
+    ids+=("$left") change=1
+    au_say "Build $left is held on this Mac now: no update moves it there again until \`auster unhold\`."
+  fi
+  [ "$change" = 1 ] || return 0
+  au_hold_write "$r" ${ids[@]+"${ids[@]}"} ||
+    au_say "builds/$r/hold could not be written, so the holds stay as they were."
+}
+
+au_wd_words() { # PLACE CODE [BUILD [NAME]] -> the words for a withdrawn build (docs/plans/withdrawn.md, section 2), each line
+  # printed, and 0; nothing, and 1, for a PLACE it does not know (`same` among them) and for a cell the plan leaves empty:
+  # `refuse` and `ok` for the calm codes, `back` for the others. CODE is taken for itself when it is one of A3's seven
+  # codes and for `other` otherwise, whose words name no code; a code in a sentence is a literal of that sentence, never
+  # the value read, so nothing read from a record is printed, and a code a newer Auster knows shows as withdrawn here.
+  # BUILD is a build id that has matched its pattern, and ", BUILD," is left out when it is empty; NAME is "The recipe
+  # <label>" or "This Mac's recipe". PLACE: `status`, `waiting` and `passed` (auster status, beside the words withdrawn,
+  # waiting and passed-over), each with a `-stopped` form for a server stopped; `mark`, `refuse`, `ok` and `back`
+  # (rollback, BUILD being the entry's); `update` and `question` (the driver's judge and question). For `status`,
+  # AU_WD_WHY holds the reasons the other builds are ruled out, in words, or nothing. A question line over 120
+  # characters is wrapped at a word under its column, as the question's other lines are
+  local p=$1 c=$2 b=${3:-} n=${4:-} why=${AU_WD_WHY:-} w r k
+  local stop="It keeps serving: \`auster stop\` stops the server meanwhile, and \`auster start\` starts it again."
+  case "$c" in security|egress|quality|license|publisher|superseded|corrected) ;; *) c=other ;; esac
+  case "$c" in   # w, the words after "has been"; r, rollback's mark; k, the kind: stop, alarm, calm or other
+    security) w='withdrawn because a security problem was found in it (security)' r='withdrawn: a security problem was found in it (security)' k=stop ;;
+    egress) w='withdrawn because it was found to connect to the internet by itself (egress)' r='withdrawn: it connects to the internet by itself (egress)' k=stop ;;
+    quality) w='withdrawn because it was found to give poor or wrong answers (quality)' r='withdrawn: it gives poor or wrong answers (quality)' k=alarm ;;
+    license) w='withdrawn because its license no longer lets Auster offer it (license)' r='withdrawn: its license no longer lets Auster offer it (license)' k=alarm ;;
+    publisher) w='withdrawn because a file it is made from is no longer offered by its publisher (publisher)' r='withdrawn: a file it is made from is no longer offered by its publisher (publisher)' k=alarm ;;
+    superseded) w='replaced by a newer build (superseded)' r=$w k=calm ;;
+    corrected) w='replaced by the same files with corrected figures (corrected)' r=$w k=calm ;;
+    *) w=withdrawn r=withdrawn k=other ;;
+  esac
+  case "$p:$k" in
+    status:*|status-stopped:*)
+      if [ "$k" = calm ]; then printf '%s: replaced' "$n"; else printf '%s: withdrawn' "$n"; fi
+      printf ', and no other build is offered for this Mac now%s. The build it serves%s has been %s.' "${why:+ ($why)}" "${b:+, $b,}" "$w"
+      case "$p:$k" in
+        status-stopped:*) printf ' The server is stopped (above).\n' ;;
+        *:stop) printf ' %s\n' "$stop" ;;
+        *:calm) printf ' It keeps serving, and nothing needs doing.\n' ;;
+        *) printf ' It keeps serving, and `auster status` says when another build is offered.\n' ;;
+      esac ;;
+    waiting:*|waiting-stopped:*)
+      printf 'The build it serves now%s has been %s.' "${b:+, $b,}" "$w"
+      case "$p:$k" in
+        waiting-stopped:*) printf ' The server is stopped (above). `auster start` starts it, and `auster update` then moves it to the build above.\n' ;;
+        *:calm) printf ' Nothing needs doing before the update above.\n' ;;
+        *) printf ' It keeps serving until the update above is made.\n' ;;
+      esac ;;
+    passed:*|passed-stopped:*)
+      printf 'The build it serves%s has been %s.' "${b:+, $b,}" "$w"
+      case "$p:$k" in
+        passed-stopped:*) printf ' The server is stopped (above).\n' ;;
+        *:stop) printf ' %s\n' "$stop" ;;
+        *:calm) printf ' It keeps serving, and nothing needs doing.\n' ;;
+        *) printf ' It keeps serving.\n' ;;
+      esac ;;
+    mark:*) printf '%s\n' "$r" ;;
+    refuse:other) printf 'Build %s has been withdrawn, so Auster goes back to it only when told so: `auster rollback --withdrawn-ok`. Nothing was changed.\n' "$b" ;;
+    refuse:stop|refuse:alarm) printf 'Build %s has been %s. Auster goes back to it only when told so: `auster rollback --withdrawn-ok`. Nothing was changed.\n' "$b" "$w" ;;
+    ok:other) printf 'Build %s has been withdrawn; Auster goes back to it because --withdrawn-ok says so.\n' "$b" ;;
+    ok:stop|ok:alarm) printf 'Build %s has been %s. Auster goes back to it because --withdrawn-ok says so.\n' "$b" "$w" ;;
+    back:calm) printf 'Build %s has been %s. Going back to it needs no --withdrawn-ok.\n' "$b" "$w" ;;
+    update:other) printf '%s: the build it serves%s has been withdrawn, and no other build is offered for this Mac; it keeps serving.\n' "$n" "${b:+, $b,}" ;;
+    update:*)
+      printf '%s: the build it serves%s has been %s. No other build is offered for this Mac; ' "$n" "${b:+, $b,}" "$w"
+      case "$k" in
+        stop) printf 'it keeps serving: `auster stop` stops the server meanwhile, and `auster start` starts it again.\n' ;;
+        calm) printf 'it keeps serving, and nothing needs doing.\n' ;;
+        *) printf 'it keeps serving.\n' ;;
+      esac ;;
+    question:calm) printf '  Replaced    The build it serves now has been %s.\n' "$w" ;;
+    question:*)
+      case "$c" in   # over 120 characters: wrapped at a word under the column, the code with the words of its reason
+        egress) printf '  Withdrawn   The build it serves now has been withdrawn because it was found to connect to the internet\n              by itself (egress).\n' ;;
+        publisher) printf '  Withdrawn   The build it serves now has been withdrawn because a file it is made from is no longer offered by its\n              publisher (publisher).\n' ;;
+        *) printf '  Withdrawn   The build it serves now has been %s.\n' "$w" ;;
+      esac ;;
+    *) return 1 ;;
+  esac
+}
+
+au_rollback_withdrawn() { # RECIPE -> AU_WD_REASONS, ` BUILD:CODE ` for each build of the recipe that the registry the
+  # last update check fetched (_update/registry) withdraws, by jobs/registry.js (U3 copies it there): CODE is the
+  # withdrawal it gives, one of A3's seven, `other`, or a code a newer registry.js knows, matched before it is kept and
+  # said by au_wd_words, which names no code it does not know (U8); and AU_WD_KNOWN, 1 when that registry was read. Only
+  # its withdrawals are taken from it, never a size or a sha256 (D3.6), and nothing is fetched: going back works offline
+  # (T57), and without the registry no entry is known to be withdrawn. A `build` line's fields: the kind, the position
+  # in the order, the verdict, the withdrawal (or -) and the build id
+  local l
+  AU_WD_REASONS=' ' AU_WD_KNOWN=0
+  [ -f "$AU_DATA/jobs/registry.js" ] && [ ! -L "$AU_DATA/jobs/registry.js" ] || return 0
+  [ -f "$AU_DATA/_update/registry" ] && [ ! -L "$AU_DATA/_update/registry" ] || return 0
+  while IFS= read -r l; do
+    au_split "$l"
+    case "${AU_F[0]}" in
+      registry) AU_WD_KNOWN=1 ;;
+      build)
+        [ "${AU_F[3]:-}" != - ] && [[ ${AU_F[3]:-} =~ ^[a-z]{1,20}$ ]] && [[ ${AU_F[4]:-} =~ $AU_RE_BUILD ]] || continue
+        AU_WD_REASONS+="${AU_F[4]}:${AU_F[3]} " ;;
+    esac
+  done < <(osascript -l JavaScript "$AU_DATA/jobs/registry.js" "$AU_DATA/_update/registry" "$1" 2>/dev/null)
+}
+
+au_wd_reason() { # BUILD -> the code au_rollback_withdrawn kept for BUILD (AU_WD_REASONS), or nothing when it is not withdrawn
+  case "$AU_WD_REASONS" in *" $1:"*) ;; *) return 0 ;; esac
+  local c=${AU_WD_REASONS#*" $1:"}
+  printf '%s' "${c%% *}"
+}
+
+au_desc_files() { # -> 0 when every file the descriptor read last (AU_SV_*) names is whole (AD13): the model and the engine's
+  # archive in store/ at their size, then their sha256; the template, the system prompt and the recipe's test at their
+  # sha256; and the engine's unpacked files against the list whose sha256 the launch line holds. Otherwise names each
+  # that is not, and 1
+  local bad=0 i f out names=(model "engine's archive" template "system prompt" "recipe's test")
+  local shas=("$AU_SV_MODEL" "$AU_SV_ENGINE" "$AU_SV_TEMPLATE" "$AU_SV_SYSTEM" "$AU_SV_TEST") sizes=("$AU_SV_MODEL_SIZE" "$AU_SV_ENGINE_SIZE" - - -)
+  for i in 0 1 2 3 4; do
+    f="$AU_DATA/store/${shas[$i]}"
+    if [ -f "$f" ] && [ ! -L "$f" ] && { [ "${sizes[$i]}" = - ] || [ "$(au_size "$f")" = "${sizes[$i]}" ]; } && [ "$(au_sha "$f")" = "${shas[$i]}" ]; then
+      continue
+    fi
+    au_say "  The ${names[$i]} (store/${shas[$i]}) is missing or has changed since it was checked."
+    bad=1
+  done
+  f="$AU_DATA/engines/$AU_SV_ENGINE/root" out=
+  if [ -d "$f" ] && [ ! -L "$f" ]; then out=$(au_list "$f" | openssl dgst -sha256 2>/dev/null); out=${out##*= }; fi
+  if [ "$out" != "$AU_SV_LIST" ]; then au_say "  The engine's unpacked files (engines/$AU_SV_ENGINE) are missing or have changed."; bad=1; fi
+  [ "$bad" = 0 ]
+}
+
+au_rollback_programs() { # -> B3 step 6's way back (D3.6, BD18, T94): the programs in jobs/previous/ put back by rename (auster
+  # into bin/, every other into jobs/), the folder deleted, and no build changed. Then the records that only Auster's
+  # programs write, and write again by themselves, are deleted: each builds/<recipe>/start (the engine job's, at each
+  # start) and _update/engine (the check job's, at each probe), with builds/stopped, which a start deletes; so that none
+  # written by the programs taken out is left in a format the ones put back cannot read (the row "a record's format and
+  # rollback"). The lock is released, and the bin/auster put back starts the engine and checks it (`auster start`:
+  # enable, then bootstrap, or kickstart -k when the job is loaded), so that every record written from then on is
+  # theirs. Its exit code is that start's: 0, 4, or 1 when it refuses
+  local prev="$AU_DATA/jobs/previous" f n
+  au_say "Putting back Auster's programs from before the last update changed them (jobs/previous); no build is changed."
+  for f in "$prev"/*; do
+    n=${f##*/}
+    [[ $n =~ ^[a-z][a-z0-9-]{0,40}(\.js)?$ ]] && [ -f "$f" ] && [ ! -L "$f" ] || continue
+    if [ "$n" = auster ]; then mv -f "$f" "$AU_DATA/bin/auster"; else mv -f "$f" "$AU_DATA/jobs/$n"; fi ||
+      { au_say "$n could not be put back; jobs/previous keeps the programs not yet put back, and \`auster rollback\` tries again."; return 1; }
+  done
+  rm -rf "$prev" "$AU_DATA"/builds/r*/start "$AU_DATA/_update/engine" "$AU_DATA/builds/stopped"
+  au_lock_release
+  au_say "The previous programs are back in place. They start the server and check it:"
+  /bin/bash "$AU_DATA/bin/auster" start
+}
+
+au_cmd_rollback() { # WITHDRAWN-OK RECIPE -> D3.6, B6: back with no download. While jobs/previous/ exists, Auster's previous
+  # programs (au_rollback_programs). Otherwise kept/ is listed, newest first, each entry a build at a setting, those never
+  # checked (a speed of 0), failed here (failed/) or withdrawn (_update/registry) marked, and the person picks one by its
+  # number, a withdrawn one's mark giving its reason in words (au_wd_words). A failed build is refused, and a withdrawn
+  # one unless WITHDRAWN-OK is 1 (--withdrawn-ok), but for `superseded` and `corrected`, whose calm words say that going
+  # back needs no flag (U8, W2: an ordinary update leaves a superseded build in kept/); then the chosen
+  # entry's files are checked again (au_desc_files) and it goes back as a change of setting does: serving copied into
+  # kept/, the chosen entry written as serving by rename with a speed of 0 (A5) and taken out of kept/, the engine started
+  # (enable, then bootstrap, or kickstart -k when the job is loaded) and builds/stopped deleted, and the server check. It
+  # runs no test and never writes failed/. Passed: the hold (au_rollback_hold), and 0. Open or not answered: 4, saying so
+  # as `auster start` does, and that another rollback goes further back. With nothing in kept/ and no jobs/previous/, 1.
+  # It takes the lock, and works while builds/stopped exists (B6). The programs are the whole Mac's, so RECIPE (with
+  # several recipes, BD14's fixtures) names the recipe of kept/ only
+  local wdok=$1 r f n i=0 k c= now unread=0 failed=' ' all=() paths=() builds=() d m t wr
+  au_ready || return 1
+  au_lock_take || return 1
+  if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then au_rollback_programs; return $?; fi
+  AU_CMD=rollback
+  au_recipe_pick "$2" || return $?
+  r=$AU_RECIPE
+  for f in "$AU_DATA/builds/$r"/kept/*; do { [ -e "$f" ] || [ -L "$f" ]; } && all+=("$f"); done
+  if [ "${#all[@]}" = 0 ]; then
+    au_say "There is nothing to go back to: kept/ holds no earlier build or setting, and no update has changed Auster's programs since they were checked. Nothing was changed."
+    return 1
+  fi
+  au_serving_read "$r" ||
+    { au_say "The record of what serves (builds/$r/serving) cannot be read, so it cannot be kept, and nothing was changed."; return 1; }
+  now=$AU_SV_BUILD
+  for f in "$AU_DATA/builds/$r"/failed/*; do { [ -e "$f" ] || [ -L "$f" ]; } && au_entry_read "$f" && failed+="$AU_SV_BUILD "; done
+  au_rollback_withdrawn "$r"
+  au_say "What the server can go back to, with no download, newest first:"
+  for ((k = ${#all[@]} - 1; k >= 0; k--)); do
+    f=${all[$k]}
+    au_entry_read "$f" || { unread=$((unread + 1)); continue; }
+    i=$((i + 1)) paths+=("$f") builds+=("$AU_SV_BUILD") m= n=${f##*/}
+    d="${n:0:10} ${n:11:8} UTC"
+    [ "$AU_SV_BUILD" != "$now" ] || m+=", the build it serves now"
+    [ "$AU_SV_SPEED" != 0 ] || m+=", never checked"
+    case "$failed" in *" $AU_SV_BUILD "*) m+=", failed its test here" ;; esac
+    wr=$(au_wd_reason "$AU_SV_BUILD")   # the withdrawal's mark comes last, so that its code ends the line
+    [ -z "$wr" ] || m+=", $(au_wd_words mark "$wr")"
+    au_say "  $i  build $AU_SV_BUILD ($AU_SV_MODEL_FILE), $AU_SV_PEOPLE people at $(au_commas "$AU_SV_CONTEXT") tokens each, served until $d$m"
+  done
+  [ "$unread" = 0 ] || au_say "  ($unread more in builds/$r/kept cannot be read, and are not offered.)"
+  [ "$AU_WD_KNOWN" = 1 ] || au_say "Whether a build has been withdrawn is not known here (_update/registry cannot be read), so none is marked."
+  [ "$i" -gt 0 ] || { au_say "Nothing was changed."; return 1; }
+  for t in 1 2 3 4 5; do
+    au_ask "Go back to which? Type its number, or no:" || { au_say "Nothing was changed."; return 1; }
+    case "$AU_REPLY" in ''|no|NO|No) au_say "Nothing was changed."; return 1 ;; esac
+    if [[ $AU_REPLY =~ ^[1-9][0-9]{0,3}$ ]] && [ "$AU_REPLY" -le "$i" ]; then c=$AU_REPLY; break; fi
+    au_say "Please type a number from 1 to $i, or no."
+  done
+  [ -n "$c" ] || { au_say "Nothing was changed."; return 1; }
+  f=${paths[$((c - 1))]} n=${builds[$((c - 1))]}
+  case "$failed" in *" $n "*)
+    au_say "Build $n failed its test on this Mac (builds/$r/failed), so Auster does not go back to it. Nothing was changed."
+    return 1 ;;
+  esac
+  wr=$(au_wd_reason "$n")   # D3.8 and docs/plans/withdrawn.md, section 2.4: a calm code needs no flag (W2)
+  case "$wr" in
+    '') ;;
+    superseded|corrected) au_say "$(au_wd_words back "$wr" "$n")" ;;
+    *)
+      if [ "$wdok" != 1 ]; then
+        au_say "$(au_wd_words refuse "$wr" "$n")"
+        return 1
+      fi
+      au_say "$(au_wd_words ok "$wr" "$n")" ;;
+  esac
+  au_entry_read "$f" || { au_say "That entry can no longer be read, so nothing was changed."; return 1; }
+  au_say "Checking the files of build $n against their sha256..."
+  if ! au_desc_files; then
+    au_say "So Auster does not go back to it, and nothing was changed: the server keeps serving as it was."
+    return 1
+  fi
+  au_kept_add "$r" || { au_say "What it serves now could not be kept (builds/$r/kept), so nothing was changed."; return 1; }
+  au_entry_read "$f" || { au_say "That entry can no longer be read, so nothing was changed."; return 1; }
+  t="$AU_DATA/builds/$r/.serving.new.$$"
+  rm -f "$t"
+  if ! { printf '%s\n' "${AU_SV_LINES[0]}" "${AU_SV_LINES[1]}" "${AU_SV_LINES[2]}" "${AU_SV_LINES[3]}"
+         printf 'launch\t%s\t%s\t%s\t%s\t0\n' "$AU_SV_PEOPLE" "$AU_SV_CONTEXT" "$AU_SV_PORT" "$AU_SV_LIST"; } > "$t" ||
+     ! chmod 600 "$t" || ! mv -f "$t" "$AU_DATA/builds/$r/serving"; then
+    rm -f "$t"
+    au_say "The record of what serves (builds/$r/serving) could not be written, so nothing was switched."
+    return 1
+  fi
+  rm -f "$f"
+  au_say "Going back to build $n, $AU_SV_PEOPLE people at $(au_commas "$AU_SV_CONTEXT") tokens each. Starting the server on it..."
+  if ! au_engine_start; then
+    au_say "launchd did not start Auster's engine job, so the server was not checked. \`auster status\` says why."
+    return 4
+  fi
+  rm -rf "$AU_DATA/builds/stopped"
+  if au_checked; then au_rollback_hold "$r" "$now" "$n"; return 0; fi
+  [ -z "$(ls -A "$AU_DATA/builds/$r/kept" 2>/dev/null)" ] || au_say "Another \`auster rollback\` goes further back, with no download."
+  return 4
+}
+
+au_cmd_unhold() { # RECIPE -> D3.6, B6: the recipe's holds cleared, builds/<recipe>/hold deleted whatever it holds, so that an
+  # update may move it to any build again (AD8). It takes the lock, and starts and stops nothing, so it works while the
+  # engine is stopped
+  local f id s=
+  au_ready || return 1
+  au_lock_take || return 1
+  AU_CMD=unhold
+  au_recipe_pick "$1" || return $?
+  f="$AU_DATA/builds/$AU_RECIPE/hold"
+  au_hold_read "$AU_RECIPE"
+  case "$AU_HOLD" in
+    absent) au_say "No build is held on this Mac, so nothing was changed."; return 0 ;;
+    ok) for id in ${AU_HOLD_IDS[@]+"${AU_HOLD_IDS[@]}"}; do s+="${s:+, }$id"; done ;;
+  esac
+  rm -rf "$f" || { au_say "builds/$AU_RECIPE/hold could not be deleted, so the holds stay."; return 1; }
+  if [ -n "$s" ]; then au_say "No build is held on this Mac now (it held $s): an update may move it to any build again."
+  else au_say "The holds (builds/$AU_RECIPE/hold, which could not be read) are cleared: an update may move it to any build again."; fi
+}
+
+# --- the disk (C6, D3.6 steps 3 and 6): what store/ and engines/ hold, and removing what the disk rule names ------------
+
+au_holdings() { # -> the disk holdings in capability-lib.js's form (`auster-disk 1`), on standard output: each file in store/ and
+  # folder in engines/ named by a sha256, with what it takes on disk; a `partial` line for each download cut short,
+  # store/<sha256>.part, which the installer keeps for a resume (B3 step 7); and a `desc` line for every descriptor of every
+  # recipe (C6: a file counts as free only when no descriptor names it). 1 when a descriptor cannot be read or an entry's date
+  # is out of form, so that no disk rule is applied rather than one that would count its files free (D3.3). The update's
+  # (the driver's) and `cleanup`'s; the rule file keeps its own copy, _auu_holdings, since it sources nothing, and T30 holds
+  # the two to one output
+  local f n s r kind date
+  printf 'auster-disk 1\n'
+  for f in "$AU_DATA"/store/*; do
+    n=${f##*/}
+    [[ $n =~ $AU_RE_SHA ]] && [ -f "$f" ] && [ ! -L "$f" ] || continue
+    s=$(au_size "$f") && [[ $s =~ $AU_RE_SIZE ]] || return 1
+    printf 'file\tstore/%s\t%s\n' "$n" "$s"
+  done
+  for f in "$AU_DATA"/store/*.part; do
+    n=${f##*/}; n=${n%.part}
+    [[ $n =~ $AU_RE_SHA ]] && [ -f "$f" ] && [ ! -L "$f" ] || continue
+    s=$(au_size "$f") && [[ $s =~ $AU_RE_SIZE ]] || return 1
+    printf 'partial\t%s\t%s\n' "$n" "$s"
+  done
+  for f in "$AU_DATA"/engines/*; do
+    n=${f##*/}
+    [[ $n =~ $AU_RE_SHA ]] && [ -d "$f" ] && [ ! -L "$f" ] || continue
+    s=$(du -sk "$f" 2>/dev/null) || return 1
+    s=${s%%[!0-9]*}
+    [[ $s =~ ^(0|[1-9][0-9]{0,11})$ ]] || return 1
+    printf 'file\tengines/%s\t%s\n' "$n" $((s * 1024))
+  done
+  for f in "$AU_DATA"/builds/r*/serving "$AU_DATA"/builds/r*/kept/* "$AU_DATA"/builds/r*/failed/*; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
+    case "$f" in
+      */serving) kind=serving date=- r=${f%/serving} ;;
+      *) kind=${f%/*}; kind=${kind##*/} r=${f%/*/*} date=${f##*/}; date=${date%-b*} ;;
+    esac
+    r=${r##*/}
+    [[ $r =~ $AU_RE_RECIPE ]] || continue
+    if [ "$kind" = serving ]; then au_desc_read "$f" || return 1; else au_entry_read "$f" && [[ $date =~ $AU_RE_DATE ]] || return 1; fi
+    printf 'desc\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$r" "$kind" "$date" "$AU_SV_BUILD" "$AU_SV_ENGINE" \
+      "$AU_SV_MODEL" "$AU_SV_TEMPLATE" "$AU_SV_SYSTEM" "$AU_SV_TEST"
+  done
+}
+
+au_builds_remove() { # KEEP LINE... -> what the disk rule named, removed now (C6; D3.6 steps 3 and 6). Each LINE is one of
+  # capability.js's: `remove`, an earlier build, whose entry of kept/ or failed/ is deleted at once and each file in store/
+  # and folder in engines/ it named below; or `spare` (`cleanup`'s), a download cut short or a file in store/ or folder in
+  # engines/ that no descriptor names. A file or folder is deleted only when no descriptor left, of any recipe, names it and
+  # KEEP (store/<sha256> and engines/<sha256>, one a line) does not list it: never a file of the build in use, which its
+  # serving names, nor on an update the chosen build's. The update's removals (the driver's au_update_remove) and `cleanup`'s.
+  # 1, with no file of store/ or engines/ deleted, when a line is out of form, or an entry named or a descriptor left cannot
+  # be read
+  local keep=$1 l f e kind date build named list=() spare=()
+  shift
+  for l in "$@"; do
+    au_split "$l"
+    case "${AU_F[0]:-}" in
+      spare)
+        [[ ${AU_F[1]:-} =~ ^(partial|unnamed)$ ]] && [[ ${AU_F[2]:-} =~ ^(store/[0-9a-f]{64}(\.part)?|engines/[0-9a-f]{64})$ ]] || return 1
+        spare+=("${AU_F[2]}")
+        continue ;;
+      remove) ;;
+      *) return 1 ;;
+    esac
+    kind=${AU_F[2]:-} date=${AU_F[3]:-} build=${AU_F[4]:-}
+    [[ ${AU_F[1]:-} =~ $AU_RE_RECIPE ]] && [[ $kind =~ ^(kept|failed)$ ]] && [[ $date =~ $AU_RE_UTC ]] && [[ $build =~ $AU_RE_BUILD ]] ||
+      return 1
+    f="$AU_DATA/builds/${AU_F[1]}/$kind/$date-$build"
+    au_entry_read "$f" || return 1
+    list+=("store/$AU_SV_ENGINE" "engines/$AU_SV_ENGINE" "store/$AU_SV_MODEL" "store/$AU_SV_TEMPLATE" "store/$AU_SV_SYSTEM" "store/$AU_SV_TEST")
+    rm -f "$f" || return 1
+    if [ "$kind" = failed ]; then au_say "Removed build $build, which failed its test here on ${date%%T*}, to make room."
+    else au_say "Removed build $build, kept since ${date%%T*}, to make room."; fi
+  done
+  [ "${#list[@]}" -gt 0 ] || [ "${#spare[@]}" -gt 0 ] || return 0
+  named=$(au_holdings) || return 1
+  named=$(printf '%s\n' "$named" | awk -F'\t' '$1 == "desc" { print "store/" $6; print "engines/" $6; print "store/" $7; print "store/" $8; print "store/" $9; print "store/" $10 }')
+  named+=$'\n'"$keep"
+  for e in ${list[@]+"${list[@]}"} ${spare[@]+"${spare[@]}"}; do
+    printf '%s\n' "$named" | grep -qxF -- "$e" && continue
+    case "$e" in
+      engines/*) rm -rf "$AU_DATA/$e" ;;
+      store/*) chmod 644 "$AU_DATA/$e" 2>/dev/null; rm -f "$AU_DATA/$e" ;;
+    esac
+  done
+  for e in ${spare[@]+"${spare[@]}"}; do
+    [ ! -e "$AU_DATA/$e" ] && [ ! -L "$AU_DATA/$e" ] || continue
+    case "$e" in
+      *.part) au_say "Removed $e, a download cut short." ;;
+      *) au_say "Removed $e, which no build names." ;;
+    esac
+  done
+}
+
+au_cmd_cleanup() { # RECIPE -> D3.6 step 6, C6, B6: what the disk rule would remove, listed, then removed on a yes and nothing on
+  # a no (T45). The rule is the update's, with nothing to download (capability.js --cleanup; capability-lib.js's auCapCleanup):
+  # every download cut short and every file in store/ or folder in engines/ that no descriptor names, which nothing serves
+  # from or goes back to; then, only while free disk is still below the floor (the larger of 20 GiB and 5% of the volume)
+  # once those are gone, this recipe's earlier builds, failed first, then the oldest kept, the one before the build in use
+  # said to be so, until there is room, or every one that frees space when nothing makes room. Above the floor every earlier
+  # build stays (AD7). Never a file of the build in use, nor one another descriptor of any recipe names (au_builds_remove).
+  # It takes the lock (D3.1) and starts and stops nothing, so it works while builds/stopped exists. A descriptor that cannot
+  # be read removes nothing (D3.3). With several recipes (BD14's fixtures), RECIPE names the one whose builds are judged;
+  # what no descriptor names is the whole Mac's. 0 done, or nothing to remove; 1 refused or answered no; 2 several recipes
+  # and none named
+  local w l r free= floor= freed= builds=0 bad=0 lines=()
+  au_ready || return 1
+  au_lock_take || return 1
+  AU_CMD=cleanup
+  au_recipe_pick "$1" || return $?
+  r=$AU_RECIPE
+  au_tmp cleanup || { au_tmp_drop "$AU_TMP"; au_say "A temporary folder could not be made, so nothing was removed."; return 1; }
+  w=$AU_TMP   # deleted on any exit, an interruption included (au_tmp; T137)
+  if ! au_holdings > "$w/disk"; then
+    au_tmp_drop "$w"
+    au_say "A record of a build in builds/ cannot be read, so Auster cannot tell which files are still in use. Nothing was removed."
+    return 1
+  fi
+  df -k "$AU_DATA" > "$w/df" 2>/dev/null
+  osascript -l JavaScript "$AU_DATA/jobs/capability.js" --cleanup "$r" --df "$w/df" --disk "$w/disk" > "$w/out" 2>/dev/null
+  while IFS= read -r l; do
+    au_split "$l"
+    case "${AU_F[0]}" in
+      disk) [[ ${AU_F[2]:-} =~ $AU_RE_SIZE ]] && [[ ${AU_F[3]:-} =~ $AU_RE_SIZE ]] && [[ ${AU_F[4]:-} =~ $AU_RE_SIZE ]] &&
+              floor=${AU_F[2]} free=${AU_F[3]} freed=${AU_F[4]} ;;
+      spare)
+        [[ ${AU_F[1]:-} =~ ^(partial|unnamed)$ ]] && [[ ${AU_F[2]:-} =~ ^(store/[0-9a-f]{64}(\.part)?|engines/[0-9a-f]{64})$ ]] &&
+          [[ ${AU_F[3]:-} =~ $AU_RE_SIZE ]] || bad=1
+        lines+=("$l") ;;
+      remove)
+        [[ ${AU_F[2]:-} =~ ^(kept|failed)$ ]] && [[ ${AU_F[3]:-} =~ $AU_RE_UTC ]] && [[ ${AU_F[4]:-} =~ $AU_RE_BUILD ]] &&
+          [[ ${AU_F[5]:-} =~ ^(yes|-)$ ]] || bad=1
+        lines+=("$l") builds=$((builds + 1)) ;;
+    esac
+  done < "$w/out"
+  au_tmp_drop "$w"
+  if [ -z "$floor" ] || [ "$bad" = 1 ]; then
+    au_say "Auster could not work out the room on disk (df -k of the data root, and jobs/capability.js), so nothing was removed."
+    return 1
+  fi
+  if [ "${#lines[@]}" = 0 ]; then
+    if [ "$free" -ge "$floor" ]; then
+      au_say "There is nothing to remove: this Mac has $(au_bytes "$free") free, above the $(au_bytes "$floor") Auster keeps free, so every earlier build stays."
+    else
+      au_say "This Mac has $(au_bytes "$free") free, below the $(au_bytes "$floor") Auster keeps free, but nothing Auster may remove would free any of it: the build in use, and every file another build names, stay. Nothing was removed."
+    fi
+    return 0
+  fi
+  au_say "This Mac has $(au_bytes "$free") free, and Auster keeps at least $(au_bytes "$floor") free. This removes:"
+  for l in "${lines[@]}"; do
+    au_split "$l"
+    case "${AU_F[0]}:${AU_F[1]}" in
+      spare:partial) au_say "  ${AU_F[2]}, a download cut short ($(au_bytes "${AU_F[3]}"));" ;;
+      spare:*) au_say "  ${AU_F[2]} ($(au_bytes "${AU_F[3]}")), which no build names;" ;;
+    esac
+  done
+  for l in "${lines[@]}"; do
+    au_split "$l"
+    [ "${AU_F[0]}" = remove ] || continue
+    case "${AU_F[2]}" in
+      failed) au_say "  build ${AU_F[4]}, which failed its test here on ${AU_F[3]%%T*};" ;;
+      *) if [ "${AU_F[5]}" = yes ]; then
+           au_say "  build ${AU_F[4]}, kept since ${AU_F[3]%%T*}: the one before the build in use, so \`auster rollback\` could no longer go back to it;"
+         else au_say "  build ${AU_F[4]}, kept since ${AU_F[3]%%T*};"; fi ;;
+    esac
+  done
+  au_say "That frees $(au_bytes "$freed")."
+  if [ $((free + freed)) -lt "$floor" ]; then au_say "Even with all of it gone, this Mac has less free than Auster keeps free."
+  elif [ "$builds" = 0 ]; then au_say "Every earlier build stays: with these gone, this Mac has room for them."; fi
+  if ! au_yes "Remove them?"; then au_say "Nothing was removed."; return 1; fi
+  if ! au_builds_remove "" "${lines[@]}"; then
+    au_say "A record named above could no longer be read, so no file in store/ or engines/ was deleted."
+    return 1
+  fi
+  au_say "Done: $(au_bytes "$freed") given back."
+}
+
+au_ssh() { [ -n "${SSH_CONNECTION:-}" ] || [ -n "${SSH_TTY:-}" ]; }   # -> 0 when this command came over SSH (T38)
+
+au_command_ok() { # PATH -> 0 when it is the update's .command file as the rule file writes it: an absolute path ending
+  # in "/Update Auster.command", a regular file of this account's, not a link, in a folder of mode 0700 of this account's
+  local p=$1 d
+  case "$p" in /*'/Update Auster.command') ;; *) return 1 ;; esac
+  d=${p%/*}
+  [ -f "$p" ] && [ ! -L "$p" ] && [ -d "$d" ] && [ ! -L "$d" ] || return 1
+  [ "$(stat -f %u "$p" 2>/dev/null)" = "$AU_UID" ] && [ "$(stat -f '%u %Lp' "$d" 2>/dev/null)" = "$AU_UID 700" ]
+}
+
+au_update_why() { # CODE -> why the rule file could not start the update, in this file's own words: CODE is the third field
+  # of its `failed` line (common/updates.sh, --open and --command), each code it gives answered with a fixed sentence. Its
+  # sentence, the second field, is never printed (docs/conventions.md, Words: never what a program printed), and any
+  # other code, or none (a rule file from before that field), says nothing more (T141)
+  case "$1" in
+    not-waiting) au_say "No update was waiting after all, so the update's file was not written." ;;
+    curl-path) au_say "AU_CURL is not a plain absolute path, so the update's file was not written." ;;
+    no-folder) au_say "A folder for the update's file could not be made in the temporary folder." ;;
+    not-written) au_say "The update's file could not be written." ;;
+    open-path) au_say "AU_OPEN is not a plain absolute path, so Terminal was not opened." ;;
+    no-terminal) au_say "Terminal could not be opened for the update." ;;
+  esac
+}
+
+au_cmd_update() { # [--retry] -> D3.6, B6: the update. At the Mac's own screen, the deployed rule file's --open writes the
+  # update's .command file and hands it to Terminal, so that the person sees every line: 0. Over SSH, the same file (its
+  # --command) runs in this session, so that the questions are asked where the person is (T38), and its exit code is
+  # this command's. Either way it fetches release's install.sh into a file and runs it with `update`; typing this
+  # command is the yes before the fetched installer runs (D3.10), whose own question comes after. Refused (1) while
+  # builds/stopped exists (B6), while a run holds the lock (D3.1), and unless the rule file's word is ready: so with
+  # update checks off, on a checkout or a named version (`manual`, T5), before the first check, and with nothing
+  # waiting unless the scripts are behind (D3.3). It takes no lock itself: the driver it runs takes it
+  # With --retry (U5; D3.7, BD12) the file runs `update --retry`, whose driver offers again a build that failed its test
+  # on this Mac: it goes on when the word is current as well as ready, and refuses when no recipe has a build in failed/
+  local u="$AU_DATA/_update" out retry=${1:-} f
+  au_ready || return 1
+  au_refuse_stopped || return 1
+  au_lock_read "$AU_DATA/builds/updating"
+  if [ "$AU_LOCK" = held ] && au_alive "$AU_LOCK_PID" "$AU_LOCK_BOOT" "$AU_LOCK_START"; then
+    au_say "Another run of Auster (process $AU_LOCK_PID) is installing, updating or changing the server. Wait for it to end, then try again."
+    return 1
+  fi
+  if [ -n "$retry" ]; then
+    for f in "$AU_DATA"/builds/r*/failed/*; do au_entry_read "$f" && break; f=; done
+    if [ -z "$f" ]; then
+      au_say "No build has failed its test on this Mac, so there is nothing to try again; \`auster update\` offers what is waiting."
+      return 1
+    fi
+  fi
+  if [ ! -d "$u" ] || [ -L "$u" ] || [ ! -f "$u/updates.sh" ] || [ -L "$u/updates.sh" ]; then
+    au_say "Update checks are off on this Mac (_update holds no updates.sh), so no update is known to be waiting. Pasting the installer line from the guide updates Auster and turns them on again."
+    return 1
+  fi
+  out=$(AU_UPDATE_DIR=$u /bin/bash "$u/updates.sh" 2>/dev/null | head -n 1)
+  au_split "$out"
+  case "${AU_F[0]:-}" in
+    ready) ;;
+    off) au_say "Update checks are off (_update/off exists), so no update is offered. Deleting that file turns them on again."; return 1 ;;
+    none) au_say "There is no record of what installed Auster (_update/scripts), so no update is offered. Pasting the installer line from the guide updates Auster."; return 1 ;;
+    manual)   # every value from the rule file matched before a sentence names it (D3.1, Reading; T141)
+      case "${AU_F[3]:-}" in
+        checkout) au_say "Auster was installed from a checkout, which is never offered an update, so nothing was changed." ;;
+        tag)
+          if [[ ${AU_F[1]:-} =~ $AU_RE_VERSION ]]; then
+            au_say "Auster was installed as a named version (${AU_F[1]}), which is never offered an update, so nothing was changed."
+          else au_say "Auster was installed as a named version, which is never offered an update, so nothing was changed."; fi ;;
+        *) au_say "Auster was not installed from its release line, so it is never offered an update, and nothing was changed." ;;
+      esac
+      au_say "Pasting the installer line from the guide moves it to the release line."
+      return 1 ;;
+    unknown)
+      if au_tried_when; then au_say "No update check has read the release yet (the last, at $AU_TRIED, could not), so no update is known to be waiting. The check job tries again a day after it."
+      else au_say "No update check has been made yet, so no update is known to be waiting. The check job makes one soon after the Mac starts, then once a day."; fi
+      return 1 ;;
+    current)
+      if [ -z "$retry" ]; then
+        if [[ ${AU_F[1]:-} =~ $AU_RE_VERSION ]]; then
+          au_say "Nothing is waiting: Auster ${AU_F[1]} is the newest version at the last update check, and this Mac serves the build for it."
+        else au_say "Nothing is waiting: this version of Auster is the newest at the last update check, and this Mac serves the build for it."; fi
+        return 1
+      fi ;;
+    *) au_say "Whether an update is waiting cannot be read (_update/updates.sh gave no state), so nothing was changed."; return 1 ;;
+  esac
+  if au_ssh; then
+    out=$(AU_UPDATE_DIR=$u /bin/bash "$u/updates.sh" --command ${retry:+"$retry"} 2>/dev/null | head -n 1)
+    au_split "$out"
+    if [ "${AU_F[0]:-}" = written ] && [ "${#AU_F[@]}" = 2 ] && au_command_ok "${AU_F[1]}"; then
+      au_say "Over SSH, the update runs here, in this session, and asks its questions here."
+      exec /bin/bash "${AU_F[1]}"
+    fi
+    [ "${AU_F[0]:-}" != failed ] || au_update_why "${AU_F[2]:-}"
+    au_say "The update could not be started here, so nothing was changed. Pasting the installer line from the guide updates Auster."
+    return 1
+  fi
+  out=$(AU_UPDATE_DIR=$u /bin/bash "$u/updates.sh" --open ${retry:+"$retry"} 2>/dev/null | head -n 1)
+  au_split "$out"
+  case "${AU_F[0]:-}" in
+    opened) au_say "The update opens in a Terminal window on this Mac's screen, which shows every step and asks its questions there."; return 0 ;;
+    failed) au_update_why "${AU_F[2]:-}" ;;
+  esac
+  au_say "The update could not be started, so nothing was changed. Pasting the installer line from the guide updates Auster."
+  return 1
+}
+
+# --- keys and the QR code (B7) ---------------------------------------------------------------------------
+
+au_name_ok() { # NAME -> 0 when it is a name Auster gives a device (AU_RE_DEVICE); otherwise says so, without echoing
+  # it. A name is never part of a path: a device's files are found by reading every keys/<id>.name
+  [[ $1 =~ $AU_RE_DEVICE ]] && return 0
+  au_say "That is not a name Auster gives a device: lower-case letters, digits and -, starting with a letter, at most 40 (such as ipad)."
+  return 1
+}
+
+au_key_list() { # -> AU_KEY_IDS and AU_KEY_NAMES: every device, in the order of their ids. A device is keys/<id>, a
+  # regular file holding one key and its newline, with its name in keys/<id>.name; a key with no name is no device's
+  local f id n k
+  AU_KEY_IDS=() AU_KEY_NAMES=()
+  for f in "$AU_DATA"/keys/k*.name; do
+    id=${f##*/}; id=${id%.name}
+    [[ $id =~ $AU_RE_KEYID ]] && [ -f "$f" ] && [ ! -L "$f" ] && [ -f "$AU_DATA/keys/$id" ] && [ ! -L "$AU_DATA/keys/$id" ] || continue
+    [ "$(au_size "$f")" -le 64 ] && [ "$(au_size "$AU_DATA/keys/$id")" = 33 ] || continue
+    IFS= read -r n < "$f" && [[ $n =~ $AU_RE_DEVICE ]] || continue
+    IFS= read -r k < "$AU_DATA/keys/$id" && [[ $k =~ $AU_RE_KEY ]] || continue
+    AU_KEY_IDS+=("$id")
+    AU_KEY_NAMES+=("$n")
+  done
+}
+
+au_key_find() { # NAME -> AU_KEY_ID, the device of that name (and AU_KEY_IDS, AU_KEY_NAMES); 1 when none has it
+  local i
+  AU_KEY_ID=
+  au_key_list
+  for ((i = 0; i < ${#AU_KEY_IDS[@]}; i++)); do
+    if [ "${AU_KEY_NAMES[$i]}" = "$1" ]; then AU_KEY_ID=${AU_KEY_IDS[$i]}; return 0; fi
+  done
+  return 1
+}
+
+au_key_new() { # FILE -> a new key in FILE: 32 hex characters from `openssl rand -hex 16` and a newline, mode 0600, by
+  # rename (B7). The key passes through no command line and no file but its own
+  local k t="${1%/*}/.${1##*/}.new.$$"
+  k=$(openssl rand -hex 16 2>/dev/null)
+  [[ $k =~ $AU_RE_KEY ]] || return 1
+  rm -f "$t"
+  ( umask 077; printf '%s\n' "$k" > "$t" ) && mv -f "$t" "$1"
+}
+
+au_key_unique() { # FILE -> 0 when its key equals no other key in keys/ (B7: two keys are never equal)
+  local f k mine
+  IFS= read -r mine < "$1" || return 1
+  for f in "$AU_DATA"/keys/k* "$AU_DATA/keys/probe"; do
+    case "${f##*/}" in *.*) continue ;; esac
+    [ "$f" != "$1" ] && [ -f "$f" ] && [ ! -L "$f" ] || continue
+    if IFS= read -r k < "$f" && [ "$k" = "$mine" ]; then return 1; fi
+  done
+}
+
+au_key_mint() { # NAME -> AU_KEY_ID: a new device, its key in keys/<id> and its name in keys/<id>.name, each mode 0600
+  # and written by rename; the id minted (A2), the key never derived from the name. 1, leaving nothing, otherwise
+  local id t
+  AU_KEY_ID=
+  id=$(/bin/bash "${AU_MINT:-$AU_DATA/jobs/mint-id}" k 2>/dev/null)
+  [[ $id =~ $AU_RE_KEYID ]] && [ ! -e "$AU_DATA/keys/$id" ] && [ ! -e "$AU_DATA/keys/$id.name" ] || return 1
+  au_key_new "$AU_DATA/keys/$id" && au_key_unique "$AU_DATA/keys/$id" || { rm -f "$AU_DATA/keys/$id"; return 1; }
+  t="$AU_DATA/keys/.$id.name.new.$$"
+  rm -f "$t"
+  ( umask 077; printf '%s\n' "$1" > "$t" ) && mv -f "$t" "$AU_DATA/keys/$id.name" || { rm -f "$t" "$AU_DATA/keys/$id"; return 1; }
+  AU_KEY_ID=$id
+}
+
+au_keys_write() { # [EXCEPT-ID] -> keys/engine.keys (B7): every device's key but EXCEPT's, in the order of their ids,
+  # then Auster's own probe key, one a line; written to a temporary file and renamed, never in place, then checked
+  # as the engine job checks it (B4 step 3). 1, leaving the file as it was, when no device's key would be in it:
+  # the engine reads a key file with no key in it as no key required (docs/phase-1.md, step 12)
+  local f="$AU_DATA/keys/engine.keys" t="$AU_DATA/keys/.engine.keys.new.$$" i k n=0
+  au_key_list
+  rm -f "$t"
+  ( umask 077; : > "$t" ) || return 1
+  for ((i = 0; i < ${#AU_KEY_IDS[@]}; i++)); do
+    [ "${AU_KEY_IDS[$i]}" != "${1:-}" ] || continue
+    IFS= read -r k < "$AU_DATA/keys/${AU_KEY_IDS[$i]}" && printf '%s\n' "$k" >> "$t" && n=$((n + 1))
+  done
+  if [ "$n" -lt 1 ] || [ "$n" -gt 63 ] || [ ! -f "$AU_DATA/keys/probe" ] || [ -L "$AU_DATA/keys/probe" ] ||
+     ! { IFS= read -r k < "$AU_DATA/keys/probe" && [[ $k =~ $AU_RE_KEY ]] && printf '%s\n' "$k" >> "$t"; }; then
+    rm -f "$t"
+    return 1
+  fi
+  n=$((n + 1))
+  mv -f "$t" "$f" || { rm -f "$t"; return 1; }
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -f '%u %Lp' "$f" 2>/dev/null)" = "$AU_UID 600" ] &&
+    [ "$(au_size "$f")" = $((n * 33)) ] && [ "$(grep -c -v -E "$AU_RE_KEY" "$f")" = 0 ]
+}
+
+au_qr_leave() { # -> the QR code's screen erased and left, then the scrollback erased (B7); once
+  [ "${AU_QR_ON:-0}" = 1 ] || return 0
+  AU_QR_ON=0
+  printf '\033[H\033[2J\033[?1049l\033[3J' >> "${AU_SCREEN:-/dev/tty}" 2>/dev/null
+}
+
+au_qr_show() { # NAME ID -> keys/<id>'s key as a QR code on the terminal's alternate screen, and as text below it for
+  # a camera that offers no Copy (docs/phase-2.md, section 16), until the person says that NAME has read it (B7).
+  # The key reaches the drawing program on its standard input, never its command line, and the text is written by
+  # printf, a builtin; both go to the terminal (AU_SCREEN) and nowhere else. 1, showing nothing, when there is no
+  # terminal or the code cannot be drawn
+  local scr=${AU_SCREEN:-/dev/tty} qr key
+  if ! { : >> "$scr"; } 2>/dev/null; then
+    au_say "There is no terminal here to show the key for $1 on. In Terminal, \`auster key show $1\` shows it."
+    return 1
+  fi
+  qr=$(osascript -l JavaScript -e "$AU_QR_JS" < "$AU_DATA/keys/$2" 2>/dev/null)
+  IFS= read -r key < "$AU_DATA/keys/$2" 2>/dev/null
+  if [ -z "$qr" ] || ! [[ $key =~ $AU_RE_KEY ]]; then
+    au_say "The QR code for $1 could not be drawn. \`auster key show $1\` tries again."; return 1
+  fi
+  AU_QR_ON=1   # from here an exit erases it too (the EXIT traps of bin/auster and the driver call au_qr_leave)
+  { printf '\033[?1049h\033[H\033[2J'
+    printf '%s\n' "The key for $1. Open the camera on $1 and point it at this code. Do not tap the yellow banner," \
+      "which only offers Search: tap the round button in a corner of the view, then Copy, and paste the key into" \
+      "the chat page's settings, as its API key. If it offers no Copy, type the key shown below the code." \
+      "" "$qr" "" "$key" ""; } >> "$scr"
+  key=
+  au_ask "Press Return when $1 has read it, and this screen is erased." >> "$scr"
+  au_qr_leave
+  au_say "The key for $1 was shown, and the screen it was on is erased."
+}
+
+au_cmd_key_add() { # NAME -> a new device's key, the engine's key file written again, the engine restarted and the
+  # server check made with the new key; the key shown only after a passed check (`key show` gives it later): 0 or 4
+  local name=$1 id
+  au_name_ok "$name" || return 2
+  au_ready || return 1
+  au_lock_take || return 1
+  au_refuse_stopped || return 1
+  if au_key_find "$name"; then au_say "A device named $name already has a key: \`auster key show $name\` shows it."; return 1; fi
+  if [ "${#AU_KEY_IDS[@]}" -ge 63 ]; then au_say "63 devices have keys, as many as the engine takes beside Auster's own."; return 1; fi
+  au_key_mint "$name" || { au_say "A key for $name could not be made, so nothing was changed."; return 1; }
+  id=$AU_KEY_ID
+  if ! au_keys_write; then
+    rm -f "$AU_DATA/keys/$id" "$AU_DATA/keys/$id.name"
+    au_say "The engine's key file could not be written, so no key was added."
+    return 1
+  fi
+  au_say "A key is made for $name. Restarting the server, which reads its keys only when it starts (an answer in progress is cut)..."
+  au_engine_restart || { au_say "The key for $name is made but not shown: \`auster key show $name\` shows it."; return 4; }
+  if ! au_checked "$AU_DATA/keys/$id"; then
+    au_say "The key for $name is made but not shown, since the server did not pass its check. \`auster key show $name\` shows it."
+    return 4
+  fi
+  au_lock_release
+  au_qr_show "$name" "$id" || true
+  au_say "For a browser on this Mac itself, \`auster key copy <name>\` puts the key on this Mac's clipboard instead."
+  return 0
+}
+
+au_cmd_key_revoke() { # NAME -> the device's key taken out of the engine's key file, then its files deleted, the engine
+  # restarted and the server check made: 0 or 4. Auster's own key is no device's; the last device's key stays
+  local name=$1 id
+  au_name_ok "$name" || return 2
+  au_ready || return 1
+  au_lock_take || return 1
+  au_refuse_stopped || return 1
+  au_key_find "$name" || { au_say "No device named $name has a key. \`auster status\` lists the devices."; return 1; }
+  id=$AU_KEY_ID
+  if [ "${#AU_KEY_IDS[@]}" -lt 2 ]; then
+    au_say "$name has the only device key, so it is not revoked: with none, no device could use the server. Add the next device first (auster key add <name>)."
+    return 1
+  fi
+  au_keys_write "$id" || { au_say "The engine's key file could not be written, so nothing was revoked."; return 1; }
+  rm -f "$AU_DATA/keys/$id" "$AU_DATA/keys/$id.name"
+  au_say "The key for $name is revoked. Restarting the server, which reads its keys only when it starts (an answer in progress is cut)..."
+  au_engine_restart || return 4
+  au_checked
+}
+
+au_cmd_key_show() { # NAME -> that device's key as a QR code. It takes no lock, and works while the engine is stopped
+  local name=$1
+  au_name_ok "$name" || return 2
+  au_root_check "$AU_DATA" || return 1
+  if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed on this Mac."; return 1; fi
+  au_key_find "$name" || { au_say "No device named $name has a key. \`auster status\` lists the devices."; return 1; }
+  au_qr_show "$name" "$AU_KEY_ID"
+}
+
+au_cmd_key_copy() { # NAME -> docs/plans/app.md, section 6: that device's key on this Mac's clipboard only, for a browser on
+  # this Mac itself, through jobs/clipboard.js: the key reaches it on its standard input, its 32 characters without the
+  # newline, never an argument, and is never printed. clipboard.js prints the clipboard's change count; after the
+  # person presses Return (au_ask, the terminal) it clears the clipboard if that count is still the same. Like `key
+  # show` it takes no lock and works while the engine is stopped. Refused over SSH before clipboard.js runs (the
+  # clipboard would be the Mac's, with nobody at it), and for a name that is no device's. 0; 1 refused, or the
+  # clipboard could not be written (never claiming the key is there); 2 a name Auster does not give; 3 the key was
+  # copied but the clipboard could not be cleared
+  local name=$1 id count rc r
+  au_name_ok "$name" || return 2
+  if au_ssh; then
+    au_say "Over SSH, the key would go on the clipboard of this Mac, with nobody at it, so no key was copied. At this Mac, \`auster key copy $name\` copies it."
+    return 1
+  fi
+  au_root_check "$AU_DATA" || return 1
+  if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed on this Mac."; return 1; fi
+  au_key_find "$name" || { au_say "No device named $name has a key. \`auster status\` lists the devices."; return 1; }
+  id=$AU_KEY_ID
+  if [ ! -f "$AU_DATA/jobs/clipboard.js" ] || [ -L "$AU_DATA/jobs/clipboard.js" ]; then
+    au_say "Auster's program for the clipboard (jobs/clipboard.js) is missing, so the key for $name was not copied. Pasting the installer line from the guide puts it back."
+    return 1
+  fi
+  count=$(head -c 32 "$AU_DATA/keys/$id" | osascript -l JavaScript "$AU_DATA/jobs/clipboard.js" write 2>/dev/null)
+  rc=$?
+  if [ "$rc" != 0 ] || ! [[ $count =~ ^(0|[1-9][0-9]{0,17})$ ]]; then
+    au_say "This Mac's clipboard could not be written, so the key for $name is not on it."
+    return 1
+  fi
+  au_say "The key for $name is on this Mac's clipboard only, not your other devices'. Paste it into the chat page's settings as its API key, then press Return here and it is cleared. Do not let the browser save it as a password."
+  au_ask "Press Return when it is pasted." || true
+  r=$(osascript -l JavaScript "$AU_DATA/jobs/clipboard.js" clear "$count" 2>/dev/null)
+  rc=$?
+  case "$rc:$r" in
+    0:cleared) au_say "The clipboard is cleared." ;;
+    0:changed) au_say "Something else was copied since, so the clipboard was left as it is." ;;
+    *) au_say "The clipboard could not be cleared: copy something else over the key."; return 3 ;;
+  esac
+}
+
+# --- the app (docs/plans/app.md, sections 3 to 5) --------------------------------------------------------
+
+au_app_ours() { # DIR -> 0 when DIR is Auster's own app: a folder, not a link, whose Contents is a folder, not a link, and
+  # whose Contents/Info.plist is a regular file, not a link, of at most 8 KiB, naming the identifier local.auster.app
+  # (read by plutil, matched whole: AU_RE_APP). Anything else is never written over or deleted
+  local d=$1 id
+  [ -d "$d" ] && [ ! -L "$d" ] && [ -d "$d/Contents" ] && [ ! -L "$d/Contents" ] || return 1
+  [ -f "$d/Contents/Info.plist" ] && [ ! -L "$d/Contents/Info.plist" ] || return 1
+  [ "$(au_size "$d/Contents/Info.plist")" -le 8192 ] || return 1
+  id=$(plutil -extract CFBundleIdentifier raw -o - "$d/Contents/Info.plist" 2>/dev/null) || return 1
+  [[ $id =~ $AU_RE_APP ]]
+}
+
+au_app_same() { # SRC APP -> 0 when each of the app's four files in APP is a regular file, not a link, equal byte for byte
+  # to SRC's, with its mode
+  local p f
+  for p in $AU_APP_FILES; do
+    f=${p#*:}; f="$2/${f%:*}"
+    [ -f "$f" ] && [ ! -L "$f" ] && cmp -s "$1/${p%%:*}" "$f" && [ "$(stat -f %Lp "$f" 2>/dev/null)" = "${p##*:}" ] || return 1
+  done
+}
+
+au_app_build() { # SRC NEW -> NEW, Auster's app whole, made from SRC's four files: the folders made fresh, each file
+  # written with cat (never cp, which would carry a quarantine mark) and given its mode, Info.plist first. 1, with
+  # whatever it made deleted, when it could not be
+  local p f
+  mkdir -m 755 "$2" 2>/dev/null || return 1
+  if mkdir -m 755 "$2/Contents" "$2/Contents/MacOS" "$2/Contents/Resources" 2>/dev/null; then
+    for p in $AU_APP_FILES; do
+      f=${p#*:}; f="$2/${f%:*}"
+      cat "$1/${p%%:*}" > "$f" 2>/dev/null && chmod "${p##*:}" "$f" || { rm -rf "$2"; return 1; }
+    done
+    return 0
+  fi
+  rm -rf "$2"
+  return 1
+}
+
+au_app_tidy() { # APPS -> at the start of every app step, in ~/Applications: a replacement cut short between its two
+  # renames (no Auster.app, and an Auster .Auster.app.old.<pid>) put back as Auster.app first, so that an update does
+  # not take it for an app the person moved to the Trash; then every .Auster.app.new.* and .Auster.app.old.* that is
+  # Auster's (au_app_ours) deleted, and any other left as it is
+  local f
+  if [ ! -e "$1/Auster.app" ] && [ ! -L "$1/Auster.app" ]; then
+    for f in "$1"/.Auster.app.old.*; do
+      if au_app_ours "$f" && mv "$f" "$1/Auster.app" 2>/dev/null; then break; fi
+    done
+  fi
+  for f in "$1"/.Auster.app.new.* "$1"/.Auster.app.old.*; do
+    if au_app_ours "$f"; then rm -rf "$f"; fi
+  done
+}
+
+au_app_put() { # SRC KIND -> the app's step (docs/plans/app.md, section 5): ~/Applications/Auster.app from SRC's four files
+  # (this tree's common/app/, or the data root's app/), always as a whole bundle, built beside it as
+  # .Auster.app.new.<pid> and renamed into place, never a file rewritten inside it, so that an app sealed by a signature
+  # can be put in its place the same way. ~/Applications must pass au_dir_ok; made, mode 0700, when it is missing and
+  # KIND is install, and never deleted. KIND: install writes a missing app (a first install, an update when the Mac
+  # had no stamp, and `auster app`); update leaves a missing app missing (the person moved it to the Trash; `auster app`
+  # puts it back) and makes no ~/Applications. Auster's app equal to SRC's files is left as it is, whatever KIND; one
+  # that differs is renamed .Auster.app.old.<pid>, the new one renamed into its place, the old one deleted, and the new
+  # one touched so that Finder shows a changed icon. An Auster.app that is not Auster's (au_app_ours) is left alone.
+  # AU_APP: written, replaced, same, absent (missing, and not put back) or left (one sentence says why, and 1). It never
+  # restarts the server, and the server is the same whatever comes of it
+  local a="$HOME/Applications" app new old f
+  app="$a/Auster.app" new="$a/.Auster.app.new.$$" old="$a/.Auster.app.old.$$"
+  AU_APP=absent
+  if [ "$2" = update ] && [ ! -e "$app" ] && [ ! -L "$app" ]; then   # nothing to update and nothing to undo: say nothing
+    for f in "$a"/.Auster.app.old.*; do [ -e "$f" ] || [ -L "$f" ] && break; f=; done
+    [ -n "$f" ] || return 0
+  fi
+  if [ ! -e "$a" ] && [ ! -L "$a" ]; then
+    [ "$2" = install ] || return 0
+    if ! mkdir -m 700 "$a" 2>/dev/null; then
+      AU_APP=left
+      au_say "The Applications folder of your home folder could not be made, so the app Auster was not written."
+      return 1
+    fi
+  fi
+  if ! au_dir_ok "$a"; then
+    AU_APP=left
+    au_say "The Applications folder of your home folder is a link, or not yours alone to write, so the app Auster was not written in it."
+    return 1
+  fi
+  au_app_tidy "$a"
+  if [ -e "$app" ] || [ -L "$app" ]; then
+    if ! au_app_ours "$app"; then
+      AU_APP=left
+      au_say "Auster.app in the Applications folder of your home folder is not Auster's own app, so it was left as it is."
+      return 1
+    fi
+    if au_app_same "$1" "$app"; then AU_APP=same; return 0; fi
+    if [ -e "$old" ] || [ -L "$old" ] || ! au_app_build "$1" "$new"; then
+      AU_APP=left
+      au_say "The new app Auster could not be made in the Applications folder of your home folder, so the one there was left as it is."
+      return 1
+    fi
+    if ! mv "$app" "$old" 2>/dev/null; then
+      rm -rf "$new"
+      AU_APP=left
+      au_say "The app Auster in the Applications folder of your home folder could not be replaced, so it was left as it is."
+      return 1
+    fi
+    if ! mv "$new" "$app" 2>/dev/null; then
+      mv "$old" "$app" 2>/dev/null; rm -rf "$new"
+      AU_APP=left
+      au_say "The app Auster in the Applications folder of your home folder could not be replaced, so it was left as it is."
+      return 1
+    fi
+    rm -rf "$old"
+    touch "$app"
+    AU_APP=replaced
+    return 0
+  fi
+  [ "$2" = install ] || return 0
+  if ! au_app_build "$1" "$new" || ! mv "$new" "$app" 2>/dev/null; then
+    [ ! -e "$new" ] || ! au_app_ours "$new" || rm -rf "$new"
+    AU_APP=left
+    au_say "The app Auster could not be written in the Applications folder of your home folder."
+    return 1
+  fi
+  AU_APP=written
+}
+
+au_app_remove() { # -> B8 at its first yes: Auster's app taken out of ~/Applications (and any .Auster.app.new.* or
+  # .Auster.app.old.* of Auster's), never one that is not Auster's, never through a link, and never ~/Applications
+  # itself. A missing app is not an error
+  local a="$HOME/Applications"
+  [ -e "$a" ] || [ -L "$a" ] || return 0
+  if ! au_dir_ok "$a"; then
+    [ -e "$a/Auster.app" ] || [ -L "$a/Auster.app" ] || return 0
+    au_say "The Applications folder of your home folder is a link, or not yours alone to write, so Auster took nothing out of it."
+    return 0
+  fi
+  au_app_tidy "$a"
+  [ -e "$a/Auster.app" ] || [ -L "$a/Auster.app" ] || return 0
+  if au_app_ours "$a/Auster.app"; then rm -rf "$a/Auster.app"; return 0; fi
+  au_say "Auster.app in the Applications folder of your home folder is not Auster's own app, so it was left as it is."
+}
+
+au_cmd_app() { # -> AP5 (docs/plans/app.md, section 5): Auster's app written again in ~/Applications, as a first install
+  # writes it (au_app_put install), from the data root's app/, which the installer and every update that reaches its
+  # stamp keep equal to their tree's common/app/. It takes the lock, so that it never meets an update writing the app,
+  # and works while the engine is stopped. 0; 1 when Auster is not installed, its app's files are not in the data root,
+  # or the app could not be written
+  local p
+  au_ready || return 1
+  au_lock_take || return 1
+  for p in $AU_APP_FILES; do
+    if [ ! -f "$AU_DATA/app/${p%%:*}" ] || [ -L "$AU_DATA/app/${p%%:*}" ]; then
+      au_say "The app's files are not in Auster's data root yet. Pasting the installer line from the guide brings them."
+      return 1
+    fi
+  done
+  au_app_put "$AU_DATA/app" install || return 1
+  case "$AU_APP" in
+    written) au_say "The app Auster is in the Applications folder of your home folder: double-clicked, it opens the chat page on this Mac." ;;
+    replaced) au_say "The app Auster in the Applications folder of your home folder is replaced by this version's." ;;
+    *) au_say "The app Auster in the Applications folder of your home folder is already this version's, so nothing was changed." ;;
+  esac
+}
+
+# --- `auster open` (docs/plans/app.md, section 4) --------------------------------------------------------
+
+au_alert() { # SENTENCE -> one alert (display alert), the sentence passed to osascript as its argument (on run argv),
+  # never written into the script, and no `tell application`, so that no permission is asked; osascript's output and
+  # its standard error, which from inside an app holds a sandbox warning, discarded
+  osascript -e 'on run argv' -e 'display alert "Auster" message (item 1 of argv)' -e 'end run' "$1" > /dev/null 2>&1
+}
+
+au_open_say() { # SENTENCE -> one alert under `open --app` (AU_ALERTS=1), printed otherwise; never both
+  if [ "${AU_ALERTS:-0}" = 1 ]; then au_alert "$1"; else au_say "$1"; fi
+}
+
+au_cmd_open() { # -> docs/plans/app.md, section 4: the chat page on this Mac, http://127.0.0.1:<serving's port>/, opened with
+  # `open` in the person's default browser, never with a key in its address; only when the server can answer it. In
+  # order, each with a fixed sentence and exit 1: not installed, not whole or serving nothing yet (au_ready, its own
+  # words discarded, since they can hold the home folder's path), the engine stopped (builds/stopped), the engine job's
+  # last start not-home or no-network (au_start_read), and no 200 from /health within 5 s. Over SSH it opens nothing
+  # and gives the address. Under --app (AU_ALERTS) each sentence is one alert and nothing is printed. 0 when opened
+  local url code
+  if ! au_ready > /dev/null 2>&1 || ! au_serving_read "$AU_RECIPE"; then au_open_say "Auster is not installed on this Mac."; return 1; fi
+  au_stopped_read
+  if [ "$AU_STOPPED" != no ]; then au_open_say "Auster's server is stopped. In Terminal, \`auster start\` starts it."; return 1; fi
+  if au_start_read "$AU_RECIPE" && { [ "$AU_ST_CODE" = not-home ] || [ "$AU_ST_CODE" = no-network ]; }; then
+    au_network_read
+    if [ "$AU_NETWORK" = any ]; then
+      au_open_say "Auster's server is not running: this Mac had no Wi-Fi or wired network that it could answer on. It starts by itself, within about a minute, once this Mac is on one."
+    elif [ "$AU_ST_CODE" = not-home ]; then
+      au_open_say "This Mac is not on its home network, and Auster's server only runs there. If the router at home is new, \`auster network\`, run in Terminal at home, records it."
+    else
+      au_open_say "This Mac is not on its home network, and Auster's server only runs there."
+    fi
+    return 1
+  fi
+  url="http://127.0.0.1:$AU_SV_PORT/"
+  code=$(curl -q -s --max-time 5 -o /dev/null -w '%{http_code}' "${url}health" 2>/dev/null)
+  if [ "$code" != 200 ]; then
+    au_open_say "Auster's server is not answering, or is still starting. In Terminal, \`auster status\` says why."
+    return 1
+  fi
+  if au_ssh; then au_open_say "Open $url in a browser at this Mac."; return 1; fi
+  if ! open "$url" > /dev/null 2>&1; then au_open_say "The chat page could not be opened in a browser on this Mac."; return 1; fi
+  [ "${AU_ALERTS:-0}" = 1 ] || au_say "The chat page opens in this Mac's browser, at $url"
+}
+
+# --- the line in ~/.zprofile (B6) ----------------------------------------------------------------------
+
+au_zprofile_has() { [ -f "$HOME/.zprofile" ] && grep -qxF -- "$AU_ZPROFILE_LINE" "$HOME/.zprofile" 2>/dev/null; }
+
+au_zprofile_add() { # -> AU_ZPROFILE_LINE at the end of ~/.zprofile, by rename with the file's own mode; nothing when
+  # it is there. A link, or anything but this account's own file, is not rewritten: the line is printed instead
+  local z="$HOME/.zprofile" t="$HOME/.zprofile.auster-new.$$" m=644
+  au_zprofile_has && return 0
+  if [ -L "$z" ] || { [ -e "$z" ] && { [ ! -f "$z" ] || [ "$(stat -f %u "$z" 2>/dev/null)" != "$AU_UID" ]; }; }; then
+    au_say "~/.zprofile is a link, or not your own file, so Auster does not change it. For Terminal to find auster, add this line to it yourself:"
+    au_say "$AU_ZPROFILE_LINE"
+    return 0
+  fi
+  if [ -f "$z" ]; then m=$(stat -f %Lp "$z") || return 1; fi
+  rm -f "$t"
+  { if [ -s "$z" ]; then cat "$z"; [ "$(tail -c 1 "$z" | od -An -tx1 | tr -d ' \n')" = 0a ] || printf '\n'; fi
+    printf '%s\n' "$AU_ZPROFILE_LINE"; } > "$t" && chmod "$m" "$t" && mv -f "$t" "$z" || { rm -f "$t"; return 1; }
+  au_say "Added to ~/.zprofile, so that a new Terminal window finds auster: $AU_ZPROFILE_LINE"
+}
+
+au_zprofile_remove() { # -> AU_ZPROFILE_LINE taken out of ~/.zprofile wherever a line equals it byte for byte, every
+  # other line as it was, by rename with the file's own mode; a file left empty is deleted (the installer made it).
+  # A link, or anything but this account's own file, is not rewritten: the line is printed instead
+  local z="$HOME/.zprofile" t="$HOME/.zprofile.auster-new.$$" m
+  [ -e "$z" ] || [ -L "$z" ] || return 0
+  grep -qxF -- "$AU_ZPROFILE_LINE" "$z" 2>/dev/null || return 0
+  if [ -L "$z" ] || [ ! -f "$z" ] || [ "$(stat -f %u "$z" 2>/dev/null)" != "$AU_UID" ]; then
+    au_say "~/.zprofile is a link, or not your own file, so Auster does not change it. Remove this line from it yourself:"
+    au_say "$AU_ZPROFILE_LINE"
+    return 0
+  fi
+  m=$(stat -f %Lp "$z") || return 1
+  rm -f "$t"
+  grep -vxF -- "$AU_ZPROFILE_LINE" "$z" > "$t"
+  if [ ! -s "$t" ]; then rm -f "$t" "$z"; au_say "Auster's line is taken out of ~/.zprofile, which held nothing else."; return 0; fi
+  if chmod "$m" "$t" && mv -f "$t" "$z"; then au_say "Auster's line is taken out of ~/.zprofile."; return 0; fi
+  rm -f "$t"
+  au_say "~/.zprofile could not be rewritten. Remove this line from it yourself: $AU_ZPROFILE_LINE"
+  return 1
+}
+
+# --- what is left, and removing (B8) ------------------------------------------------------------------
+
+au_left() { # -> lists what the data root holds, each with its size as Finder gives it (au_bytes): du -sk's KiB, matched
+  # first, times 1,024; a size du cannot give is said to be unknown (T142)
+  local e k s
+  au_say "What is left, in $AU_DATA:"
+  for e in "$AU_DATA"/* "$AU_DATA"/.[!.]*; do
+    [ -e "$e" ] || [ -L "$e" ] || continue
+    k=$(du -sk "$e" 2>/dev/null | cut -f1)
+    if [[ $k =~ ^(0|[1-9][0-9]{0,11})$ ]]; then s=$(au_bytes $((k * 1024))); else s="size unknown"; fi
+    printf '  %-24s %s\n' "${e##*/}" "$s"
+  done
+  if au_dir_ok "$HOME/Applications" && au_app_ours "$HOME/Applications/Auster.app"; then   # docs/plans/app.md, section 5
+    au_say "And the app Auster, in the Applications folder of your home folder."
+  fi
+}
+
+au_root_delete() { # DIR -> DIR deleted, only when it is the data root: the path this home folder gives it, a folder
+  # holding its marker file, reached from the home folder through no link (B8). Otherwise says so, deletes nothing
+  local d=$1 p
+  if [ -z "$d" ] || [ "$d" = / ] || [ -z "${HOME:-}" ] || [ "$HOME" = / ] || [ "$d" != "$HOME/Library/Application Support/Auster" ]; then
+    au_say "$d is not Auster's data root; nothing was deleted."
+    return 1
+  fi
+  for p in "$HOME/Library" "$HOME/Library/Application Support" "$d"; do
+    if [ -L "$p" ] || [ ! -d "$p" ]; then au_say "$p is a link or not a folder, so $d is not Auster's data root any more; nothing was deleted."; return 1; fi
+  done
+  if [ ! -f "$d/$AU_ROOT_MARKER" ] || [ -L "$d/$AU_ROOT_MARKER" ]; then
+    au_say "$d is not Auster's data root any more (it has no $AU_ROOT_MARKER); nothing was deleted."
+    return 1
+  fi
+  rm -rf -- "$d"
+}
+
+au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engine, unload both jobs and delete
+  # their files and builds/stopped, clear any disabled mark launchd keeps for their labels (launchctl enable), take
+  # the line out of ~/.zprofile; then list what is left and delete it only on a second yes
+  local l f
+  au_root_check "$AU_DATA" || return 1
+  if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed in $AU_DATA."; return 1; fi
+  au_say "This stops Auster's server on this Mac, removes its two background jobs, its line in ~/.zprofile and the app Auster in the Applications folder of your home folder."
+  au_yes "Remove Auster?" || { au_say "Nothing was changed."; return 1; }
+  au_mkdir "$AU_DATA/builds" && au_lock_take || return 1
+  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_CHECK"; do
+    au_job_loaded "$l" && launchctl bootout "gui/$AU_UID/$l"
+    f=$(au_job_file "$l")
+    if [ -f "$f" ] || [ -L "$f" ]; then rm -f "$f"; fi
+    launchctl enable "gui/$AU_UID/$l"
+  done
+  rm -rf "$AU_DATA/builds/stopped"
+  au_zprofile_remove
+  au_app_remove   # docs/plans/app.md, section 5: at the first yes, since without the jobs it opens nothing
+  au_say "Auster's server is stopped, and its jobs and its app are removed."
+  au_left
+  if ! au_yes "Delete all of it, the models included?"; then
+    au_lock_release
+    au_say "The files are kept. To delete them later: \"$AU_DATA/bin/auster\" remove"
+    return 0
+  fi
+  au_lock_release
+  au_root_delete "$AU_DATA" || return 1
+  au_say "Auster is removed from this Mac."
+}
+
+# --- status (B6) -------------------------------------------------------------------------------------------
+
+au_probe_read() { # -> AU_PR_RESULT, AU_PR_SPEED from the check job's record, _update/engine (common/auster-check's header
+  # gives its form, and its state_read is the job's own reader, by these rules), and 0; 2 when it is of a newer
+  # format; 1 when it counts as absent. Seven lines, each ending in a newline, these keys in this order, each value
+  # matched whole; bound 1,024 bytes
+  local f="$AU_DATA/_update/engine" l n=0 keys=(probe failures address told-probe told-address told-fit) v=()
+  AU_PR_RESULT= AU_PR_SPEED=
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  au_format "$f" auster-record || return $?
+  [ "$(au_size "$f")" -le 1024 ] && au_nl_end "$f" || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    [ "$n" -le 7 ] || return 1
+    au_split "$l"
+    [ "${AU_F[0]}" = "${keys[$((n - 2))]}" ] || return 1
+    if [ "$n" = 2 ]; then [ "${#AU_F[@]}" -eq 4 ] || return 1; else [ "${#AU_F[@]}" -eq 2 ] || return 1; fi
+    v+=("${AU_F[@]:1}")
+  done < "$f"
+  [ "$n" = 7 ] || return 1
+  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $AU_RE_SPEED ]]; } || return 1
+  { [ "${v[2]}" = - ] || [[ ${v[2]} =~ ^[1-9][0-9]{0,11}$ ]]; } && [[ ${v[3]} =~ ^(0|[1-9][0-9]{0,5})$ ]] || return 1
+  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $AU_RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|-)$ ]] || return 1
+  { [ "${v[6]}" = - ] || [[ ${v[6]} =~ $AU_RE_IPV4 ]]; } && [[ ${v[7]} =~ ^(yes|no)$ ]] || return 1
+  AU_PR_RESULT=${v[0]} AU_PR_SPEED=${v[1]}
+}
+
+au_start_words() { # CODE -> the engine job's last start (builds/<recipe>/start, read by au_start_read, so a code it matched)
+  # as `status` says it: a fixed sentence for each code, with the code itself after it in parentheses (B6; T142). After
+  # not-home, the way on (docs/plans/home-network.md, 3.1): that the server starts by itself, said only while it is not
+  # stopped (AU_STOPPED, which au_status reads before it calls this), and the command for a new router at home; under
+  # the rule `any` (AU_NETWORK, read by au_status too), that it starts once the Mac is on a network it can take
+  case "$1" in
+    starting) au_say "The engine job's last start: it started the engine (starting)." ;;
+    keys) au_say "The engine job's last start: the engine's key file (keys/engine.keys) holds no key it can use, so it did not start the engine (keys)." ;;
+    engine-hash) au_say "The engine job's last start: a check it makes at every start failed (engine-hash)." ;;   # status says why next
+    not-home)
+      if [ "$AU_NETWORK" = any ]; then   # the rule `any`: no port the server could take
+        au_say "The engine job's last start: this Mac had no Wi-Fi or wired network that the server could answer on, so it did not start the engine (not-home)."
+        [ "$AU_STOPPED" != no ] || au_say "The server starts by itself, within about a minute, once this Mac is on one."
+        return 0
+      fi
+      au_say "The engine job's last start: this Mac is not on the home network Auster was installed on, so it did not start the engine (not-home)."
+      [ "$AU_STOPPED" != no ] || au_say "The server starts by itself, within about a minute, once this Mac is on its home network again."
+      au_say "If the router at home is new, \`auster network\`, run at home, records it." ;;
+    no-network) au_say "The engine job's last start: this Mac had no network connection, so it did not start the engine (no-network)." ;;
+  esac
+}
+
+au_probe_words() { # RESULT SPEED -> the check job's last probe (_update/engine, read by au_probe_read, so both matched) as
+  # `status` says it: a fixed sentence for each result, with the result itself after it in parentheses (B5 step 2; T142)
+  case "$1:$2" in
+    ok:-) au_say "The check job's last probe: the server answered (ok)." ;;
+    ok:*) au_say "The check job's last probe: the server answered, at $2 tokens a second (ok)." ;;
+    slow:-) au_say "The check job's last probe: the server answered slowly (slow)." ;;
+    slow:*) au_say "The check job's last probe: the server answered slowly, at $2 tokens a second, below half the speed its server check measured (slow)." ;;
+  esac
+  case "$1" in
+    open) au_say "The check job's last probe: the server answered a request that carried no key (open)." ;;
+    broken) au_say "The check job's last probe: the server is up, but failed to answer a question (broken)." ;;
+    failed) au_say "The check job's last probe: the server did not answer a question as it should (failed)." ;;
+    down) au_say "The check job's last probe: nothing was listening on the server's address (down)." ;;
+    stopped) au_say "The check job's last probe: none was made, since the server is stopped (stopped)." ;;
+  esac
+}
+
+au_tried_when() { # -> 0 with AU_TRIED, the time of the last update check that was tried (_update/tried, D3.2: written
+  # before the fetch, whether it then worked or not) as `YYYY-MM-DD HH:MM:SS UTC`, when that record can be read; else 1.
+  # With the word `unknown` there is no offer, so a check that was tried did not read the release (U9: the first real
+  # install, with no release branch yet, found status saying no check had been made; T120)
+  AU_TRIED=
+  au_line_read "$AU_DATA/_update/tried" 1 && [[ ${AU_LF[0]} =~ ^(0|[1-9][0-9]{0,11})$ ]] || return 1
+  AU_TRIED=$(date -u -r "${AU_LF[0]}" '+%Y-%m-%d %H:%M:%S UTC' 2>/dev/null) && [ -n "$AU_TRIED" ]
+}
+
+au_status_updates() { # -> T5, D3.1: whether update checks are made, from the state line of the deployed rule file,
+  # which fetches nothing here; and, when its word is current or ready, each recipe's line (U3, D3.3). It asks the rule
+  # file for --recipes, whose first line is the state line (D3.2); a rule file too old to know that option gives no
+  # state line to it, and is then asked with no option, of which only the first line is read
+  local u="$AU_DATA/_update" line out w inst off l
+  if [ ! -d "$u" ] || [ -L "$u" ]; then
+    au_say "Update checks are off: there is no _update folder, so no update is looked for until the installer line is pasted again."
+    return 0
+  fi
+  if [ ! -f "$u/updates.sh" ] || [ -L "$u/updates.sh" ]; then
+    au_say "Update checks are off: _update holds no updates.sh, so no update is looked for until the installer line is pasted again."
+    return 0
+  fi
+  out=$(AU_UPDATE_DIR=$u /bin/bash "$u/updates.sh" --recipes 2>/dev/null)
+  au_split "${out%%$'\n'*}"
+  if ! [[ ${AU_F[0]:-} =~ ^(off|none|manual|unknown|ready|current)$ ]]; then
+    out=
+    line=$(AU_UPDATE_DIR=$u /bin/bash "$u/updates.sh" 2>/dev/null | head -n 1)
+    au_split "$line"
+  fi
+  w=${AU_F[0]:-} inst=${AU_F[1]:-} off=${AU_F[2]:-}
+  case "${AU_F[0]:-}:${#AU_F[@]}" in
+    off:*) au_say "Update checks are off: _update/off exists. Deleting that file turns them on again." ;;
+    none:*)
+      if [ "${AU_F[3]:-}" = newer ]; then au_say "Update checks are off: the record of what installed Auster (_update/scripts) was written by a newer version."
+      else au_say "Update checks are off: there is no record of what installed Auster (_update/scripts), so no update is looked for until the installer line is pasted again."; fi ;;
+    manual:*)
+      case "${AU_F[3]:-}" in
+        checkout) au_say "Update checks are not made: Auster was installed from a checkout, which is never offered an update." ;;
+        tag)   # the version matched before it is named (D3.1, Reading; T141)
+          if [[ ${AU_F[1]:-} =~ $AU_RE_VERSION ]]; then
+            au_say "Update checks are not made: Auster was installed as a named version (${AU_F[1]}), which is never offered an update."
+          else au_say "Update checks are not made: Auster was installed as a named version, which is never offered an update."; fi ;;
+        *) au_say "Update checks are not made: Auster was not installed from its release line, so it is never offered an update." ;;
+      esac ;;
+    unknown:*)
+      if au_tried_when; then au_say "No update check has read the release yet: the last, at $AU_TRIED, could not. The check job tries again a day after it."
+      else au_say "No update check has been made yet. The check job makes one soon after the Mac starts, then once a day."; fi ;;
+    current:*) [[ ${AU_F[1]:-} =~ $AU_RE_VERSION ]] && au_say "Auster ${AU_F[1]} is the newest version at the last update check." ;;
+    ready:*)
+      if [[ $off =~ $AU_RE_VERSION ]] && [ "$off" = "$inst" ]; then   # ready for a build waiting, not for a version (D3.3)
+        au_say "Auster $inst is the newest version at the last update check, and an update is waiting for this Mac (below)."
+      elif [[ $off =~ $AU_RE_VERSION ]] && [[ $inst =~ $AU_RE_VERSION ]]; then
+        au_say "Auster $off is released; this Mac has $inst."
+      fi ;;
+    *) au_say "Whether update checks are made cannot be read (_update/updates.sh gave no state)." ;;
+  esac
+  case "$w" in current|ready) ;; *) return 0 ;; esac
+  [[ $off =~ $AU_RE_VERSION ]] || off=
+  while IFS= read -r l; do au_status_recipe "$l" "$off"; done <<< "$(printf '%s\n' "$out" | tail -n +2)"
+  return 0
+}
+
+au_status_recipe() { # LINE OFFERED -> one recipe's line from the rule file's --recipes (its header gives the form), in
+  # plain words: same, waiting (what the update would change, how large its download is, and that this Mac can run
+  # it), passed over and why, withdrawn, or not yet known (B6, D3.3, D3.5). Every value is matched before it is used,
+  # since the deployed rule file may be of another version; a line out of form says nothing. A withdrawn build is said in
+  # the words of its reason (au_wd_words; docs/plans/withdrawn.md, sections 2.1 to 2.3), in their stopped forms while
+  # builds/stopped exists (AU_STOPPED, which au_status reads first); beside the words waiting and passed-over only when
+  # the withdrawal field is a code in form, and beside same, unknown or a word out of form never, since the rule file
+  # did not judge that the recipe moves
+  local r word reasons served wd pick dl people ctx gpu all label file rel name words= c x st=
+  au_split "$1"
+  [ "${#AU_F[@]}" -ge 15 ] && [ "${AU_F[0]}" = recipe ] && [[ ${AU_F[1]} =~ $AU_RE_RECIPE ]] || return 0
+  r=${AU_F[1]} word=${AU_F[2]} reasons=${AU_F[3]} served=${AU_F[4]} wd=${AU_F[5]} pick=${AU_F[6]} dl=${AU_F[7]}
+  people=${AU_F[8]} ctx=${AU_F[9]} gpu=${AU_F[10]} all=${AU_F[11]} label=${AU_F[12]} file=${AU_F[13]} rel=${AU_F[14]}
+  name="This Mac's recipe"
+  [[ $label =~ ^[a-z][a-z0-9-]{1,40}$ ]] && name="The recipe $label"
+  [[ $served =~ $AU_RE_BUILD ]] || served=
+  [[ $file =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.gguf$ ]] || file=
+  [[ $rel =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || rel=
+  [ "$AU_STOPPED" = no ] || st=-stopped
+  for c in ${reasons//,/ }; do   # the reasons the other builds are ruled out, in words (passed-over and withdrawn)
+    case "$c" in
+      fit) x='does not fit' ;; room) x='no room' ;; held) x=held ;; failed) x='failed here' ;; unreadable) x='cannot be read' ;;
+      tier) x='above its trust tiers' ;; withdrawn) x=withdrawn ;; serving) x='what it serves cannot be read' ;;
+      figures) x="this Mac's figures cannot be read" ;; *) continue ;;
+    esac
+    words+="${words:+, }$x"
+  done
+  case "$word" in
+    same) au_say "$name: the same${served:+, serving build $served}, the build for this Mac." ;;
+    waiting)
+      [[ $pick =~ $AU_RE_BUILD ]] || return 0
+      au_say "$name: waiting. An update would move it${served:+ from build $served} to build $pick${file:+ ($file)}${2:+, in Auster $2}${rel:+ of $rel}."
+      if [ "$dl" = 0 ]; then au_say "It would download nothing: the files it needs are already on this Mac."
+      elif [[ $dl =~ ^[1-9][0-9]{0,14}$ ]]; then au_say "It would download $(au_bytes "$dl") that this Mac does not hold yet."; fi
+      if [[ $people =~ ^[1-9][0-9]?$ ]] && [[ $ctx =~ $AU_RE_NUM ]] && [[ $gpu =~ $AU_RE_NUM ]] && [[ $all =~ $AU_RE_NUM ]]; then
+        au_say "This Mac can run it: $people people at a time, each with a context of $(au_commas "$ctx") tokens, holding $(au_memory "$all") of memory, $(au_memory "$gpu") of it on the GPU."
+      fi
+      au_say "Nothing is fetched or changed until \`auster update\` asks and is answered yes." ;;
+    passed-over) au_say "$name: passed over${words:+ ($words)}. No update is offered for it." ;;
+    withdrawn)   # section 2.1: the build served withdrawn, and nothing else offered
+      AU_WD_WHY=$words
+      au_say "$(au_wd_words "status$st" "$wd" "$served" "$name")"
+      case ",$reasons," in *,held,*) au_say "A build held on this Mac is not offered: \`auster unhold\` lets it back." ;; esac ;;
+    unknown) au_say "$name: whether an update is waiting for it is not known until the next update check." ;;
+  esac
+  case "$word" in waiting|passed-over) [ "$wd" != - ] && { [ "$wd" = other ] || [[ $wd =~ ^[a-z]{1,20}$ ]]; } && au_say "$(au_wd_words "${word%-over}$st" "$wd" "$served")" ;; esac
+  return 0
+}
+
+au_status_name() { # -> B6, T116: a `.local` name that macOS has changed since the household's devices were given it.
+  # macOS renames a Mac when another device on the network takes its name, and whatever answers to the old name then
+  # could show its own page to a device that asks for it (D3.10)
+  local now port=$1
+  au_localname_read
+  [ "$AU_LN" = ok ] && [ "$AU_LN_NAME" != - ] || return 0
+  now=$(au_localname_now)
+  [ "$now" != "$AU_LN_NAME" ] || return 0
+  if [ -n "$now" ]; then
+    au_say "macOS has changed this Mac's name on the home network from $AU_LN_NAME.local to $now.local (it does when another device takes the name)."
+  else
+    au_say "This Mac no longer has the name $AU_LN_NAME.local on the home network that its devices were given."
+  fi
+  au_say "A device that opens http://$AU_LN_NAME.local${port:+:$port}/ no longer reaches this Mac, and whatever answers to that name could show its own page."
+  au_say "Use this Mac's address by number, or give it its name back (System Settings, General, Sharing, Local hostname); \`auster network\` records the name it has now."
+}
+
+au_status() { # -> B6: what serves, the engine job's last start, why the engine is stopped, a job macOS has switched
+  # off without Auster knowing (launchctl print-disabled), the check job's last probe, the devices, the sleep
+  # setting, whether update checks are made (T5), a `.local` name macOS has changed (T116), and every record of a
+  # newer format (T95); after whether update checks are made, each recipe's line (U3)
+  local s r l pd job i rc at port=
+  au_root_check "$AU_DATA" || return 1
+  [ "$AU_ROOT_NEW" = 0 ] || { au_say "Auster is not installed."; return 0; }
+  if au_newer_records; then
+    for s in "${AU_NEWER[@]}"; do au_say "${s#"$AU_DATA"/} was written by a newer version of Auster, which this one does not read."; done
+    au_say "Paste the installer line from the guide to update, or remove Auster with: \"$AU_DATA/bin/auster\" remove"
+  fi
+  au_stopped_read   # before the lines of the engine job's last start, which say less while it is stopped (au_start_words)
+  au_network_read   # and the rule, which chooses their words
+  for s in "$AU_DATA"/builds/r*/serving; do
+    [ -e "$s" ] || [ -L "$s" ] || continue
+    r=${s%/serving}; r=${r##*/}
+    rc=0; au_serving_read "$r" || rc=$?
+    case "$rc" in
+      0)
+        port=$AU_SV_PORT
+        au_say "Serving build $AU_SV_BUILD for $AU_SV_PEOPLE people at a time, each with a context of $(au_commas "$AU_SV_CONTEXT") tokens, on port $AU_SV_PORT."
+        if [ "$AU_SV_SPEED" = 0 ]; then   # A5: not yet checked
+          au_say "It has not passed a server check since the switch: \`auster restart\` checks it."
+          [ -z "$(ls -A "$AU_DATA/builds/$r/kept" 2>/dev/null)" ] ||
+            au_say "\`auster rollback\` goes back to what it served before, with no download."
+        fi ;;
+      2) ;;   # said above
+      *) au_say "The record of what serves (builds/$r/serving) cannot be read." ;;
+    esac
+    au_start_read "$r" && au_start_words "$AU_ST_CODE"
+    if [ "$AU_ST_CODE" = engine-hash ]; then   # B4 step 4, AD13 (T34)
+      au_say "So it did not start the engine: a file it checks at every start (the engine's files, the template or the system prompt) has changed, or the record of what serves cannot be read. \`auster verify\` says which file, and pasting the installer line again fetches it again."
+    fi
+  done
+  [ "$AU_NETWORK" != any ] ||   # docs/plans/home-network.md, 3.7
+    au_say "The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, and anyone on such a network can reach it. \`auster network --home\` goes back to the home network alone."
+  if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then   # B3 step 6, T94
+    au_say "Auster's own programs were changed by an update, and the server has not passed a check since (jobs/previous holds the ones before)."
+    au_say "\`auster restart\` checks them; \`auster rollback\` puts the previous ones back, with no download."
+  fi
+  au_lock_read "$AU_DATA/builds/updating"   # D3.6 step 5: a lock left by a run that died (T25)
+  if [ "$AU_LOCK" = held ]; then
+    if au_alive "$AU_LOCK_PID" "$AU_LOCK_BOOT" "$AU_LOCK_START"; then
+      au_say "A run of Auster (process $AU_LOCK_PID) is installing, updating or changing the server now."
+    else
+      au_say "A run of Auster (process $AU_LOCK_PID) that was installing, updating or changing the server ended before it finished."
+      au_say "The engine serves the last build that passed its test; the next \`auster update\`, or pasting the line again, goes on from there."
+    fi
+  fi
+  au_stopped_read
+  at="${AU_STOPPED_AT:0:10} ${AU_STOPPED_AT:11:8} UTC"   # as au_tried_when gives a time (AU_RE_UTC matched it; T142)
+  case "$AU_STOPPED:$AU_STOPPED_WHY" in
+    no:*) ;;
+    newer:*) au_say "The engine is stopped, and builds/stopped was written by a newer version of Auster." ;;
+    yes:household) au_say "The engine is stopped: the household stopped it (auster stop) at $at. \`auster start\` starts it." ;;
+    yes:open) au_say "The engine is stopped: Auster stopped it at $at, because it answered a request that carried no key. \`auster start\` starts it and checks it again." ;;
+    *) au_say "The engine is stopped, for a reason that cannot be read (builds/stopped). \`auster start\` starts it." ;;
+  esac
+  pd=$(launchctl print-disabled "gui/$AU_UID" 2>/dev/null)
+  for l in "$AU_LABEL_ENGINE" "$AU_LABEL_CHECK"; do
+    if [ "$l" = "$AU_LABEL_ENGINE" ]; then job="engine job"; else job="check job"; fi
+    if printf '%s\n' "$pd" | grep -qF -e "\"$l\" => disabled" -e "\"$l\" => true"; then
+      [ "$l" = "$AU_LABEL_ENGINE" ] && [ "$AU_STOPPED" != no ] && continue   # Auster's own stop, said above
+      au_say "macOS has Auster's $job switched off (System Settings, General, Login Items, Allow in the Background), so it does not start at login."
+      if [ "$l" = "$AU_LABEL_ENGINE" ]; then au_say "\`auster start\` switches it on again and starts it."
+      else au_say "Switch it on again there: without it, nobody is told when the server stops answering."; fi
+    elif ! au_job_loaded "$l"; then
+      [ "$l" = "$AU_LABEL_ENGINE" ] && [ "$AU_STOPPED" != no ] && continue
+      au_say "Auster's $job is not loaded."
+    fi
+  done
+  if au_probe_read; then au_probe_words "$AU_PR_RESULT" "$AU_PR_SPEED"; fi
+  au_key_list
+  l=
+  for ((i = 0; i < ${#AU_KEY_NAMES[@]}; i++)); do l+="${l:+, }${AU_KEY_NAMES[$i]}"; done
+  [ -z "$l" ] || au_say "Devices with a key: $l."
+  au_status_name "$port"
+  s=$(pmset -g 2>/dev/null | awk '$1 == "sleep" { print $2; exit }')
+  case "$s" in
+    0) au_say "This Mac is set never to sleep." ;;
+    ''|*[!0-9]*) au_say "This Mac's sleep setting cannot be read." ;;
+    *) au_say "This Mac sleeps after $s minutes idle, and a sleeping Mac does not answer." ;;
+  esac
+  au_status_updates
+  return 0
+}
+
+# --- the report (docs/plans/report.md): a fixed list of fields, docs/report-fields.tsv, shown in full and written to
+# ~/auster-report.txt for the person to read and send, or not. It sends nothing, opens nothing, takes no lock and writes
+# nothing in the data root; every record is read through its reader and every value matched before it is used, and the
+# report's lines are made by this code alone, from a matched value, a count or a band, never from a record's bytes ------
+
+AU_REP=       # the report as it is made, one field a line: the key, a tab, the value
+AU_REP_TMP=   # the temporary file in the home folder, until it is moved into place; the EXIT trap removes it (au_rep_clean)
+AU_RE_WEEK='^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$'   # an ISO week, as date's %G-W%V gives it
+AU_REP_FILE=auster-report.txt
+
+au_rep_add() { AU_REP+="$1$AU_T$2"$'\n'; }   # KEY VALUE -> one line of the report
+
+au_rep_clean() { [ -z "$AU_REP_TMP" ] || rm -f "$AU_REP_TMP"; AU_REP_TMP=; }   # the EXIT trap's part, and a failed write's
+
+au_rep_not() { # FILE RC -> the value of a field whose record does not read (section 3, rule 2): none when there is nothing
+  # by that name, not even a link; newer for a reader's 2; unreadable for anything else
+  if [ ! -e "$1" ] && [ ! -L "$1" ]; then printf none
+  elif [ "$2" = 2 ]; then printf newer
+  else printf unreadable; fi
+}
+
+au_rep_week() { # SECONDS -> the ISO week of that moment in UTC, `2026-W48`; 1 when date gives none
+  local w
+  w=$(date -u -r "$1" +%G-W%V 2>/dev/null) && [[ $w =~ $AU_RE_WEEK ]] || return 1
+  printf '%s' "$w"
+}
+
+au_rep_round() { # SPEED -> a writing speed as A5 keeps it (AU_RE_SPEED, matched by its reader), half up to whole tokens a
+  # second, and at least 1: rounded on its decimal string, so that nothing is lost to arithmetic
+  local i=${1%%.*} f=
+  case "$1" in *.*) f=${1#*.} ;; esac
+  case "$f" in [5-9]*) i=$((i + 1)) ;; esac
+  [ "$i" -ge 1 ] || i=1
+  printf '%s' "$i"
+}
+
+au_rep_memory() { # BYTES -> the nearest of the memory sizes Macs are sold with, in GB of 1,024 MiB as About This Mac gives
+  # them (a tie goes up), compared in whole bytes; other below 6 GB or above 768 GB
+  local b=$1 g=1073741824 c best= bd= d
+  if [ "$b" -lt $((6 * g)) ] || [ "$b" -gt $((768 * g)) ]; then printf other; return 0; fi
+  for c in 8 16 18 24 32 36 48 64 96 128 192 256 512; do
+    d=$((b - c * g)); [ "$d" -ge 0 ] || d=$((-d))
+    if [ -z "$bd" ] || [ "$d" -le "$bd" ]; then best=$c bd=$d; fi
+  done
+  printf '%s' "$best"
+}
+
+au_rep_gpu() { # GPU-MIB MEMORY-BYTES -> the GPU limit as the nearest whole percent of the memory, half up; unreadable when
+  # either is 0 or the limit exceeds the memory
+  local g=$1 m=$2
+  if [ "$g" = 0 ] || [ "$m" = 0 ] || [ $((g * 1048576)) -gt "$m" ]; then printf unreadable; return 0; fi
+  printf '%s' $(((g * 1048576 * 200 + m) / (2 * m)))
+}
+
+au_rep_disk() { # -> the free disk of the data root's volume as a band of GB of 1,000,000,000, as au_bytes counts (each band
+  # includes its lower edge): the Available column of `df -k`, in macOS's own form, read as capability-lib.js's auCapDf
+  # reads it; unreadable otherwise
+  local out l l1= l2= n=0 k='(0|[1-9][0-9]{0,11})' re b
+  out=$(df -k "$AU_DATA" 2>/dev/null) || { printf unreadable; return 0; }
+  while IFS= read -r l; do n=$((n + 1)); case "$n" in 1) l1=$l ;; 2) l2=$l ;; esac; done <<< "$out"
+  # the volume's line, searched rather than matched from its start: macOS's regex library finds no match for the
+  # whole-line form ^[^[:space:]].*[ ]+... when it ends in [ ]+/.*$ (measured 2026-12-01, bash 3.2), and the device's name
+  # may hold spaces; so the line must start with a name, and the first run of three figures and a percent is the one read
+  re="[ ]+$k[ ]+$k[ ]+$k[ ]+[0-9]{1,3}%([ ]+[0-9]+[ ]+[0-9]+[ ]+[0-9]{1,3}%)?[ ]+/"
+  if [ "$n" != 2 ] || ! [[ $l1 =~ ^Filesystem\ +1024-blocks\ +Used\ +Available\ +Capacity(\ +iused\ +ifree\ +%iused)?\ +Mounted\ on$ ]] ||
+     [[ $l2 == *[[:cntrl:]]* ]] || ! [[ $l2 =~ ^[^[:space:]] ]] || ! [[ $l2 =~ $re ]]; then
+    printf unreadable; return 0
+  fi
+  b=$((BASH_REMATCH[3] * 1024))
+  if [ "$b" -lt 50000000000 ]; then printf 'under 50 GB'
+  elif [ "$b" -lt 100000000000 ]; then printf '50 to 99 GB'
+  elif [ "$b" -lt 250000000000 ]; then printf '100 to 249 GB'
+  else printf '250 GB or more'; fi
+}
+
+au_rep_count() { # DIR -> AU_REP_N, AU_REP_BAD, AU_REP_NEW: the entries of kept/ or failed/ that read, that cannot be read, and
+  # that are of a newer format (au_entry_read); and AU_REP_IDS, each that reads as `build@week` (the ISO week of its
+  # name's date), in the order of their names. A name whose date `date` refuses (a month of 13, an hour of 24) counts as
+  # one that cannot be read
+  local e rc w
+  AU_REP_N=0 AU_REP_BAD=0 AU_REP_NEW=0 AU_REP_IDS=()
+  for e in "$1"/*; do
+    [ -e "$e" ] || [ -L "$e" ] || continue
+    rc=0; au_entry_read "$e" || rc=$?
+    case "$rc" in
+      0)
+        w=${e##*/}; w=${w%%Z-*}Z
+        w=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$w" +%G-W%V 2>/dev/null) && [[ $w =~ $AU_RE_WEEK ]] ||
+          { AU_REP_BAD=$((AU_REP_BAD + 1)); continue; }
+        AU_REP_N=$((AU_REP_N + 1)) AU_REP_IDS+=("$AU_SV_BUILD@$w") ;;
+      2) AU_REP_NEW=$((AU_REP_NEW + 1)) ;;
+      *) AU_REP_BAD=$((AU_REP_BAD + 1)) ;;
+    esac
+  done
+}
+
+au_rep_counted() { # -> AU_REP_N's count as the report gives it, then `, N unreadable` and `, N newer` when any are
+  local v=$AU_REP_N
+  [ "$AU_REP_BAD" = 0 ] || v+=", $AU_REP_BAD unreadable"
+  [ "$AU_REP_NEW" = 0 ] || v+=", $AU_REP_NEW newer"
+  printf '%s' "$v"
+}
+
+au_rep_mac() { # -> the Mac's block (section 4), once, in the order of docs/report-fields.tsv
+  local f rc v s g m i ka=
+  au_rep_add report 'auster-report 1'
+  f="$AU_DATA/_update/scripts"; rc=0; au_line_read "$f" 4 || rc=$?
+  if [ "$rc" = 0 ]; then
+    if [[ ${AU_LF[0]} =~ ^(release|tag)$ ]] && [[ ${AU_LF[1]} =~ $AU_RE_VERSION ]]; then v="${AU_LF[1]} ${AU_LF[0]}"; else v=unreadable; fi
+  else v=$(au_rep_not "$f" "$rc"); fi
+  au_rep_add auster "$v"
+  v=$(date -u +%G-W%V 2>/dev/null) && [[ $v =~ $AU_RE_WEEK ]] || v=unreadable
+  au_rep_add week "$v"
+  if s=$(pmset -g batt 2>/dev/null); then   # the installer's own rule (au_step4_measure)
+    case "$s" in *InternalBattery*) v=laptop ;; *) v=desktop ;; esac
+  else v=unreadable; fi
+  au_rep_add mac "$v"
+  v=$(sysctl -n machdep.cpu.brand_string 2>/dev/null)
+  s='^Apple M[1-9][0-9]?( Pro| Max| Ultra)?$'
+  [[ $v =~ $s ]] || v=other
+  au_rep_add chip "$v"
+  au_mac_read
+  g= m=
+  case "$AU_MAC" in
+    ok)
+      for ((i = 1; i < ${#AU_MAC_LINES[@]}; i++)); do
+        au_split "${AU_MAC_LINES[$i]}"
+        case "${AU_F[0]}" in gpu-mib) g=${AU_F[1]} ;; memory-bytes) m=${AU_F[1]} ;; keep-awake) ka=${AU_F[1]} ;; esac
+      done
+      au_rep_add memory "$(au_rep_memory "$m")"
+      au_rep_add gpu-limit "$(au_rep_gpu "$g" "$m")" ;;
+    newer) au_rep_add memory newer; au_rep_add gpu-limit newer; ka=newer ;;
+    *) ka=$(au_rep_not "$AU_DATA/builds/mac" 1); au_rep_add memory "$ka"; au_rep_add gpu-limit "$ka" ;;
+  esac
+  if v=$(sw_vers -productVersion 2>/dev/null) && [[ $v =~ $AU_RE_MACOS ]]; then v=${v%%.*}; else v=unreadable; fi
+  au_rep_add macos "$v"
+  au_rep_add keep-awake "$ka"
+  s=$(pmset -g 2>/dev/null | awk '$1 == "sleep" { print $2; exit }')   # as au_status reads it
+  case "$s" in 0) v=never ;; ''|*[!0-9]*) v=unreadable ;; *) v=allowed ;; esac
+  au_rep_add sleep "$v"
+  au_rep_add disk-free "$(au_rep_disk)"
+  au_key_list
+  case "${#AU_KEY_IDS[@]}" in 0|1) v=${#AU_KEY_IDS[@]} ;; 2|3) v='2 to 3' ;; 4|5|6|7) v='4 to 7' ;; *) v='8 or more' ;; esac
+  au_rep_add devices "$v"
+  rc=0; au_probe_read || rc=$?
+  if [ "$rc" = 0 ]; then
+    if [ "$AU_PR_RESULT" = - ]; then v=none
+    elif [ "$AU_PR_SPEED" = - ]; then v=$AU_PR_RESULT
+    else v="$AU_PR_RESULT $(au_rep_round "$AU_PR_SPEED")"; fi
+  else v=$(au_rep_not "$AU_DATA/_update/engine" "$rc"); fi
+  au_rep_add probe "$v"
+  au_stopped_read
+  case "$AU_STOPPED:$AU_STOPPED_WHY" in
+    no:*) v=no ;; newer:*) v=newer ;; yes:household) v=household ;; yes:open) v=open ;; *) v=unreadable ;;
+  esac
+  au_rep_add stopped "$v"
+  f="$AU_DATA/_update/offer"; rc=0; au_line_read "$f" 2 || rc=$?
+  if [ "$rc" = 0 ]; then
+    if [[ ${AU_LF[0]} =~ $AU_RE_VERSION ]]; then v=${AU_LF[0]}; else v=unreadable; fi
+  else v=$(au_rep_not "$f" "$rc"); fi
+  au_rep_add newest-known "$v"
+  f="$AU_DATA/_update/tried"; rc=0; au_line_read "$f" 1 || rc=$?
+  if [ "$rc" = 0 ]; then   # matched as updates.sh matches its times; the end of the year 9999 at most
+    if [[ ${AU_LF[0]} =~ ^(0|[1-9][0-9]{0,11})$ ]] && [ "${AU_LF[0]}" -le 253402300799 ] && v=$(au_rep_week "${AU_LF[0]}"); then :; else v=unreadable; fi
+  else v=$(au_rep_not "$f" "$rc"); fi
+  au_rep_add last-check "$v"
+  f="$AU_DATA/_update/withdrawn"; rc=0; au_line_read "$f" 2 || rc=$?   # the check job's record of U8's notification
+  if [ "$rc" = 0 ]; then
+    if [[ ${AU_LF[0]} =~ $AU_RE_BUILD ]] && [[ ${AU_LF[1]} =~ ^[12]$ ]]; then v="${AU_LF[0]} ${AU_LF[1]}"; else v=unreadable; fi
+  else v=$(au_rep_not "$f" "$rc"); fi
+  au_rep_add withdrawn-told "$v"
+  if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then v=yes; else v=no; fi
+  au_rep_add unchecked-programs "$v"
+}
+
+au_rep_recipe() { # RECIPE -> that recipe's block (section 4), in the order of docs/report-fields.tsv
+  local r=$1 d="$AU_DATA/builds/$1" rc v i
+  au_rep_add recipe "$r"
+  rc=0; au_desc_read "$d/serving" || rc=$?
+  if [ "$rc" = 0 ]; then
+    au_rep_add build "$AU_SV_BUILD"
+    au_rep_add setting "$AU_SV_PEOPLE $AU_SV_CONTEXT"
+    if [ "$AU_SV_SPEED" = 0 ]; then v=unchecked; else v=$(au_rep_round "$AU_SV_SPEED"); fi   # A5: not yet checked, as au_status reads it
+    au_rep_add speed "$v"
+  else
+    v=$(au_rep_not "$d/serving" "$rc")
+    au_rep_add build "$v"; au_rep_add setting "$v"; au_rep_add speed "$v"
+  fi
+  rc=0; au_start_read "$r" || rc=$?
+  if [ "$rc" = 0 ]; then v=$AU_ST_CODE; else v=$(au_rep_not "$d/start" "$rc"); fi
+  au_rep_add start "$v"
+  au_rep_count "$d/kept"
+  au_rep_add kept "$(au_rep_counted)"
+  au_rep_count "$d/failed"
+  v=$(au_rep_counted)
+  for ((i = 0; i < ${#AU_REP_IDS[@]} && i < 16; i++)); do v+=" ${AU_REP_IDS[$i]}"; done
+  [ "${#AU_REP_IDS[@]}" -le 16 ] || v+=" and $((${#AU_REP_IDS[@]} - 16)) more"
+  au_rep_add failed "$v"
+  au_hold_read "$r"
+  case "$AU_HOLD" in ok) v=${#AU_HOLD_IDS[@]} ;; absent) v=none ;; newer) v=newer ;; *) v=unreadable ;; esac
+  au_rep_add held "$v"
+}
+
+au_rep_write() { # -> ~/auster-report.txt holds AU_REP alone, replacing an earlier one by rename (section 3, rule 5): a
+  # hidden temporary file beside it, .auster-report.txt.XXXXXX, made by mktemp (0600 from its creation) and moved into place
+  # with mv -h, so that a link at that name is replaced and never followed; 0, or 1 with AU_REP_WHY, the reason rule 8's
+  # words give
+  local f="$HOME/$AU_REP_FILE"
+  AU_REP_WHY=
+  if ! au_dir_ok "$HOME"; then AU_REP_WHY="Auster does not write into this home folder"; return 1; fi
+  if [ -d "$f" ] && [ ! -L "$f" ]; then AU_REP_WHY="a folder has that name"; return 1; fi   # mv would move the file into it
+  AU_REP_TMP=$(mktemp "$HOME/.$AU_REP_FILE.XXXXXX" 2>/dev/null) && [ -f "$AU_REP_TMP" ] &&
+    printf '%s' "$AU_REP" > "$AU_REP_TMP" 2>/dev/null && mv -f -h "$AU_REP_TMP" "$f" 2>/dev/null ||
+    { AU_REP_TMP=${AU_REP_TMP:-}; au_rep_clean; AU_REP_WHY="the file could not be written"; return 1; }
+  AU_REP_TMP=
+}
+
+au_cmd_report() { # -> docs/plans/report.md: the report shown in full, then a blank line and the words of section 3, rule 6
+  # (or rule 8's when the file cannot be written); works while the engine is stopped. 0 shown and written; 1 nothing read
+  # (no data root, or one that fails au_root_check); 3 shown, but the file not written
+  local d r k
+  au_root_check "$AU_DATA" || return 1
+  if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed on this Mac, so there is nothing to report."; return 1; fi
+  AU_REP=
+  au_rep_mac
+  for d in "$AU_DATA"/builds/r*; do   # each recipe that holds anything, so a first install whose test failed is reported
+    r=${d##*/}
+    [[ $r =~ $AU_RE_RECIPE ]] && [ -d "$d" ] && [ ! -L "$d" ] || continue
+    for k in serving kept failed hold; do
+      if [ -e "$d/$k" ] || [ -L "$d/$k" ]; then au_rep_recipe "$r"; break; fi
+    done
+  done
+  if au_rep_write; then
+    printf '%s\n' "$AU_REP"
+    au_say "Nothing was sent. The report above is in the file $AU_REP_FILE in your home folder (in Finder: Go, Home). If you want to share it with the Auster project, read it first, then email that file to reports@auster.build. It holds only the lines above."
+    return 0
+  fi
+  printf '%s\n' "$AU_REP"
+  au_say "Nothing was sent, and the report could not be written to the file $AU_REP_FILE in your home folder: $AU_REP_WHY. If you want to share it with the Auster project, copy the lines above into an email to reports@auster.build."
+  return 3
+}
+
+au_usage() {
+  au_say "usage: auster status | report | update [--retry] | stop | start | restart | network [--any | --home] | verify | people <n> | remove" \
+    "              auster rollback [--withdrawn-ok] [<recipe id>] | unhold [<recipe id>] | cleanup [<recipe id>]" \
+    "              auster key add <name> | key revoke <name> | key show <name> | key copy <name>" \
+    "              auster open | app" >&2
+  return 2
+}
+
+auster_main() {
+  set -u
+  export LC_ALL=C
+  local rc=2
+  # `open --app`, which only the app's program passes, is seen before au_identity, so that every exit 1 under it is one
+  # alert and nothing is printed, a failure of au_identity among them (docs/plans/app.md, section 4)
+  if [ "$#" = 2 ] && [ "$1" = open ] && [ "$2" = --app ]; then
+    AU_ALERTS=1
+    au_identity > /dev/null 2>&1 || { au_alert "$AU_OPEN_FAILED"; exit 1; }
+  else
+    au_identity || exit 1
+  fi
+  trap 'au_lock_release; au_qr_leave; au_tmp_clean; au_rep_clean' EXIT   # and this run's temporary folders (au_tmp; T136, T137) and file (au_rep_write)
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  case "${1:-}:$#" in
+    status:1) au_status; rc=$? ;;
+    report:1) au_cmd_report; rc=$? ;;
+    open:1) au_cmd_open; rc=$? ;;
+    open:2) if [ "$2" = --app ]; then au_cmd_open; rc=$?; else au_usage; fi ;;
+    app:1) au_cmd_app; rc=$? ;;
+    stop:1) au_cmd_stop; rc=$? ;;
+    start:1) au_cmd_start; rc=$? ;;
+    restart:1) au_cmd_restart; rc=$? ;;
+    network:1) au_cmd_network; rc=$? ;;
+    network:2)
+      case "$2" in
+        --any) au_cmd_network_any; rc=$? ;;
+        --home) au_cmd_network_home; rc=$? ;;
+        *) au_usage ;;
+      esac ;;
+    verify:1) au_cmd_verify; rc=$? ;;
+    remove:1) au_remove; rc=$? ;;
+    people:2) if [[ $2 =~ ^[1-9][0-9]?$ ]]; then au_cmd_people "$2"; rc=$?; else au_usage; fi ;;
+    key:3)
+      case "$2" in
+        add) au_cmd_key_add "$3"; rc=$? ;;
+        revoke) au_cmd_key_revoke "$3"; rc=$? ;;
+        show) au_cmd_key_show "$3"; rc=$? ;;
+        copy) au_cmd_key_copy "$3"; rc=$? ;;
+        *) au_usage ;;
+      esac ;;
+    update:1) au_cmd_update; rc=$? ;;
+    update:2) if [ "$2" = --retry ]; then au_cmd_update --retry; rc=$?; else au_usage; fi ;;
+    rollback:1) au_cmd_rollback 0 ""; rc=$? ;;
+    rollback:2)
+      if [ "$2" = --withdrawn-ok ]; then au_cmd_rollback 1 ""; rc=$?
+      elif [[ $2 =~ $AU_RE_RECIPE ]]; then au_cmd_rollback 0 "$2"; rc=$?
+      else au_usage; fi ;;
+    rollback:3) if [ "$2" = --withdrawn-ok ] && [[ $3 =~ $AU_RE_RECIPE ]]; then au_cmd_rollback 1 "$3"; rc=$?; else au_usage; fi ;;
+    unhold:1) au_cmd_unhold ""; rc=$? ;;
+    unhold:2) if [[ $2 =~ $AU_RE_RECIPE ]]; then au_cmd_unhold "$2"; rc=$?; else au_usage; fi ;;
+    cleanup:1) au_cmd_cleanup ""; rc=$? ;;
+    cleanup:2) if [[ $2 =~ $AU_RE_RECIPE ]]; then au_cmd_cleanup "$2"; rc=$?; else au_usage; fi ;;
+    *) au_usage ;;
+  esac
+  exit "$rc"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then auster_main "$@"; fi

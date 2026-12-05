@@ -1,0 +1,5 @@
+# file: common/driver.sh
+# the engine job changed before door/ is made
+/^    if ! au_door_prepare "\$AU_SV_PORT"; then$/,/^    fi$/d
+/^  AU_RP_WAIT=   # this restart/i\
+  au_door_prepare "$AU_SV_PORT" || exit 3

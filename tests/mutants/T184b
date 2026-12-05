@@ -1,0 +1,3 @@
+# file: common/auster
+# keys/ kept after a passed check
+/^  if \[ -e "\$AU_DATA\/keys" \] || \[ -L "\$AU_DATA\/keys" \]; then rm -rf "\$AU_DATA\/keys"; fi$/d

@@ -4,6 +4,7 @@
 #   - the tree of a commit as codeload.github.com serves it: install.sh, common/ and tools/ from $ROOT (the
 #     mutant's copy under --mutants), with an assets/ folder and a registry.tsv made here, in one folder
 #     of a gzipped tar whose first header is a pax global header recording the commit (tree_archive);
+#   - v0.1.3's tree, from that one and tests/fixtures/v0.1.3/ (tree_v013), for the move to the front door;
 #   - an engine archive holding the stub engine (tests/helpers.sh engine_program) as llama-stub/llama-server,
 #     beside a library file and a link to it;
 #   - the model stand-ins of tests/helpers.sh, at Hugging Face addresses that name their commits;
@@ -213,4 +214,12 @@ requests() { # [HOST] -> the requests the stub curl has sent, `METHOD URL` a lin
 
 says() { # TEXT LABEL -> ok when the run's output holds TEXT
   if grep -qF -- "$1" "$W/out"; then ok "$2"; else bad "$2: [$1] not in: $(head -c 3000 "$W/out")"; fi
+}
+tree_v013() { # COMMIT -> the tree install_tree made for COMMIT turned into v0.1.3's (tests/fixtures/v0.1.3/README): the
+  # files v0.1.3 holds laid over it, the front door's taken out, and packed again at its codeload address
+  local src="$FX/tree-src-$1"
+  cp "$TESTS"/fixtures/v0.1.3/common/* "$src/common/"
+  cp "$TESTS/fixtures/v0.1.3/tools/mint-id" "$src/tools/mint-id"
+  rm -f "$src/common/auster-door" "$src/common/frontdoor" "$src/common/frontdoor.src" "$src/tools/build-frontdoor"
+  tree_archive "$src" "auster-$1" "$1" "$FX/tree-$1.tar.gz"
 }
