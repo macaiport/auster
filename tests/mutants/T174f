@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the transport asking the engine for gzip itself
+/^	tr.DisableCompression = true$/d

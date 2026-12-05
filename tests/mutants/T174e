@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the API's paths matched by prefix
+s/^	case p == "\/v1\/chat\/completions" \&\& m == http.MethodPost:$/	case strings.HasPrefix(p, "\/v1\/chat\/completions") \&\& m == http.MethodPost:/

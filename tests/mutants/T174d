@@ -1,0 +1,4 @@
+# file: door/routes.go
+# /tools passed to the engine
+/^	case p == "\/tools" && (m == http.MethodGet || m == http.MethodPost):$/a\
+		l.d.eng.pass(w, r, d, l.local(), ""); return

@@ -44,9 +44,15 @@ type engine struct {
 }
 
 func newEngine(addr, key, recipe string, st store, logf func(string, ...any)) *engine {
+	// The engine is on 127.0.0.1, never behind a proxy, and gets the client's Accept-Encoding or none: Go's transport
+	// would otherwise ask for gzip itself and undo it out of sight.
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.Proxy = nil
+	tr.DisableCompression = true
 	e := &engine{target: &url.URL{Scheme: "http", Host: addr}, key: key, recipe: recipe, st: st, logf: logf,
-		client: &http.Client{Timeout: 5 * time.Second}}
+		client: &http.Client{Timeout: 5 * time.Second, Transport: tr}}
 	e.proxy = &httputil.ReverseProxy{
+		Transport: tr,
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(e.target)
 			h := pr.Out.Header
