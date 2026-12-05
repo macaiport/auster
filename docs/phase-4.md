@@ -15,6 +15,25 @@ stopped.
 | M6 | **Measured 2026-12-04**, below, except the firewall's half, which needs a listener on the home network and someone at the screen |
 | M7 | If an Android phone is at hand |
 
+**For the session with the devices,** `scripts/phase-4/devices.sh` (written 2026-12-04, tried on the loopback
+address only, with curl in place of a device):
+- **Two authorities,** made by `m1-authority.sh`. A is the plan's: a root over one name-constrained intermediate,
+  with a second server certificate that also names something outside the constraint. B is a root carrying the
+  constraint itself. macOS's own verifier refuses A's outside certificate for violating the constraint, and so does
+  curl.
+- **A test front door in Go** (`devices/`), under launchd on the Mac's home address, in front of a test engine on
+  the CPU. It follows section 7:
+  - the trust code, and the trust page with its two probes;
+  - the profiles (with the Web Clip and the icon, without, and B's) and the root alone; the AirDrop copy is the same
+    file the page serves;
+  - the pairing code, taken from the link's fragment and posted from the page's own origin, one use only;
+  - `__Host-auster`, with section 7's attributes, set again on each use; `auster-local`, without `Secure`, on the
+    loopback listener.
+- **The steps:** `codes` draws the two codes and times each one; `local` pairs this Mac's Safari; `rebuild` gives
+  the firewall a new binary under the same job; `stop` deletes every key, waits for both jobs to go, and lists the
+  events, the handshakes each listener's clients refused, and the paths.
+- **The firewall** is turned on by the owner beforehand. The script never reads its state.
+
 ## M5: the engine serves TLS itself (2026-12-04)
 
 `scripts/phase-4/m5-engine-tls.sh` makes a test authority for a made-up `.local` name
@@ -138,8 +157,8 @@ page's own code at the same tag (`tools/ui/src/lib/services/chat.service.ts`, `u
 
 **Still to measure in M6, with the owner:**
 - **The firewall.** Turn macOS's firewall on (the owner's setting), then run the prototype listening on the
-  Mac's home-network address, not loopback. Does macOS ask about it, and does it ask again after the prototype is
-  rebuilt?
+  Mac's home-network address, not loopback (`devices.sh start`, then `devices.sh rebuild`). Does macOS ask about
+  it, and does it ask again after the prototype is rebuilt?
 - **What the screen shows** while the job starts.
 
 **What it says so far.**

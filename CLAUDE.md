@@ -33,7 +33,8 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   `tests/mutants/` to a copy of the source and requires its test to turn red.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
-- **Phase 1 and 2 measurements by hand:** `scripts/phase-1/` and `scripts/phase-2/` (see `docs/phase-1.md`, `docs/phase-2.md`).
+- **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/` and `scripts/phase-4/` (see `docs/phase-1.md`,
+  `docs/phase-2.md`, `docs/phase-4.md`); `scripts/phase-4/devices.sh` runs the session with the devices.
 
 ## Siblings
 - **1launcher** (`macgameport/1launcher`) is where the method came from: per-item folders, an installer
@@ -70,8 +71,8 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   ~/Library/Developer/Auster/go/go1.27.4/bin/go`, so it fetches no other toolchain and never makes `~/go`. It
   is not on the PATH, and removing it is deleting the folder.
 - **`~/Library/Developer/Auster/phase-4/`**, the front door's measurements by hand (since 2026-12-04;
-  `docs/plans/front-door.md`, section 4): test authorities and certificates, the prototype's binary and its
-  launchd file, and run logs (`runs/`). Excluded from Time Machine (`tmutil addexclusion`, which marks the folder
+  `docs/plans/front-door.md`, section 4): test authorities and certificates, the prototype's and the test front
+  door's binaries and their launchd files, and run logs (`runs/`). Excluded from Time Machine (`tmutil addexclusion`, which marks the folder
   itself), because the test authorities' keys must reach no backup; each run deletes its keys when it ends.
   Outside the repo for the same reason. Remove it once section 4 is measured and written up in `docs/phase-4.md`.
 
