@@ -1,0 +1,4 @@
+# file: door/records.go
+# a code's end not compared
+s/ \&\& now.Unix() < c.end//
+s/c == nil || now.Unix() >= c.end/c == nil/

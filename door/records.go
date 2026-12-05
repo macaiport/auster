@@ -34,7 +34,9 @@ var (
 
 type store struct{ door string } // the data root's door/
 
-func (s store) path(parts ...string) string { return filepath.Join(append([]string{s.door}, parts...)...) }
+func (s store) path(parts ...string) string {
+	return filepath.Join(append([]string{s.door}, parts...)...)
+}
 
 // readRecord: the record at path as its keys and values, or nil when it is absent or not a record of format 1.
 func readRecord(path string) map[string]string {
@@ -117,6 +119,7 @@ func mint(kind byte) string {
 type device struct {
 	hash, id, account, kind string
 	probe                   bool
+	network                 bool // `reach network`: good on every listener; anything else, the loopback listener alone
 }
 
 // lookup: the device a credential names while its record and its account's both exist (section 9a), or nil. The
@@ -133,7 +136,8 @@ func (s store) lookup(cred string) *device {
 	if !isFile(s.path("accounts", rec["account"])) {
 		return nil
 	}
-	return &device{hash: h, id: rec["id"], account: rec["account"], kind: rec["kind"], probe: rec["probe"] == "1"}
+	return &device{hash: h, id: rec["id"], account: rec["account"], kind: rec["kind"], probe: rec["probe"] == "1",
+		network: rec["reach"] == "network"}
 }
 
 // good: whether the device's record and its account's still exist.
@@ -249,14 +253,18 @@ func (s store) mark(session, kind string, kv ...string) {
 
 // newDevice: a device's credential and its records: its label, then the device itself, so that a good credential
 // always has a label.
-func (s store) newDevice(account, kind, label string, now time.Time) (cred string, d *device, err error) {
+func (s store) newDevice(account, kind, label string, network bool, now time.Time) (cred string, d *device, err error) {
 	cred = hex.EncodeToString(randomBytes(32))
+	reach := "loopback"
+	if network {
+		reach = "network"
+	}
 	d = &device{hash: hashHex(cred), id: mint('d'), account: account, kind: kind}
 	if err = writeRecord(s.path("names", d.id), "label", label); err != nil {
 		return "", nil, err
 	}
 	err = writeRecord(s.path("devices", d.hash), "id", d.id, "account", account, "kind", kind,
-		"paired", now.UTC().Format("2006-01-02"), "probe", "0")
+		"paired", now.UTC().Format("2006-01-02"), "probe", "0", "reach", reach)
 	if err != nil {
 		os.Remove(s.path("names", d.id))
 		return "", nil, err

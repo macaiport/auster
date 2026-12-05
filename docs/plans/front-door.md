@@ -1,5 +1,20 @@
 # The front door, first part: pairing, encryption and accounts
 
+> **🔧 As-built (2026-12-05):** partial, on the branch `front-door` (not merged; v0.1.4 is cut from `main` first). Built so
+> far: the program in `door/` (Go 1.27.4, standard library only), `common/frontdoor` and `common/frontdoor.src` from
+> `tools/build-frontdoor`, the stub engine that listens (`tests/stub-engine.pl`), the test client
+> (`tests/door-client.sh`), T170 and T171 with their mutants. Deviations so far: (1) LibreSSL 3.3.6 `genpkey` writes
+> an EC key with explicit curve parameters, which Go refuses ("x509: invalid ECDSA parameters") and RFC 5480 forbids
+> in certificates, so every `genpkey` adds `-pkeyopt ec_param_enc:named_curve` (FD13); (2) `go build` links as
+> `a.out`, so the ad hoc signature's identifier is `a.out` whatever `-o` names, and the build stays reproducible;
+> (3) the program takes `--recipe`, which the door job finds as the engine job does, to name the model in `/v1/models`;
+> (4) a device paired on the loopback listener is recorded `reach loopback` and its credential is good there alone,
+> narrowing section 7's acceptance: every server on 127.0.0.1 receives `auster-local` (RFC 6265, section 8.5),
+> including another account's on the Mac and a sandboxed app's, neither of which can run `auster pair`; devices paired
+> over HTTPS are `reach network`; (5) the HTTPS listener's connection cap holds before plain HTTP is sorted from TLS,
+> so a connection that sends nothing still takes a slot (both from an automated security review of `12ac644`).
+> Verify against: `door/*.go`, `tools/build-frontdoor`, `tests/door-helpers.sh`, `tests/t17*.sh`.
+
 > **Status: a draft, 2026-12-04; check-it'd 2026-12-04 — needs-rework (pass 1); reworked the same day; check-it'd
 > 2026-12-04 — build-ready-with-fixes (pass 2), its fixes folded the same day; check-it'd 2026-12-04 —
 > build-ready-with-fixes (pass 3, a fitted check of that fold), folded the same day. Section 4 measured 2026-12-05, as

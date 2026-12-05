@@ -98,7 +98,7 @@ func (t *plainOrTLS) sort(c net.Conn) {
 		return
 	}
 	if first[0] == 0x16 {
-		c.SetReadDeadline(time.Time{})
+		// the read deadline stays: the HTTP server sets its own for the handshake once it takes the connection
 		t.conns <- peeked{c, r}
 		return
 	}

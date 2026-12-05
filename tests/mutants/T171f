@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the old device's record kept
+/^		l.d.st.forget(cur)$/d

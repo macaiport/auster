@@ -1,3 +1,3 @@
 # file: door/records.go
 # an unknown credential taken as a household device
-/rec == nil || !reDevice.MatchString/{n;s/return nil/return \&device{hash: h, id: "dmutantmutant", account: "ahousehold234"}/;}
+/rec == nil || !reDevice.MatchString/{n;s/return nil/return \&device{hash: h, id: "dmutantmutant", account: "ahousehold234", network: true}/;}

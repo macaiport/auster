@@ -4,14 +4,16 @@
 #   credential, and a streamed answer arrives over TLS chunk by chunk; an unknown credential gets nothing.
 # - The cookie: __Host-auster with Secure, HttpOnly, SameSite=Lax, Path=/ and a Max-Age of 34560000, set again on a
 #   request when the device's door/seen is missing or an hour old, and not on the next; auster-local on the loopback
-#   listener with HttpOnly, SameSite=Lax and Path=/, without Secure.
+#   listener with HttpOnly, SameSite=Lax and Path=/, without Secure; a credential paired there is good there alone
+#   (every server on 127.0.0.1 receives that cookie, RFC 6265 section 8.5).
 # - Labels: a User-Agent holding escape sequences gives a label from the fixed list and the time; an admin's label
 #   is kept; every label written matches AU_RE_LABEL.
 # - Nothing kept in the clear: after pairing and chatting, no code or credential is in any record or log under the
 #   data root but door/probe, which holds Auster's own; credentials are there as hashes.
 # Mutants: T170a (an unknown credential taken as a device), T170b (the answer flushed only at its end), T170c (no
 # Max-Age), T170d (Secure on the loopback cookie), T170e (SameSite=Strict), T170f (the cookie set on every request),
-# T170g (the User-Agent stored as the label), T170h (the credential written as is).
+# T170g (the User-Agent stored as the label), T170h (the credential written as is),
+# T170i (a loopback credential good on every listener).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 RE_LABEL="^[A-Za-z0-9][A-Za-z0-9 ,:'.-]{0,39}$"
@@ -68,6 +70,11 @@ case "$c2" in
   'auster-local='*'; Path=/; Max-Age=34560000; HttpOnly; SameSite=Lax') ok "the loopback cookie is auster-local, HttpOnly, SameSite=Lax, Path=/, without Secure" ;;
   *) bad "the loopback cookie is [$c2]" ;;
 esac
+lcred=$(echo "$c2" | sed -n "s/^auster-local=\([0-9a-f]*\);.*/\1/p")
+same "$(sed -n "s/^reach	//p" "$DOOR/devices/$(hash_of "$lcred")" 2> /dev/null)" loopback "a device paired on the loopback listener is recorded as reaching it alone"
+same "$(sed -n "s/^reach	//p" "$DOOR/devices/$(hash_of "$cred")")" network "a device paired over HTTPS reaches every listener"
+same "$(dc_local /v1/models -o /dev/null -w "%{http_code}" -b "auster-local=$lcred")" 200 "the loopback credential is good on the loopback listener"
+same "$(dc /v1/models -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $lcred")" 401 "and refused on HTTPS, since every server on 127.0.0.1 receives its cookie"
 
 # Labels
 same "$(sed -n 's/^label	//p' "$DOOR/names/$dev")" "A browser, paired $(date '+%-d %B') $(sed -n 's/^label	A browser, paired [0-9]* [A-Za-z]* //p' "$DOOR/names/$dev")" \

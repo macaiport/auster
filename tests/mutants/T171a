@@ -1,0 +1,3 @@
+# file: door/records.go
+# the session's file made from the request
+s/^	if !reSession.MatchString(session) || !isFile(s.path("sessions", session)) {$/	if !reSession.MatchString(session) {/

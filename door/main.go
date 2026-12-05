@@ -2,14 +2,14 @@
 // llama-server, which listens on 127.0.0.1 alone. Go's standard library only. Started by the door job
 // (common/auster-door, launchd's local.auster.door) with its listeners:
 //
-//	frontdoor --data <data root> --name <name>.local --https <address>:<port> --trust <address>:<port>|none
-//	  --loopback <port> --engine 127.0.0.1:<port> --recipe <recipe id> --bound <file>
+//		frontdoor --data <data root> --name <name>.local --https <address>:<port> --trust <address>:<port>|none
+//		  --loopback <port> --engine 127.0.0.1:<port> --recipe <recipe id> --bound <file>
 //
-//   - HTTPS at the home address: the chat page, the API and pairing, for paired devices, with the certificate the
-//     Mac's own authority signed (door/tls/server.crt); plain HTTP on its port gets a redirect or a refusal.
-//   - The trust listener, plain HTTP at the old port on the recorded home address: the trust step and nothing of
-//     the API; none away from home.
-//   - The loopback listener, 127.0.0.1 at the old port: the Mac's own browser, by `auster open`.
+//	  - HTTPS at the home address: the chat page, the API and pairing, for paired devices, with the certificate the
+//	    Mac's own authority signed (door/tls/server.crt); plain HTTP on its port gets a redirect or a refusal.
+//	  - The trust listener, plain HTTP at the old port on the recorded home address: the trust step and nothing of
+//	    the API; none away from home.
+//	  - The loopback listener, 127.0.0.1 at the old port: the Mac's own browser, by `auster open`.
 //
 // Each listener is bound to its own address, never every address, and answers only to its own names. Ports may be
 // 0 (the tests), and the ports bound are written to --bound as a record. It logs to the data root's logs/door.log,
@@ -172,7 +172,7 @@ func main() {
 		origins: []string{"https://" + hostHTTPS}, cookie: "__Host-auster"})
 	hs.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert}}
 	go func() {
-		errs <- hs.ServeTLS(capListener(sortPlain(hl, hostHTTPS, "https://"+hostHTTPS, logf), connsMax), "", "")
+		errs <- hs.ServeTLS(sortPlain(capListener(hl, connsMax), hostHTTPS, "https://"+hostHTTPS, logf), "", "")
 	}()
 	if tl != nil {
 		names := []string{fmt.Sprintf("%s:%d", trustAddr, d.trustPrt), fmt.Sprintf("%s:%d", lname, d.trustPrt)}

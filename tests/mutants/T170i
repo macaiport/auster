@@ -1,0 +1,3 @@
+# file: door/routes.go
+# a loopback credential good on every listener
+s/^	if d == nil || (!d.network \&\& !l.local()) {$/	if d == nil {/

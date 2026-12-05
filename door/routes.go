@@ -216,7 +216,7 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 		l.pair(w, r, curCookie)
 		return
 	}
-	d := l.d.st.lookup(cred)
+	d := l.device(cred)
 	if d == nil || r.URL.RawPath != "" {
 		refuse(w, r, l.local())
 		return
@@ -312,6 +312,17 @@ func defaultLabel(kind string, now time.Time) string {
 	return label
 }
 
+// device: the device a credential names, if it may be used on this listener. A device paired on the loopback
+// listener holds a cookie that every server on 127.0.0.1 receives, whoever runs it (RFC 6265, section 8.5): another
+// account on the Mac, or a sandboxed app, which cannot run `auster pair`. So its credential is good there alone.
+func (l *listener) device(cred string) *device {
+	d := l.d.st.lookup(cred)
+	if d == nil || (!d.network && !l.local()) {
+		return nil
+	}
+	return d
+}
+
 // pair: POST /pair, JSON {"code", "touch", "replace"}: the code for a credential (section 7).
 func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string) {
 	now := l.d.now()
@@ -358,7 +369,7 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 	}
 	var cur *device
 	if curCookie != "" {
-		cur = l.d.st.lookup(curCookie)
+		cur = l.device(curCookie)
 	}
 	if cur != nil && cur.account == c.account {
 		l.d.st.dropCode(h)
@@ -383,7 +394,7 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 	if label == "-" {
 		label = defaultLabel(kind, now)
 	}
-	cred, d, err := l.d.st.newDevice(c.account, kind, label, now)
+	cred, d, err := l.d.st.newDevice(c.account, kind, label, !l.local(), now)
 	if err != nil {
 		l.d.logf("pairing failed: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed"})
