@@ -228,7 +228,9 @@ rest stay in phase 7.
 - M9 runs during phase 4, so the app's plan starts from a measurement.
 
 **What it needs that phase 4 does not:** the Apple Developer Program for anything beyond the owner's own devices,
-and Apple's review; a privacy statement for the App Store; its own update path.
+and Apple's review; a privacy statement for the App Store; its own update path. While Auster is a beta, testers get
+it through TestFlight, not the App Store ("Demos, betas, and trial versions of your app don't belong on the App
+Store", Apple's guideline 2.2, read 2026-12-04), and TestFlight's testers may not be paid or rewarded in any way.
 
 ## 7. Pairing: a trust code, then a pairing code (FD5, FD14)
 

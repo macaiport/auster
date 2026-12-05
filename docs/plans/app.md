@@ -344,8 +344,9 @@ day (sources at the end); **none of it is measured yet**. It is the start of the
    macOS's dialog saying Apple checked it for malicious software, and an app whose first open runs the
    installer in Terminal (as `Update Auster.command` does for an update) could sit beside the one-line install.
    A per-user installer package exists on paper but is poorly maintained, and is not proposed.
-6. **What it needs from the owner:** a Developer ID Application certificate, which only the account holder can
-   make; credentials for Apple's notary service, of which an App Store Connect API key is the kind a CI runner
+6. **What it needs from the owner:** an Apple Developer account, which will be an organization's, the owner's LLC,
+   registered once its D-U-N-S number arrives (owner, 2026-12-04: "registered with apple in the next week or so");
+   a Developer ID Application certificate, which only the account holder can make; credentials for Apple's notary service, of which an App Store Connect API key is the kind a CI runner
    can hold as secrets. An expired certificate does not stop apps signed with a secure timestamp; a revoked one
    does.
 
@@ -361,10 +362,32 @@ day (sources at the end); **none of it is measured yet**. It is the start of the
    the first only.
 5. What changes in LaunchServices, preferences and privacy permissions when the identifier changes.
 
+**Not the Mac App Store** (read 2026-12-04, when the owner asked whether Auster could go there once the front door
+is written; Apple's App Review Guidelines as published that day, sections 1 to 4.8 read). It is not a question of
+stability: the store's rules do not fit how Auster works.
+- **No code downloaded to add features** (2.4.5(iv), 2.5.2). Auster fetches the engine from llama.cpp's releases
+  and checks its sha256 (the v0.1 plan's BD2), and a recipe can name another engine. In the store the engine would
+  ship inside the app, and every new llama.cpp build would be an app release through Apple's review.
+- **Updates only through the store** (2.4.5(vii)), so `auster update` would go.
+- **One bundle, packaged with Xcode, no installer of its own, sandboxed to its own container** (2.4.5(i) and (ii),
+  2.5.2). The installer, the data root and the launch agents as they are would go.
+- **Starting at login, or running after the person quits, only with their consent** (2.4.5(iii)).
+- **A download needed at first launch,** a model for one, is allowed if the app says its size and asks first
+  (4.2.3).
+- **A server on the local network:** nothing in the part read covers it, so it would be a risk at review.
+
+A Mac App Store Auster would so be a different product: one app with its engine inside, updated on Apple's
+schedule. What it would bring is a sandbox, which the engine runs without today (BD16). Not for v0.x. The way to a
+standard Mac install is item 5's notarized download; notarization is an automated check for malicious software,
+not a review, and asks nothing about stability. The iPhone and iPad app is another matter: outside the EU the App
+Store is its only way onto other people's devices, by TestFlight while Auster is a beta (2.2;
+`docs/plans/front-door.md`, section 6a).
+
 Sources: Apple's "Placing content in a bundle", "Updating Mac software", "Notarizing macOS software before
 distribution" and the `CFBundleIdentifier` and `NSUpdateSecurityPolicy` references; technotes TN3125, TN3126,
 TN3147 and TN3161; WWDC22 session 10096, "What's new in privacy"; Apple staff's answers on the developer forums,
-threads 720057 (the launcher) and 779326 (replacing a whole bundle).
+threads 720057 (the launcher) and 779326 (replacing a whole bundle); for the Mac App Store, the App Review
+Guidelines (read 2026-12-04).
 
 ## Review log
 

@@ -238,10 +238,14 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
-Auster that opens the chat page ([`docs/plans/app.md`](docs/plans/app.md), built 2026-11-28). **The owner registers as an Apple Developer in the week of 2026-11-30** (2026-11-28), so that
+Auster that opens the chat page ([`docs/plans/app.md`](docs/plans/app.md), built 2026-11-28). **The Apple Developer account will be an organization's, the owner's LLC, registered within about a week of
+2026-12-04, once its D-U-N-S number arrives** (owner, 2026-12-04; first planned for the week of 2026-11-30), so that
 Auster's app can later be signed and notarized. What Apple's documentation says that needs, not yet measured, is
 in the app plan's section 12: a small compiled launcher, the signed app as a release file fetched by sha256, and
-once notarized, a replacement made only by software of the same developer team. That is a plan of its own.
+once notarized, a replacement made only by software of the same developer team. That is a plan of its own. **The
+Mac App Store does not fit Auster** (its rules bar downloading the engine and updating outside the store; the app
+plan's section 12, read 2026-12-04): the Mac's standard install is a notarized download, and the iPhone and iPad app
+goes through TestFlight while Auster is a beta.
 
 **Parked, for later discussion** (not phased, not in any plan): [docs/concepts/](docs/concepts/).
 - [central-services.md](docs/concepts/central-services.md): a central service that Auster works
