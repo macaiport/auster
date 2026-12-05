@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the rename made onto an existing door/
+/^  if \[ -e "\$d" \] || \[ -L "\$d" \]; then rm -rf "\$d" || { AU_DOOR_WHY="the door folder an earlier try left/d

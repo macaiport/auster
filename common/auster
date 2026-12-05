@@ -1496,13 +1496,17 @@ au_rollback_programs() { # -> B3 step 6's way back (D3.6, BD18, T94): the progra
     if [ "$n" = auster ]; then mv -f "$f" "$AU_DATA/bin/auster"; else mv -f "$f" "$AU_DATA/jobs/$n"; fi ||
       { au_say "$n could not be put back; jobs/previous keeps the programs not yet put back, and \`auster rollback\` tries again."; return 1; }
   done
-  if [ "$door" = 0 ]; then   # programs that know no front door: its job unloaded and its file deleted; door/ stays
+  if [ "$door" = 0 ]; then   # programs that know no front door: its job unloaded, its file and its two programs deleted,
+    # so that jobs/ is theirs again and a later update keeps no front door in jobs/previous/; door/ stays
     au_job_loaded "$AU_LABEL_DOOR" && launchctl bootout "gui/$AU_UID/$AU_LABEL_DOOR"
-    rm -f "$(au_job_file "$AU_LABEL_DOOR")"
+    rm -f "$(au_job_file "$AU_LABEL_DOOR")" "$AU_DATA/jobs/auster-door" "$AU_DATA/jobs/frontdoor"
   fi
   rm -rf "$prev" "$AU_DATA"/builds/r*/start "$AU_DATA/_update/engine" "$AU_DATA/builds/stopped"
   au_lock_release
   au_say "The previous programs are back in place. They start the server and check it:"
+  if [ "$door" = 0 ] && [ -d "$AU_DATA/keys" ]; then
+    au_say "They serve without the front door, with keys: every device's old key works again, so a device lost since the update is revoked again with \`auster key revoke\`."
+  fi
   /bin/bash "$AU_DATA/bin/auster" start
 }
 

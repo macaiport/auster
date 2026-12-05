@@ -17,6 +17,9 @@
 #   job_calls N         the stub launchctl's calls after line N of STUB_LOG that start, stop or change a job
 #   engine_pid          the process of the engine the engine job started, or none
 #   says_not TEXT LABEL ok when the run's output does not hold TEXT
+#   v013_mac            a Mac as v0.1.3's own installer leaves it (tree_v013: keys/, the engine on the home address, two
+#                       jobs, no door/), the route to release's install.sh, a TMPDIR of the test's own, and release naming
+#                       this tree as v0.2.0 at COMMIT2: the move to the front door waiting (front-door.md, section 13)
 # and for the test in isolation and the switch (U5's last part: T9, T16, T24, T25, T28, T31 to T33, T55, T60, T94, T99,
 # T109, T115):
 #   CPORT               the candidate's port, the first free one from 18484 (B3 step 10)
@@ -95,3 +98,13 @@ job_calls() { tail -n +$(($1 + 1)) "$STUB_LOG" | grep -E '^launchctl (enable|dis
 engine_pid() { cat "$STUB_LAUNCHCTL_DIR/pids/$EJOB" 2>/dev/null || echo none; }
 
 says_not() { if grep -qF -- "$1" "$W/out"; then bad "$2: $(head -c 3000 "$W/out")"; else ok "$2"; fi; }
+
+v013_mac() {
+  install_env
+  tree_v013 "$COMMIT"
+  run_install $'no\nyes\nipad\n' "$IR"
+  [ "$RC" = 0 ] || { bad "v0.1.3's install: exit $RC: $(tail -n 15 "$W/out")"; done_; }
+  curl_route GET "$INSTALL_SH" 200 "$INSTALL_FX"
+  mkdir -p "$W/tmp" && export TMPDIR="$W/tmp/"
+  release_at v0.2.0 "$COMMIT2"
+}

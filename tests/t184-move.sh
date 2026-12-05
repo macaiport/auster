@@ -14,16 +14,7 @@
 . "$TESTS/job-helpers.sh"
 . "$TESTS/command-helpers.sh"
 . "$TESTS/update-run-helpers.sh"
-v013() { # -> a Mac as v0.1.3's installer leaves it, the engine running; a release of this tree waiting
-  install_env
-  tree_v013 "$COMMIT"
-  run_install $'no\nyes\nipad\n' "$IR"
-  [ "$RC" = 0 ] || { bad "v0.1.3's install: exit $RC: $(tail -n 15 "$W/out")"; done_; }
-  curl_route GET "$INSTALL_SH" 200 "$INSTALL_FX"
-  mkdir -p "$W/tmp" && export TMPDIR="$W/tmp/"
-  release_at v0.2.0 "$COMMIT2"
-}
-v013
+v013_mac
 LA=$H/Library/LaunchAgents
 [ -d "$DATA/keys" ] && [ ! -e "$DATA/door" ] && [ ! -e "$LA/local.auster.door.plist" ] && ok "v0.1.3's install: keys/, no door/, no door job" ||
   bad "not v0.1.3's install: $(ls "$DATA") / $(ls "$LA")"
@@ -55,7 +46,7 @@ says "Keep this window open until the device has paired." "  ...which runs"
 
 # --- a second Mac: the copy of the last program fails
 install_cleanup
-v013
+v013_mac
 LA=$H/Library/LaunchAgents
 mkdir "$DATA/jobs/frontdoor" && chmod 500 "$DATA/jobs/frontdoor"
 update_run $'yes\n'
