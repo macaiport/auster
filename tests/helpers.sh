@@ -103,11 +103,13 @@ make_home() { # PARENT [--zprofile-link] [--data-root-link] [--applications] [--
 
 app_run() { # -> the app's program, ~/Applications/Auster.app/Contents/MacOS/Auster, run as a double-click runs it: by its
   # own path, with an empty environment but HOME=$H, TMPDIR, the PATH of the stubs and the bare tools, and stub_env's
-  # variables (STUB_ALERT_LOG and STUB_CLIP among them), standard input from /dev/null, so that no real alert or browser
-  # is ever reached. Its output in $W/out, its exit code in RC
+  # variables (STUB_ALERT_LOG, STUB_CLIP and the stub openssl's among them), standard input from /dev/null, so that no
+  # real alert or browser is ever reached. Its output in $W/out, its exit code in RC
   env -i HOME="$H" PATH="$PATH" TMPDIR="$TMPDIR" STUB_DIR="$STUB_DIR" STUB_LOG="$STUB_LOG" STUB_CURL_DIR="$STUB_CURL_DIR" \
     STUB_ENGINE_DIR="$STUB_ENGINE_DIR" STUB_LAUNCHCTL_DIR="$STUB_LAUNCHCTL_DIR" STUB_PS_TABLE="$STUB_PS_TABLE" \
     STUB_NOTIFY_LOG="$STUB_NOTIFY_LOG" STUB_CMD_DIR="$STUB_CMD_DIR" STUB_ALERT_LOG="$STUB_ALERT_LOG" STUB_CLIP="$STUB_CLIP" \
+    STUB_OPENSSL_RAND_COUNTER="${STUB_OPENSSL_RAND_COUNTER:-}" STUB_OPENSSL_RAND_HEX="${STUB_OPENSSL_RAND_HEX:-}" \
+    STUB_OPENSSL_RAND_FILE="${STUB_OPENSSL_RAND_FILE:-}" \
     "$H/Applications/Auster.app/Contents/MacOS/Auster" > "$W/out" 2>&1 < /dev/null
   RC=$?
 }
