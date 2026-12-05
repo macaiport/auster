@@ -195,8 +195,8 @@ func streamQuery(r *http.Request, prefix string) string {
 	return conv
 }
 
-// lookupBody: a new body for POST /v1/streams/lookup from the string ids of the one it parsed, each prefixed; false
-// when it does not parse.
+// lookupBody: a new body for POST /v1/streams/lookup from the ids of the one it parsed that are strings not empty,
+// each prefixed; false when it does not parse.
 func lookupBody(body []byte, prefix string) ([]byte, bool) {
 	var in struct {
 		IDs []json.RawMessage `json:"conversation_ids"`
@@ -206,9 +206,9 @@ func lookupBody(body []byte, prefix string) ([]byte, bool) {
 	}
 	ids := []string{}
 	for _, raw := range in.IDs {
-		var s string
-		if json.Unmarshal(raw, &s) == nil {
-			ids = append(ids, prefix+s)
+		var s *string // null gives nil, where a string would take it as ""
+		if json.Unmarshal(raw, &s) == nil && s != nil && *s != "" {
+			ids = append(ids, prefix+*s)
 		}
 	}
 	out, _ := json.Marshal(map[string][]string{"conversation_ids": ids})

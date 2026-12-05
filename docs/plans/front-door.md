@@ -3,7 +3,7 @@
 > **🔧 As-built (2026-12-05):** partial, on the branch `front-door` (not merged; v0.1.4 is cut from `main` first). Built so
 > far: the program in `door/` (Go 1.27.4, standard library only), `common/frontdoor` and `common/frontdoor.src` from
 > `tools/build-frontdoor`, the stub engine that listens (`tests/stub-engine.pl`), the test client
-> (`tests/door-client.sh`), T170 to T174 with their mutants. Deviations so far: (1) LibreSSL 3.3.6 `genpkey` writes
+> (`tests/door-client.sh`), T170 to T177 with their mutants, and `door/door_test.go`. Deviations so far: (1) LibreSSL 3.3.6 `genpkey` writes
 > an EC key with explicit curve parameters, which Go refuses ("x509: invalid ECDSA parameters") and RFC 5480 forbids
 > in certificates, so every `genpkey` adds `-pkeyopt ec_param_enc:named_curve` (FD13); (2) `go build` links as
 > `a.out`, so the ad hoc signature's identifier is `a.out` whatever `-o` names, and the build stays reproducible;

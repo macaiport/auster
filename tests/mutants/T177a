@@ -1,0 +1,3 @@
+# file: door/net.go
+# one limit for everyone
+s/^	l.mu.Lock()$/	addr = ""; l.mu.Lock()/
