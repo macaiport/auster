@@ -40,6 +40,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 
 ## Data
 
+### An answer's length followed the engine's cache, not the path being measured (2026-12-04)
+- **Symptom:** M6 timed one streamed answer at temperature 0 straight from the engine (71 chunks) and then through
+  the prototype front door (87 chunks, over HTTP and HTTPS alike), which read as the proxy changing the answer.
+- **Root cause:** the count followed the engine's prompt cache, not the path: the first request read the whole
+  prompt, the next identical ones found it cached, and the CPU's answer came out longer. Run again back to back
+  with the cache in the same state, the engine and the prototype each gave 71.
+- **Prevention:** compare two paths only with the engine's cache in the same state (a warm-up request first, then
+  the paths alternated), and judge a proxy by the chunks' gaps, which the cache does not change, not by their count.
+
 ### Prose about the code drifts from the code (2026-11-29)
 - **Symptom:** a fact-check of the guide's pages against the code found eleven wrong sentences, then ten more on two
   later pages: the engine "has its network switched off" (it is started `--offline` and still listens), `auster

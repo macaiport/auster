@@ -26,7 +26,8 @@ on 2026-11-26 (household first, which phase 2 still is), the concept's roadmap, 
 door noted earlier on 2026-12-01, which it takes up whole.
 
 What follows from it, each to be settled in the front door's plan ([`docs/plans/front-door.md`](docs/plans/front-door.md), drafted
-2026-12-04, checked the same day and to be reworked; its FD2 finds the signing below not needed to run, measured on the engine):
+2026-12-04, checked, reworked and checked again the same day, build-ready with fixes; its FD2 finds the signing below
+not needed to run, measured on the engine and on a prototype under launchd (`docs/phase-4.md`)):
 - **Until phase 7, a household's client is a browser:** the engine's own chat page, and the Auster app that opens it,
   both built. Pairing first works in a browser; credentials kept in a device's Keychain come with a thin app for iPhone and
   iPad right after phase 4 (the plan's section 6a).

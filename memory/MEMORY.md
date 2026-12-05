@@ -11,7 +11,8 @@ local memory for this project, which is never committed.
   household's Mac, nothing else installed; tests in `tests/run.sh` with mutants. US English spelling (2026-11-30)
 - Phase: v0.1.0 to v0.1.3 released (2026-12-02 to 12-04); Terminal finding `auster`, built on the branch
   `terminal`, waits for v0.1.4; next built is phase 4, the front door (checked, decisions accepted, measurements
-  by hand first: M5 and M6 done 2026-12-04 in `docs/phase-4.md`, the rest with the owner's devices), then phase 3's coding recipe (context 32K to 128K decided) — see [SPEC.md](../SPEC.md)
+  by hand first: M5 and M6 done 2026-12-04 in `docs/phase-4.md`, the rest with the owner's devices), then
+  phase 3's coding recipe (context 32K to 128K decided) — see [SPEC.md](../SPEC.md)
 - Required from the first release: a built-in update, for Auster itself and for its models
 - Remote: `macaiport/auster`, public since 2026-11-26
 
