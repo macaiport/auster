@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the excluded addresses left off
+s/^nameConstraints = critical, permitted;DNS:local, .*$/nameConstraints = critical, permitted;DNS:local/

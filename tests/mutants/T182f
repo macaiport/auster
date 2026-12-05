@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# door/ added to store/ and engines/'s call
+s/tmutil addexclusion "\$AU_DATA\/store" "\$AU_DATA\/engines"/tmutil addexclusion "$AU_DATA\/store" "$AU_DATA\/engines" "$AU_DATA\/door"/

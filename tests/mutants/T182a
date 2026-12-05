@@ -1,0 +1,4 @@
+# file: common/driver.sh
+# the root's key kept
+s/^    rm -f root\.key \&\&$/    true \&\&/
+s/mv root\.crt ca\.crt ca\.key server\.crt server\.key \.\.\//mv root.key root.crt ca.crt ca.key server.crt server.key ..\//
