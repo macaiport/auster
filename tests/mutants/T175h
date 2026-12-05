@@ -1,0 +1,4 @@
+# file: door/routes.go
+# Origin required with Bearer
+/^func (l \*listener) originOK(r \*http.Request, withCookie bool) bool {$/a\
+	if _, ok := r.Header["Origin"]; !ok \&\& r.Header.Get("Authorization") != "" { return false }

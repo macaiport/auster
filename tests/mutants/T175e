@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the Origin check removed
+s/^	if !l.originOK(r, withCookie) {$/	if false {/
