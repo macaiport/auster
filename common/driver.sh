@@ -79,9 +79,10 @@
 #
 # jobs/previous/ (B3 step 6): the programs in use before an update changed them, each of AU_PROGRAMS under the last part
 # of its path in the data root (auster, auster-engine, auster-check, registry-lib.js, capability-lib.js, capability.js,
-# registry.js, mint-id, clipboard.js) with its mode; a folder of mode 0700, made whole under another name and renamed. It
-# exists from just before the new programs are renamed into place until a server check passes (au_server_check deletes
-# it), or until `auster rollback` puts them back from it and deletes it (common/auster, au_rollback_programs).
+# registry.js, mint-id, clipboard.js, auster-door, frontdoor) with its mode; a folder of mode 0700, made whole under
+# another name and renamed. It exists from just before the new programs are renamed into place until a server check
+# passes (au_server_check deletes it), or until `auster rollback` puts them back from it and deletes it (common/auster,
+# au_rollback_programs).
 #
 # The app (2026-11-28, docs/plans/app.md, section 5): its own step (au_step_app), never part of B3 step 6, never a reason
 # to restart the server, and nothing of it in AU_PROGRAMS or jobs/previous/. It copies this tree's common/app/ into the
@@ -273,11 +274,13 @@ au_bd14() { # -> refuses when the Mac already serves another recipe (BD14), befo
 
 # --- step 3: the lock and the data root ---------------------------------------------------------------
 
-# Auster's own programs (B3 steps 3 and 6), each `tree path:data-root path:mode`: bin/auster, the two jobs'
-# programs, the check job's section C (capability.js and the two files it loads from its own folder, B5 step 4),
-# registry.js, which _update/updates.sh runs from jobs/ for each recipe's line (U3, D3.3), the id minter for
-# `auster key add` (B7, A2), and clipboard.js for `auster key copy` (docs/plans/app.md, section 6). An update compares
-# them (au_programs_differ) and changes none before its yes. The app's files (common/app/) are none of them: the app has
+# Auster's own programs (B3 steps 3 and 6), each `tree path:data-root path:mode`: bin/auster, the engine job's and
+# the check job's programs, the check job's section C (capability.js and the two files it loads from its own folder, B5
+# step 4), registry.js, which _update/updates.sh runs from jobs/ for each recipe's line (U3, D3.3), the id minter for
+# accounts and devices (docs/plans/front-door.md, section 8), clipboard.js, unused since `auster key copy` went with
+# the front door and kept so that the programs v0.1.3 had are still each of AU_PROGRAMS (a rollback puts them all
+# back), and the door job's program and the front door itself (section 7). An update compares them
+# (au_programs_differ) and changes none before its yes. The app's files (common/app/) are none of them: the app has
 # its own step (au_step_app), and nothing of it goes into jobs/previous/.
 AU_PROGRAMS="common/auster:bin/auster:755 common/auster-engine:jobs/auster-engine:644
 common/auster-check:jobs/auster-check:644 common/registry-lib.js:jobs/registry-lib.js:644
@@ -1793,6 +1796,7 @@ au_update_question() { # -> 0 on a yes, 1 on a no (D3.6 step 2), for the recipe 
     au_say "  Programs    Auster's own programs were changed by an earlier update and never checked: the server restarts"
     au_say "              once to check them first."
   fi
+  au_move_words
   au_say ""
   if [ "$AU_MODE" = people ]; then
     au_yes "Change ${AU_JLABEL:-this recipe} to $AU_JP people at a time now?" && return 0
@@ -1813,10 +1817,24 @@ au_update_question() { # -> 0 on a yes, 1 on a no (D3.6 step 2), for the recipe 
   return 1
 }
 
+au_move_words() { # -> the question's lines for the move to the front door (docs/plans/front-door.md, section 13), when
+  # this update makes it: Auster's own programs change, or jobs/previous/ is checked again, and door/ is not yet whole
+  # or keys/ is still there (au_update_programs, AU_MOVING). Conversations live in each browser, by its address
+  # (docs/phase-2.md, section 16)
+  [ "$AU_PROGRAMS_CHANGE" = 1 ] || [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ] || return 0
+  if au_dir_ok "$AU_DATA/door" && [ ! -e "$AU_DATA/keys" ] && [ ! -L "$AU_DATA/keys" ]; then return 0; fi
+  au_say "  Front door  Devices reach the server through its front door from now on, at a new https:// address: each"
+  au_say "              device pairs once, with \`auster pair\`, which starts here once the check has passed. The old keys"
+  au_say "              stop working when the server restarts. A device's conversations stay in its browser at the old"
+  au_say "              address and are not shown at the new one; this Mac's own browser keeps its address and its"
+  au_say "              conversations."
+}
+
 au_update_programs_question() { # -> 0 on a yes, 1 on a no: Auster's own programs change and no recipe does (B3 step 6)
   au_say ""
   au_say "Auster's own programs change (${AU_FROM:+from $AU_FROM }to $AU_VERSION), and no recipe on this Mac changes."
   au_say "  Programs    They are put in place, and the server restarts once to check them: a few seconds without answers."
+  au_move_words
   au_say ""
   au_yes "Update Auster's programs now?" && return 0
   au_say "Nothing was changed, and \`auster update\` offers this again."
