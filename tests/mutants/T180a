@@ -1,0 +1,3 @@
+# file: common/auster-check
+# the probe through the front door skipped
+s/^    IFS= read -r cred 2>\/dev\/null < "\$DATA\/door\/probe" \&\& .*$/    printf '%s\\t%s\\n' "$r" "$rate"; return/

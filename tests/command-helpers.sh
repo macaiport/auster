@@ -4,7 +4,7 @@
 #   cmd_install [make_home option...]   job_install, then cmd_hook; the engine is left booted out
 #   cmd_hook            the stub launchctl starts the real engine job's program, as launchd_hook does, but a
 #                       kickstart -k or a bootout waits for the engine it stops to end, as launchd does
-#   engine_up           the engine's job bootstrapped, as at a login, and the engine listening on 8484
+#   engine_up           the engine's job bootstrapped, as at a login, and the engine listening on EP (job_install)
 #   auster ARG...       bin/auster ARG... with HOME=$H, the questions answered from ANSWERS (one a line), the
 #                       QR code drawn on $W/screen; its output in $W/out and its exit code in RC
 #   login               launchd at a login: each job file in ~/Library/LaunchAgents bootstrapped, unless its job
@@ -15,7 +15,7 @@
 #   ask_engine KEY [HOST [PORT]]  the HTTP code the server gives the speed question asked with KEY (- for no key), at
 #                       HOST (10.0.0.5) and PORT (8484)
 #   qr_texts FILE       what each QR code drawn in FILE holds, one a line (tests/qr-read.js)
-#   engine_alive        0 while an engine the engine job started is alive and listening on 8484
+#   engine_alive        0 while an engine the engine job started is alive and listening on EP, the engine's port
 #   outsays TEXT LABEL  ok when the command's output holds TEXT
 # AU_SERVER_CHECK_SECS (common/auster) is 15 here, so that a check that cannot pass ends in seconds; a test
 # that expects one to fail sets it lower for that call.
@@ -58,7 +58,7 @@ EOF
 engine_alive() {
   local p
   p=$(cat "$STUB_LAUNCHCTL_DIR/pids/$EJOB" 2>/dev/null)
-  [ -n "$p" ] && kill -0 "$p" 2>/dev/null && grep -qx "pid=$p" "$STUB_ENGINE_DIR/ports/8484" 2>/dev/null
+  [ -n "$p" ] && kill -0 "$p" 2>/dev/null && grep -qx "pid=$p" "$STUB_ENGINE_DIR/ports/$EP" 2>/dev/null
 }
 
 engine_up() {
