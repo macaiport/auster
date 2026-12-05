@@ -1,0 +1,3 @@
+# file: common/auster
+# revoke rebuilds door/devices/ from a listing less the device and renames it over
+s|^  rm -f "\$AU_DATA/door/devices/\$1" 2>/dev/null$|  local d="$AU_DATA/door" f; rm -rf "$d/.devices.new"; mkdir -m 700 "$d/.devices.new"; for f in "$d"/devices/*; do [ "${f##*/}" = "$1" ] \|\| cp -p "$f" "$d/.devices.new/"; done; sleep 0.3; mv "$d/devices" "$d/.devices.old" \&\& mv "$d/.devices.new" "$d/devices" \&\& rm -rf "$d/.devices.old"|

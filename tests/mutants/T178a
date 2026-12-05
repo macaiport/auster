@@ -1,0 +1,3 @@
+# file: common/auster
+# the pairing code drawn before the session is marked trusted
+s/^    if \[ -f "\$AU_DATA\/door\/sessions\/\$s\.trusted" \] \&\& { \[ -z/    if { [ -z/

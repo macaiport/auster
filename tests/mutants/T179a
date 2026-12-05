@@ -1,0 +1,3 @@
+# file: common/auster
+# revoke restarts the engine
+s/^  au_say "\$label is revoked: /  au_engine_restart; au_say "$label is revoked: /

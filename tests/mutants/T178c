@@ -1,0 +1,4 @@
+# file: common/auster
+# one session file for every run
+s/^  s=\${s:0:11}$/  s=AAAAAAAAAAA/
+s/ \&\& \[ ! -e "\$AU_DATA\/door\/sessions\/\$s" \] || return 1$/ || return 1/

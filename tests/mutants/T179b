@@ -1,0 +1,3 @@
+# file: common/auster
+# the list off by one
+s/AU_PICK=\$((AU_REPLY - 1)); return 0; fi$/AU_PICK=$AU_REPLY; return 0; fi/

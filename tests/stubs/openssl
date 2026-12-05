@@ -9,6 +9,8 @@
 #   to the count and gives N bytes, each the count's low byte, so that every call of a run differs and
 #   has the length asked for (01 01 ..., then 02 02 ...).
 #   dgst -sha256 [FILE], sha256 [FILE]   the file's sha256 (by shasum), in the Mac's own openssl's form
+#   genpkey, req, x509, pkey, verify, and dgst with -binary   passed to /usr/bin/openssl, logged as every call is,
+#   so that the authority and its certificates are real (front-door.md, sections 6 and 15)
 . "$(dirname "$0")/../stub-lib.sh"
 stub_begin "$@"
 next_hex() {
@@ -21,6 +23,9 @@ next_hex() {
     [ -n "$h" ] || stub_untold "set STUB_OPENSSL_RAND_HEX or STUB_OPENSSL_RAND_FILE"
   fi
 }
+case "${1:-}: $* " in
+  genpkey:*|req:*|x509:*|pkey:*|verify:*|dgst:*" -binary "*) exec /usr/bin/openssl "$@" ;;
+esac
 case "${1:-}" in
   rand)
     if [ -n "${STUB_OPENSSL_RAND_COUNTER:-}" ]; then

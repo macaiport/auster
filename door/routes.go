@@ -373,7 +373,7 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 	}
 	if cur != nil && cur.account == c.account {
 		l.d.st.dropCode(h)
-		l.d.st.mark(c.session, "paired", "device", cur.id)
+		l.d.st.mark(c.session, "paired", "device", cur.id, "already", "1")
 		l.d.logf("pairing: device %s was already paired to account %s; the code died unused", cur.id, c.account)
 		writeJSON(w, http.StatusOK, map[string]any{"paired": true, "already": true})
 		return

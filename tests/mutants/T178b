@@ -1,0 +1,3 @@
+# file: common/auster
+# the exit trap leaves the code's record
+/^  \[ -z "\${AU_CODE_HASH:-}" \] || rm -f "\$AU_DATA\/door\/codes\/\$AU_CODE_HASH"$/d

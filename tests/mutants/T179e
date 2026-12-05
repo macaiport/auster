@@ -1,0 +1,3 @@
+# file: common/auster
+# the probe listed by `auster device`
+s/^    \[ "\$AU_RV_probe" = 0 \] \&\& \[\[ \$AU_RV_id =~ \$AU_RE_DEVID \]\] || continue$/    [[ $AU_RV_id =~ $AU_RE_DEVID ]] || continue/

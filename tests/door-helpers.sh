@@ -3,6 +3,8 @@
 # (tests/door-client.sh). Every listener is on a loopback address at a port the system picks; the .local name is
 # given to curl with --resolve. Real openssl, curl and perl, by their paths: nothing here goes through the stubs.
 #
+#   (DOOR_HOME=1 set before sourcing puts the data root in a home folder, $DH, as Auster's own commands find it:
+#   $DH/Library/Application Support/Auster, the home's path holding a space, an apostrophe and &)
 #   door_fixture             a data root ($DDATA) with logs/ and door/ as the installer makes it: the authority
 #                            (the root's key deleted), the certificate for $DNAME, door/engine.keys, the household
 #                            account ($HA) and the probe ($PROBE, its device $PD)
@@ -15,9 +17,18 @@
 #                            door_up's ARGS replace its listeners' defaults, e.g. --trust none
 #   door_down, engine_down   stop them; both are stopped when the test ends
 #   requests_to PATH         the stub engine's request folders for PATH, oldest first
+#   door_bash_records [TRUST-ADDRESS]   door/start and door/ports as the door job and the installer write them for the
+#                            front door door_up started: serving at 127.0.0.1, the trust listener on TRUST-ADDRESS (-
+#                            for none), the old port the loopback listener's
 . "$TESTS/door-client.sh"
 DW=$(mktemp -d "${TMPDIR:-/tmp}/door.XXXXXX")
-DDATA="$DW/data" DOOR="$DW/data/door" ER="$DW/engine" DNAME=test-mac.local
+DDATA="$DW/data" DOOR="$DW/data/door"
+if [ "${DOOR_HOME:-0}" = 1 ]; then
+  DH="$DW/the home's & more" DDATA="$DW/the home's & more/Library/Application Support/Auster"
+  DOOR="$DDATA/door"
+  mkdir -p "$DH/Library/LaunchAgents"
+fi
+ER="$DW/engine" DNAME=test-mac.local
 FD="$ROOT/common/frontdoor"
 O=/usr/bin/openssl
 HA=ahousehold234 PD=dprobeprobe23 RECIPE=rmmsi4vdvxsr4
@@ -80,7 +91,7 @@ EOF
 }
 
 door_fixture() {
-  mkdir -p "$DDATA/logs" "$ER" && chmod 700 "$DDATA"
+  mkdir -p "$DDATA/logs" "$ER" && chmod 700 "$DDATA" && : > "$DDATA/.auster-data-root"
   mkdir -m 700 "$DOOR"
   for s in accounts names devices codes sessions seen; do mkdir -m 700 "$DOOR/$s"; done
   door_tls || return 1
@@ -143,6 +154,11 @@ door_up() { # [ARGS] -> HP, TP, LP
 }
 gone_pid() { local n=0; while kill -0 "$1" 2> /dev/null; do n=$((n + 1)); [ "$n" -le 50 ] || return 1; sleep 0.1; done; }
 door_down() { [ -z "$DPID" ] || { kill "$DPID" 2> /dev/null; gone_pid "$DPID"; }; DPID=; }
+
+door_bash_records() { # [TRUST-ADDRESS]
+  rec "$DOOR/start" code serving address 127.0.0.1 trust "${1:-127.0.0.1}" name "$DNAME" boot - time "$(date +%s)"
+  rec "$DOOR/ports" https "$HP" old "$LP" engine "$EPORT"
+}
 
 requests_to() { # PATH -> the stub engine's request folders for it, oldest first
   local r

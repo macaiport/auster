@@ -1,0 +1,3 @@
+# file: common/auster
+# only the first device of an account deleted
+s/^    au_device_forget "\$h" "\$AU_RV_id"$/    au_device_forget "$h" "$AU_RV_id"; break/
