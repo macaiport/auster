@@ -1,0 +1,3 @@
+# file: common/auster-door
+# a new key at renewal
+s|^    \$O req -new -sha256 -key "\$D/tls/server.key"|    $O genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$D/tls/server.key" 2>/dev/null \&\& &|

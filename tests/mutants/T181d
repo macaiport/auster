@@ -1,0 +1,3 @@
+# file: common/auster-door
+# the old port left closed
+s/^\[ "\$trust" = - \] || tl="\$trust:\$OLD"$/:/

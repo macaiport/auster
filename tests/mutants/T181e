@@ -1,0 +1,3 @@
+# file: common/auster-door
+# the program given the job's whole environment
+s/^exec env -i PATH="\$JOB_PATH" /exec /

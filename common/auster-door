@@ -1,0 +1,320 @@
+#!/bin/bash
+# jobs/auster-door: the front door's job (docs/plans/front-door.md, section 9), run by launchd as `local.auster.door`, as
+# `/bin/bash <data root>/jobs/auster-door` with PATH=/usr/bin:/bin:/usr/sbin:/sbin and nothing else. Copied byte for
+# byte from the tree's common/auster-door, and replaced by rename, as the engine job is (common/auster-engine).
+#
+# Built with the front door (2026-12-05); its test is T181. Like the engine job it loads nothing from bin/auster, so
+# that a fault in the command cannot stop the server, and it fetches nothing. It starts jobs/frontdoor, the program
+# built from door/ (section 13a), with its listeners, and holds no key of its own: it reads the intermediate's key
+# only to sign the front door's certificate again, so the program never holds it (section 9).
+#
+# Each start, in order:
+#   1. waits while builds/paused names a live process of this boot (D3.1), at most 30 minutes; then the ownership
+#      rule (D3.1) over the whole data root, door/ among it, as the engine job applies it. Otherwise it writes
+#      nothing, says which folder, waits 60 s and exits 1. Nothing serving (no builds/<recipe id>/serving) is the
+#      same: nothing written;
+#   2. reads door/ports (section 9a): the HTTPS port, the old port (the trust page's and the loopback listener's)
+#      and the engine's port on 127.0.0.1: `ports`;
+#   3. the Mac's .local name (scutil's LocalHostName): `cert` when it has none a certificate can name;
+#   4. the address under the rule of section 9, as the engine job finds it (BD9; docs/plans/home-network.md):
+#      `no-network`, `not-home`. On the recorded home network the trust listener is on that address; under
+#      builds/network's rule `any` away from it, the HTTPS listener takes the address the engine job would take, and
+#      there is no trust listener (no trust step and no pairing away from home);
+#   5. makes the front door's certificate again when door/tls/server.crt is missing, cannot be read, names another
+#      name, or has 30 days or fewer left (FD4): the same key, door/tls/server.key, signed by the intermediate with
+#      sha256 for 397 days, followed by the intermediate, written by rename: `cert` when it cannot;
+#   6. writes door/start: `serving`;
+#   7. sets logs/door.log aside as logs/door.log.old once it has reached the program's cap, and execs the program
+#      with an empty environment but PATH.
+# A fault (steps 2 to 5) writes its code into door/start, waits 60 s and exits 1, so that launchd, which keeps the
+# job alive, starts it at most once a minute.
+#
+# The door/start record, read by `auster status`, `auster pair`, `auster open`, the server check and the check job:
+# `auster-record 1`, then six lines, each a key, a tab and a value: `code` (serving, not-home, no-network, cert,
+# ports), `address` (the HTTPS listener's, or -), `trust` (the trust listener's address, the recorded home network's,
+# or - when there is none), `name` (the .local name, or -), `boot` (kern.bootsessionuuid) and `time` (seconds since
+# 1970). Written to a temporary file and renamed.
+set -u
+export LC_ALL=C
+T=$'\t'
+JOB_PATH=/usr/bin:/bin:/usr/sbin:/sbin   # the only variable the program is given
+FAULT_SECS=60                            # steps 2 to 5: the wait before a fault exits
+PAUSE_SECS=1800                          # step 1, D3.1: the longest wait on `paused`, and its age limit
+RENEW_SECS=$((30 * 86400))               # FD4: a certificate with this long left, or less, is made again
+CERT_DAYS=397                            # FD4: a certificate's lifetime
+LOG_CAP=1048576                          # door/main.go's logCap: logs/door.log is set aside at this size
+here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
+DATA=${here%/jobs}
+[ "$DATA" != "$here" ] || { echo "auster-door: not in a data root's jobs folder" >&2; exit 1; }
+D="$DATA/door"
+
+RE_RECIPE='^r[a-z2-7]{12}$'
+RE_PORT='^[1-9][0-9]{3,4}$'
+RE_NAME='^[A-Za-z0-9-]{1,63}$'
+RE_PID='^[1-9][0-9]{0,9}$'
+RE_BOOT='^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$'
+RE_LSTART='^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [ 123][0-9] [0-2][0-9]:[0-5][0-9]:[0-5][0-9] [0-9]{4}$'
+RE_IPV4='^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$'
+RE_ROUTER='^[0-9a-f]{2}(:[0-9a-f]{2}){5}$'
+RE_DATE='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'
+RE_NUM='^(0|[1-9][0-9]{0,8})$'
+RE_SIZE='^(0|[1-9][0-9]{0,14})$'
+
+say() { printf '%s auster-door: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
+split() { local rest=$1; F=(); while :; do case "$rest" in *"$T"*) F+=("${rest%%"$T"*}"); rest=${rest#*"$T"} ;; *) F+=("$rest"); break ;; esac; done; }
+trim() { local s=$1; s=${s#"${s%%[![:space:]]*}"}; s=${s%"${s##*[![:space:]]}"}; printf '%s' "$s"; }
+size() { stat -f %z "$1" 2>/dev/null; }
+O=openssl
+
+ME=$(id -u 2>/dev/null)
+[[ $ME =~ ^[1-9][0-9]*$ ]] || { say "it does not run as root, nor as an account it cannot name"; sleep "$FAULT_SECS"; exit 1; }
+BOOT=$(sysctl -n kern.bootsessionuuid 2>/dev/null)
+[[ $BOOT =~ $RE_BOOT ]] || BOOT=
+
+dir_ok() { # DIR -> 0 when it is a folder, not a link, owned by this account, that nobody else may write (D3.1)
+  local s m
+  [ -d "$1" ] && [ ! -L "$1" ] || return 1
+  s=$(stat -f '%u %Lp' "$1" 2>/dev/null) || return 1
+  [ "${s%% *}" = "$ME" ] || return 1
+  m=00${s#* }; m=${m: -3}
+  case "${m:1:1}${m:2:1}" in *[2367]*) return 1 ;; esac
+}
+
+own_tree() { # -> 0 when every folder in the data root, at any depth, is this account's and nobody else may write to it,
+  # and no link in it leads to a folder but inside an engine's unpacked tree; otherwise prints the first path that breaks
+  # the rule and returns 1. common/auster-engine's own_tree, copied
+  local bad
+  bad=$(cd "$DATA" 2>/dev/null && find . \( -type d \( ! -user "$ME" -o -perm +022 \) \) -print -o \
+    \( -type l ! -path './engines/*/root/*' -exec test -d {} \; \) -print 2>/dev/null) || { printf '.'; return 1; }
+  [ -z "$bad" ] && return 0
+  printf '%s' "${bad%%$'\n'*}"
+  return 1
+}
+
+NAME=
+start_record() { # CODE ADDRESS TRUST -> door/start, by rename
+  local t="$D/.start.new.$$"
+  printf 'auster-record 1\ncode\t%s\naddress\t%s\ntrust\t%s\nname\t%s\nboot\t%s\ntime\t%s\n' "$1" "$2" "$3" \
+    "${NAME:--}" "${BOOT:--}" "$(date +%s)" > "$t" && mv -f "$t" "$D/start"
+}
+fault() { # CODE SENTENCE -> door/start says CODE; the job waits 60 s, then exits
+  start_record "$1" - -
+  say "$1: $2 It waits $FAULT_SECS s, then exits, and launchd starts it again."
+  sleep "$FAULT_SECS"
+  exit 1
+}
+
+paused_live() { # -> 0 while builds/paused names a process of this boot that is alive (D3.1), and is not older than 30
+  # minutes. common/auster-engine's paused_live, copied
+  local f="$DATA/builds/paused" line s m
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  [ "$(size "$f")" -le 4096 ] || return 1
+  [ "$(wc -l < "$f" | tr -d ' ')" = 1 ] && [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
+  IFS= read -r line < "$f" || return 1
+  split "$line"
+  [ "${#F[@]}" -eq 4 ] && [ "${F[0]}" = 'auster-record 1' ] || return 1
+  [[ ${F[1]} =~ $RE_PID ]] && [[ ${F[2]} =~ $RE_BOOT ]] && [[ ${F[3]} =~ $RE_LSTART ]] || return 1
+  m=$(stat -f %m "$f" 2>/dev/null) || return 1
+  [ $(( $(date +%s) - m )) -le "$PAUSE_SECS" ] || return 1
+  [ -n "$BOOT" ] && [ "${F[2]}" = "$BOOT" ] || return 1
+  s=$(ps -p "${F[1]}" -o lstart= 2>/dev/null) || return 1
+  [ "$(trim "$s")" = "${F[3]}" ]
+}
+
+ports_read() { # -> HTTPS, OLD and ENGINE from door/ports (section 9a), and 0, when the whole record reads: `auster-record
+  # 1`, then `https`, `old` and `engine` in that order, each a port, one tab before each value, every line ending in a
+  # newline; bound 4,096 bytes. 1 otherwise, a record of a newer format among them
+  local f="$D/ports" l n=0 v=()
+  HTTPS= OLD= ENGINE=
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 4096 ] || return 1
+  [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    split "$l"
+    [ "${#F[@]}" -eq 2 ] && [[ ${F[1]} =~ $RE_PORT ]] && [ "${F[1]}" -le 65535 ] || return 1
+    case "$n:${F[0]}" in 2:https|3:old|4:engine) v+=("${F[1]}") ;; *) return 1 ;; esac
+  done < "$f"
+  [ "$n" = 4 ] || return 1
+  [ "${v[0]}" != "${v[1]}" ] && [ "${v[0]}" != "${v[2]}" ] && [ "${v[1]}" != "${v[2]}" ] || return 1
+  HTTPS=${v[0]} OLD=${v[1]} ENGINE=${v[2]}
+}
+
+mac_read() { # -> MAC_ROUTER from builds/mac, and 0, when the whole record reads. common/auster-engine's mac_read, copied
+  local f="$DATA/builds/mac" l n=0 router=
+  MAC_ROUTER=
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 1024 ] || return 1
+  [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    split "$l"
+    [ "${#F[@]}" -eq 2 ] || return 1
+    case "$n:${F[0]}" in
+      2:gpu-mib) [[ ${F[1]} =~ $RE_NUM ]] && [ "${F[1]}" -le 1048576 ] || return 1 ;;
+      3:memory-bytes) [[ ${F[1]} =~ $RE_SIZE ]] || return 1 ;;
+      4:macos) [[ ${F[1]} =~ ^[1-9][0-9]?\.(0|[1-9][0-9]?)(\.(0|[1-9][0-9]?))?$ ]] || return 1 ;;
+      5:measured) [[ ${F[1]} =~ $RE_DATE ]] || return 1 ;;
+      6:router) [[ ${F[1]} =~ $RE_ROUTER ]] || return 1; router=${F[1]} ;;
+      7:keep-awake) [[ ${F[1]} =~ ^(yes|no)$ ]] || return 1 ;;
+      *) return 1 ;;
+    esac
+  done < "$f"
+  [ "$n" = 7 ] || return 1
+  MAC_ROUTER=$router
+}
+
+network_any() { # -> 0 when builds/network sets the rule `any`. common/auster-engine's network_any, copied
+  local f="$DATA/builds/network" line
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  [ "$(size "$f")" -le 4096 ] || return 1
+  [ "$(wc -l < "$f" | tr -d ' ')" = 1 ] && [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
+  IFS= read -r line < "$f" || return 1
+  [ "$line" = "auster-record 1${T}any" ]
+}
+
+home_address() { # -> ADDR and AT_HOME (1 when ADDR is on the recorded home network); or, in WHY, the start code that says
+  # why there is none. common/auster-engine's home_address, copied, with AT_HOME added: the trust listener is on the home
+  # network alone
+  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router first=
+  local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
+  ADDR= AT_HOME=0
+  WHY=no-network
+  hw=$(networksetup -listallhardwareports 2>/dev/null)
+  so=$(networksetup -listnetworkserviceorder 2>/dev/null)
+  while IFS= read -r line; do
+    [[ $line =~ $re_svc ]] || continue
+    dev=${BASH_REMATCH[1]}
+    case "$seen" in *" $dev "*) continue ;; esac
+    seen+="$dev "
+    printf '%s\n' "$hw" | grep -qxF "Device: $dev" || continue
+    devs+=("$dev")
+  done <<< "$so"
+  for dev in ${devs[@]+"${devs[@]}"}; do
+    a=$(ipconfig getifaddr "$dev" 2>/dev/null)
+    [[ $a =~ $RE_IPV4 ]] || continue
+    IFS=. read -r -a parts <<< "$a"
+    ok=1; for p in "${parts[@]}"; do [ "$p" -le 255 ] || ok=0; done
+    [ "$ok" = 1 ] || continue
+    case "$a" in 169.254.*) continue ;; esac
+    WHY=not-home
+    case "$a" in 10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) continue ;; esac
+    r=$(route -n get -ifscope "$dev" default 2>/dev/null)
+    if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
+    gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
+    [ "$if_" = "$dev" ] || continue
+    [[ $gw =~ $RE_IPV4 ]] || continue
+    [ -n "$first" ] || first=$a
+    mac=$(arp -n -i "$dev" "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
+    IFS=: read -r -a parts <<< "$mac"
+    [ "${#parts[@]}" -eq 6 ] || continue
+    router=; ok=1
+    for p in "${parts[@]}"; do
+      [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { ok=0; break; }
+      p=0$p; router+=${router:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
+    done
+    [ "$ok" = 1 ] || continue
+    if mac_read && [ "$MAC_ROUTER" = "$router" ]; then ADDR=$a AT_HOME=1; return 0; fi
+  done
+  if [ "$ANY" = 1 ] && [ -n "$first" ]; then ADDR=$first; return 0; fi
+  return 1
+}
+
+cert_current() { # -> 0 when door/tls/server.crt reads, names the .local name alone, and has more than 30 days left
+  local f="$D/tls/server.crt" san
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  san=$($O x509 -in "$f" -noout -text 2>/dev/null | awk '/X509v3 Subject Alternative Name/ { getline; print; exit }')
+  [ "$(trim "$san" | tr 'A-Z' 'a-z')" = "dns:$(printf '%s' "$NAME" | tr 'A-Z' 'a-z')" ] || return 1
+  $O x509 -in "$f" -noout -checkend "$RENEW_SECS" > /dev/null 2>&1
+}
+
+TMP=
+cert_renew() { # -> door/tls/server.crt made again for NAME with door/tls/server.key, the key it had (FD4), and 0; 1 when it
+  # cannot be. In a folder of door/, which Time Machine leaves out (section 9a), deleted on any exit
+  local t s
+  [ -f "$D/tls/server.key" ] && [ -f "$D/tls/ca.key" ] && [ -f "$D/tls/ca.crt" ] && [ -f "$D/tls/root.crt" ] || return 1
+  TMP=$(mktemp -d "$D/.renew.XXXXXX") || return 1
+  t=$TMP
+  s=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
+  [[ $s =~ ^[0-9a-f]{16}$ ]] || return 1
+  printf '%s\n' '[req]' 'distinguished_name = dn' '[dn]' '[server]' 'basicConstraints = critical, CA:FALSE' \
+    'keyUsage = critical, digitalSignature' 'extendedKeyUsage = serverAuth' "subjectAltName = DNS:$NAME" \
+    'subjectKeyIdentifier = hash' 'authorityKeyIdentifier = keyid' > "$t/server.cnf" &&
+    $O req -new -sha256 -key "$D/tls/server.key" -subj "/CN=$NAME" -config "$t/server.cnf" -out "$t/server.csr" 2>/dev/null &&
+    $O x509 -req -sha256 -in "$t/server.csr" -CA "$D/tls/ca.crt" -CAkey "$D/tls/ca.key" -set_serial "0x$s" \
+      -days "$CERT_DAYS" -extfile "$t/server.cnf" -extensions server -out "$t/leaf.crt" 2>/dev/null &&
+    $O verify -CAfile "$D/tls/root.crt" -untrusted "$D/tls/ca.crt" -purpose sslserver "$t/leaf.crt" > /dev/null 2>&1 &&
+    cat "$t/leaf.crt" "$D/tls/ca.crt" > "$t/server.crt" &&
+    mv -f "$t/server.crt" "$D/tls/server.crt" || return 1
+  rm -rf "$t"
+  TMP=
+}
+trap '[ -z "$TMP" ] || rm -rf "$TMP"' EXIT
+
+# 1. Wait while builds/paused names a live process of this boot (D3.1), at most 30 minutes.
+deadline=$(( $(date +%s) + PAUSE_SECS )) n=0
+while paused_live; do
+  [ "$n" != 0 ] || say "waiting: builds/paused names a run of Auster that is still alive"
+  [ "$(date +%s)" -lt "$deadline" ] && [ "$n" -lt "$PAUSE_SECS" ] || break
+  sleep 1
+  n=$((n + 1))
+done
+
+# The ownership rule (D3.1), after the wait and before the first write.
+dir_ok "$DATA" && [ "$(stat -f %Lp "$DATA" 2>/dev/null)" = 700 ] ||
+  { say "$DATA must be a folder of mode 0700 that only this account owns and can write, so nothing is written or started."; sleep "$FAULT_SECS"; exit 1; }
+if ! bad=$(own_tree); then
+  case "$bad" in
+    .) say "$DATA cannot be read whole, so it is not known that only this account can write in it; nothing is written or started." ;;
+    *) say "$DATA/${bad#./} must be a folder that only this account owns and can write, and no link in the data root may lead to a folder; nothing is written or started." ;;
+  esac
+  sleep "$FAULT_SECS"
+  exit 1
+fi
+dir_ok "$D" && [ "$(stat -f %Lp "$D" 2>/dev/null)" = 700 ] ||
+  { say "$D must be a folder of mode 0700 that only this account owns, so nothing is written or started."; sleep "$FAULT_SECS"; exit 1; }
+recipe=
+for s in "$DATA"/builds/r*/serving; do
+  r=${s%/serving}; r=${r##*/}
+  [[ $r =~ $RE_RECIPE ]] && [ -f "$s" ] && [ ! -L "$s" ] && { recipe=$r; break; }
+done
+[ -n "$recipe" ] || { say "nothing is serving"; sleep "$FAULT_SECS"; exit 1; }
+
+# 2. The ports.
+ports_read || fault ports "door/ports does not hold three different ports."
+
+# 3. The .local name.
+n=$(scutil --get LocalHostName 2>/dev/null)
+[[ $n =~ $RE_NAME ]] || fault cert "this Mac has no local name that a certificate can name."
+NAME=$n.local
+
+# 4. The address under the rule (section 9).
+ANY=0
+network_any && ANY=1
+if ! home_address; then
+  [ "$ANY" = 0 ] || fault "$WHY" "this Mac has no Wi-Fi or wired network the front door can listen on."
+  fault "$WHY" "this Mac is not on the home network Auster was installed on, and the front door listens nowhere else."
+fi
+trust=-
+[ "$AT_HOME" = 0 ] || trust=$ADDR
+
+# 5. The certificate, made again for a new name or with 30 days left.
+if ! cert_current; then
+  cert_renew || fault cert "the front door's certificate could not be made for $NAME."
+  say "made the front door's certificate for $NAME, for $CERT_DAYS days, with the key it had"
+fi
+
+# 6. The start record.
+start_record serving "$ADDR" "$trust"
+
+# 7. The log set aside at its cap, and the program, with its listeners.
+log="$DATA/logs/door.log"
+if [ -f "$log" ] && [ ! -L "$log" ] && [ "$(size "$log")" -ge "$LOG_CAP" ]; then
+  mv -f "$log" "$log.old" && exec >> "$log" 2>&1
+fi
+tl=none
+[ "$trust" = - ] || tl="$trust:$OLD"
+say "starting the front door at $ADDR port $HTTPS, the trust page $([ "$tl" = none ] && echo nowhere || echo "at $trust port $OLD"), loopback port $OLD"
+trap - EXIT
+exec env -i PATH="$JOB_PATH" "$DATA/jobs/frontdoor" --data "$DATA" --name "$NAME" --https "$ADDR:$HTTPS" --trust "$tl" \
+  --loopback "$OLD" --engine "127.0.0.1:$ENGINE" --recipe "$recipe" --bound "$D/bound"
