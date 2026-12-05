@@ -15,12 +15,12 @@
 #   ask_engine KEY [HOST [PORT]]  the HTTP code the server gives the speed question asked with KEY (- for no key), at
 #                       HOST (10.0.0.5) and PORT (8484)
 #   qr_texts FILE       what each QR code drawn in FILE holds, one a line (tests/qr-read.js)
-#   engine_alive        0 while an engine the engine job started is alive and listening on EP, the engine's port
+#   engine_alive        0 while an engine the engine job started is alive and listening on the engine's port (EP, or door/ports')
 #   outsays TEXT LABEL  ok when the command's output holds TEXT
 # AU_SERVER_CHECK_SECS (common/auster) is 15 here, so that a check that cannot pass ends in seconds; a test
 # that expects one to fail sets it lower for that call.
 export AU_SERVER_CHECK_SECS=15
-EJOB=local.auster.engine CJOB=local.auster.check
+EJOB=local.auster.engine CJOB=local.auster.check DJOB=local.auster.door
 
 cmd_install() {
   job_install "$@"
@@ -56,9 +56,10 @@ EOF
 }
 
 engine_alive() {
-  local p
+  local p e=${EP:-}
+  [ -n "$e" ] || e=$(awk -F'\t' '$1 == "engine" { print $2 }' "$DATA/door/ports" 2>/dev/null)
   p=$(cat "$STUB_LAUNCHCTL_DIR/pids/$EJOB" 2>/dev/null)
-  [ -n "$p" ] && kill -0 "$p" 2>/dev/null && grep -qx "pid=$p" "$STUB_ENGINE_DIR/ports/$EP" 2>/dev/null
+  [ -n "$p" ] && kill -0 "$p" 2>/dev/null && grep -qx "pid=$p" "$STUB_ENGINE_DIR/ports/$e" 2>/dev/null
 }
 
 engine_up() {

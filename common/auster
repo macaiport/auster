@@ -2642,9 +2642,10 @@ au_root_delete() { # DIR -> DIR deleted, only when it is the data root: the path
   rm -rf -- "$d"
 }
 
-au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engine, unload both jobs and delete
-  # their files and builds/stopped, clear any disabled mark launchd keeps for their labels (launchctl enable), take
-  # the line out of ~/.zprofile; then list what is left and delete it only on a second yes
+au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engine and the front door, unload the three
+  # jobs and delete their files and builds/stopped, clear any disabled mark launchd keeps for their labels (launchctl
+  # enable), delete the front door's two keys (front-door.md, section 10), take the line out of ~/.zprofile; then list
+  # what is left and delete it only on a second yes
   local l f
   au_root_check "$AU_DATA" || return 1
   if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed in $AU_DATA."; return 1; fi

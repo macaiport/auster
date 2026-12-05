@@ -1,0 +1,3 @@
+# file: common/auster
+# the front door's two keys kept with the files by `auster remove`
+/^au_remove() {/,/^}/{/^  rm -f "\$AU_DATA\/door\/tls\/ca\.key" "\$AU_DATA\/door\/tls\/server\.key"$/d;}
