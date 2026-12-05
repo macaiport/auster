@@ -1954,9 +1954,11 @@ au_rec_write() { # FILE KEY VALUE... -> a record of section 9a, mode 0600, writt
 }
 
 au_door_ready() { # -> 0 when Auster is installed here, whole, with its front door, and has moved to it (keys/ is gone
-  # once the move's check passed, section 13); otherwise says why and returns 1
+  # once the move's check passed, section 13), and no record in the data root is of a newer format (T95, T187: each
+  # command of the front door that writes runs this first); otherwise says why and returns 1
   au_root_check "$AU_DATA" || return 1
   if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed on this Mac."; return 1; fi
+  if au_newer_records; then au_say_newer "${AU_NEWER[0]}"; return 1; fi
   if ! au_dir_ok "$AU_DATA/door"; then
     au_say "This Mac's Auster has no front door yet, so no device can pair with it. \`auster update\` brings it."
     return 1

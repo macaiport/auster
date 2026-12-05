@@ -104,7 +104,7 @@ if [ "$behaviour" != nolisten ]; then
     mv "$E/doors/.new-${p%%:*}" "$E/doors/${p%%:*}"
   done
   tp=-; [ "$trust" = none ] || tp=${trust##*:}
-  printf 'auster-record 1\nhttps\t%s\ntrust\t%s\nloopback\t%s\npid\t%s\n' "$hp" "$tp" "$lp" "$$" > "$bound.new" && mv -f "$bound.new" "$bound"
+  ( umask 077; printf 'auster-record 1\nhttps\t%s\ntrust\t%s\nloopback\t%s\npid\t%s\n' "$hp" "$tp" "$lp" "$$" > "$bound.new" ) && mv -f "$bound.new" "$bound"
 fi
 
 while :; do /bin/sleep 3600 & sleeper=$!; wait "$sleeper"; done

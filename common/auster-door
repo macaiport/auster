@@ -92,10 +92,10 @@ own_tree() { # -> 0 when every folder in the data root, at any depth, is this ac
 }
 
 NAME=
-start_record() { # CODE ADDRESS TRUST -> door/start, by rename
+start_record() { # CODE ADDRESS TRUST -> door/start, mode 0600, by rename (front-door.md, section 9a)
   local t="$D/.start.new.$$"
-  printf 'auster-record 1\ncode\t%s\naddress\t%s\ntrust\t%s\nname\t%s\nboot\t%s\ntime\t%s\n' "$1" "$2" "$3" \
-    "${NAME:--}" "${BOOT:--}" "$(date +%s)" > "$t" && mv -f "$t" "$D/start"
+  ( umask 077; printf 'auster-record 1\ncode\t%s\naddress\t%s\ntrust\t%s\nname\t%s\nboot\t%s\ntime\t%s\n' "$1" "$2" "$3" \
+    "${NAME:--}" "${BOOT:--}" "$(date +%s)" > "$t" ) && mv -f "$t" "$D/start"
 }
 fault() { # CODE SENTENCE -> door/start says CODE; the job waits 60 s, then exits
   start_record "$1" - -
