@@ -1,0 +1,401 @@
+package main
+
+// The three listeners and what each answers (docs/plans/front-door.md, sections 7, 11 and 12).
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"mime"
+	"net/http"
+	"path"
+	"strings"
+	"time"
+)
+
+const (
+	maxAge     = 34560000 // 400 days, the most a browser keeps a cookie (FD5)
+	apiVersion = "1"      // Auster's own routes are under /auster/v1/, and each answer says so in Auster-API-Version
+)
+
+type kind int
+
+const (
+	kindHTTPS kind = iota
+	kindTrust
+	kindLoopback
+)
+
+type door struct {
+	st                  store
+	name                string // the Mac's .local name, in lower case
+	httpsPort, trustPrt int
+	eng                 *engine
+	rootDER             []byte
+	pairLimit           *limiter
+	trustedLimit        *limiter
+	logf                func(string, ...any)
+	now                 func() time.Time
+}
+
+type listener struct {
+	d       *door
+	kind    kind
+	hosts   []string // the Host values it answers to
+	origins []string // its own origins
+	cookie  string
+}
+
+func (l *listener) local() bool { return l.kind == kindLoopback }
+
+func (l *listener) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Auster-API-Version", apiVersion)
+	if !l.hostOK(r.Host) {
+		http.Error(w, "Refused.", http.StatusMisdirectedRequest)
+		return
+	}
+	if l.kind == kindTrust {
+		l.trust(w, r)
+		return
+	}
+	l.serve(w, r)
+}
+
+// hostOK: every listener answers only to a Host that is one of its own names, which defeats DNS rebinding onto
+// 127.0.0.1 included (section 12).
+func (l *listener) hostOK(host string) bool {
+	for _, h := range l.hosts {
+		if strings.EqualFold(host, h) {
+			return true
+		}
+	}
+	return false
+}
+
+// originOK: section 12's rule. An Origin that is null or not this listener's own is refused; a request other than
+// GET or HEAD that carries the cookie must carry this listener's Origin; a GET or HEAD carrying the cookie from
+// another site must be a top-level navigation. Bearer without a cookie needs no Origin.
+func (l *listener) originOK(r *http.Request, withCookie bool) bool {
+	if vs, ok := r.Header["Origin"]; ok {
+		if len(vs) != 1 {
+			return false
+		}
+		for _, o := range l.origins {
+			if strings.EqualFold(vs[0], o) {
+				return true
+			}
+		}
+		return false
+	}
+	if !withCookie {
+		return true
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "cross-site", "same-site":
+		return r.Header.Get("Sec-Fetch-Mode") == "navigate" && r.Header.Get("Sec-Fetch-Dest") == "document"
+	}
+	return true
+}
+
+func forbid(w http.ResponseWriter, r *http.Request) {
+	words := "This request came from another site, so it is refused."
+	if document(r) {
+		page(w, http.StatusForbidden, "<p>"+words+"</p>")
+		return
+	}
+	apiError(w, http.StatusForbidden, "another_site", words)
+}
+
+// trust: the trust listener, plain HTTP on the old port: the trust step and nothing of the API (section 11).
+func (l *listener) trust(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/ping" && !l.originOK(r, false) {
+		forbid(w, r)
+		return
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "Refused.", http.StatusMethodNotAllowed)
+		return
+	}
+	switch r.URL.Path {
+	case "/", "/start":
+		trustPage(w, l.d.name, l.d.trustPrt, l.d.httpsPort)
+	case "/ping":
+		image(w)
+	case "/auster.mobileconfig":
+		w.Header().Set("Content-Type", "application/x-apple-aspen-config")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(profile(l.d.rootDER, l.d.name, l.d.httpsPort))
+	case "/auster.crt":
+		w.Header().Set("Content-Type", "application/x-x509-ca-cert")
+		w.Header().Set("Content-Disposition", `attachment; filename="auster.crt"`)
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(l.d.rootDER)
+	default:
+		http.Error(w, "Not found.", http.StatusNotFound)
+	}
+}
+
+// credential: the listener's cookie, or else Authorization: Bearer.
+func (l *listener) credential(r *http.Request) (cred string, viaCookie bool) {
+	if c, err := r.Cookie(l.cookie); err == nil {
+		return c.Value, true
+	}
+	if a := r.Header.Get("Authorization"); len(a) > 7 && strings.EqualFold(a[:7], "Bearer ") {
+		return strings.TrimSpace(a[7:]), false
+	}
+	return "", false
+}
+
+func setCookie(w http.ResponseWriter, value string, local bool) {
+	if local {
+		w.Header().Add("Set-Cookie", fmt.Sprintf("auster-local=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Lax",
+			value, maxAge))
+		return
+	}
+	w.Header().Add("Set-Cookie", fmt.Sprintf("__Host-auster=%s; Path=/; Max-Age=%d; Secure; HttpOnly; SameSite=Lax",
+		value, maxAge))
+}
+
+// pageFile: the chat page's own files, which no route of the engine's API matches (section 11): /, anything under
+// /_app/ or /recommended-mcp/, and a path of one segment with one of the page's endings.
+func pageFile(p string) bool {
+	if p == "/" {
+		return true
+	}
+	if path.Clean(p) != p {
+		return false
+	}
+	if strings.HasPrefix(p, "/_app/") || strings.HasPrefix(p, "/recommended-mcp/") {
+		return true
+	}
+	seg := p[1:]
+	if strings.Contains(seg, "/") {
+		return false
+	}
+	for _, ext := range []string{".js", ".json", ".webmanifest", ".png", ".svg", ".ico"} {
+		if strings.HasSuffix(seg, ext) && len(seg) > len(ext) {
+			return true
+		}
+	}
+	return false
+}
+
+// serve: the HTTPS listener and the loopback listener.
+func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
+	p, m := r.URL.Path, r.Method
+	get := m == http.MethodGet || m == http.MethodHead
+	switch {
+	case p == "/trusted" && l.kind == kindHTTPS && get:
+		l.trusted(w, r)
+		return
+	case p == "/health" && get:
+		l.d.eng.pass(w, r, nil, l.local(), "")
+		return
+	case p == "/pair" && get:
+		pairPage(w)
+		return
+	}
+	cred, viaCookie := l.credential(r)
+	_, withCookie := r.Header["Cookie"]
+	if withCookie {
+		_, err := r.Cookie(l.cookie)
+		withCookie = err == nil
+	}
+	if !l.originOK(r, withCookie) {
+		forbid(w, r)
+		return
+	}
+	if p == "/pair" && m == http.MethodPost {
+		curCookie := ""
+		if viaCookie {
+			curCookie = cred
+		}
+		l.pair(w, r, curCookie)
+		return
+	}
+	d := l.d.st.lookup(cred)
+	if d == nil || r.URL.RawPath != "" {
+		refuse(w, r, l.local())
+		return
+	}
+	if l.d.st.seen(d, l.d.now()) && viaCookie {
+		setCookie(w, cred, l.local())
+	}
+	prefix := d.id + "."
+	switch {
+	case p == "/auster/v1/whoami" && get:
+		writeJSON(w, http.StatusOK, map[string]any{
+			"account": map[string]string{"id": d.account, "label": l.d.st.label(d.account)},
+			"device":  map[string]string{"id": d.id, "label": l.d.st.label(d.id), "kind": d.kind},
+		})
+	case p == "/tools" && (m == http.MethodGet || m == http.MethodPost):
+		// as the engine answers with its tools off (its res_403, server.cpp, at b12359)
+		writeJSON(w, http.StatusForbidden, map[string]any{
+			"error": map[string]string{"message": "this feature is disabled", "type": "feature_disabled"}})
+	case (p == "/props" || p == "/v1/models") && get:
+		r.Header.Del("Accept-Encoding")
+		l.d.eng.pass(w, r, d, l.local(), "")
+	case p == "/v1/chat/completions" && m == http.MethodPost:
+		if r.ContentLength > bodyMax {
+			apiError(w, http.StatusRequestEntityTooLarge, "too_large", "The request is too large.")
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, bodyMax)
+		l.d.eng.pass(w, r, d, l.local(), conversation(r, prefix))
+	case p == "/v1/stream" && (m == http.MethodGet || m == http.MethodDelete):
+		conv := streamQuery(r, prefix)
+		if m == http.MethodDelete {
+			conv = ""
+		}
+		l.d.eng.pass(w, r, d, l.local(), conv)
+	case p == "/v1/streams/lookup" && m == http.MethodPost:
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, lookupMax))
+		nb, ok := lookupBody(body, prefix)
+		if err != nil || !ok {
+			apiError(w, http.StatusBadRequest, "invalid_request", "The body is not a list of conversation ids.")
+			return
+		}
+		setBody(r, nb)
+		r.Header.Del("Accept-Encoding")
+		l.d.eng.pass(w, r, d, l.local(), "")
+	case pageFile(p) && get:
+		l.d.eng.pass(w, r, d, l.local(), "")
+	default:
+		refuse(w, r, l.local())
+	}
+}
+
+// trusted: /trusted?s=<session>&n=<counter>, the image that loads only on a device that trusts the Mac. It marks a
+// session that `auster pair` made, takes s only as 11 base64url characters, and answers the image for any s.
+func (l *listener) trusted(w http.ResponseWriter, r *http.Request) {
+	if !l.d.trustedLimit.allow(remoteIP(r), l.d.now()) {
+		http.Error(w, "Too many requests.", http.StatusTooManyRequests)
+		return
+	}
+	if s := r.URL.Query().Get("s"); reSession.MatchString(s) {
+		l.d.st.mark(s, "trusted", "time", fmt.Sprint(l.d.now().Unix()))
+	}
+	image(w)
+}
+
+// kindOf: a device's kind from the fixed list (section 8), matched against the browser's user agent and whether
+// the pairing page found a touch screen (an iPad's Safari presents itself as a Mac). Never the client's text.
+func kindOf(ua string, touch bool) string {
+	switch {
+	case strings.Contains(ua, "iPhone"):
+		return "iPhone"
+	case strings.Contains(ua, "iPad"):
+		return "iPad"
+	case strings.Contains(ua, "Android"):
+		return "Android"
+	case strings.Contains(ua, "Macintosh") && touch:
+		return "iPad"
+	case strings.Contains(ua, "Macintosh"):
+		return "Mac"
+	}
+	return "browser"
+}
+
+// defaultLabel: the kind and the time, "iPhone, paired 4 December 14:02".
+func defaultLabel(kind string, now time.Time) string {
+	word := kind
+	if kind == "browser" {
+		word = "A browser"
+	}
+	label := word + ", paired " + now.Local().Format("2 January 15:04")
+	if !reLabel.MatchString(label) {
+		return "A device"
+	}
+	return label
+}
+
+// pair: POST /pair, JSON {"code", "touch", "replace"}: the code for a credential (section 7).
+func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string) {
+	now := l.d.now()
+	if !l.d.pairLimit.allow(remoteIP(r), now) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "busy"})
+		return
+	}
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "json"})
+		return
+	}
+	var in struct {
+		Code    string `json:"code"`
+		Touch   bool   `json:"touch"`
+		Replace bool   `json:"replace"`
+	}
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in) != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "body"})
+		return
+	}
+	unknown := func() {
+		l.d.logf("pairing refused: an unknown code")
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "unknown"})
+	}
+	used := func() {
+		l.d.logf("pairing refused: a code used a second time")
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "used"})
+	}
+	if !reHex32.MatchString(in.Code) {
+		unknown()
+		return
+	}
+	h := hashHex(in.Code)
+	c, err := l.d.st.peekCode(h, now)
+	if err == errUsed {
+		used()
+		return
+	}
+	// a code of `auster open` (no session) is good on the loopback listener alone, and a code of `auster pair` on
+	// the HTTPS listener alone
+	if err != nil || (c.session == "-") != l.local() || !isFile(l.d.st.path("accounts", c.account)) {
+		unknown()
+		return
+	}
+	var cur *device
+	if curCookie != "" {
+		cur = l.d.st.lookup(curCookie)
+	}
+	if cur != nil && cur.account == c.account {
+		l.d.st.dropCode(h)
+		l.d.st.mark(c.session, "paired", "device", cur.id)
+		l.d.logf("pairing: device %s was already paired to account %s; the code died unused", cur.id, c.account)
+		writeJSON(w, http.StatusOK, map[string]any{"paired": true, "already": true})
+		return
+	}
+	if cur != nil && !in.Replace {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "other-account"})
+		return
+	}
+	if c, err = l.d.st.takeCode(h, now); err == errUsed {
+		used()
+		return
+	} else if err != nil {
+		unknown()
+		return
+	}
+	kind := kindOf(r.UserAgent(), in.Touch)
+	label := c.label
+	if label == "-" {
+		label = defaultLabel(kind, now)
+	}
+	cred, d, err := l.d.st.newDevice(c.account, kind, label, now)
+	if err != nil {
+		l.d.logf("pairing failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed"})
+		return
+	}
+	if cur != nil {
+		l.d.st.forget(cur)
+		l.d.logf("pairing: device %s replaced by %s", cur.id, d.id)
+	}
+	l.d.st.mark(c.session, "paired", "device", d.id)
+	l.d.st.seen(d, now)
+	setCookie(w, cred, l.local())
+	l.d.logf("paired: device %s, account %s", d.id, c.account)
+	writeJSON(w, http.StatusOK, map[string]any{"paired": true})
+}

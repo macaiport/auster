@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the answer flushed only at its end
+s/^func (g \*guarded) Unwrap() http.ResponseWriter { return g.ResponseWriter }$/func (g *guarded) Flush() {}/

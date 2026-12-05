@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the loopback cookie set with Secure
+s/"auster-local=%s; Path=\/; Max-Age=%d; HttpOnly; SameSite=Lax"/"auster-local=%s; Path=\/; Max-Age=%d; Secure; HttpOnly; SameSite=Lax"/

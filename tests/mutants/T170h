@@ -1,0 +1,3 @@
+# file: door/records.go
+# the device's record named by the credential itself
+s/err = writeRecord(s.path("devices", d.hash), "id"/err = writeRecord(s.path("devices", cred), "id"/

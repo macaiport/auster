@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the cookie set SameSite=Strict
+s/Secure; HttpOnly; SameSite=Lax"/Secure; HttpOnly; SameSite=Strict"/
