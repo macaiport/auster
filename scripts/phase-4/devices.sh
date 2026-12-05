@@ -77,7 +77,17 @@ start)
   else
     IF=$(route -n get default 2> /dev/null | awk '/interface:/ { print $2 }')
     ADDR=$(ipconfig getifaddr "$IF" 2> /dev/null)
+    # When the default route's interface has no IPv4 address (a tunnel's, say): the first Ethernet or Wi-Fi
+    # interface with a private one.
+    if [ -z "$ADDR" ]; then
+      for IF in $(ifconfig -l); do
+        case $IF in en*) ;; *) continue ;; esac
+        a=$(ipconfig getifaddr "$IF" 2> /dev/null)
+        case $a in 10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) ADDR=$a; break ;; esac
+      done
+    fi
     [ -n "$ADDR" ] || { echo "no home address found" >&2; exit 1; }
+    echo "listening on $IF"
   fi
   RUN="$P4/runs/devices-$(date +%Y%m%d-%H%M%S)"
   mkdir -p "$RUN" && echo "$RUN" > "$CUR"
