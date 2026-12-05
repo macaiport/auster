@@ -12,6 +12,7 @@
 //     which every device must refuse, and authority B's.
 //   - The loopback listener (plain HTTP): /pair, /cookie and the engine with auster-local, which has no Secure.
 //   - The admin listener (loopback only): sessions and codes for devices.sh.
+//
 // Logs each request's listener, method, path, status, bytes and time, and the User-Agent of a page; never a query,
 // a fragment, a cookie, a code or a key.
 //
@@ -19,6 +20,7 @@
 package main
 
 import (
+	"bufio"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/tls"
@@ -31,6 +33,7 @@ import (
 	"fmt"
 	"html"
 	"log"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -197,13 +200,14 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 const trustScript = `<p><b id="state">Checking…</b></p>
-<div id="untrusted" hidden><p>This device does not trust the test Mac yet.</p><ol>
+<div id="untrusted" hidden><ol>
 <li><a href="/auster.mobileconfig">Get the test profile</a>, with its Home Screen icon</li>
 <li><a href="/auster-noclip.mobileconfig">The same profile without the icon</a></li>
 <li><a href="/auster-b.mobileconfig">Authority B's profile</a> (M1: a root that carries the constraint itself)</li>
 <li><a href="/auster.crt">The certificate alone</a>, for Android and computers</li></ol>
 <p>Then Settings, General, About, Certificate Trust Settings. This page notices the trust by itself.</p></div>
 <div id="trusted" hidden><p>Scan the new code on the Mac's screen.</p>
+<p>Once this browser is paired: <a id="chat">the chat page</a>.</p>
 <p>For M1: <a id="out">a certificate that also names something outside the constraint</a> (must be refused);
 <a id="b">authority B's server</a> (needs authority B's profile).</p></div>
 <pre id="log"></pre>
@@ -211,6 +215,7 @@ const trustScript = `<p><b id="state">Checking…</b></p>
 const H = %q, TP = %d, SP = %d, OP = %d, BP = %d;
 const s = location.hash.slice(1).split('.')[0], t0 = Date.now();
 let n = 0, last = '';
+document.getElementById('chat').href = 'https://' + H + ':' + SP + '/';
 document.getElementById('out').href = 'https://' + H + ':' + OP + '/';
 document.getElementById('b').href = 'https://' + H + ':' + BP + '/';
 function note(m) { document.getElementById('log').textContent += ((Date.now() - t0) / 1000).toFixed(1) + ' s  ' + m + '\n'; }
@@ -457,6 +462,70 @@ func fixed(text string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) { page(w, http.StatusOK, "M1", "<p>"+text+"</p>") }
 }
 
+// toHTTPS: a TLS listener that answers a plain HTTP request, from a browser given the address without https://, with
+// a redirect to the same path over HTTPS, in place of Go's "Client sent an HTTP request to an HTTPS server". Each
+// connection's first byte decides: 0x16 begins a TLS handshake.
+type toHTTPS struct {
+	net.Listener
+	via, base string
+	conns     chan net.Conn
+	err       chan error
+}
+
+type peeked struct {
+	net.Conn
+	r *bufio.Reader
+}
+
+func (c peeked) Read(b []byte) (int, error) { return c.r.Read(b) }
+
+func redirecting(l net.Listener, via, base string) net.Listener {
+	t := &toHTTPS{Listener: l, via: via, base: base, conns: make(chan net.Conn), err: make(chan error, 1)}
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				t.err <- err
+				return
+			}
+			go t.sort(c)
+		}
+	}()
+	return t
+}
+
+func (t *toHTTPS) Accept() (net.Conn, error) {
+	select {
+	case c := <-t.conns:
+		return c, nil
+	case err := <-t.err:
+		t.err <- err
+		return nil, err
+	}
+}
+
+func (t *toHTTPS) sort(c net.Conn) {
+	r := bufio.NewReader(c)
+	c.SetReadDeadline(time.Now().Add(10 * time.Second))
+	first, err := r.Peek(1)
+	c.SetReadDeadline(time.Time{})
+	switch {
+	case err != nil:
+		c.Close()
+	case first[0] == 0x16:
+		t.conns <- peeked{c, r}
+	default:
+		defer c.Close()
+		req, err := http.ReadRequest(r)
+		if err != nil {
+			return
+		}
+		fmt.Fprintf(c, "HTTP/1.1 308 Permanent Redirect\r\nLocation: %s%s\r\nContent-Length: 0\r\n"+
+			"Connection: close\r\n\r\n", t.base, req.URL.RequestURI())
+		log.Printf("%s %s %s 308 0 0.000 plain HTTP, sent to HTTPS", t.via, req.Method, req.URL.Path)
+	}
+}
+
 func main() {
 	dir := flag.String("dir", "", "the run folder, holding m1-authority.sh's files")
 	name := flag.String("name", "", "the Mac's .local name")
@@ -501,17 +570,22 @@ func main() {
 	errs := make(chan error)
 	serve := func(a string, h http.HandlerFunc) { go func() { errs <- http.ListenAndServe(a, h) }() }
 	// a device that refuses a certificate shows here as a handshake error, logged with its listener's name (M1)
-	serveTLS := func(via, a, cert, k string, h http.HandlerFunc) {
-		s := &http.Server{Addr: a, Handler: logged(via, h), TLSConfig: tlsConf,
+	serveTLS := func(via string, port int, cert, k string, h http.HandlerFunc) {
+		s := &http.Server{Handler: logged(via, h), TLSConfig: tlsConf,
 			ErrorLog: log.New(log.Writer(), via+" ", log.LstdFlags|log.Lmsgprefix)}
-		go func() { errs <- s.ListenAndServeTLS(f(cert), f(k)) }()
+		l, err := net.Listen("tcp", at(port))
+		if err != nil {
+			log.Fatal(err)
+		}
+		base := fmt.Sprintf("https://%s:%d", *name, port)
+		go func() { errs <- s.ServeTLS(redirecting(l, via, base), f(cert), f(k)) }()
 	}
 	serve(at(trustPort), logged("trust", d.trust))
-	serveTLS("https", at(httpsPort), "server-a.crt", "server-a.key", d.https)
-	serveTLS("outside", at(outsidePort), "outside-a.crt", "outside-a.key", fixed(
+	serveTLS("https", httpsPort, "server-a.crt", "server-a.key", d.https)
+	serveTLS("outside", outsidePort, "outside-a.crt", "outside-a.key", fixed(
 		"This device accepted authority A's certificate that also names auster-test.example.com, outside the "+
 			"constraint. That is a finding: it must be refused."))
-	serveTLS("b", at(bPort), "server-b.crt", "server-b.key", fixed(
+	serveTLS("b", bPort, "server-b.crt", "server-b.key", fixed(
 		"This device trusts authority B's server: a root that carries the name constraint itself."))
 	if *addr != "127.0.0.1" {
 		serve(loop(localPort), logged("local", d.local))
