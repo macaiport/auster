@@ -77,7 +77,9 @@ with `--compressed`.
    is still writing an earlier one. Each test asked for a long answer (up to 600 tokens, about 50 s at this pace),
    closed the connection after 2 s, and at once asked the engine straight for a short one. Its first chunk came
    after 0.56 s with no proxy (the control) and after 0.54 s when the client had left the prototype. Go's proxy
-   passes the client's going on to the engine, and the engine stops.
+   passes the client's going on to the engine, and the engine stops. **That holds for a request with no
+   `X-Conversation-Id` header, as the script's were.** The chat page sends one with every streamed answer, and then
+   the engine goes on writing after the client has left (read in the engine's source, below).
 5. **The paths the chat page calls,** from the prototype's log, for section 11's allowlist. The page was driven by
    hand through the plain HTTP listener: loaded, one question asked and answered, its Models screen opened, and
    reloaded. The counts are the page's own; the scripts' requests through the prototype are left out.
@@ -88,15 +90,51 @@ with `--compressed`.
    | `GET /props` | 9 | The engine's settings for the page. Its `model_path` is the model file's full path, which names the Mac user's account; it is there with `--alias` too, as Auster's engine job runs it. So the front door passes `GET /props` with `model_path` removed |
    | `GET /v1/models` | 2 | The model list. With `--alias` it holds no path; without, every name in it is the path. The plan already rewrites it (section 11) |
    | `POST /v1/chat/completions` | 1 | The answer, streamed |
-   | `POST /v1/streams/lookup` | 3 | **Not in section 11's list.** What it returns, and whether one device could reach another's stream through it, is to be read in the engine's source before it is allowed |
+   | `POST /v1/streams/lookup` | 3 | **Not in section 11's list.** Resumable streaming, read in the engine's source below: for each conversation id the page asks about, whether its answer is still running and its length, never its text. The page also uses `GET /v1/stream` and `DELETE /v1/stream`, which this run did not reach |
    | `GET /tools`, `POST /tools` | 2 each | 403 from the engine, whose built-in tools are off; the page asks anyway. The front door can refuse them as the engine does |
    
    Checked beside it, on a test engine started with `--alias` and a key: with no key, `/props`, `/v1/models`,
    `/models` and `/slots` each answer 401. With the key each answers 200, and only `/props` holds a home-folder
    path. **This reaches v0.1 today:** a device holding a household key can read the Mac user's account name in
    `/props`. That is small inside a household, but it should be gone before an office uses Auster. The front door
-   removes it. `/slots`, which the page does not call, answers any key; what it shows was not read. The allowlist
-   leaves it out.
+   removes it. `/slots`, which the page does not call, answered here because this test engine was started without
+   `--no-slots`; Auster's engine job passes `--no-slots`, so on a household's Mac it answers 501 (`docs/phase-1.md`).
+   What it shows is read below. The allowlist leaves it out.
+
+**Read in the engine's source (2026-12-04):** llama.cpp at the tag `b12359`, read on GitHub
+(`tools/server/server.cpp`, `server-stream.h` and `.cpp`, `server-context.cpp`, `README-dev.md`), with the chat
+page's own code at the same tag (`tools/ui/src/lib/services/chat.service.ts`, `utils/uuid.ts`).
+- **`POST /v1/streams/lookup` belongs to resumable streaming,** with `GET /v1/stream?conv_id=<id>&from=<offset>`,
+  which replays an answer from any offset and then follows it live, and `DELETE /v1/stream?conv_id=<id>`, the
+  page's Stop. The lookup answers, for each conversation id in its body, whether that answer is still running, its
+  length in bytes and its times: never its text, and never an id it was not asked about. There is no listing route;
+  the engine's notes say an earlier one was removed so that live answers cannot be listed.
+- **The page opts every streamed answer in** with an `X-Conversation-Id` header (`chat.service.ts`, line 1260).
+  With it the engine no longer stops when the client goes away: the answer runs to its end unless Stop is pressed or
+  the same conversation asks again, and it is kept, up to 4 MB, for 300 seconds after it ends, so that a page that
+  comes back (a phone woken, a tab reloaded) picks it up. So item 4 holds only for clients that send no such header.
+  For the page, a phone locked mid-answer keeps one of the engine's slots (Auster's job gives one a person, `-np`)
+  busy until the answer ends.
+- **The conversation id is all that ties a stream to anyone.** Nothing ties it to the key or the device: whoever
+  passes the engine's key check and holds an id can read that answer, stop it, or replace it. Behind the front door
+  every device reaches the engine with the engine's one key, so a device's ids are all that keeps another device out
+  of its answers.
+- **The page makes the id itself:** `crypto.randomUUID()` where the browser offers it, otherwise a `Math.random()`
+  number in base 36 (`uuid.ts`). Browsers offer `randomUUID` only to secure pages, those over HTTPS or from
+  `127.0.0.1`. Behind the front door's HTTPS the ids are random UUIDs. In v0.1 today a device on plain HTTP at the
+  Mac's address gets the `Math.random()` fallback, which is not made to be unguessable: small inside a household,
+  beside the `/props` exposure above.
+- **`/slots` shows,** for each slot, whether it is working, its token counts and its sampling settings. It shows the
+  prompt and the answer only when the engine's environment sets `LLAMA_SERVER_SLOTS_DEBUG`, which Auster's job does
+  not (it starts the engine with `env -i`).
+
+**The choice this leaves for the plan's next check** (not decided here):
+- **Pass the three stream paths, each device's ids kept apart.** The front door puts the device's own identity in
+  front of the id, in the header, in `conv_id` and in the lookup's body, and takes it off the lookup's answers, so
+  one device cannot reach another's answer even holding its id. The page keeps its resume.
+- **Or take resuming away.** The front door drops `X-Conversation-Id` and refuses the three paths, so an answer
+  stops when its device goes away, as item 4 measured, and frees its slot; an answer is lost when a phone sleeps
+  mid-answer. How the page takes the refusals is to be seen.
 
 **Still to measure in M6, with the owner:**
 - **The firewall.** Turn macOS's firewall on (the owner's setting), then run the prototype listening on the
@@ -106,10 +144,12 @@ with `--compressed`.
 
 **What it says so far.**
 - FD2 holds: the prototype runs under launchd with only the linker's signature, as the engine does.
-- Go's proxy streams as FD1 read in its source, and it passes a client's going on to the engine.
+- Go's proxy streams as FD1 read in its source, and it passes a client's going on to the engine, which stops
+  unless the request asked for its answer to be kept (the chat page's always do).
 - Two changes for the plan's next check (exit criterion 2), for the list in section 11:
   - `GET /props` passed with `model_path` removed;
-  - `POST /v1/streams/lookup` read in the engine's source before it is allowed or refused.
+  - resumable streaming (`POST /v1/streams/lookup`, `GET` and `DELETE /v1/stream`): passed with each device's ids
+    kept apart, or taken away (read in the engine's source, above).
 
 ## Removals (section 4 asks for each)
 

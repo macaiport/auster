@@ -49,6 +49,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** compare two paths only with the engine's cache in the same state (a warm-up request first, then
   the paths alternated), and judge a proxy by the chunks' gaps, which the cache does not change, not by their count.
 
+### A script stood in for the page, but the page sends a header that changes the engine (2026-12-04)
+- **Symptom:** M6 recorded that a client going away stops the engine's answer, measured with a script. The chat page
+  sends `X-Conversation-Id` with every streamed answer, and with it the engine keeps writing after the client has
+  gone, keeps the answer for 300 seconds, and lets any holder of the id replay or stop it.
+- **Root cause:** the measurement copied the API's documented request, not the page's; the page opts into a
+  feature (resumable streaming) that the plain request never meets.
+- **Prevention:** when a measurement stands for what a client does, send the client's own headers (read them in its
+  source, or from a proxy's log of a real session), or say which client the finding covers.
+
 ### Prose about the code drifts from the code (2026-11-29)
 - **Symptom:** a fact-check of the guide's pages against the code found eleven wrong sentences, then ten more on two
   later pages: the engine "has its network switched off" (it is started `--offline` and still listens), `auster
