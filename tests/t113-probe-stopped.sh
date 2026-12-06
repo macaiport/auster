@@ -1,7 +1,8 @@
 # T113: while builds/stopped exists (B5 step 2), for either reason, unreadable (a folder, a link, text that is not
-# the record) or of a newer format, the check job's probe sends nothing, `_update/engine` records `stopped`, and
-# nothing is notified, run after run, though the engine is down (`auster stop`). After an `auster start` whose
-# keyed question is not answered, no builds/stopped is left, and the probe runs again.
+# the record) or of a newer format, the check job's probe sends nothing (to the engine at its own port on 127.0.0.1 or
+# to the front door's loopback listener at the old port, door/ports), `_update/engine` records `stopped`, and nothing is
+# notified, run after run, though the engine is down (`auster stop`). After an `auster start` whose keyed question is
+# not answered, no builds/stopped is left, and the probe runs again.
 # Mutants: tests/mutants/T113a (common/auster-check) and T113b.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
@@ -14,7 +15,8 @@ auster start
 same "$RC" 0 "the engine started"
 auster stop
 same "$RC" 0 "auster stop: the engine is down"
-probes() { requests 127.0.0.1:8484 | wc -l | tr -d ' '; }
+OLDP=$(awk -F'\t' '$1 == "old" { print $2 }' "$DATA/door/ports")   # the front door's loopback listener
+probes() { { requests "127.0.0.1:$EP"; requests "127.0.0.1:$OLDP"; } | wc -l | tr -d ' '; }   # to the engine or the door
 
 stopped_runs() { # LABEL
   local p0

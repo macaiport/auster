@@ -2,8 +2,9 @@
 # syntax error, by one that sleeps for ever, and by one that exits 1, the engine job starts the engine in its usual time
 # (listening within the 10 s engine_wait allows, and within 5 s of the first start, with the real rule file), and after
 # the check job has fired (its update check left behind or failed, its probe, its notifications) the same engine is
-# alive and answers a household device's question, and nothing is notified. Mutant: tests/mutants/T18a (run the check
-# from the engine job).
+# alive, listening on 127.0.0.1 at its own port (door/ports), and answers a household device's question through the
+# front door's loopback listener (ask_door, with a paired device's credential), and nothing is notified. Mutant:
+# tests/mutants/T18a (run the check from the engine job).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -14,8 +15,8 @@ export AU_CHECK_LIMIT=3
 U="$DATA/_update"
 leftovers() { pkill -f "${W##*/}/the home.s & more/Library/Application Support/Auster/_update/updates.sh" 2>/dev/null; return 0; }
 trap 'leftovers; engine_job_end; install_cleanup' EXIT
-KEY=$(key_of ipad)
-[[ $KEY =~ ^[0-9a-f]{32}$ ]] && ok "the device ipad has a key" || bad "no key for ipad: [$KEY]"
+CRED=$(cred_of ipad)   # a paired device's credential (front-door.md, section 9a)
+[[ $CRED =~ ^[0-9a-f]{64}$ ]] && ok "the device ipad is paired, with a credential" || bad "no credential for ipad: [$CRED]"
 
 started() { # LABEL -> the engine job run; ok when its engine listens. T, the seconds it took
   local t0
@@ -34,9 +35,9 @@ broken() { # LABEL -> with updates.sh as the test made it
   : > "$STUB_NOTIFY_LOG"; : > "$W/check.out"
   check_job
   grep -q 'probe: ok' "$W/check.out" && ok "  ...the check job fired, and its probe got an answer" || bad "  ...check.out: $(cat "$W/check.out")"
-  kill -0 "$EJ" 2>/dev/null && grep -qx "pid=$EJ" "$STUB_ENGINE_DIR/ports/8484" && ok "  ...the same engine is alive and listening after it" ||
+  kill -0 "$EJ" 2>/dev/null && grep -qx "pid=$EJ" "$STUB_ENGINE_DIR/ports/$EP" && ok "  ...the same engine is alive and listening after it" ||
     bad "  ...the engine is gone"
-  same "$(ask_engine "$KEY")" 200 "  ...and answers a household device's question"
+  same "$(ask_door "$CRED")" 200 "  ...and answers a household device's question, through the front door"
   same "$(notes)" 0 "  ...nothing is notified"
   engine_job_end; leftovers
 }

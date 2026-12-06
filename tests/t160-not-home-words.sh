@@ -1,9 +1,11 @@
 # T160: the words when the Mac is not on its home network (docs/plans/home-network.md, 3.1, 3.3, 3.6 and 3.8).
 # `auster status`: after the engine job's last start `not-home`, its three lines, byte for byte and in order, the code
-# ending the first; with builds/stopped there, no "starts by itself"; `no-network` says nothing after its sentence; and
-# `--any` appears nowhere. `auster open`, plain and --app: one sentence for `not-home`, which names `auster network`,
-# run at home, and today's for `no-network`. `auster network` at a public address: its one sentence, exit 1, builds/mac
-# as it was.
+# ending the first, and when the door job's last start (door/start) says `not-home` too, as it does away from home, its
+# sentence right after them, "starts by itself" said once; with builds/stopped there, no "starts by itself";
+# `no-network` says nothing after its sentence; and `--any` appears nowhere. `auster open`, plain and --app, which reads
+# the door job's last start (docs/plans/front-door.md, section 10): one sentence for `not-home`, which names `auster
+# network`, run at home, and today's for `no-network`. `auster network` at a public address: its one sentence, exit 1,
+# builds/mac as it was.
 # The check job, behind another router: the first check that finds no server sends nothing, the second says that the
 # Mac is not on its home network and not that the server failed its check, the third nothing; a build that has not
 # passed a check, with an entry in kept/, gets the same sentence at the first check and not the one that names
@@ -21,12 +23,18 @@
 . "$TESTS/command-helpers.sh"
 cmd_install
 export AU_CHECK_LIMIT=3
-START="$DATA/builds/$IR/start" STOPPED="$DATA/builds/stopped"
+START="$DATA/builds/$IR/start" STOPPED="$DATA/builds/stopped" DSTART="$DATA/door/start"
 BOOT=$(sysctl -n kern.bootsessionuuid)
 OTHER=STUB_NET_ROUTER_MAC=0:0:5e:0:53:99
 start_is() { # CODE [BOOT] -> builds/<recipe>/start as the engine job writes it for a start that started nothing
   printf 'auster-record 1\ncode\t%s\naddress\t-\nboot\t%s\ntime\t%s\n' "$1" "${2:-$BOOT}" "$(date +%s)" > "$START"
 }
+door_start_is() { # CODE -> door/start as the door job writes it for a start that started nothing (common/auster-door's
+  # fault)
+  ( umask 077
+    printf 'auster-record 1\ncode\t%s\naddress\t-\ntrust\t-\nname\t-\nboot\t%s\ntime\t%s\n' "$1" "$BOOT" "$(date +%s)" > "$DSTART" )
+}
+cp -p "$DSTART" "$W/door-start"   # the door job's own, serving
 
 # --- auster status
 L1="The engine job's last start: this Mac is not on the home network Auster was installed on, so it did not start the engine (not-home)."
@@ -41,6 +49,15 @@ $L2
 $L3" "  ...its three lines, in order: the sentence with its code, that the server starts by itself, and the way for a new router"
 same "$(grep -c -- '--any' "$W/out")" 0 "  ...and --any nowhere"
 next=$(grep -xF -A1 -- "$L3" "$W/out" | sed -n 2p)
+DL="The door job's last start: this Mac is not on the home network Auster was installed on, so it did not start the front door (not-home)."
+door_start_is not-home   # away from home, both jobs say not-home
+auster status < /dev/null
+same "$(grep -xF -A3 -- "$L1" "$W/out")" "$L1
+$L2
+$L3
+$DL" "status, both jobs' last starts not-home: the engine's three lines, then the door job's sentence"
+same "$(grep -c 'starts by itself' "$W/out")" 1 "  ...and \"starts by itself\" said once"
+cp -p "$W/door-start" "$DSTART"
 
 printf 'auster-record 1\thousehold\t2026-11-28T09:15:00Z\n' > "$STOPPED"
 auster status < /dev/null
@@ -61,18 +78,18 @@ same "$(grep -c -- '--any' "$W/out")" 0 "  ...and --any nowhere"
 mark() { N=$(wc -l < "$STUB_LOG"); : > "$STUB_ALERT_LOG"; }
 opens() { tail -n +$((N + 1)) "$STUB_LOG" | grep '^open ' || true; }
 refuses() { # CODE SENTENCE
-  start_is "$1"
+  door_start_is "$1"
   mark; auster open
-  same "$RC:$(cat "$W/out")" "1:$2" "open, the last start $1: exit 1 and its one sentence"
+  same "$RC:$(cat "$W/out")" "1:$2" "open, the door job's last start $1: exit 1 and its one sentence"
   same "$(opens)" "" "  ...opens nothing"
   mark; auster open --app
-  same "$RC:$(cat "$W/out")" "1:" "open --app, the last start $1: exit 1, nothing printed"
+  same "$RC:$(cat "$W/out")" "1:" "open --app, the door job's last start $1: exit 1, nothing printed"
   same "$(wc -l < "$STUB_ALERT_LOG" | tr -d ' '):$(cut -f2- "$STUB_ALERT_LOG")" "1:$2" "  ...one alert, its argument the sentence"
   same "$(opens)" "" "  ...opens nothing"
 }
 refuses not-home "This Mac is not on its home network, and Auster's server only runs there. If the router at home is new, \`auster network\`, run in Terminal at home, records it."
 refuses no-network "This Mac is not on its home network, and Auster's server only runs there."
-rm -f "$START"
+rm -f "$START"; cp -p "$W/door-start" "$DSTART"
 
 # --- auster network, at an address that is not a home network's
 mac=$(cat "$DATA/builds/mac")
