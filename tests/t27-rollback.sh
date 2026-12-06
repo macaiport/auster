@@ -1,6 +1,6 @@
 # T27 (U6; D3.6, D3.7, AD8, AD13): `auster rollback` from kept/. With nothing in kept/ and no jobs/previous, it says so
 # and exits 1. On a Mac serving order 1 for four at 32,768 with order 2 in kept/: a kept model changed at the same size
-# is caught, nothing changes and the server keeps answering a household key; an entry whose build failed its test here
+# is caught, nothing changes and the server keeps answering a paired device; an entry whose build failed its test here
 # is marked and refused. One that _update/registry withdraws, in Auster's own words (U8; docs/plans/withdrawn.md, section
 # 2.4): withdrawn `security`, it is marked ", withdrawn: a security problem was found in it (security)", the code ending
 # the line, and refused without --withdrawn-ok in section 2.4's sentence; withdrawn `stolen`, a code this version does not
@@ -8,9 +8,9 @@
 # printed nowhere; that rollback's passed check holds order 1, the build left behind. Going back onto a held build (order
 # 1) takes it off the list and holds the one left (order 2). Withdrawn `superseded`, a calm code, it is marked with its
 # calm words and gone back to without the flag, saying its `back` sentence (exit 0). A rollback whose server check fails
-# (the stub engine answering HTTP 500 for order 2, withdrawn `security` and gone back to with --withdrawn-ok, which says
-# section 2.4's sentence) exits 4, naming `auster status` and another rollback, with order 2 serving at a speed of 0:
-# nothing switches back, no hold is written and nothing goes in failed/.
+# (the stub engine, behind the front door, answering HTTP 500 for order 2, withdrawn `security` and gone back to with
+# --withdrawn-ok, which says section 2.4's sentence) exits 4, naming `auster status` and another rollback, with order 2
+# serving at a speed of 0: nothing switches back, no hold is written and nothing goes in failed/
 # Mutants: tests/mutants/T27a (go back without hashing), T27b (write hold before the server check), T27c (put the build
 # in failed/), T27d (the code taken from the verdict field), T27e (the words of the reason not chosen with the flag).
 . "$TESTS/lib.sh"
@@ -34,10 +34,10 @@ same "$(cat "$S"):$(job_calls "$n")" "$s0:" "  ...serving as it was, the engine 
 
 kept_put "$IB2" "$IMB" 4 32768 36.9 2026-11-20T10:00:00Z
 E2="build $IB2 (standin-b.gguf), 4 people at 32,768 tokens each, served until 2026-11-20 10:00:00 UTC"
-unchanged() { # LABEL -> serving, kept/ and failed/ as they were, the engine not restarted and answering a household key
+unchanged() { # LABEL -> serving, kept/ and failed/ as they were, the engine not restarted and answering a paired device
   same "$(cat "$S"):$(ls "$K"):$(failed)" "$s0:$k0:$f0" "$1: serving, kept/ and failed/ as they were"
   same "$(job_calls "$n")" "" "$1: the engine not restarted"
-  same "$(ask_engine "$(key_of ipad)")" 200 "$1: the server keeps answering"
+  same "$(ask_door "$(cred_of ipad)")" 200 "$1: the server keeps answering, through the front door"
 }
 mark() { s0=$(cat "$S") k0=$(ls "$K") f0=$(failed) n=$(wc -l < "$STUB_LOG"); }
 
@@ -115,7 +115,7 @@ same "$RC:$(build)" "0:$IB1" "  ...(and back onto order 1)"
 wd security
 
 # --- a rollback whose server check fails (order 2 withdrawn security, gone back to with --withdrawn-ok)
-engine_set "alias=$IB2,port=8484" behaviour http500
+engine_set "alias=$IB2,port=$EP" behaviour http500
 h0=$(cat "$DATA/builds/$IR/hold") f0=$(failed)
 AU_SERVER_CHECK_SECS=4 ANSWERS=$'1\n' auster rollback --withdrawn-ok
 same "$RC" 4 "a rollback whose server check fails: exit 4"
@@ -127,5 +127,5 @@ outsays "Another \`auster rollback\` goes further back, with no download." "  ..
 same "$(build) $(launch)" "$IB2 launch	4	32768	8484	0" "  ...order 2 serves with a speed of 0: nothing switches back"
 same "$(cat "$DATA/builds/$IR/hold")" "$h0" "  ...no hold written"
 same "$(failed)" "$f0" "  ...and nothing in failed/"
-engine_set "alias=$IB2,port=8484" behaviour ok
+engine_set "alias=$IB2,port=$EP" behaviour ok
 done_

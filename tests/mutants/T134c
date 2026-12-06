@@ -1,3 +1,0 @@
-# file: common/auster
-# copy the wrong device's key: the first device's, whatever the name
-/^au_cmd_key_copy() {/,/^}/s/^  id=\$AU_KEY_ID$/  id=${AU_KEY_IDS[0]}/

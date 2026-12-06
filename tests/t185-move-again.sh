@@ -18,7 +18,7 @@
 . "$TESTS/update-run-helpers.sh"
 v013_mac
 LA=$H/Library/LaunchAgents DOOR=$DATA/door FXC=$TESTS/fixtures/v0.1.3/common
-KEY=$(key_of ipad)
+KEY=$(v013_key ipad)
 keys0=$(snapshot "$DATA/keys") jobs0=$(snapshot "$LA")
 epid() { sed -n 's/^pid=//p' "$STUB_ENGINE_DIR/ports/8484" 2>/dev/null; }
 e0=$(epid)
@@ -59,7 +59,7 @@ back() { # LABEL -> `auster rollback` puts v0.1.3 back and serves with keys/
   [ -e "$LA/local.auster.door.plist" ] && bad "  ...local.auster.door.plist is left" || ok "  ...its file deleted"
   v013_programs "  ..."
   same "$(sed -n 's/^hosts=//p' "$STUB_ENGINE_DIR/ports/8484" 2>/dev/null)" "127.0.0.1,10.0.0.5" "  ...v0.1.3's engine on the home address"
-  same "$(ask_engine "$KEY")" 200 "  ...where the device's old key is answered"
+  same "$(v013_ask "$KEY")" 200 "  ...where the device's old key is answered"
   [ -e "$DATA/jobs/auster-door" ] || [ -e "$DATA/jobs/frontdoor" ] && bad "  ...the front door's programs left in jobs/" || ok "  ...and its programs taken out of jobs/"
   [ -d "$DOOR" ] && ok "  ...door/ stays" || bad "  ...door/ is gone"
 }

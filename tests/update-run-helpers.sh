@@ -20,6 +20,8 @@
 #   v013_mac            a Mac as v0.1.3's own installer leaves it (tree_v013: keys/, the engine on the home address, two
 #                       jobs, no door/), the route to release's install.sh, a TMPDIR of the test's own, and release naming
 #                       this tree as v0.2.0 at COMMIT2: the move to the front door waiting (front-door.md, section 13)
+#   v013_key LABEL      on such a Mac, the key v0.1.3 gave the device LABEL: keys/<id>, found by its label in keys/<id>.name
+#   v013_ask KEY        the HTTP code v0.1.3's engine, on the home address at 8484, gives the speed question asked with KEY
 # and for the test in isolation and the switch (U5's last part: T9, T16, T24, T25, T28, T31 to T33, T55, T60, T94, T99,
 # T109, T115):
 #   CPORT               the candidate's port, the first free one from 18484 (B3 step 10)
@@ -107,4 +109,20 @@ v013_mac() {
   curl_route GET "$INSTALL_SH" 200 "$INSTALL_FX"
   mkdir -p "$W/tmp" && export TMPDIR="$W/tmp/"
   release_at v0.2.0 "$COMMIT2"
+}
+
+v013_key() {
+  local f
+  for f in "$DATA"/keys/k*.name; do
+    [ -f "$f" ] && [ "$(cat "$f")" = "$1" ] && { cat "${f%.name}"; return 0; }
+  done
+  return 1
+}
+
+v013_ask() {
+  printf 'Authorization: Bearer %s\n' "$1" > "$W/ask-header"
+  printf '{"messages":[{"role":"user","content":"Count from 1 to 3"}],"max_tokens":8,"temperature":0}' > "$W/ask-body"
+  curl -q -s --max-time 10 -o /dev/null -w '%{http_code}' -H @"$W/ask-header" -H 'Content-Type: application/json' \
+    --data-binary @"$W/ask-body" http://10.0.0.5:8484/v1/chat/completions
+  rm -f "$W/ask-header"
 }

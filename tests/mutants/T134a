@@ -1,3 +1,0 @@
-# file: common/auster
-# print the key
-/^au_cmd_key_copy() {/,/^}/s/^  au_ask "Press Return when it is pasted." || true$/  cat "$AU_DATA\/keys\/$id"; au_ask "Press Return when it is pasted." || true/
