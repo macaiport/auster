@@ -1,13 +1,13 @@
 # T33, the update's half (U5; D3.6 step 5, D3.1, A5): the records after an update to a new build, read back by common/
 # auster's readers. On a Mac serving order 2 with order 1 waiting: after one whose candidate fails its test, serving and
 # kept/ are as they were (the stamp follows U4's rule for a recipe not updated, and is not asserted here). After one whose
-# server check fails (the new build answering HTTP 500 on the household's port; release at v0.3.0), serving names order 1
-# with a speed of 0, kept/ holds order 2's descriptor byte for byte, and no stamp is written. After one that passes
-# (release at v0.4.0), the stamp names v0.4.0 and its commit, serving names order 1 with the speed the server check
-# measured, and kept/ holds order 2's descriptor byte for byte, named by the date and the build. Killed between the
-# switch's two writes (a stand-in mv that kills the update at the second of them): the old build still has a descriptor,
-# kept/'s copy of it, and serving is still order 2's. (A repair of the build in use passed over, declined or failed has no
-# step 15 at all: tests/t118-repair-*.sh, U6's third part.)
+# server check fails (the new build answering HTTP 500 on the engine's port from door/ports, so that the front door passes
+# its refusal on; release at v0.3.0), serving names order 1 with a speed of 0, kept/ holds order 2's descriptor byte for
+# byte, and no stamp is written. After one that passes (release at v0.4.0), the stamp names v0.4.0 and its commit,
+# serving names order 1 with the speed the server check measured, and kept/ holds order 2's descriptor byte for byte,
+# named by the date and the build. Killed between the switch's two writes (a stand-in mv that kills the update at the
+# second of them): the old build still has a descriptor, kept/'s copy of it, and serving is still order 2's. (A repair of
+# the build in use passed over, declined or failed has no step 15 at all: tests/t118-repair-*.sh, U6's third part.)
 # Mutants: tests/mutants/T33b (replace serving before copying the old descriptor to kept/), T33c (an update writes kept/
 # and serving before the test; T33a is the install's).
 . "$TESTS/lib.sh"
@@ -47,7 +47,7 @@ engine_set "port=$CPORT" answers "$FX/answers-good"
 # --- the server check fails after the switch
 fresh
 release_at v0.3.0 "$COMMIT2"
-engine_set "alias=$IB1,port=8484" behaviour http500
+engine_set "alias=$IB1,port=$EP" behaviour http500
 st0=$(cat "$DATA/_update/scripts")
 AU_SERVER_CHECK_SECS=4 update_run $'yes\n'
 same "$RC" 4 "a switch whose server check fails: exit 4"
@@ -56,7 +56,7 @@ serving $IB1 4 32768 0
 kept $IB2 36.9" "  ...serving names order 1 with a speed of 0, and kept/ order 2"
 same "$(cat "$DATA/_update/scripts")" "$st0" "  ...no stamp written"
 kept_is_old "  ...after the failed check"
-engine_set "alias=$IB1,port=8484" behaviour ok
+engine_set "alias=$IB1,port=$EP" behaviour ok
 
 # --- an update that passes
 fresh

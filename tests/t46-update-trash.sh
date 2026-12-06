@@ -1,7 +1,8 @@
-# T46 (U4; D3.1, D3.6): with _update moved to the Trash while the server runs, the server keeps answering, and an
-# `auster restart` brings it back with nothing read from _update; a second update still finds the lock, which lives in
-# builds/; the check job then does nothing (no request, no _update made again); `auster status` says the update check is
-# off until the line is pasted again; and pasting the line again writes _update again.
+# T46 (U4; D3.1, D3.6): with _update moved to the Trash while the server runs, the server keeps answering a household
+# device through the front door, and an `auster restart`, which restarts the engine and the front door, brings it back
+# with nothing read from _update; a second update still finds the lock, which lives in builds/; the check job then does
+# nothing (no request, no _update made again); `auster status` says the update check is off until the line is pasted
+# again; and pasting the line again writes _update again.
 # Mutants: tests/mutants/T46a (keep the lock in _update), T46b (make the engine job read _update).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
@@ -12,10 +13,10 @@
 update_install
 engine_up
 mkdir -p "$W/Trash"; mv "$DATA/_update" "$W/Trash/_update"
-same "$(ask_engine "$(key_of ipad)")" 200 "_update in the Trash: the server keeps answering"
+same "$(ask_door "$(cred_of ipad)")" 200 "_update in the Trash: the server keeps answering through the front door"
 auster restart
 same "$RC" 0 "  ...auster restart: its check passes"
-same "$(ask_engine "$(key_of ipad)")" 200 "  ...and the restarted server answers"
+same "$(ask_door "$(cred_of ipad)")" 200 "  ...and the restarted server answers"
 
 sleep 300 & live=$!
 printf '%s\tThu Nov 20 10:00:00 2026\tsleep 300\n' "$live" > "$STUB_PS_TABLE"

@@ -1,3 +1,6 @@
 # file: common/driver.sh
-# start the candidate with the household's address and key file
-/^au_candidate_test() {/,/^}/s#--host 127.0.0.1 --port "\$port" --api-key-file "\$k/key"#--host "127.0.0.1,$(awk -F'\\t' '$1 == "address" { print $2; exit }' "$AU_DATA"/builds/r*/start)" --port "$port" --api-key-file "$AU_DATA/keys/engine.keys"#
+# start the candidate on the home address too, with the engine's keys (door/engine.keys) added to its own key file
+/^au_candidate_test() {/,/^}/{
+s#^  ( cd "\$AU_DATA/store" && exec env -i#  ( cat "$AU_DATA/door/engine.keys" >> "$k/key" 2>/dev/null; cd "$AU_DATA/store" \&\& exec env -i#
+s#--host 127.0.0.1 --port "\$port" --api-key-file "\$k/key"#--host "127.0.0.1$(awk -F'\\t' '$1 == "address" { print "," $2; exit }' "$AU_DATA"/builds/r*/start 2>/dev/null)" --port "$port" --api-key-file "$k/key"#
+}

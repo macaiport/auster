@@ -1,10 +1,12 @@
 # T26, the update's half (U4, U6; D3.1, D3.6): while the lock, builds/updating, names a live run, an update (install.sh
-# update), a second paste, `auster update`, `auster stop`, `auster key revoke`, `auster rollback`, `auster unhold` and
+# update), a second paste, `auster update`, `auster stop`, `auster restart`, `auster rollback`, `auster unhold` and
 # `auster cleanup` (whose list would name order 1's template, which no descriptor names once order 2 serves) each refuse,
 # leave the lock as it is and change nothing (the engine still serving), and the check job makes no update check, so that
 # `offer` does not change during an update. A lock whose process is gone, whose number now belongs to another process, or
 # from an earlier boot is taken over: the update runs and leaves no lock. With the lock gone, the same check writes the
-# offer.
+# offer. `auster key revoke`, which restarted the engine, went with keys/; the device commands that replace it take no
+# lock and restart nothing (docs/plans/front-door.md, sections 7 and 9a), so `auster restart`, which restarts both jobs,
+# takes its place in the list.
 # Mutants: tests/mutants/T26a and T26b (the lock's, shared with the install's half), T26d (check during an update), T26e
 # (`auster cleanup` without the lock).
 . "$TESTS/lib.sh"
@@ -36,7 +38,7 @@ auster update; held "auster update while the lock is live"
 same "$(opened | grep -c .)" 0 "  ...and it opens nothing"
 auster stop; held "auster stop while the lock is live"
 [ -e "$DATA/builds/stopped" ] && bad "  ...builds/stopped written" || ok "  ...no builds/stopped"
-auster key revoke ipad; held "auster key revoke while the lock is live"
+auster restart; held "auster restart while the lock is live"
 auster rollback; held "auster rollback while the lock is live"
 auster unhold; held "auster unhold while the lock is live"
 ANSWERS=$'yes\n' auster cleanup; held "auster cleanup while the lock is live, answered yes"
