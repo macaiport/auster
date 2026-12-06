@@ -7,7 +7,10 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
-## Unreleased
+## v0.1.4 (2026-12-06)
+
+**An update to Auster's own programs only: no model or engine is downloaded.** It sees to it that Terminal
+finds the command `auster`, and makes `auster remove` safe for `~/.zprofile`.
 
 - **The install now sees to it that Terminal finds the command `auster`, and the terminals built into other apps
   find it too.** The line that lets them find it now goes at the end of `~/.zshrc`, which Terminal and those
