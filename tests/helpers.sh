@@ -34,6 +34,19 @@ engine_set() { # SELECTOR SETTING VALUE -> one line in the stub engine's config
   printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$STUB_ENGINE_DIR/config"
 }
 
+door_set() { # BEHAVIOUR -> the stub front door's setting, STUB_ENGINE_DIR/door-behaviour (tests/stubs/frontdoor), which a
+  # door reads at its start; ok and open are also put on each door already running, so that a test need not restart it
+  local f o=0
+  echo "$1" > "$STUB_ENGINE_DIR/door-behaviour"
+  [ "$1" = open ] && o=1
+  case "$1" in ok|open)
+    for f in "$STUB_ENGINE_DIR"/doors/[0-9]*; do
+      [ -f "$f" ] && sed "s/^open=.*/open=$o/" "$f" > "$f.new" && mv "$f.new" "$f"
+    done ;;
+  esac
+  return 0
+}
+
 engine_start() { # engine options... -> starts the stub engine in the background and prints its pid
   # once it has registered its port, decided not to (nolisten), or ended
   local port=8080 a prev= pid sd i
