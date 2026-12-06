@@ -14,7 +14,8 @@
 #   run_command PATH ANSWERS   that .command file run as Terminal runs it, with HOME=$H, the questions answered from
 #                       ANSWERS and the QR code drawn on $W/screen: output in $W/out, exit code in RC
 #   data_snap           a snapshot of the data root (tests/helpers.sh snapshot), logs/ left out
-#   job_calls N         the stub launchctl's calls after line N of STUB_LOG that start, stop or change a job
+#   job_calls N [LABEL] the stub launchctl's calls after line N of STUB_LOG that start, stop or change a job; with
+#                       LABEL, only that job's (the engine and the front door restart together: front-door.md, section 9)
 #   engine_pid          the process of the engine the engine job started, or none
 #   says_not TEXT LABEL ok when the run's output does not hold TEXT
 #   v013_mac            a Mac as v0.1.3's own installer leaves it (tree_v013: keys/, the engine on the home address, two
@@ -95,7 +96,7 @@ run_command() {
 
 data_snap() { snapshot "$DATA" | grep -v -E $'\tlogs(/|$)'; }
 
-job_calls() { tail -n +$(($1 + 1)) "$STUB_LOG" | grep -E '^launchctl (enable|disable|bootstrap|bootout|kickstart)' | cut -d' ' -f1-2 | tr '\n' ' '; }
+job_calls() { tail -n +$(($1 + 1)) "$STUB_LOG" | grep -E '^launchctl (enable|disable|bootstrap|bootout|kickstart)' | grep -F "/${2:-}" | cut -d' ' -f1-2 | tr '\n' ' '; }
 
 engine_pid() { cat "$STUB_LAUNCHCTL_DIR/pids/$EJOB" 2>/dev/null || echo none; }
 

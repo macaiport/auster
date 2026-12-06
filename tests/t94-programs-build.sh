@@ -3,7 +3,7 @@
 # order 1 waiting and release v0.2.0, whose bin/auster and engine job differ: after the yes, the new bin/auster answers
 # `status` (its trial run), the engine restarts on order 2 and the server check passes, all before the model's download
 # starts; then order 1 is fetched, tested and switched, exit 0, the programs of v0.2.0 in place and no jobs/previous left.
-# With jobs/previous there (a change never checked), order 1 waiting again and the engine on the household's port not
+# With jobs/previous there (a change never checked), order 1 waiting again and the engine at its own port (door/ports) not
 # answering: the question says the server restarts first to check the programs, the yes makes that check before anything
 # is fetched, and it fails: exit 4, naming `auster rollback`, nothing asked of Hugging Face's CDN, jobs/previous kept,
 # serving order 2 as it was.
@@ -37,10 +37,10 @@ cmp -s "$DATA/bin/auster" "$T/common/auster" && cmp -s "$DATA/jobs/auster-engine
 [ -e "$DATA/jobs/previous" ] && bad "  ...jobs/previous left" || ok "  ...no jobs/previous left"
 same "$(sed -n 2p "$S" | cut -f2)" "$IB1" "  ...order 1 serves"
 
-# --- an earlier change never checked, the engine on the household's port not answering
+# --- an earlier change never checked, the engine at its own port not answering
 mkdir -m 700 "$DATA/jobs/previous"; cp -p "$DATA/bin/auster" "$DATA/jobs/previous/auster"
 waiting_b1
-engine_set 'port=8484' behaviour nolisten
+engine_set "port=$EP" behaviour nolisten
 s0=$(cat "$S"); rm -rf "$STUB_CURL_DIR/requests"
 AU_SERVER_CHECK_SECS=4 update_run $'yes\n'
 same "$RC" 4 "jobs/previous there, the engine not answering: exit 4"
@@ -50,5 +50,5 @@ says "\`auster rollback\` puts the previous programs back" "  ...it names auster
 same "$(requests | grep -c '^GET https://cdn\.example\.test/')" 0 "  ...nothing fetched from Hugging Face's CDN"
 [ -d "$DATA/jobs/previous" ] && ok "  ...jobs/previous kept" || bad "  ...jobs/previous deleted"
 same "$(cat "$S")" "$s0" "  ...serving as it was"
-engine_set 'port=8484' behaviour ok
+engine_set "port=$EP" behaviour ok
 done_

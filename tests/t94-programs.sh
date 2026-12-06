@@ -70,7 +70,7 @@ AU_SERVER_CHECK_SECS=4 update_run $'yes\n'
 same "$RC" 4 "v0.3.1, whose engine job does not start the engine: exit 4"
 says "Only Auster's own programs changed, on the build it served, so the fault is theirs." "  ...it says the fault is the programs'"
 says "\`auster rollback\` puts the previous programs back" "  ...and names auster rollback"
-same "$(ls "$P" 2>/dev/null | tr '\n' ' ')" "auster auster-check auster-engine capability-lib.js capability.js clipboard.js mint-id registry-lib.js registry.js " \
+same "$(ls "$P" 2>/dev/null | tr '\n' ' ')" "auster auster-check auster-door auster-engine capability-lib.js capability.js clipboard.js frontdoor mint-id registry-lib.js registry.js " \
   "  ...jobs/previous holds the programs that were in use"
 same "$(cd "$P" 2>/dev/null && for f in *; do printf '%s %s %s\n' "$f" "$(stat -f %Lp "$f")" "$(sha_of "$f")"; done)" \
   "$(cd "$W/v020" && for f in *; do printf '%s %s %s\n' "$f" "$(stat -f %Lp "$f")" "$(sha_of "$f")"; done)" "  ...byte for byte, with their modes"

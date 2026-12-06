@@ -5,10 +5,10 @@
 # `start` and an _update/engine of that newer format left: rollback puts the programs back byte for byte with their
 # modes, deletes jobs/previous, deletes the records the programs write again themselves, and the bin/auster put back
 # starts the engine (kickstart -k, its job loaded) and checks it, exit 0, serving and kept/ as they were, `auster status`
-# naming no record of a newer format. v0.2.1 (its bin/auster differs) whose server answers a request with no key: the
-# update stops it (exit 4, builds/stopped open); rollback starts it with enable and bootstrap, deletes builds/stopped,
-# exit 0. v0.2.2 as v0.2.0, the engine then not answering: rollback still puts the programs back and deletes
-# jobs/previous, exit 4.
+# naming no record of a newer format. v0.2.1 (its bin/auster differs) whose front door answers a request with no
+# credential: the update stops it (exit 4, builds/stopped open); rollback starts the engine with enable and bootstrap,
+# deletes builds/stopped, exit 0 (the engine's job calls counted apart from the front door's). v0.2.2 as v0.2.0, the
+# engine then not answering: rollback still puts the programs back and deletes jobs/previous, exit 4.
 # Mutants: tests/mutants/T94e (rollback changing the build while jobs/previous exists), T94f (rollback using kickstart
 # while stopped), T94i (leave the records the programs taken out wrote, for the ones put back).
 . "$TESTS/lib.sh"
@@ -51,24 +51,24 @@ ANSWERS=$'1\n' auster rollback
 same "$RC" 0 "auster rollback with jobs/previous there: exit 0"
 outsays "Putting back Auster's programs from before the last update changed them (jobs/previous); no build is changed." "  ...it says so"
 back "  ..."
-case "$(job_calls "$n")" in *'launchctl enable launchctl kickstart'*) ok "  ...the engine restarted (its job loaded: kickstart -k)" ;; *) bad "  ...no kickstart: $(job_calls "$n")" ;; esac
-outsays "The server answered, at 36.9 tokens a second, and refused a request with no key." "  ...and checked by the programs put back"
+case "$(job_calls "$n" "$EJOB")" in *'launchctl enable launchctl kickstart'*) ok "  ...the engine restarted (its job loaded: kickstart -k)" ;; *) bad "  ...no kickstart: $(job_calls "$n")" ;; esac
+outsays "The server answered through its front door, at 36.9 tokens a second, and refused a request with no credential." "  ...and checked by the programs put back"
 same "$(head -n 1 "$DATA/builds/$IR/start")" "auster-record 1" "  ...start written again, by the engine job put back"
 auster status
 grep -q 'newer version' "$W/out" && bad "  ...status reports a record of a newer format: $(grep 'newer version' "$W/out")" || ok "  ...and status reports no record of a newer format"
 grep -q 'jobs/previous' "$W/out" && bad "  ...status still reports jobs/previous" || ok "  ...nor jobs/previous"
 
-# --- v0.2.1: the server answers a request with no key, so the update stops it
+# --- v0.2.1: its front door answers a request with no credential, so the update stops it
 release v0.2.1 1a1e3a5c7e9f1b3d5f7a9c1e3b5d7f9a1c3e5b7d
-engine_set '*' behaviour open
+door_set open
 update_run $'yes\n'
-same "$RC" 4 "v0.2.1, whose server answers a request with no key: exit 4"
+same "$RC" 4 "v0.2.1, whose front door answers a request with no credential: exit 4"
 same "$(cut -f1,2 "$DATA/builds/stopped" 2>/dev/null)" "auster-record 1	open" "  ...builds/stopped says open"
-engine_set '*' behaviour ok
+door_set ok
 n=$(wc -l < "$STUB_LOG")
 ANSWERS=$'1\n' auster rollback
 same "$RC" 0 "auster rollback while stopped: exit 0"
-same "$(job_calls "$n")" "launchctl enable launchctl bootstrap " "  ...the engine started with enable, then bootstrap"
+same "$(job_calls "$n" "$EJOB")" "launchctl enable launchctl bootstrap " "  ...the engine started with enable, then bootstrap"
 [ -e "$DATA/builds/stopped" ] && bad "  ...builds/stopped is left" || ok "  ...builds/stopped deleted"
 engine_alive && ok "  ...the engine runs" || bad "  ...no engine"
 back "  ..."
