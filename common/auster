@@ -137,9 +137,10 @@
 #                                the oldest kept; never the build in use, nor a file another descriptor names; 0, 1 or 2
 # Each that stops or starts the engine or writes or deletes a record takes the lock, and so does `app`, so that it never
 # meets an update writing the app. While builds/stopped exists, whatever it holds and whether or not it can be read,
-# `update`, `people` and `restart` refuse and name `auster start`; `start`, `rollback`, `status`, `report`, `pair`, the
-# `device` and `account` commands, `app`, `verify`, `network`, `unhold`, `cleanup` and `remove` work, and `open` says that
-# the server is stopped. A `stopped` of a newer format is left as it is: `start` and `stop` then refuse.
+# `update`, `people`, `restart` and `pair` refuse and name `auster start` (`pair` because the front door stops with the
+# engine, its door/start left saying serving); `start`, `rollback`, `status`, `report`, the `device` and `account`
+# commands, `app`, `verify`, `network`, `unhold`, `cleanup` and `remove` work, and `open` says that the server is stopped.
+# A `stopped` of a newer format is left as it is: `start` and `stop` then refuse.
 #
 # Records written here (D3.1): the lock `builds/updating` (one line: `auster-record 1`, the process, the
 # boot session, the process's start time); `builds/stopped` (one line: `auster-record 1`, `household` or
@@ -2305,6 +2306,7 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
     [ -n "$AU_HH" ] || { au_say "This Mac's household account is missing (door/accounts), so nothing can pair to it."; return 1; }
     for ((ac = 0; ac < ${#AU_AC_IDS[@]}; ac++)); do [ "${AU_AC_IDS[$ac]}" = "$AU_HH" ] && break; done
   fi
+  au_refuse_stopped || return 1   # a stopped server's front door is booted out too, and door/start is left saying serving
   au_door_why || return 1
   if [ "$AU_DS_TRUST" = - ]; then
     au_say "This Mac is not on its home network, so no device can pair here: devices already paired work on this network, and pairing waits for home."

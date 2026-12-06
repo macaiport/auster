@@ -1,0 +1,3 @@
+# file: common/auster
+# pair draws its codes while stopped, for a front door that is not running: door/start still says serving
+/^au_cmd_pair() {/,/^}/s/^  au_refuse_stopped || return 1   # .*$/  :/
