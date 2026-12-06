@@ -37,6 +37,13 @@ Asks every question of D3.9 of one commit, REV (HEAD by default), reading that c
                    new or changed option recorded in the recipe's findings file before the tag; how that
                    is shown to this gate is the owner's decision, not yet taken, so until then it fails.
                    A first release has no released engine to compare with, and is not asked.
+And four of the front door's program (docs/plans/front-door.md, section 13a):
+  9. the sources   common/frontdoor.src is the sha256 of the commit's door/ (tools/build-frontdoor --src);
+ 10. the binary    built again from the commit's own tree by its tools/build-frontdoor, with the Go that it
+                   names and no other, common/frontdoor has the committed binary's sha256;
+ 11. vet and test  go vet and go test pass on door/, with that Go;
+ 12. the Go        that Go is the latest release of its line on go.dev's list of releases, which names the
+                   latest of each line still given security releases; a line it does not name fails.
 It first fetches origin: its branches, pruned, so that origin/release is what origin holds now; then its
 tags, never forced, so that a tag here naming another commit than origin's tag of that name fails the fetch.
 
@@ -54,6 +61,7 @@ RE_BOLD='^\*\*[^*]+[.!?]\*\*'
 RE_HOST='^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._-]+)*$'
 RE_SHA='^[0-9a-f]{64}$'
 RE_NUM='^(0|[1-9][0-9]{0,14})$'
+GO_DL='https://go.dev/dl/?mode=json'   # the latest release of each Go line still given security releases
 
 tag= rev=HEAD first=0
 while [ $# -gt 0 ]; do
@@ -257,5 +265,38 @@ if [ -n "$R" ]; then
       fail "engine ${F[2]} (llama.cpp ${F[3]}): no released build used it, so its --help must be compared with the last released engine's and each new or changed option recorded in the recipe's findings file before the tag (D3.9); this gate cannot yet see that it was, so it fails"
   done <<< "$USES"
 fi
+
+# 9 to 12. The front door's program, built again from the commit's own tree (front-door.md, section 13a)
+frontdoor() {
+  local b="$X/common/frontdoor" want got out gobin gohome v line latest code rc t
+  if [ ! -d "$X/door" ] || [ ! -f "$b" ] || [ ! -f "$X/tools/build-frontdoor" ]; then
+    fail "the front door: the commit holds no door/, common/frontdoor or tools/build-frontdoor"; return
+  fi
+  want=$(shasum -a 256 < "$b" | cut -c1-64)
+  [ "$(cat "$X/common/frontdoor.src" 2> /dev/null)" = "$(/bin/bash "$X/tools/build-frontdoor" --src "$X")" ] ||
+    fail "common/frontdoor.src: door/'s sources are not the ones it names, so the binary was built from others"
+  if out=$(/bin/bash "$X/tools/build-frontdoor" 2>&1); then
+    got=$(shasum -a 256 < "$b" | cut -c1-64)
+    [ "$got" = "$want" ] || fail "common/frontdoor: built again from the commit's door/, its sha256 is $got, not the committed binary's $want"
+    gobin=$(/bin/bash "$X/tools/build-frontdoor" --go) gohome=${gobin%/*/bin/go}
+    for t in vet test; do
+      out=$(CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS= GOPATH="$gohome/path" GOCACHE="$gohome/cache" "$gobin" "$t" -C "$X/door" ./... 2>&1) ||
+        fail "door/: go $t does not pass ($(printf '%s' "$out" | tail -n 1))"
+    done
+  else
+    fail "common/frontdoor: it could not be built again ($(printf '%s' "$out" | tail -n 1))"
+  fi
+  v=$(sed -n 's/^GO_VERSION=//p' "$X/tools/build-frontdoor" | head -n 1) line=
+  [[ $v =~ ^go[0-9]+\.[0-9]+\.[0-9]+$ ]] && line=${v%.*}
+  [ -n "$line" ] || { fail "tools/build-frontdoor: GO_VERSION is ${v:-not set}, not of the form go<a>.<b>.<c>"; return; }
+  code=$(curl -q --proto =https --tlsv1.2 -sS --max-time 60 -o "$W/go.json" -w '%{http_code}' "$GO_DL" 2> /dev/null); rc=$?
+  if [ "$rc" != 0 ] || [ "$code" != 200 ]; then
+    fail "go.dev's list of Go releases could not be fetched (curl exit $rc, answer ${code:-none}), so whether $v is its line's latest is not known"; return
+  fi
+  latest=$(grep -Eo "\"version\": ?\"${line//./\\.}\.[0-9]+\"" "$W/go.json" | sed 's/.*\.\([0-9]*\)"$/\1/' | sort -n | tail -n 1)
+  [ -n "$latest" ] || { fail "go.dev lists no release of $line, so it is given no security releases: tools/build-frontdoor's $v must move to a line it lists"; return; }
+  [ "$line.$latest" = "$v" ] || fail "tools/build-frontdoor names $v, but the latest release of $line is $line.$latest (go.dev): build with it, and commit the binary it gives"
+}
+frontdoor
 
 finish

@@ -23,6 +23,7 @@
 stub_env
 DOOR_HOME=1 . "$TESTS/door-helpers.sh"
 export AU_MINT="$ROOT/tools/mint-id" STUB_OPENSSL_RAND_COUNTER="$DW/rand"
+trap 'kill $(jobs -p) 2> /dev/null; door_cleanup' EXIT   # no `auster pair` outlives the test, whatever a mutant does
 door_fixture && engine_up && door_up && door_bash_records || { bad "the front door did not start"; done_; }
 : > "$DW/answers"
 A() { HOME="$DH" AU_TTY="$DW/answers" AU_SCREEN="$DW/screen.$1" /bin/bash "$ROOT/common/auster" "${@:2}"; }

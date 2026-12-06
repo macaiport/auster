@@ -1,5 +1,5 @@
 # T39 (U9; D3.9): the release gate, tools/release-gate, on a scratch git repo made here with an origin of its own (a
-# bare repo in the test's folder), whose commits hold this tree's tools/, common/ and install.sh and a registry,
+# bare repo in the test's folder), whose commits hold this tree's tools/, common/, door/ and install.sh and a registry,
 # assets and changelog made here. It fails, naming each question on a line of its own and nothing else, for: an
 # untagged commit (and a tag naming another commit), a tag that is not the changelog's first heading (or a heading of
 # another form, out of order, or a section whose changes do not open with a bold sentence), a version that is not
@@ -7,16 +7,22 @@
 # not the tag, a released line changed, no origin/release without --first-release (and --first-release with one), a
 # model whose publisher reports another size or hash or none, an engine archive whose bytes are not the registry's,
 # install.sh's AUSTER_SELF_VERSION not the tag, an asset the commit does not hold though the working tree does, a
-# new engine after the first release, origin that cannot be fetched, and a tag here that origin holds otherwise. It
-# passes the good commit before it is tagged but for the tag alone, and after; it reads the commit, not the working
-# tree. The publishers are the stub curl's routes: no request leaves the Mac.
+# new engine after the first release, origin that cannot be fetched, a tag here that origin holds otherwise, and the
+# front door's program (docs/plans/front-door.md, section 13a): a committed binary that its sources do not build, door/
+# edited after the build, go vet or go test failing, a Go other than the one tools/build-frontdoor names, no Go, a Go
+# older than its line's latest on go.dev's list of releases, a line that list no longer names, and the list not
+# fetched. It passes the good commit before it is tagged but for the tag alone, and after; it reads the commit, not
+# the working tree. The publishers and go.dev are the stub curl's routes: no request leaves the Mac. Go is a stand-in
+# in the test's folder (AUSTER_GO_HOME), never the development Mac's.
 # git: the bare PATH of tests/run.sh holds none (T98), so that nothing the household's Mac runs can call it. The gate
 # is the development Mac's, so this file alone puts /usr/bin/git back, for the gate and for itself, with no system
 # or global git settings.
-# Mutants, one for each question: tests/mutants/T39a (the tag names the commit), T39b (no tag `release`), T39c (other
-# v tags older), T39d (the first heading is the tag), T39e (every heading's form and order), T39f (the bold sentence),
-# T39g (AUSTER_SELF_VERSION), T39h (the registry's version line, --tag), T39i (released lines, --release), T39j (no
-# origin/release without --first-release), T39k (a model's hash), T39l (an engine's bytes), T39m (a new engine).
+# Mutants, one for each of questions 1 to 8 and 12, and one for the binary's build: tests/mutants/T39a (the tag names
+# the commit), T39b (no tag `release`), T39c (other v tags older), T39d (the first heading is the tag), T39e (every
+# heading's form and order), T39f (the bold sentence), T39g (AUSTER_SELF_VERSION), T39h (the registry's version line,
+# --tag), T39i (released lines, --release), T39j (no origin/release without --first-release), T39k (a model's hash),
+# T39l (an engine's bytes), T39m and T39n (a new engine), T39o (a build stamp with the time) and T39p (the toolchain
+# not compared).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -27,6 +33,30 @@ PATH="$W/git-bin:$PATH"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid \
   GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 S="$W/repo" O="$W/origin.git" FX="$W/fx"
+# Go: a stand-in at the place tools/build-frontdoor looks (AUSTER_GO_HOME), never the development Mac's. Its build writes
+# what it was given (the sources' sha256, the linker's flags, the target), so the same sources give the same bytes;
+# $W/go/version is the version it reports, and $W/go/vet-fails or test-fails make vet or test fail.
+export AUSTER_GO_HOME="$W/go"
+mkdir -p "$W/go/go1.27.4/bin"; printf 'go1.27.4\n' > "$W/go/version"
+cat > "$W/go/go1.27.4/bin/go" <<EOF
+#!/bin/bash
+G="$W/go" dir= out= flags=
+case "\$1" in
+  env) [ "\$2" = GOVERSION ] && cat "\$G/version"; exit 0 ;;
+  vet) [ ! -e "\$G/vet-fails" ] || { echo "door/main.go:1:1: a finding of the stand-in vet"; exit 1; }; exit 0 ;;
+  test) [ ! -e "\$G/test-fails" ] || { echo "--- FAIL: TestStandIn"; exit 1; }; echo "ok  	auster.build/door"; exit 0 ;;
+  build) shift ;;
+  *) exit 2 ;;
+esac
+while [ \$# -gt 0 ]; do
+  case "\$1" in -C) dir=\$2; shift ;; -o) out=\$2; shift ;; -ldflags=*) flags=\${1#-ldflags=} ;; esac
+  shift
+done
+printf 'frontdoor, a stand-in\nsources %s\nflags %s\ntarget %s %s %s\n' \
+  "\$(cd "\$dir" && find . -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-64)" "\$flags" \
+  "\$CGO_ENABLED" "\$GOOS" "\$GOARCH" > "\$out"
+EOF
+chmod 755 "$W/go/go1.27.4/bin/go"
 g() { git -C "$S" "$@"; }
 gate() { "$S/tools/release-gate" "$@" > "$W/g" 2>&1; RC=$?; G=$(cat "$W/g"); }
 gives() { same "$RC:$G" "$1" "$2"; }   # EXIT:OUTPUT LABEL
@@ -55,19 +85,33 @@ selfv() { sed -i '' "s/^AUSTER_SELF_VERSION=.*/AUSTER_SELF_VERSION=$1/" "$S/inst
 version() { # V -> the commit's registry, changelog and install.sh all at version V (the registry's lines kept)
   sed -i '' "1s/.*/auster-registry	1	$1/" "$S/registry.tsv"; changelog "$1" v0.1.0; selfv "$1"
 }
-routes() { # the publishers as the registry names them
-  route_drop "$URL_A"; route_drop "$URL_B"; route_drop "$ENGINE_URL"; route_drop "$ENGINE_CDN"
+godl() { # VERSION... -> go.dev's list of releases, in its form, naming those versions (each with one file, as go.dev's do)
+  local v n=0
+  { printf '[\n'
+    for v in "$@"; do
+      [ "$n" = 0 ] || printf ' },\n'; n=1
+      printf ' {\n  "version": "%s",\n  "stable": true,\n  "files": [\n   {\n    "filename": "%s.src.tar.gz",\n    "version": "%s",\n    "kind": "source"\n   }\n  ]\n' "$v" "$v" "$v"
+    done
+    printf ' }\n]\n'
+  } > "$FX/godl.json"
+}
+GODL='https://go.dev/dl/?mode=json'
+routes() { # the publishers as the registry names them, and go.dev naming go1.27.4 as its line's latest
+  route_drop "$URL_A"; route_drop "$URL_B"; route_drop "$ENGINE_URL"; route_drop "$ENGINE_CDN"; route_drop "$GODL"
   curl_route HEAD "$URL_A" 302 - "Location: https://cdn.example.test/a" "x-linked-size: 3400" "x-linked-etag: \"$SA\""
   curl_route HEAD "$URL_B" 302 - "Location: https://cdn.example.test/b" "x-linked-size: 2040" "x-linked-etag: \"$SB\""
   curl_route GET "$ENGINE_URL" 302 - "Location: $ENGINE_CDN"
   curl_route GET "$ENGINE_CDN" 200 "$FX/engine.tar.gz"
+  godl go1.27.4 go1.26.11; curl_route GET "$GODL" 200 "$FX/godl.json"
 }
 routes
 
 git init -q --bare "$O"
 git init -q -b main "$S"
 g remote add origin "$O"
-cp -R "$ROOT/tools" "$ROOT/common" "$S/"; cp "$ROOT/install.sh" "$S/"; cp -R "$FX/assets" "$S/assets"
+cp -R "$ROOT/tools" "$ROOT/common" "$ROOT/door" "$S/"; cp "$ROOT/install.sh" "$S/"; cp -R "$FX/assets" "$S/assets"
+"$S/tools/build-frontdoor" > /dev/null || bad "the stand-in Go did not build common/frontdoor"
+FDS=$(shasum -a 256 < "$S/common/frontdoor" | cut -c1-64)
 install_registry "$S/registry.tsv" v0.1.0
 changelog v0.1.0; selfv v0.1.0
 g add -A && g commit -qm "v0.1.0" && g push -q origin main
@@ -81,7 +125,8 @@ gives "1:there is no tag v0.1.0 here: when every other question passes, make it 
 same "$(requests huggingface.co)" "HEAD $URL_A
 HEAD $URL_B" "  ...it asked Hugging Face once for each model, with a HEAD"
 same "$(requests | grep -v huggingface.co)" "GET $ENGINE_URL
-GET $ENGINE_CDN" "  ...and fetched the engine's archive from its publisher, through the redirect"
+GET $ENGINE_CDN
+GET $GODL" "  ...fetched the engine's archive from its publisher, through the redirect, and go.dev's list of Go releases"
 g tag -a v0.1.0 -m v0.1.0
 gate v0.1.0 --first-release; gives "0:$PASS v0.1.0 names $BASE, and release may move to it." "tagged: the gate passes, and says so"
 gate v0.1.0
@@ -177,6 +222,44 @@ gives "1:engine $IE (llama-b12359-bin-macos-arm64.tar.gz): the publisher's archi
 route_drop "$ENGINE_CDN"; curl_route GET "$ENGINE_CDN" 404 -
 gate v0.1.0 --first-release
 gives "1:engine $IE (llama-b12359-bin-macos-arm64.tar.gz): its archive could not be fetched from its publisher (curl exit 0, answer 404)" "an archive gone: fails"
+routes
+
+# --- the front door's program (docs/plans/front-door.md, section 13a)
+variant eval 'printf "not what door/ builds\n" > "$S/common/frontdoor"'
+gate v0.1.0 --first-release
+gives "1:common/frontdoor: built again from the commit's door/, its sha256 is $FDS, not the committed binary's $(printf 'not what door/ builds\n' | shasum -a 256 | cut -c1-64)" \
+  "a committed binary that its sources do not build: fails"
+variant eval 'printf "// edited after the build\n" >> "$S/door/main.go"'
+rm -rf "$W/c"; cp -R "$S" "$W/c"; "$W/c/tools/build-frontdoor" > /dev/null; ES2=$(shasum -a 256 < "$W/c/common/frontdoor" | cut -c1-64); rm -rf "$W/c"
+gate v0.1.0 --first-release
+gives "1:common/frontdoor.src: door/'s sources are not the ones it names, so the binary was built from others
+common/frontdoor: built again from the commit's door/, its sha256 is $ES2, not the committed binary's $FDS" \
+  "door/ edited after the build: fails, by its sources and by its binary"
+g reset -q --hard "$BASE"; g tag -f -a v0.1.0 -m v0.1.0 > /dev/null
+gate v0.1.0 --first-release; gives "0:$PASS v0.1.0 names $BASE, and release may move to it." "the binary its sources build, by the Go named: passes"
+: > "$W/go/vet-fails"
+gate v0.1.0 --first-release; gives "1:door/: go vet does not pass (door/main.go:1:1: a finding of the stand-in vet)" "go vet failing: fails"
+rm "$W/go/vet-fails"; : > "$W/go/test-fails"
+gate v0.1.0 --first-release; gives "1:door/: go test does not pass (--- FAIL: TestStandIn)" "go test failing: fails"
+rm "$W/go/test-fails"; printf 'go1.27.3\n' > "$W/go/version"
+gate v0.1.0 --first-release
+gives "1:common/frontdoor: it could not be built again (build-frontdoor: $W/go/go1.27.4/bin/go is go1.27.3, not go1.27.4)" \
+  "a Go other than the one tools/build-frontdoor names: refused"
+printf 'go1.27.4\n' > "$W/go/version"
+AUSTER_GO_HOME="$W/no-go" gate v0.1.0 --first-release
+gives "1:common/frontdoor: it could not be built again (build-frontdoor: no Go at $W/no-go/go1.27.4/bin/go)" "no Go at all: fails"
+route_drop "$GODL"; godl go1.27.5 go1.26.12; curl_route GET "$GODL" 200 "$FX/godl.json"
+gate v0.1.0 --first-release
+gives "1:tools/build-frontdoor names go1.27.4, but the latest release of go1.27 is go1.27.5 (go.dev): build with it, and commit the binary it gives" \
+  "an old toolchain, its line's security release out: fails"
+route_drop "$GODL"; godl go1.29.0 go1.28.3; curl_route GET "$GODL" 200 "$FX/godl.json"
+gate v0.1.0 --first-release
+gives "1:go.dev lists no release of go1.27, so it is given no security releases: tools/build-frontdoor's go1.27.4 must move to a line it lists" \
+  "a line go.dev no longer lists: fails"
+route_drop "$GODL"; curl_route GET "$GODL" 503 -
+gate v0.1.0 --first-release
+gives "1:go.dev's list of Go releases could not be fetched (curl exit 0, answer 503), so whether go1.27.4 is its line's latest is not known" \
+  "go.dev's list not fetched: fails"
 routes
 g remote set-url origin "$W/nowhere.git"
 gate v0.1.0 --first-release; gives "1:origin could not be fetched, so what it holds is not known" "origin that cannot be fetched: fails"
