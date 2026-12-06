@@ -1,4 +1,6 @@
 # file: common/auster
-# delete the key's files, but leave the engine's key file as it was and skip the restart
-/^au_cmd_key_revoke()/,/^}/s/^  au_keys_write "\$id" || .*$/  :/
-/^au_cmd_key_revoke()/,/^}/s/^  au_engine_restart || return 4$/  AU_T0=$(date +%s)/
+# revoke deletes the device's label and last use, and leaves its record
+/^au_device_forget()/,/^}/{
+/^  rm -f "\$AU_DATA\/door\/devices\/\$1" 2>\/dev\/null$/d
+/^  \[ ! -e "\$AU_DATA\/door\/devices\/\$1" \] || return 1$/d
+}

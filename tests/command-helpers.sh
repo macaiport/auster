@@ -1,4 +1,5 @@
-# Sourced by the `auster` command's tests (V7: T72's revoke clause, T81 to T87, T106, T108, T113, T114) after
+# Sourced by the `auster` command's tests (V7's T83 to T87, T106, T108, T113, T114 and many since; T72's revoke clause,
+# T81 and T82 use tests/door-helpers.sh since the front door) after
 # lib.sh, helpers.sh, install-helpers.sh and job-helpers.sh. One first install (job_install) makes a real data
 # root; bin/auster is then run as the household runs it, with the stubs first on PATH:
 #   cmd_install [make_home option...]   job_install, then cmd_hook; the engine is left booted out

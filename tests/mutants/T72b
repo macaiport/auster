@@ -1,3 +1,3 @@
 # file: common/auster
-# write the engine's key file in place
-/^au_keys_write()/,/^}/s/^  mv -f "\$t" "\$f" || { rm -f "\$t"; return 1; }$/  cat "$t" > "$f" \&\& rm -f "$t" || return 1/
+# a record that exists written in place (au_rec_write), not as a new file renamed over it
+/^au_rec_write()/,/^}/s/^     mv -f "\$t" "\$f" 2>\/dev\/null; then$/     { if [ -f "$f" ]; then cat "$t" > "$f" \&\& rm -f "$t"; else mv -f "$t" "$f"; fi; } 2>\/dev\/null; then/

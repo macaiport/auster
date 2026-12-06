@@ -1,0 +1,3 @@
+# file: common/auster
+# the codes drawn on standard output as well as on the terminal
+/^au_link_draw()/,/^}/s/; } >> "\$scr"$/; } | tee -a "$scr"/
