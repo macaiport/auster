@@ -20,6 +20,8 @@
 # repair's download, no longer holds the move's (a stand-in df whose free space is what store/ does not take): the
 # repair completes and is checked, "The build this Mac serves is whole again, but what this Mac can hold changed since
 # the question", exit 3. (xviii) A no to a move that carries a repair: the move's own words, exit 1, nothing changed.
+# Each kickstart counted is counted per label: a restart is one of the engine's job and one of the front door's, which
+# is restarted with it (docs/plans/front-door.md, section 10), and each check is made through the front door.
 # Mutants: tests/mutants/T118f (step 6 before the repair), T118g (change the programs after a repair that failed), T118h
 # (au_update_check checks the server after a repair passed over or failed when jobs/previous/ is there), T118i (a move
 # while the programs change that leaves the build in use as it is), T118j (change the programs in a run whose build in
@@ -60,7 +62,10 @@ same_size() { # FILE -> its middle byte changed, at the same size, read-only as 
   chmod 644 "$f"; cat "$W/changed" > "$f"; chmod 444 "$f"
 }
 template_off() { chmod 644 "$DATA/store/$1"; printf '{# one more line #}\n' >> "$DATA/store/$1"; chmod 444 "$DATA/store/$1"; }
-kicks() { job_calls "$1" | grep -o 'launchctl kickstart' | wc -l | tr -d ' '; }
+kicks() { # N -> how many times the engine's job and the front door's were each kickstarted after line N of STUB_LOG: "E D"
+  printf '%s %s' "$(tail -n +$(($1 + 1)) "$STUB_LOG" | grep -c "^launchctl kickstart .*/$EJOB\$")" \
+    "$(tail -n +$(($1 + 1)) "$STUB_LOG" | grep -c "^launchctl kickstart .*/$DJOB\$")"
+}
 mark() { N=$(wc -l < "$STUB_LOG"); rm -rf "$STUB_CURL_DIR/requests"; ST0=$(cat "$ST" 2>/dev/null); U0=$(cat "$DATA/_update/updates.sh"); P0=$(progs); }
 stamp_kept() { same "$(cat "$ST" 2>/dev/null)" "$ST0" "$1: the stamp as it was: no step 15"; }
 
@@ -72,7 +77,7 @@ AU_SERVER_CHECK_SECS=6 update_run $'yes\n'
 same "$RC" 0 "(vii) the programs change and the template is repaired: exit 0"
 says "they are put in place once the files" "  ...the question: the programs once the files are whole"
 same "$(sha_of "$DATA/store/$T1")" "$T1" "  ...the template whole again"
-same "$(kicks "$N")" 1 "  ...one kickstart"
+same "$(kicks "$N")" "1 1" "  ...one kickstart, of the engine and of its front door"
 says "Auster's programs pass." "  ...and one check, which passed"
 [ -e "$P" ] && bad "  ...jobs/previous left" || ok "  ...jobs/previous deleted"
 cmp -s "$DATA/bin/auster" "$T/common/auster" && ok "  ...the new programs in place" || bad "  ...bin/auster is not the release's"
@@ -86,7 +91,7 @@ mark
 update_run $'yes\n'
 same "$RC" 3 "(viii) the programs change, the model's download cut short after the yes: exit 3"
 same "$(progs)" "$P0" "  ...every program in the data root byte for byte as it was, and no jobs/previous"
-same "$(kicks "$N")" 0 "  ...no kickstart"
+same "$(kicks "$N")" "0 0" "  ...no kickstart"
 stamp_kept "  ..."
 same "$(cat "$DATA/_update/updates.sh")" "$U0" "  ..._update/updates.sh as it was"
 says "Auster v0.2.$REL is not in place on this Mac yet: the lines above say why." "  ...the closing line: not in place yet"
@@ -102,7 +107,7 @@ AU_SERVER_CHECK_SECS=6 update_run $'yes\n'
 same "$RC" 0 "(ix) a changed template with jobs/previous there: exit 0"
 says "once to check them, once the files above are whole." "  ...the question: checked once the files are whole"
 same "$(sha_of "$DATA/store/$T1")" "$T1" "  ...the template whole again"
-same "$(kicks "$N")" 1 "  ...one kickstart"
+same "$(kicks "$N")" "1 1" "  ...one kickstart, of the engine and of its front door"
 [ -e "$P" ] && bad "  ...jobs/previous left" || ok "  ...its check passed and deleted jobs/previous"
 fresh; rm -f "$T/assets/order-1.jinja"; pack
 previous_put
@@ -112,7 +117,7 @@ mark
 update_run $'yes\n'
 same "$RC" 3 "  the template missing from the tree's assets/ instead: exit 3"
 [ -e "$P" ] && ok "  ...jobs/previous left" || bad "  ...jobs/previous deleted"
-same "$(kicks "$N")" 0 "  ...no kickstart"
+same "$(kicks "$N")" "0 0" "  ...no kickstart"
 stamp_kept "  ..."
 says "\`auster rollback\` goes back to what it served before, with no download (run it twice: the first time puts Auster's previous programs back)." \
   "  ...auster rollback named, with run it twice"
@@ -129,7 +134,7 @@ says "Auster's own programs of v0.2.$REL are not put in place while a file of th
   "  ...the sentence for the programs"
 says_not "Update Auster's programs now?" "  ...and no programs-only question"
 same "$(progs)" "$P0" "  ...no program changed"
-same "$(kicks "$N")" 0 "  ...no kickstart"
+same "$(kicks "$N")" "0 0" "  ...no kickstart"
 stamp_kept "  ..."
 
 # --- (xiii) the new bin/auster failing its trial run after a repair of the template
@@ -141,7 +146,7 @@ update_run $'yes\n'
 same "$RC" 3 "(xiii) the new bin/auster failing its trial run after a repair: exit 3"
 says "The files put back above stay whole; the server takes them up at its next start." "  ...it says the files stay whole"
 same "$(sha_of "$DATA/store/$T1")" "$T1" "  ...the template whole in store/"
-same "$(kicks "$N")" 0 "  ...no kickstart"
+same "$(kicks "$N")" "0 0" "  ...no kickstart"
 same "$(progs)" "$P0" "  ...no program changed"
 
 # --- (x) side by side, a move while the programs change, the build in use's model changed and not shared
@@ -159,7 +164,7 @@ model_get=$(tail -n +$((N + 1)) "$STUB_LOG" | grep -nF "$URL_B" | grep -v -- ' -
 [ -n "$model_get" ] && [ -n "$first_kick" ] && [ "$model_get" -lt "$first_kick" ] &&
   ok "  ...model B fetched before the first kickstart" || bad "  ...model B's curl (line ${model_get:-none}) not before the first kickstart (${first_kick:-none})"
 same "$(sha_of "$DATA/store/$SB")" "$SB" "  ...model B whole again"
-same "$(kicks "$N")" 2 "  ...one kickstart for the programs and one for the switch"
+same "$(kicks "$N")" "2 2" "  ...one kickstart for the programs and one for the switch, of each job"
 same "$(sed -n 2p "$S" | cut -f2)" "$IB1" "  ...the move completed: order 1 serves"
 progs_reset
 unset AU_GPU_MIB STUB_MEMSIZE
@@ -194,8 +199,9 @@ RC=$(cat "$W/rc")
 same "$RC" 3 "(xvi) a move whose room the repair's download took: exit 3"
 says "The build this Mac serves is whole again, but what this Mac can hold changed since the question" "  ...it says so"
 same "$(sha_of "$DATA/store/$SB")" "$SB" "  ...the repair completed: model B whole again"
-same "$(kicks "$N")" 1 "  ...and was checked, with one restart"
-says "The server answered, at 36.9 tokens a second, and refused a request with no key." "  ...which passed"
+same "$(kicks "$N")" "1 1" "  ...and was checked, with one restart of each job"
+says "The server answered through its front door, at 36.9 tokens a second, and refused a request with no credential." \
+  "  ...which passed"
 same "$(sed -n 2p "$S" | cut -f2)" "$IB2" "  ...order 2 still serves"
 same "$(requests | grep -c "^GET $URL_A\$")" 0 "  ...and model A was not fetched"
 done_
