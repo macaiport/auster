@@ -37,10 +37,11 @@
 > stops both jobs, the engine's first; (15) `door/engine.keys` has two lines, the front door's key and the check job's
 > probe's; (16) a first install whose `tmutil` cannot leave `door/` out stops at that step, exit 5, with no key written,
 > and the move stops before anything in use changes, exit 3 (`docs/plans/backup.md`, section 4, now names that
-> exception); the install's stop comes after the question's yes and the download, and whether to refuse before the
-> question is the owner's to decide; (17) T148 failed on `main` too, on a line of section 7 about Add to Home Screen;
-> the line now points at criterion 6; (18) `auster pair` refuses while the server is stopped, as `update` does, since the
-> front door stops with the engine and its door/start is left saying serving (T87, mutant T87f).
+> exception); the install's stop comes after the question's yes and the download, and it stays there (owner,
+> 2026-12-06: "Keep as built"): what was downloaded is kept, so pasting the line again goes on from there; (17) T148
+> failed on `main` too, on a line of section 7 about Add to Home Screen; the line now points at criterion 6; (18)
+> `auster pair` refuses while the server is stopped, as `update` does, since the front door stops with the engine and
+> its door/start is left saying serving (T87, mutant T87f).
 > Verify against: `door/*.go`, `tools/build-frontdoor`, `tools/release-gate`, `common/auster-door`, `common/auster`
 > (`au_server_check`, `au_engine_stop`, `au_door_ready`, `au_cmd_pair`), `common/auster-engine`, `common/auster-check`,
 > `common/driver.sh` (`au_door_prepare`, `au_step11_door`, `AU_PROGRAMS`), `docs/api.md`, `tests/door-helpers.sh`,
