@@ -30,6 +30,12 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
 - **A tool tests whatever a tool can reach** (owner, 2026-12-05: "any testing can be done with an automated tool,
   should be done with an automated tool"). The owner's hands are only for what no tool reaches, such as a real
   device's camera or a phone on the home network.
+- **Which model for which work** (owner, 2026-12-05, agreeing to the split): **Fable** where only judgment can check
+  the work: writing a plan, `check it`'s review lenses and its synthesis, checking a fold, and words a person or a
+  model will act on (the guide, release notes, an agent's brief). **Opus or Sonnet** where a test, a mutant or a gate
+  decides: the builder-simulation lens, rewriting tests against their mutants, mutant runs, mechanical searches. A
+  Fable lens's brief states the goal and what to verify, not the steps. The evidence so far: in `docs/plans/v0.1.md`,
+  passes 2f and 2g, one Fable lens after five Opus passes found three blockers and twelve faults they had missed.
 - **Tests:** `tests/run.sh` runs every test file under `/bin/bash` 3.2 with an empty environment and a
   PATH of what macOS ships less `timeout`, `jq`, `git`, `brew`, `base32` and `python3` (T98).
   `tests/run.sh 47` runs one test's file; `tests/run.sh --mutants` applies each mutant in
