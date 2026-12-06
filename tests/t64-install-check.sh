@@ -1,7 +1,10 @@
 # T64: `install.sh --check` runs B3's steps up to the question in a temporary folder that it deletes: it
 # leaves the data root, ~/Library/LaunchAgents and ~/.zprofile exactly as they were (snapshot), asks
 # nothing, touches no job, fetches nothing from the model's host, and leaves no temporary folder. Once on a
-# Mac with no Auster, once on a Mac where Auster serves. Mutant: tests/mutants/T64a.
+# Mac with no Auster, once on a Mac where Auster serves, its front door and engine running. The question names the
+# front door's address, https://<name>.local, and no port since the front door (docs/plans/front-door.md, section 10),
+# so the clause on the port it would choose is gone (door/ports, which records the ports, is T181's and T184's). Mutant:
+# tests/mutants/T64a.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -29,5 +32,5 @@ same "$RC" 0 "then Auster is installed"
 before=$(snapshot "$H")
 TMPDIR="$W/tmp/" run_install '' --check "$IR"
 checked "Auster serving"
-says "http://test-mac.local:8485/" "Auster serving: the port it would choose is the next free one, since its own engine holds 8484"
+says "  Address     https://test-mac.local, at a port of its own, on the home network" "Auster serving: it names the front door's address"
 done_

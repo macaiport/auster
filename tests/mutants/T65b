@@ -1,4 +1,4 @@
 # file: common/driver.sh
-# regenerate keys: a second run makes Auster's own key again and writes the engine's key file
+# regenerate the front door's keys: a second run makes door/ again, its authority, its keys and Auster's own credential
 /^  au_update_check$/i\
-  au_key_new "$AU_DATA/keys/probe"; au_keys_write
+  rm -rf "$AU_DATA/door"; au_door_prepare "$AU_SV_PORT"

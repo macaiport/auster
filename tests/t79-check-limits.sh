@@ -1,12 +1,14 @@
 # T79: the check job, with no `timeout` on the PATH (T98's bare tools), still ends every part within its limit
 # (B5, D3.4): curl's --max-time for each request, and a watchdog of the job's own for each part. With
-# AU_CHECK_LIMIT=3, a probe whose /health never answers (the stub curl's hang, which --max-time does not cut)
-# is left behind after 3+3+3+3 s and recorded as failed, and an updates.sh that never ends after 3 s while the
-# probe still runs; a run with nothing hanging gives ok. U7: the two asks of updates.sh for an update's notification
-# (--noted, --recipes) each have the update check's limit. U8: the ask of --recipes, which the notifications of an update
-# and of a withdrawn build share, is made on every run with that limit: on a run whose check fetched nothing, a --recipes
-# that hangs is left behind at it, and the run still writes _update/engine and exits 0. Mutants: tests/mutants/T79a, T79b
-# and T79c (ask --noted, or --recipes, with no time limit), and T79d (the shared ask only after a check that fetched).
+# AU_CHECK_LIMIT=3, a probe whose /health never answers (the stub curl's hang, which --max-time does not cut), asked of
+# the engine at the engine's port from door/ports (docs/plans/front-door.md, section 10), is left behind after 18 s
+# (3+3+3+3+3+3: the engine's three requests, the front door's two and the slack) and recorded as failed, and an
+# updates.sh that never ends after 3 s while the probe still runs; a run with nothing hanging gives ok. U7: the two
+# asks of updates.sh for an update's notification (--noted, --recipes) each have the update check's limit. U8: the ask
+# of --recipes, which the notifications of an update and of a withdrawn build share, is made on every run with that
+# limit: on a run whose check fetched nothing, a --recipes that hangs is left behind at it, and the run still writes
+# _update/engine and exits 0. Mutants: tests/mutants/T79a, T79b and T79c (ask --noted, or --recipes, with no time
+# limit), and T79d (the shared ask only after a check that fetched).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -85,9 +87,9 @@ same "$ENDS_RC" 0 "  ...and exits 0"
 rm "$DATA/_update/updates.sh" "$DATA/_update/t79-noted"
 
 engine_job_end
-curl_route GET http://127.0.0.1:8484/health hang -
+curl_route GET "http://127.0.0.1:$EP/health" hang -   # the engine's port (door/ports): the old one is the front door's
 t=$(date +%s); check_job; t=$(( $(date +%s) - t ))
-[ "$t" -ge 12 ] && [ "$t" -le 25 ] && ok "a probe that hangs: the run ends in $t s" || bad "a probe that hangs: the run took $t s"
-grep -q 'probe: still running after 12 s, so it is left behind' "$W/check.out" && ok "the probe is left behind at its limit" || bad "check.out: $(tail -n 5 "$W/check.out")"
+[ "$t" -ge 18 ] && [ "$t" -le 31 ] && ok "a probe that hangs: the run ends in $t s" || bad "a probe that hangs: the run took $t s"
+grep -q 'probe: still running after 18 s, so it is left behind' "$W/check.out" && ok "the probe is left behind at its limit" || bad "check.out: $(tail -n 5 "$W/check.out")"
 same "$(probe_field probe)" failed "a probe left behind is recorded as failed"
 done_
