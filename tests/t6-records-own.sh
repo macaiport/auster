@@ -5,6 +5,8 @@
 # common/auster's au_root_check) and bin/auster (every command, through the same). A folder others may write deep in
 # the data root, a link to a folder, and a data root of another mode each stop them with nothing changed, the folder
 # named; a folder of another owner is refused by the same function (its owner given as another account's number).
+# The rule file is refused for a folder open to all inside door/, the front door's records; bin/auster's commands
+# include the front door's (pair, device rename and revoke, account add and remove), each refused the same way.
 # Mutants: tests/mutants/T6e (the installer and bin/auster) and T6f (the rule file).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
@@ -37,12 +39,12 @@ same "$(own):$(tree)" yes:yes "all put back: both pass"
 # The rule file: with a folder others may write, --refresh fetches nothing and writes nothing
 stub_env
 curl_route GET https://raw.githubusercontent.com/macaiport/auster/refs/heads/release/CHANGELOG.md 200 -
-rm -f "$D/_update/tried"; mkdir "$D/keys/x"; chmod 777 "$D/keys/x"
+rm -f "$D/_update/tried"; mkdir -m 700 "$D/door"; mkdir "$D/door/x"; chmod 777 "$D/door/x"
 before=$(snapshot "$D")
 o=$(env AU_UPDATE_DIR="$D/_update" AU_UPDATE_NOW=1800000000 /bin/bash "$ROOT/common/updates.sh" --refresh)
-same "$(printf '%s' "$o" | cut -f5):$(ls "$STUB_CURL_DIR/requests" 2>/dev/null | wc -l | tr -d ' ')" "failed:0" "--refresh with keys/x open to all: no request"
+same "$(printf '%s' "$o" | cut -f5):$(ls "$STUB_CURL_DIR/requests" 2>/dev/null | wc -l | tr -d ' ')" "failed:0" "--refresh with door/x open to all: no request"
 same "$(snapshot "$D")" "$before" "  ...and nothing written"
-rmdir "$D/keys/x"
+rmdir "$D/door/x" "$D/door"
 cd "$W" || exit 1
 
 # The installer: a data root left by an earlier install, with one folder others may write
@@ -64,7 +66,8 @@ rm -rf "$DATA"
 cmd_install
 mkdir "$DATA/logs/old"; chmod 777 "$DATA/logs/old"
 before=$(snapshot "$DATA") calls=$(grep -c '^launchctl' "$STUB_LOG")
-for c in stop start restart network 'key add ipad2' 'key revoke ipad' 'people 2' update status; do
+for c in stop start restart network pair 'device rename ipad tablet' 'device revoke ipad' 'account add guests' \
+  'account remove guests' 'people 2' update status; do
   auster $c
   same "$RC" 1 "bin/auster, logs/old open to all, $c: refused"
   outsays "$DATA/logs/old must be a folder that only tester owns and can write" "  ...$c names the folder"

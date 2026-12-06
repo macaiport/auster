@@ -1,3 +1,6 @@
 # file: common/auster
-# report a stale start code as current: the engine job's last start is given whenever it was
-/^au_server_check() {/,/^}/s/^    if au_start_read "\$r" && \[ "\$AU_ST_TIME" -ge "\$t0" \]; then$/    if au_start_read "$r"; then/
+# report a stale start code as current: the engine job's last start is taken whenever it was written
+/^au_server_check() {/,/^}/{
+s/^    elif au_start_read "\$r" && \[ "\$AU_ST_TIME" -ge "\$t0" \] && \[ "\$AU_ST_CODE" != starting \]; then$/    elif au_start_read "$r" \&\& [ "$AU_ST_CODE" != starting ]; then/
+s/^    elif ! au_start_read "\$r" || \[ "\$AU_ST_TIME" -lt "\$t0" \]; then$/    elif ! au_start_read "$r"; then/
+}

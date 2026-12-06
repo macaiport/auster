@@ -6,10 +6,12 @@
 # server check, and exits 4 again with no stamp. `auster rollback` then goes back to the setting before, its check
 # passing, holds nothing (a change of setting), keeps the setting left behind as never checked and leaves failed/ as it
 # was. A `start` older than this run's start of the engine (the engine job waiting on a live `paused`) is reported as "the
-# engine job has not run since", never as its last code. At a first install: exit 4, both jobs still loaded, the keys not
-# shown, no stamp, and `auster status` giving the start code. Mutants: tests/mutants/T109a (report success), T109b (put
-# the build in failed/), T109c (report a stale start code as current), T109d (unload the jobs at a first install), T109e
-# (switch back by itself), T109f (write the stamp on the second run); T109g and T109h are tests/t109-update-build.sh's.
+# engine job has not run since", never as its last code. At a first install whose engine never listens (at the engine's
+# own port, door/ports', behind the front door): exit 4, the three jobs still loaded, no device paired and no QR code
+# drawn (`auster pair` never runs), no stamp, and `auster status` giving the start code. Mutants: tests/mutants/T109a
+# (report success), T109b (put the build in failed/), T109c (report a stale start code as current), T109d (unload the
+# jobs at a first install), T109e (switch back by itself), T109f (write the stamp on the second run); T109g and T109h
+# are tests/t109-update-build.sh's.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -68,16 +70,17 @@ engine_set 'ctx=131072' behaviour ok
 release_at v0.1.0 "$COMMIT"   # release back at the installer's own version, so that the paste is not a named version's
 ANSWERS=$'yes\nyes\n' auster remove
 same "$RC" 0 "auster remove, everything deleted"
-engine_set 'port=8484' behaviour nolisten
-rm -rf "$STUB_ENGINE_DIR/ports/8484"; : > "$W/screen"
+engine_set "port=$EP" behaviour nolisten   # the engine's port the fixture's install recorded, which this one takes again
+rm -rf "$STUB_ENGINE_DIR/ports/$EP"; : > "$W/screen"
 AU_SERVER_CHECK_SECS=4 run_install $'no\nyes\nipad\n' "$IR"
 same "$RC" 4 "a first install whose server does not answer: exit 4"
 says "The server did not answer its check within 4 s" "  ...it says so"
-loaded "$EJOB" && loaded "$CJOB" && ok "  ...both jobs still loaded" || bad "  ...a job was unloaded"
-says "The device keys are made but not shown" "  ...the keys made but not shown"
+loaded "$EJOB" && loaded "$DJOB" && loaded "$CJOB" && ok "  ...the three jobs still loaded" || bad "  ...a job was unloaded"
+same "$(awk -F'\t' '$1 == "engine" { print $2 }' "$DATA/door/ports")" "$EP" "  ...at the engine's port the stub engine was set for"
+says "No device is paired yet, and the install is not finished: paste the line again to check again and finish" "  ...no device paired"
 same "$(wc -c < "$W/screen" | tr -d ' ')" 0 "  ...no QR code drawn"
 [ -e "$DATA/_update/scripts" ] && bad "  ...a stamp was written" || ok "  ...no stamp"
 auster status
 outsays "The engine job's last start: it started the engine (starting)." "  ...auster status gives the engine job's start code"
-engine_set 'port=8484' behaviour ok
+engine_set "port=$EP" behaviour ok
 done_
