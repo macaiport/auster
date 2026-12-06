@@ -1,0 +1,3 @@
+# file: common/auster
+# a device's label in the report
+/^au_rep_mac() {/,/^}/s/^  au_rep_add devices "\$v"$/  au_rep_add devices "$v${AU_DV_LABELS[0]:+ ${AU_DV_LABELS[0]}}"/

@@ -6,8 +6,10 @@
 # port the old one; the server check runs through the front door; passed deletes jobs/previous/ and keys/, and the run
 # ends by running `auster pair`. On a second such Mac, a copy of one program that fails (jobs/frontdoor, the last) ends
 # the run with exit 5 and leaves no local.auster.door.plist.
+# The question, before its yes, names the front door: each device pairs once, and a device's conversations stay in its
+# browser at the old address, not shown at the new one, while this Mac's own browser keeps them (section 15: Words).
 # Mutants: tests/mutants/T184a (the engine job changed before door/ is made), T184b (keys/ kept after a passed check),
-# T184c (the door job's file written before the programs).
+# T184c (the door job's file written before the programs), T184d (the question's line on conversations left out).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -23,6 +25,13 @@ same "$(sed -n 's/^hosts=//p' "$STUB_ENGINE_DIR/ports/8484" 2>/dev/null)" "127.0
 n=$(wc -l < "$STUB_LOG"); rm -rf "$STUB_CURL_DIR/requests"; : > "$W/screen"
 update_run $'yes\n'
 same "$RC" 0 "the update, answered yes: exit 0"
+q=$(grep -n -m 1 -E 'now\? \[yes/no\]' "$W/out" | cut -d: -f1) f=$(grep -n -m 1 '  Front door  ' "$W/out" | cut -d: -f1)
+[ -n "$f" ] && [ -n "$q" ] && [ "$f" -lt "$q" ] && ok "the question names the front door (line $f) before its yes (line $q)" ||
+  bad "the front door's lines at ${f:-none}, the yes at ${q:-none}: $(cat "$W/out")"
+says "              device pairs once, with \`auster pair\`, which starts here once the check has passed." "  ...that each device pairs once"
+says "A device's conversations stay in its browser at the old" "  ...that a device's conversations stay at the old address"
+says "              address and are not shown at the new one; this Mac's own browser keeps its address and its" \
+  "  ...not shown at the new one, and this Mac's own browser keeps them"
 after() { tail -n +$((n + 1)) "$STUB_LOG" | grep -n -- "$1" | head -n 1 | cut -d: -f1; }
 tm=$(after '^tmutil addexclusion .*/\.door\.new\.[0-9]*$') g=$(after '^openssl genpkey') tr=$(after '^launchctl print-disabled')
 [ -n "$tm" ] && [ -n "$g" ] && [ "$tm" -lt "$g" ] && ok "door/'s exclusion (line $tm) before its first key (line $g)" ||

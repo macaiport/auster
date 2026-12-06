@@ -113,7 +113,7 @@ rm -f "$START"
 
 # --- the check job
 S_ADDRESS_ANY="This Mac's network address has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address, on whichever network this Mac is on now."
-S_OPEN_ANY="Auster's server on this Mac did not refuse a request that carried no key, so anyone on its network may be able to use it. auster restart checks it again, and stops it if it is still open."
+S_OPEN_ANY="Auster's server on this Mac did not refuse a request that carried no credential, so anyone on its network may be able to use it. auster restart checks it again, and stops it if it is still open."
 S_FAILED="Auster's server on this Mac did not answer its check twice in a row. auster status says how the engine's last start went."
 fresh() { job_reset; : > "$STUB_NOTIFY_LOG"; }
 

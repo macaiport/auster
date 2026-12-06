@@ -54,7 +54,7 @@ cd "$W" || exit 1
 cmd_install
 N="$DATA/builds/network"
 ELSE=(STUB_NET_ADDR=192.168.7.20 STUB_NET_GATEWAY=192.168.7.1 STUB_NET_ROUTER_MAC=0:0:5e:0:53:99)
-S37="The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, and anyone on such a network can reach it. \`auster network --home\` goes back to the home network alone."
+S37="The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, for the devices already paired there; pairing waits for home. \`auster network --home\` goes back to the home network alone."
 good network "$N"
 engine_job "${ELSE[@]}"; engine_wait
 same "$EJ_CODE" starting "the good record: the engine job starts behind another router"

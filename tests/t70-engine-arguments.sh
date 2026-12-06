@@ -1,22 +1,23 @@
 # T70: the engine's arguments equal a list written here, for order 2 at two people and 32,768 (B4 step 8):
-# `-c 65536 -np 2`, `--host 127.0.0.1,<address>`, the fixed options (`--fit off -ngl all` among them),
-# `--cors-origins http://<address>:<port>,http://<name>.local:<port>,http://127.0.0.1:<port>` (the third, since
-# 2026-11-28, for the chat page the app opens on this Mac: docs/plans/app.md, section 4),
+# `-c 65536 -np 2`, `--host 127.0.0.1` and `--port` the engine's port from door/ports, with `--api-key-file
+# ../door/engine.keys`, off the network behind the front door (docs/plans/front-door.md, sections 10 and 15: The
+# engine off the network), the fixed options (`--fit off -ngl all` among them), `--cors-origins` its own loopback
+# origin alone, `http://127.0.0.1:<the engine's port>` (the front door strips Origin, section 9a),
 # `--temp 0.7 --top-p 0.95`, `--alias`, relative paths, and none of the options it must never pass. A
 # descriptor trying to add options through any field gives the same list (a trailing field the Mac does not
 # know) or no start at all (engine-hash). The engine's environment holds only PATH. The home's path holds a
 # space, an apostrophe and &. The UI config holds the system prompt and customJson emptying the chat page's tools
-# (docs/phase-2.md, section 16). Mutants: tests/mutants/T70a to T70c, T70d (the third origin missing), and T70e
-# (the chat page's tools left on).
+# (docs/phase-2.md, section 16). Mutants: tests/mutants/T70a to T70c, T70d (an origin of the network kept), T70e
+# (the chat page's tools left on), and T70f (`--host` as v0.1's, with the home address).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
 . "$TESTS/job-helpers.sh"
 job_install
 t2=$(shasum -a 256 < "$FX/assets/order-2.jinja" | cut -c1-64)
-expected=$(printf '%s\n' -m "$SB" --alias "$IB2" -c 65536 -np 2 --host 127.0.0.1,10.0.0.5 --port 8484 \
-  --api-key-file ../keys/engine.keys --offline --no-slots --no-webui-mcp-proxy \
-  --cors-origins http://10.0.0.5:8484,http://test-mac.local:8484,http://127.0.0.1:8484 --jinja --chat-template-file "$t2" \
+expected=$(printf '%s\n' -m "$SB" --alias "$IB2" -c 65536 -np 2 --host 127.0.0.1 --port "$EP" \
+  --api-key-file ../door/engine.keys --offline --no-slots --no-webui-mcp-proxy \
+  --cors-origins "http://127.0.0.1:$EP" --jinja --chat-template-file "$t2" \
   --ui-config-file "../builds/$IR/ui-config.json" --temp 0.7 --top-p 0.95 --fit off -ngl all)
 
 serving_put "$IB2" "$IMB" 2 32768

@@ -6,7 +6,8 @@
 # code chooses (cert, ports, or any other); `auster status` names the front door and the door job's last start. With
 # door/probe missing: door. With the engine stopped as well: down, which names the engine, never the front door. A front
 # door that answers a request with no credential: open.
-# Mutant: tests/mutants/T180a (the probe through the front door skipped).
+# Mutants: tests/mutants/T180a (the probe through the front door skipped), T180b (the probe's record written with no
+# account: door/probe answered as a device of the household account, section 15: The probe).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"

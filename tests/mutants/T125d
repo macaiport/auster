@@ -1,3 +1,3 @@
 # file: common/auster
 # a devices band off by one: 4 counted with 2 to 3
-s/^  case "\${#AU_KEY_IDS\[@\]}" in 0|1) v=\${#AU_KEY_IDS\[@\]} ;; 2|3) v='2 to 3' ;; 4|5|6|7) v='4 to 7' ;;/  case "${#AU_KEY_IDS[@]}" in 0|1) v=${#AU_KEY_IDS[@]} ;; 2|3|4) v='2 to 3' ;; 5|6|7) v='4 to 7' ;;/
+s/^  case "\${#AU_DV_IDS\[@\]}" in 0|1) v=\${#AU_DV_IDS\[@\]} ;; 2|3) v='2 to 3' ;; 4|5|6|7) v='4 to 7' ;;/  case "${#AU_DV_IDS[@]}" in 0|1) v=${#AU_DV_IDS[@]} ;; 2|3|4) v='2 to 3' ;; 5|6|7) v='4 to 7' ;;/

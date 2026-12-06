@@ -36,8 +36,9 @@
 # `Authorization: Bearer CREDENTIAL` whose sha256 names a file in door/devices/ whose account has a file in
 # door/accounts/; with none, or another, 401 and the front door's words (door/pages.go), unless it runs as `open`. A
 # request it lets through goes to the stub engine registered at its engine port, which must listen on 127.0.0.1, its
-# Authorization, Cookie and Origin taken off and the engine's key (line 1 of door/engine.keys) put on; no such engine
-# is 502.
+# Authorization, Cookie and Origin taken off and the engine's key (line 1 of door/engine.keys) put on; with no such
+# engine, to the routes for http://127.0.0.1:<engine port><path>, as a test that stands in for the engine by routes
+# has it (T77); with neither, 502.
 #
 # Records:
 #   STUB_LOG                    "curl" and the arguments; "curl <stdin> ..." when it reads its input
@@ -388,6 +389,10 @@ door_answer() { # request folder -> sets r_* as a live stub front door answers, 
   fi
   if [ ! -f "$STUB_ENGINE_DIR/ports/$eport" ] || ! stub_alive "$(sed -n 's/^pid=//p' "$STUB_ENGINE_DIR/ports/$eport")" ||
     ! sed -n 's/^hosts=//p' "$STUB_ENGINE_DIR/ports/$eport" | tr ',' '\n' | grep -qx 127.0.0.1; then
+    local u=$cur_url
+    cur_url="http://127.0.0.1:$eport$path"
+    if find_route; then cur_url=$u; return 0; fi
+    cur_url=$u
     r_status=502 r_body="$work/door-body" r_headers=$'Content-Type: application/json\n'
     printf '{"error":{"code":502,"message":"The engine is not answering.","type":"unavailable"}}' > "$r_body"
     return 0

@@ -11,9 +11,11 @@
 #                       is loaded; the stub refuses a label that is disabled, as launchd does
 #   loaded LABEL        0 when the stub launchctl holds the job as loaded
 #   override LABEL      enabled, disabled, or none: what launchd keeps for the label
-#   key_of NAME / id_of NAME   the device NAME's key / id, from keys/
-#   ask_engine KEY [HOST [PORT]]  the HTTP code the server gives the speed question asked with KEY (- for no key), at
-#                       HOST (10.0.0.5) and PORT (8484)
+#   cred_of LABEL       the credential of the household's device LABEL, paired the first time it is asked by planting the
+#                       records `auster pair` leaves (docs/plans/front-door.md, section 9a): its record in door/devices/,
+#                       named by the credential's sha256, and its label in door/names/
+#   ask_door CREDENTIAL the HTTP code the front door's loopback listener (127.0.0.1 at door/ports' old port) gives the
+#                       speed question asked with CREDENTIAL (- for none)
 #   qr_texts FILE       what each QR code drawn in FILE holds, one a line (tests/qr-read.js)
 #   engine_alive        0 while an engine the engine job started is alive and listening on the engine's port (EP, or door/ports')
 #   outsays TEXT LABEL  ok when the command's output holds TEXT
@@ -88,21 +90,29 @@ login() {
 loaded() { [ -f "$STUB_LAUNCHCTL_DIR/loaded/$1" ]; }
 override() { cat "$STUB_LAUNCHCTL_DIR/overrides/$1" 2>/dev/null || echo none; }
 
-id_of() {
-  local f
-  for f in "$DATA"/keys/k*.name; do
-    [ -f "$f" ] && [ "$(cat "$f")" = "$1" ] && { f=${f%.name}; printf '%s' "${f##*/}"; return 0; }
-  done
-  return 1
+cred_of() {
+  local f="$W/creds/$1" c hh id
+  if [ ! -s "$f" ]; then
+    c=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+    hh=$(grep -lx 'kind	household' "$DATA"/door/accounts/a* | head -n 1); hh=${hh##*/}
+    id=d$(printf '%s' "$1" | shasum | tr -dc 'a-f2-7' | cut -c1-12)
+    mkdir -p "$W/creds"
+    ( umask 077
+      printf 'auster-record 1\nid\t%s\naccount\t%s\nkind\tiPad\npaired\t2026-12-01\nprobe\t0\nreach\tnetwork\n' "$id" "$hh" \
+        > "$DATA/door/devices/$(printf '%s' "$c" | shasum -a 256 | cut -c1-64)"
+      printf 'auster-record 1\nlabel\t%s\n' "$1" > "$DATA/door/names/$id"
+      printf '%s' "$c" > "$f" )
+  fi
+  cat "$f"
 }
-key_of() { local id; id=$(id_of "$1") && cat "$DATA/keys/$id"; }
 
-ask_engine() {
-  local h=()
+ask_door() {
+  local h=() p
+  p=$(awk -F'\t' '$1 == "old" { print $2 }' "$DATA/door/ports")
   [ "$1" = - ] || { printf 'Authorization: Bearer %s\n' "$1" > "$W/ask-header"; h=(-H @"$W/ask-header"); }
   printf '{"messages":[{"role":"user","content":"Count from 1 to 3"}],"max_tokens":8,"temperature":0}' > "$W/ask-body"
   curl -q -s --max-time 10 -o /dev/null -w '%{http_code}' ${h[@]+"${h[@]}"} -H 'Content-Type: application/json' \
-    --data-binary @"$W/ask-body" "http://${2:-10.0.0.5}:${3:-8484}/v1/chat/completions"
+    --data-binary @"$W/ask-body" "http://127.0.0.1:$p/v1/chat/completions"
   rm -f "$W/ask-header"
 }
 

@@ -41,7 +41,7 @@ grep -qF "engine job $OFF" "$W/out" && bad "Auster's own stop is reported as swi
 
 printf 'auster-record 1\topen\t2026-11-26T08:00:00Z\n' > "$DATA/builds/stopped"
 auster status
-outsays "because it answered a request that carried no key" "stopped as open: status gives the reason open"
+outsays "because it answered a request that carried no credential" "stopped as open: status gives the reason open"
 grep -qF "engine job $OFF" "$W/out" && bad "the open stop is reported as switched off by macOS" || ok "and does not report it as switched off by macOS"
 
 rm -f "$DATA/builds/stopped"; mkdir "$DATA/builds/stopped"

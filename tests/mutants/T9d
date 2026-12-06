@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# in turn, the wait for the engine to stop on serving's port, where the front door keeps listening (front-door.md, 9a)
+/^au_update_test() {/,/^}/s/^    wp=\$AU_SV_PORT; au_door_ports_read \&\& wp=\$AU_DP_ENGINE$/    wp=$AU_SV_PORT/

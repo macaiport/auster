@@ -1,3 +1,3 @@
 # file: common/auster-engine
-# the third origin missing: no http://127.0.0.1:<port> among the CORS origins
-/^cors="\$cors,http:\/\/127\.0\.0\.1:\$port"/d
+# an origin of the network kept: the home address among the CORS origins
+s|^cors="http://127\.0\.0\.1:\$EPORT"|cors="http://$ADDR:$EPORT,http://127.0.0.1:$EPORT"|

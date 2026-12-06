@@ -618,18 +618,15 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
   fi
   au_say "  Memory      The engine will hold $(au_memory "$AU_TOTAL") of this Mac's $(au_memory $((AU_MEMORY / 1048576))) of memory, $(au_memory "$AU_GPU") of it on the GPU."
   au_say "  People      $AU_PEOPLE people at a time, each with a context of $(au_commas "$AU_CONTEXT") tokens."
-  if [ -n "$AU_HOSTNAME" ]; then
-    au_say "  Address     http://$AU_HOSTNAME.local:$AU_PORT/ and http://$AU_ADDR:$AU_PORT/, on the home network"
-  else
-    au_say "  Address     http://$AU_ADDR:$AU_PORT/, on the home network"
-  fi
+  au_say "  Address     https://$AU_HOSTNAME.local, at a port of its own, on the home network"   # front-door.md, section 10
   au_network_read
-  if [ "$AU_NETWORK" = any ]; then
-    au_say "              whose router is $AU_ROUTER. The server is also set to answer on other Wi-Fi and wired networks this Mac joins, where anyone on the network can reach it (\`auster network --home\` ends that)."
+  if [ "$AU_NETWORK" = any ]; then   # section 9
+    au_say "              whose router is $AU_ROUTER. The server is also set to answer on other Wi-Fi and wired networks this Mac joins, for the devices already paired there; pairing waits for home (\`auster network --home\` ends that)."
   else
     au_say "              whose router is $AU_ROUTER. It listens nowhere else: not on another network, and not on a VPN this Mac uses."
   fi
-  au_say "  Plain HTTP  Anyone on that Wi-Fi who sets out to can read what is sent, the devices' keys included."
+  au_say "  Devices     Each device pairs once, with \`auster pair\`, which starts when the install ends. What it sends"
+  au_say "              is encrypted, and nobody else on the network can read it."
   au_say "  Account     The engine runs as $AU_USER, with that account's files, and with no sandbox."
   case "$AU_SLEEP" in
     0) au_say "  Sleep       This Mac is set never to sleep." ;;
@@ -1943,7 +1940,7 @@ au_update_test() { # RECIPE WAY -> D3.6 steps 4 and 5 for the build au_update_bu
   # `auster rollback` when it fails (T109); after a fail, passed says the test failed, and not answered ends the run with
   # exit 4 naming `auster restart`, since serving is the build it was (T32, T115). 0 once switched and checked; 1 when the
   # recipe stopped, having said why (exit 3 at the end)
-  local r=$1 way=$2 pick=$AU_JPICK p=$AU_JP c=$AU_JC rc=0 tp=1 tc=8192 up=1 i now f wp
+  local r=$1 way=$2 pick=$AU_JPICK p=$AU_JP c=$AU_JC rc=0 tp=1 tc=8192 up=1 i now f wp dt0
   if ! au_update_measure again; then
     au_say "This Mac's memory cannot be read now (sysctl hw.memsize), so build $pick was not tested. $AU_JNAME keeps serving build $AU_JNOW."
     return 1
@@ -2004,11 +2001,12 @@ au_update_test() { # RECIPE WAY -> D3.6 steps 4 and 5 for the build au_update_bu
     au_say "A key for the test could not be made, so build $pick was not tested. $AU_JNAME stays on build $now."
   fi
   if [ "$way" = in-turn ]; then
-    AU_T0=$(date +%s)
+    AU_T0=$(date +%s) dt0=0   # the front door kept serving through the test (front-door.md, section 9a)
     au_paused_release
-    au_job_loaded "$AU_LABEL_ENGINE" || au_engine_start || up=0
+    au_job_loaded "$AU_LABEL_ENGINE" || { au_engine_start && dt0=$AU_T0; } || up=0
   else
     au_engine_start || up=0
+    dt0=$AU_T0
   fi
   AU_RP_WAIT=   # the check below is a repair's too: the engine now runs on the files it put back (D3.6)
   if [ "$rc" = 0 ]; then
@@ -2017,7 +2015,7 @@ au_update_test() { # RECIPE WAY -> D3.6 steps 4 and 5 for the build au_update_bu
       au_say "Nothing switches back by itself: \`auster rollback\` goes back to what it served before, with no download."
       exit 4
     fi
-    au_switch_check "$r"
+    au_switch_check "$r" "$dt0"
     return 0
   fi
   if [ "$up" = 0 ]; then
@@ -2026,7 +2024,7 @@ au_update_test() { # RECIPE WAY -> D3.6 steps 4 and 5 for the build au_update_bu
     exit 4
   fi
   au_say "Checking the server on the home network, on build $now..."
-  au_server_check "$r" "$AU_T0"
+  au_server_check "$r" "$AU_T0" "$dt0"
   case "$AU_CHECK" in
     passed)
       au_say "The server answered through its front door on build $now, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential."
@@ -2190,13 +2188,14 @@ au_switch_setting() { # RECIPE -> D3.6, a change of setting, the update's and `a
   au_switch_check "$r"
 }
 
-au_switch_check() { # RECIPE -> the server check (B3 step 13) after a switch, of setting (au_switch_setting) or of build
-  # (au_update_test), once the engine runs again from AU_T0 on the new serving: passed writes its speed into serving, this
-  # Mac's baseline for what it now serves (A5), and returns; open and not answered end the run with exit 4, naming
-  # `auster rollback`, which goes back with no download. Nothing switches back by itself, and nothing goes in failed/
+au_switch_check() { # RECIPE [DOOR-T0] -> the server check (B3 step 13) after a switch, of setting (au_switch_setting) or
+  # of build (au_update_test), once the engine runs again from AU_T0 on the new serving, the front door since DOOR-T0
+  # (au_server_check): passed writes its speed into serving, this Mac's baseline for what it now serves (A5), and returns;
+  # open and not answered end the run with exit 4, naming `auster rollback`, which goes back with no download. Nothing
+  # switches back by itself, and nothing goes in failed/
   local r=$1
   au_say "Checking the server through its front door..."
-  au_server_check "$r" "$AU_T0"
+  au_server_check "$r" "$AU_T0" ${2:+"$2"}
   case "$AU_CHECK" in
     passed) au_say "The server answered through its front door, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential." ;;
     open)

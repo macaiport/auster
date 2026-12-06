@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# --host as v0.1's: the engine on the home address too
+s|^  -c \$((people \* context)) -np "\$people" --host 127\.0\.0\.1 --port "\$EPORT" \\$|  -c $((people * context)) -np "$people" --host "127.0.0.1,$ADDR" --port "$EPORT" \\|

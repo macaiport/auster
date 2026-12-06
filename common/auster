@@ -843,13 +843,14 @@ au_rate() { # ANSWER-FILE -> the writing rate it reports (timings.predicted_per_
   printf '%s' "$r"
 }
 
-au_server_check() { # RECIPE T0 -> AU_CHECK: passed, open or unanswered (B3 step 13). Never exits. Through the front door since
-  # phase 4 (docs/plans/front-door.md, section 10): once the engine job and the door job have both started since T0 (this
-  # run's start of the jobs), within 180 s of it, the recipe's speed question to https://<name>.local:<https port>, the
-  # name pinned to door/start's address (curl --resolve) and trusted by the Mac's own authority alone (--cacert
-  # door/tls/root.crt), with Auster's own credential (door/probe), must be answered; only then must a request through the
-  # front door with no credential be refused, and the engine's port at that address answer nothing at all, the engine
-  # listening on 127.0.0.1 alone.
+au_server_check() { # RECIPE T0 [DOOR-T0] -> AU_CHECK: passed, open or unanswered (B3 step 13). Never exits. Through the
+  # front door since phase 4 (docs/plans/front-door.md, section 10): once the engine job has started since T0 (this run's
+  # start of the jobs) and the door job since DOOR-T0 (T0 when none is given; 0 when this run left the front door running,
+  # as an update's test in turn does: section 9a), within 180 s of T0, the recipe's speed question to
+  # https://<name>.local:<https port>, the name pinned to door/start's address (curl --resolve) and trusted by the Mac's own
+  # authority alone (--cacert door/tls/root.crt), with Auster's own credential (door/probe), must be answered; only then
+  # must a request through the front door with no credential be refused, and the engine's port at that address answer
+  # nothing at all, the engine listening on 127.0.0.1 alone.
   # Refused is HTTP 401 or 403 and nothing else: that request asks for one token, so that an open server
   # answers it at once, and any other code, a time-out or no answer is open (it fails closed; V6). Its
   # limit is what is left of the 180 s, at least 5 s and at most 30 s. The engine's port must give no HTTP answer within 5 s.
@@ -860,7 +861,7 @@ au_server_check() { # RECIPE T0 -> AU_CHECK: passed, open or unanswered (B3 step
   # bootout) and writes builds/stopped with the reason open; unanswered does nothing. AU_CHECK_WHY says why.
   # The credential it asks with is written into a folder of its own in $TMPDIR (au_tmp), which goes on any exit of the
   # run, an interruption included, so that no credential is left outside door/ (docs/conventions.md; T136)
-  local r=$1 t0=$2 w cred= now i=0 code rc left url resolve ca="$AU_DATA/door/tls/root.crt"
+  local r=$1 t0=$2 dt0=${3:-$2} w cred= now i=0 code rc left url resolve ca="$AU_DATA/door/tls/root.crt"
   AU_CHECK=unanswered AU_CHECK_WHY= AU_CHECK_SPEED=
   au_serving_read "$r" || { AU_CHECK_WHY="its descriptor cannot be read"; return 0; }
   au_door_ports_read || { AU_CHECK_WHY="the front door's ports (door/ports) cannot be read"; return 0; }
@@ -876,7 +877,7 @@ au_server_check() { # RECIPE T0 -> AU_CHECK: passed, open or unanswered (B3 step
     left=$((t0 + AU_CHECK_SECS - now))
     [ "$left" -gt 0 ] && [ "$i" -le "$AU_CHECK_SECS" ] || break
     if au_start_read "$r" && [ "$AU_ST_TIME" -ge "$t0" ] && [ "$AU_ST_CODE" = starting ] &&
-       au_door_start_read && [ "$AU_DS_TIME" -ge "$t0" ] && [ "$AU_DS_CODE" = serving ]; then
+       au_door_start_read && [ "$AU_DS_TIME" -ge "$dt0" ] && [ "$AU_DS_CODE" = serving ]; then
       url="https://$AU_DS_NAME:$AU_DP_HTTPS/v1/chat/completions" resolve="$AU_DS_NAME:$AU_DP_HTTPS:$AU_DS_ADDR"
       code=$(curl -q -sS --max-time "$left" --resolve "$resolve" --cacert "$ca" -o "$w/answer" -w '%{http_code}' -H @"$w/key" \
         -H 'Content-Type: application/json' --data-binary @"$w/body" "$url" 2>/dev/null)
@@ -888,7 +889,7 @@ au_server_check() { # RECIPE T0 -> AU_CHECK: passed, open or unanswered (B3 step
   done
   if [ -z "$AU_CHECK_SPEED" ]; then
     au_tmp_drop "$w"
-    if au_door_start_read && [ "$AU_DS_TIME" -ge "$t0" ] && [ "$AU_DS_CODE" != serving ]; then
+    if au_door_start_read && [ "$AU_DS_TIME" -ge "$dt0" ] && [ "$AU_DS_CODE" != serving ]; then
       # door/start's code, in a fixed sentence for each, the code itself after it in parentheses (T143)
       case "$AU_DS_CODE" in
         cert) AU_CHECK_WHY="the front door's certificate could not be made, so the door job did not start the front door (cert)" ;;
@@ -913,7 +914,7 @@ au_server_check() { # RECIPE T0 -> AU_CHECK: passed, open or unanswered (B3 step
         AU_CHECK_WHY="this Mac had no Wi-Fi or wired network that the server could answer on, so the engine job did not start the engine (not-home)"
     elif ! au_start_read "$r" || [ "$AU_ST_TIME" -lt "$t0" ]; then
       AU_CHECK_WHY="the engine job has not run since this run started it"
-    elif ! au_door_start_read || [ "$AU_DS_TIME" -lt "$t0" ]; then
+    elif ! au_door_start_read || [ "$AU_DS_TIME" -lt "$dt0" ]; then
       AU_CHECK_WHY="the door job has not run since this run started it"
     else
       AU_CHECK_WHY="the engine and the front door started, but the recipe's question through the front door was not answered (starting)"
@@ -1002,7 +1003,7 @@ au_refuse_stopped() { # -> 0 when builds/stopped does not exist; otherwise says 
   [ "$AU_STOPPED" = no ] && return 0
   case "$AU_STOPPED_WHY" in
     household) au_say "Auster's server is stopped: the household stopped it (auster stop)." ;;
-    open) au_say "Auster's server is stopped: Auster stopped it, because it answered a request that carried no key." ;;
+    open) au_say "Auster's server is stopped: Auster stopped it, because it answered a request that carried no credential." ;;
     *) au_say "Auster's server is stopped." ;;
   esac
   au_say "Nothing is done while it is stopped. \`auster start\` starts it, and checks it."
@@ -1039,9 +1040,9 @@ au_engine_restart() { # -> AU_T0, then kickstart -k (B6) of the engine's job and
   done
 }
 
-au_checked() { # [KEYFILE] -> the server check (B3 step 13) after this run's start of the engine, said in plain
+au_checked() { # -> the server check (B3 step 13) after this run's start of the engine, said in plain
   # words: 0 when it passed; 4 after open (Auster has stopped the engine) and after not answered (B6)
-  au_server_check "$AU_RECIPE" "$AU_T0" ${1:+"$1"}
+  au_server_check "$AU_RECIPE" "$AU_T0"
   case "$AU_CHECK" in
     passed)
       au_say "The server answered through its front door, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential."
@@ -1183,7 +1184,7 @@ au_cmd_network_any() { # -> `auster network --any` (docs/plans/home-network.md, 
     return 0
   fi
   au_say "This lets Auster's server answer on other Wi-Fi and wired networks this Mac joins, not only at home."
-  au_say "Anyone on such a network can reach the server, which still asks every device for its key; and anyone on it who sets out to can read what is sent, the keys included."
+  au_say "There, the devices already paired are served, and nobody on such a network can read what they send; anyone on it can still see that a server runs. Pairing waits for home: \`auster pair\` works only on the home network."   # front-door.md, section 9
   au_yes "Let the server answer on other networks too?" || { au_say "Nothing was changed."; return 1; }
   rm -f "$t"
   if { [ ! -d "$f" ] || [ -L "$f" ]; } && printf 'auster-record 1\tany\n' > "$t" 2>/dev/null && chmod 600 "$t" &&
@@ -2756,7 +2757,7 @@ au_probe_words() { # RESULT SPEED -> the check job's last probe (_update/engine,
     slow:*) au_say "The check job's last probe: the server answered slowly, at $2 tokens a second, below half the speed its server check measured (slow)." ;;
   esac
   case "$1" in
-    open) au_say "The check job's last probe: the server answered a request that carried no key (open)." ;;
+    open) au_say "The check job's last probe: the server answered a request that carried no credential (open)." ;;
     broken) au_say "The check job's last probe: the server is up, but failed to answer a question (broken)." ;;
     failed) au_say "The check job's last probe: the server did not answer a question as it should (failed)." ;;
     down) au_say "The check job's last probe: nothing was listening on the server's address (down)." ;;
@@ -2950,7 +2951,7 @@ au_status() { # -> B6: what serves, the engine job's last start, why the engine 
   done
   au_door_start_words
   [ "$AU_NETWORK" != any ] ||   # docs/plans/home-network.md, 3.7
-    au_say "The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, and anyone on such a network can reach it. \`auster network --home\` goes back to the home network alone."
+    au_say "The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, for the devices already paired there; pairing waits for home. \`auster network --home\` goes back to the home network alone."
   if [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then   # B3 step 6, T94
     au_say "Auster's own programs were changed by an update, and the server has not passed a check since (jobs/previous holds the ones before)."
     au_say "\`auster restart\` checks them; \`auster rollback\` puts the previous ones back, with no download."
@@ -2970,7 +2971,7 @@ au_status() { # -> B6: what serves, the engine job's last start, why the engine 
     no:*) ;;
     newer:*) au_say "The engine is stopped, and builds/stopped was written by a newer version of Auster." ;;
     yes:household) au_say "The engine is stopped: the household stopped it (auster stop) at $at. \`auster start\` starts it." ;;
-    yes:open) au_say "The engine is stopped: Auster stopped it at $at, because it answered a request that carried no key. \`auster start\` starts it and checks it again." ;;
+    yes:open) au_say "The engine is stopped: Auster stopped it at $at, because it answered a request that carried no credential. \`auster start\` starts it and checks it again." ;;
     *) au_say "The engine is stopped, for a reason that cannot be read (builds/stopped). \`auster start\` starts it." ;;
   esac
   pd=$(launchctl print-disabled "gui/$AU_UID" 2>/dev/null)

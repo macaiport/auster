@@ -1,5 +1,8 @@
 # T122 (docs/plans/report.md, section 5): with every private value planted as a long unique string, none appears in
-# `auster report`'s standard output, its standard error or ~/auster-report.txt: a device's name and its key; the
+# `auster report`'s standard output, its standard error or ~/auster-report.txt: the front door's records (an account's
+# label and id, a device's label, id and credential's hash, a pairing code's label and session, Auster's own probe's
+# credential, and door/start's addresses, name, boot session and time), of which the report holds the devices' range
+# alone (docs/plans/front-door.md, section 15: The report; one device, Auster's own probe passed over); the
 # `.local` name (builds/local-name and the scutil stub); the computer's name; the router's address and hardware
 # address (builds/mac and the stubs); the Wi-Fi network's name (through STUB_CMD_DIR); the start record's address,
 # boot session and time; the probe record's two addresses and its time; mac's measured time; a day and a time of day in
@@ -8,7 +11,7 @@
 # line; a folder builds/r<sentinel>/ holding kept/, which is not a recipe's; and a stamp whose line field is a path.
 # With TZ=Pacific/Auckland and the time a Sunday 23:30 UTC, the week is the UTC Sunday's, not New Zealand's Monday.
 # Also scanned for: the real account name, host name and serial number, $TMPDIR, NZ, +13 and +1300.
-# Mutants: tests/mutants/T122a to T122g.
+# Mutants: tests/mutants/T122a to T122g, and T122h (a device's label in the report).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -23,10 +26,25 @@ B="$DATA/builds/$IR"
 SECRETS=()
 plant() { SECRETS+=("$1"); }   # VALUE -> scanned for at the end
 
-# a device, with its name and key
-printf 'deadbeefcafe0123456789abcdeffeed\n' > "$DATA/keys/kzqzqzqzqzqzq"; printf 'zqdevicesentinel\n' > "$DATA/keys/kzqzqzqzqzqzq.name"
-chmod 600 "$DATA/keys/kzqzqzqzqzqzq" "$DATA/keys/kzqzqzqzqzqzq.name"
-plant zqdevicesentinel; plant deadbeefcafe0123456789abcdeffeed; plant ipad; plant "$(head -c 32 "$DATA/keys/$(grep -lx ipad "$DATA"/keys/k*.name | sed 's/.*\///; s/\.name$//')")"
+# the front door's records: a person's account and its label, a device of it with its label, id and credential's
+# hash, a pairing code with its label and session, Auster's own probe's credential and its record's hash, and
+# door/start's addresses, name, boot session and time; the report holds the devices' range and nothing else of door/
+D=$DATA/door
+hh=$(grep -lx 'kind	household' "$D"/accounts/a* | head -n 1); hh=${hh##*/}
+rec "$D/accounts/azqzqzqzqzqzq" "auster-record 1" "kind	person"
+rec "$D/names/azqzqzqzqzqzq" "auster-record 1" "label	ZQ Account Sentinel"
+rec "$D/devices/deadbeefcafe0123456789abcdeffeeddeadbeefcafe0123456789abcdeffeed" "auster-record 1" "id	dzqzqzqzqzqzq" \
+  "account	azqzqzqzqzqzq" "kind	iPad" "paired	2026-12-01" "probe	0" "reach	network"
+rec "$D/names/dzqzqzqzqzqzq" "auster-record 1" "label	ZQ Device Sentinel"
+rec "$D/codes/feedfacecafe0123456789abcdeffeedfeedfacecafe0123456789abcdeffeed" "auster-record 1" "account	$hh" \
+  "label	ZQ Code Sentinel" "session	ZQsentinel1" "end	1777777774"
+rec "$D/start" "auster-record 1" "code	serving" "address	10.123.45.70" "trust	10.123.45.71" "name	zqdoorsentinel.local" \
+  "boot	ABCDEF12-3456-4789-8ABC-DEF0123456CC" "time	1777777773"
+probe=$(grep -lx 'probe	1' "$D"/devices/*); probe=${probe##*/}
+plant "ZQ Account Sentinel"; plant azqzqzqzqzqzq; plant "ZQ Device Sentinel"; plant dzqzqzqzqzqzq; plant deadbeefcafe0123
+plant "ZQ Code Sentinel"; plant ZQsentinel1; plant feedfacecafe0123; plant 1777777774; plant "$hh"; plant "$(cat "$D/probe")"
+plant "$probe"; plant 10.123.45.70; plant 10.123.45.71; plant zqdoorsentinel; plant ABCDEF12-3456-4789-8ABC-DEF0123456CC
+plant 1777777773; plant ipad
 # the .local name, as recorded and as macOS gives it now, and the computer's name
 rec "$DATA/builds/local-name" "auster-record 1	zqlocalsentinel	2026-11-25T08:41:37Z"
 export STUB_LOCALHOSTNAME=zqlocalnow STUB_COMPUTERNAME="ZQ Computer Sentinel"
@@ -70,6 +88,7 @@ same "$RC" 0 "auster report with every private value planted: exit 0"
 conforms "$W/out" "  ...every key the list's, each value matching its pattern"
 same "$(val week)" 2026-W48 "the week is the UTC Sunday's (2026-W48), not New Zealand's Monday's"
 same "$(val chip)" other "a serial-like chip name gives other"
+same "$(val devices)" 1 "devices: 1, the person's device, Auster's own probe passed over"
 same "$(val auster)" unreadable "a stamp whose line field is a path: unreadable"
 same "$(rep "$W/out" | grep -c '^recipe	')" 1 "builds/rzqsentinel0/ is no recipe's: one recipe's block"
 for i in "${!SECRETS[@]}"; do

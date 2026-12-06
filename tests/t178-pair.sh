@@ -17,7 +17,7 @@
 #   trust listener), not home, and while keys/ exists.
 # Mutants: T178a (the code drawn before the session is marked), T178b (the exit trap leaves the code's record), T178c
 # (one session file for every run), T178d (the code added to the trust link), T178e (the account required), T178f
-# (caffeinate left out).
+# (caffeinate left out), T178g (run with no trust listener, away from home under --any).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 stub_env
@@ -151,15 +151,15 @@ grep -q $'\033' "$DW/out.x" && bad "and echoed" || ok "and not echoed"
 A x pair Nobody > "$DW/out.x" 2>&1
 same "$?:$(grep -c 'No account has that label' "$DW/out.x")" 1:1 "an unknown account is refused"
 door_bash_records -
-A x pair > "$DW/out.x" 2>&1
+AU_PAIR_SECS=2 A x pair > "$DW/out.x" 2>&1   # bounded, should a mutant let it wait for a device
 same "$?" 1 "away from home under --any, with no trust listener, it is refused"
 grep -qF 'pairing waits for home' "$DW/out.x" && ok "saying why" || bad "its words are [$(cat "$DW/out.x")]"
 rec "$DOOR/start" code not-home address - trust - name "$DNAME" boot - time "$(date +%s)"
-A x pair > "$DW/out.x" 2>&1
+AU_PAIR_SECS=2 A x pair > "$DW/out.x" 2>&1   # bounded, should a mutant let it wait for a device
 same "$?:$(grep -c 'not on its home network' "$DW/out.x")" 1:1 "not home, it is refused"
 door_bash_records
 mkdir -m 700 "$DDATA/keys"
-A x pair > "$DW/out.x" 2>&1
+AU_PAIR_SECS=2 A x pair > "$DW/out.x" 2>&1   # bounded, should a mutant let it wait for a device
 same "$?:$(grep -c 'has not finished moving to its front door' "$DW/out.x")" 1:1 "while keys/ exists, it is refused"
 rmdir "$DDATA/keys"
 same "$(ls "$DOOR/sessions" | wc -l | tr -d ' ')" "$before" "and none of them made a session"
