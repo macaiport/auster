@@ -1,0 +1,3 @@
+# file: common/auster
+# the writable test dropped: a file of mode 444 is rewritten
+/^au_zprofile_may()/,/^}/s/ && \[ -w "\$1" \]//

@@ -1,0 +1,3 @@
+# file: common/auster
+# the readable test dropped: a file of mode 200, writable but not readable, gets the account's first form, then cannot be read
+/^au_zprofile_may()/,/^}/s/ && \[ -r "\$1" \]//

@@ -213,16 +213,16 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    meant to do" v0.1 does is in (2026-12-04, the owner's approval), and so is the count: in daily use
    in one household (the owner, 2026-12-04). Left: the links once the two sites are live.
 9. **Terminal finding `auster` after an install** (owner, 2026-12-03: "we need a similar process in the
-   install"). On the Studio, Terminal did not find `auster`, so its key could not be copied: the first install's
-   answers came from a file, which said no to the line in `~/.zprofile`, and nothing offers that line again
-   (`docs/phase-2.md`, section 17). The line was added by hand. Even then, a terminal built into another app did
-   not find `auster`: its shells are not login shells, and zsh reads `~/.zprofile` only in a login shell (a new
-   Terminal window is one, and found it). The install is to see to it itself, for both kinds of shell; how, and
-   whether a household can still say no, is planned in `docs/plans/terminal.md`, for v0.1.4: the owner accepted its
-   six recommendations (2026-12-03; the line goes in `~/.zshrc`, under the install's yes, and an update adds it where
-   it is missing), and it is checked (build-ready-with-fixes, corrections folded). The check found that `auster
-   remove`, in every release so far, can cut `~/.zprofile` short or delete it when its write fails, as on a full
-   disk; the plan fixes that too.
+   install"). On the development Mac, Terminal did not find `auster`, so its key could not be copied: the first
+   install's answers came from a file, which said no to the line in `~/.zprofile`, and nothing offers that line again
+   (`docs/phase-2.md`, section 17). The line was added by hand. Even then, a terminal built into another app did not
+   find `auster`: its shells are not login shells, and zsh reads `~/.zprofile` only in a login shell. Planned in
+   `docs/plans/terminal.md` (the owner accepted its six recommendations on 2026-12-03: the line goes in `~/.zshrc`,
+   under the install's yes, and an update adds it where it is missing), checked, and **built on 2026-12-03 on the
+   branch `terminal`, for v0.1.4, after `report`'s v0.1.3**. It also fixes a fault in every release so far: `auster
+   remove` can cut `~/.zprofile` short or delete it when its write fails, as on a full disk. **Merged into `main` on
+   2026-12-06 for v0.1.4** (owner, 2026-12-06: "Yes, prepare v0.1.4"). Left: the release, on the owner's word, and the
+   plan's exit criteria 4 and 5 (the update on the development Mac; a second Mac's install).
 10. **The front door, phase 4** ([`docs/plans/front-door.md`](docs/plans/front-door.md), drafted 2026-12-04). Built
    next, ahead of phase 3's build (owner, 2026-12-04: "let's build now with CA step and plan for app in the near
    term"). Checked 2026-12-04: needs rework, folded the same day. The owner restated the ease check (R1 (a)): iOS's

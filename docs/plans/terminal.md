@@ -1,12 +1,30 @@
 # Terminal finds `auster` (after v0.1.2)
 
-> **Status: Triple-checked 2026-12-03 — build-ready-with-fixes, corrections folded (pass 1 and its re-check).** The owner accepted
+> **Status: Triple-checked 2026-12-03 — build-ready-with-fixes, corrections folded (pass 1 and its re-check); built
+> 2026-12-03 on the branch `terminal`, not yet released.** The owner accepted
 > all six recommendations of section 8 the same day. Asked for by the owner on 2026-12-03, after v0.1.2's release:
 > on the development Mac a terminal did not find `auster`, so a key could not be copied, and "we need a similar
 > process in the install". The check found a fault in released code that this plan also fixes: `auster remove`
-> can cut short or delete `~/.zprofile` when its write fails (section 1). Before building, re-read the cites once
-> `report` (v0.1.3) is merged, since it moves lines in `common/auster` (Review log). Tracking: `SPEC.md`, Next,
-> item 9.
+> can cut short or delete `~/.zprofile` when its write fails (section 1). Tracking: `SPEC.md`, Next, item 9.
+
+> **🔧 As-built (2026-12-03):** built on the branch `terminal`, cut from `main` at `f643552` (before `report`'s v0.1.3
+> is merged, so the cites of section 1 are `main`'s), in `6b0ea38`; to be released as v0.1.4 after
+> v0.1.3 (T6). The build began from the code and tests the pass-1 builder left in its worktree, which predated the
+> fold, and brought them to sections 3 to 6. Deviations: **(1)** T162c and T162f are T24b and T24c, in T24, which has
+> the hand-built recipes a run with two questions needs (a test number's mutants run only that number's files); T24's
+> home has `~/.zshrc` as a link. **(2)** T161g's own case is a file of mode 200, writable and not readable: a file of
+> mode 000 fails the writable test too, so T161g survived on it; the 000 case stays. **(3)** The add also checks the
+> copy's size (the file's, a newline when one is added, and the line's), so that every write is checked without
+> resting on `printf`'s status, which section 6 left to reading. The test the account and both writers share is
+> `au_zprofile_may`; the copy is made by `au_zprofile_copy`. **(4)** The words review (exit criterion 3) changed one
+sentence of section 4: `use.html`'s says the line "is not in `~/.zshrc`, or Terminal on this account does not read
+that file", since with another shell the line can be there and not read. Exit criteria 1 to 3 and 6 are met at the build; 4, 5 and
+> 7's release are not yet. `report` was merged into the branch on 2026-12-03 (`9d9a39e`); section 1's cites stay those
+> of `f643552`, and the functions named below are where to look now. **Verify against:** `common/auster` (`au_zprofile_may`, `au_zprofile_copy`,
+> `au_zprofile_add`, `au_zprofile_remove`, `au_tmp_clean`, `au_remove`), `common/driver.sh` (`au_terminal_lines`,
+> `au_step6_question`, `au_update_question`, `au_update_programs_question`, `au_update_yes`, `au_update_line`, the
+> `remove` branch of `au_main`), `tests/t161-install-terminal-line.sh`, `tests/t162-update-terminal-line.sh`,
+> `tests/t24-update-recipes.sh`, `tests/t85-remove.sh`, `tests/t86-remove-refuses.sh`, `tests/t64-install-check.sh`.
 
 ## 1. What happened, and what the code does today
 

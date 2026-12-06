@@ -1,0 +1,3 @@
+# file: common/auster
+# remove does not take the line out of ~/.zshrc: it is not passed to the remover
+/^  au_zprofile_remove "\$HOME\/.zshrc"$/d

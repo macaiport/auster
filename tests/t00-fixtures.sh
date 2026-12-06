@@ -292,12 +292,14 @@ same "$(cat "$STUB_NOTIFY_LOG")" "display notification \"Hi\" with title \"Auste
 same "$(osascript -e 'return 6 * 7')" 42 "osascript: anything else runs for real"
 
 # --- the helpers
-H=$(make_home "$W/h1" --zprofile-link --data-root-link)
+H=$(make_home "$W/h1" --zprofile-link --zshrc-link --data-root-link)
 case "$H" in *" "*"'"*"&"*) ok "make_home: a space, an apostrophe and &" ;; *) bad "make_home: $H" ;; esac
 [ -L "$H/.zprofile" ] && ok "make_home: ~/.zprofile a link" || bad "make_home: zprofile"
+[ -L "$H/.zshrc" ] && [ "$(cat "$H/.zshrc")" = "# a line the household wrote in zshrc" ] && ok "make_home: ~/.zshrc a link to a file of one line" || bad "make_home: zshrc link"
 [ -L "$H/Library/Application Support/Auster" ] && ok "make_home: the data root a link" || bad "make_home: data root"
 H2=$(make_home "$W/h2")
 [ -f "$H2/.zprofile" ] && [ ! -L "$H2/.zprofile" ] && ok "make_home: a plain ~/.zprofile by default" || bad "make_home: plain"
+[ ! -e "$H2/.zshrc" ] && [ ! -L "$H2/.zshrc" ] && ok "make_home: no ~/.zshrc by default" || bad "make_home: a ~/.zshrc by default"
 
 mkdir -p "$W/snap/sub"; printf 'abcdef' > "$W/snap/sub/f"; printf 'x' > "$W/snap/g"; ln -s sub/f "$W/snap/l"
 s1=$(snapshot "$W/snap")

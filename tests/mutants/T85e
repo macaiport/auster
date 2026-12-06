@@ -1,0 +1,3 @@
+# file: common/auster
+# grep without -a: a file holding a NUL byte is replaced by grep's own "Binary file ... matches"
+/^au_zprofile_remove()/,/^}/s/{ grep -a -vxF/{ grep -vxF/
