@@ -165,8 +165,13 @@ the first change's bold sentence ran onto a second line, which the gate reads no
 have refused, and the opening said more than the fix does. Both were put right in a second commit, with the line of
 `docs/plans/front-door.md` that T148 refused on `main`, in the wording the front door's branch had given it. Then the
 mutants of the Terminal tests and of the tests it changed red (30 of 30), the whole suite green (203 test files) as
-one run on the last commit, and the gate passing every question but the tag. Steps 4 to 7 wait for the owner's word;
-the section's date is changed if the tag is made on another day.
+one run on the last commit, and the gate passing every question but the tag.
+
+**Cut on 2026-12-06:** v0.1.4 at `4e85cf6`, steps 4 to 7 on the owner's word ("Publish"). The tag, and the gate
+passing every question. Step 5 on the development Mac, its answers from a file (`AU_TTY`) as before: a first run
+answering no, to read the question (the programs from v0.1.3 to v0.1.4, nothing downloaded, and the Terminal line),
+then yes; the server check passed at 75.9 tokens a second, the line was added to `~/.zshrc`, and `auster status`
+named v0.1.4. Then `main`, the tag and `release` pushed, and the release page made with the project's account.
 
 ## What the gate asks
 
