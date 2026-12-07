@@ -159,6 +159,15 @@ on the development Mac, its answers from a file (`AU_TTY`) as before: a first ru
 and `auster status` named v0.1.3. Then `main`, the tag and `release` pushed, and the release page made with the
 project's account.
 
+**v0.1.4, steps 1 to 3 on 2026-12-06:** `terminal` (`docs/plans/terminal.md`) merged into `main` on the owner's word
+("Yes, prepare v0.1.4"), then the release commit. A reader of the most capable model found two faults in its section:
+the first change's bold sentence ran onto a second line, which the gate reads no further than the first and would
+have refused, and the opening said more than the fix does. Both were put right in a second commit, with the line of
+`docs/plans/front-door.md` that T148 refused on `main`, in the wording the front door's branch had given it. Then the
+mutants of the Terminal tests and of the tests it changed red (30 of 30), the whole suite green (203 test files) as
+one run on the last commit, and the gate passing every question but the tag. Steps 4 to 7 wait for the owner's word;
+the section's date is changed if the tag is made on another day.
+
 ## What the gate asks
 
 `tools/release-gate` prints its questions with `tools/release-gate` and no arguments, and its test is
