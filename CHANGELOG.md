@@ -10,16 +10,16 @@ and no release names yet is under "Unreleased", which a release's commit turns i
 ## v0.1.4 (2026-12-06)
 
 **An update to Auster's own programs only: no model or engine is downloaded.** It sees to it that Terminal
-finds the command `auster`, and makes `auster remove` safe for `~/.zprofile`.
+finds the command `auster`, and fixes a fault in `auster remove` that could cut `~/.zprofile` short or delete it.
 
-- **The install now sees to it that Terminal finds the command `auster`, and the terminals built into other apps
-  find it too.** The line that lets them find it now goes at the end of `~/.zshrc`, which Terminal and those
-  terminals both read; it used to go in `~/.zprofile`, which Terminal's own windows and tabs read and the others do
-  not. The install no longer asks about it, so a no can no longer leave it out: what the install shows before its
-  question says the line will be added, and the install's yes adds it. On a Mac already installed, the next update
-  that asks a question says so, and its yes adds the line. If `~/.zshrc` is a link, or a file Auster may not change,
-  Auster leaves it as it is and shows the line to add yourself. A line already in `~/.zprofile` stays, and `auster
-  remove` takes it out of both files.
+- **The install now sees to it that Terminal finds the command `auster`, and the terminals built into other apps find it too.**
+  The line that lets them find it now goes at the end of `~/.zshrc`, which Terminal and those terminals both read;
+  it used to go in `~/.zprofile`, which Terminal's own windows and tabs read and the others do not. The install no
+  longer asks about it, so a no can no longer leave it out: what the install shows before its question says the line
+  will be added, and the install's yes adds it. On a Mac already installed, the next update that asks a question
+  says so, and its yes adds the line. If `~/.zshrc` is a link, or a file Auster may not change, Auster leaves it as
+  it is and shows the line to add yourself. A line already in `~/.zprofile` stays, and `auster remove` takes it out
+  of both files.
 - **`auster remove` no longer cuts `~/.zprofile` short, or deletes it, when it cannot write it.** Until now, a full
   disk while `remove` took Auster's line out could leave the file shorter than it was, or delete it. Now the file is
   replaced only when the whole of it was written; otherwise it is left as it was, and Auster shows the line to take

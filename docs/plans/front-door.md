@@ -293,10 +293,11 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
     chat page and word to replace the old bookmark; to any other, "Ask whoever runs the Mac to run `auster pair`."
   - **In a Home Screen web app** (`navigator.standalone`), which keeps its cookies apart from Safari's: "This icon
     can't use Auster. Delete it, and use the Auster icon the profile added." The profile carries a Web Clip to
-    `https://<name>.local:<https port>/` that opens in Safari, `FullScreen` false, and the guide never suggests Add
-    to Home Screen. That the Web Clip's page shares Safari's cookie is not measured (M3 was not pursued, though the
-    profile on the iPhone carried the Web Clip): the ease check opens Auster from it (section 16, criterion 5 (e)),
-    and if it does not share the cookie, the Web Clip comes out of the profile before the release.
+    `https://<name>.local:<https port>/` that opens in Safari, `FullScreen` false, and the guide rewritten for v0.2.0
+    (section 16, criterion 6, which adds its obligations to T148) does not suggest Add to Home Screen. That the Web
+    Clip's page shares Safari's cookie is not measured (M3 was not pursued, though the profile on the iPhone carried
+    the Web Clip): the ease check opens Auster from it (section 16, criterion 5 (e)), and if it does not share the
+    cookie, the Web Clip comes out of the profile before the release.
 - **When the session is marked trusted,** `auster pair` swaps the trust code for **the pairing code**,
   `https://<name>.local:<https port>/pair#<code>.<fingerprint>`, with beside it: "Scan this with the device whose
   page asked for it. If it shows a warning about the connection, tap Go Back." The code is 128 random bits (as
