@@ -20,7 +20,7 @@ update_install
 engine_up
 OP=$(awk -F'\t' '$1 == "old" { print $2 }' "$DATA/door/ports")
 same "$(sed -n 5p "$DATA/builds/$IR/serving" | cut -f4)" "$OP" "serving's port is the old port, the front door's"
-before=$(data_snap); agents=$(snapshot "$H/Library/LaunchAgents"); zp=$(cat "$H/.zprofile")
+before=$(data_snap); agents=$(snapshot "$H/Library/LaunchAgents"); zp=$(cat "$H/.zprofile" "$H/.zshrc")
 pid=$(engine_pid); port=$(cat "$STUB_ENGINE_DIR/ports/$EP"); door=$(cat "$STUB_ENGINE_DIR/doors/$OP" 2>/dev/null)
 n=$(wc -l < "$STUB_LOG"); rm -rf "$STUB_CURL_DIR/requests"; : > "$W/screen"
 nc -z 127.0.0.1 "$OP" && ok "the stub says something answers on $OP (the front door's loopback listener)" || bad "nothing answers on $OP"
@@ -28,7 +28,7 @@ repaste ''
 same "$RC" 0 "a second paste after a full install: exit 0"
 says "The recipe household: OK. Build $IB1 serves it, for 4 people at 32,768 tokens each." "it prints OK for the recipe"
 same "$(data_snap)" "$before" "nothing in the data root changed but logs/ (serving's port, door/ports and door/'s keys among it)"
-same "$(snapshot "$H/Library/LaunchAgents"):$(cat "$H/.zprofile")" "$agents:$zp" "the job files and ~/.zprofile as they were"
+same "$(snapshot "$H/Library/LaunchAgents"):$(cat "$H/.zprofile" "$H/.zshrc")" "$agents:$zp" "the job files, ~/.zprofile and ~/.zshrc as they were"
 same "$(job_calls "$n")" "" "no job loaded, booted out, kickstarted, enabled or disabled"
 same "$(engine_pid)" "$pid" "the engine's process is the same"
 same "$(cat "$STUB_ENGINE_DIR/ports/$EP" 2>/dev/null)" "$port" "  ...with the same start"

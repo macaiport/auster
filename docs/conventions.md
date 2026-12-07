@@ -19,7 +19,7 @@
 | Model files and engine archives | the data root's `store/`, named by sha256, read-only | 0444 | D3.1 |
 | The three background jobs | `~/Library/LaunchAgents/local.auster.engine.plist`, `local.auster.door.plist` and `local.auster.check.plist`; the folder made when missing; each file written as a hidden `.<label>.plist.new.<pid>` beside it, then renamed into place | the account's | B4, B5; `docs/plans/front-door.md` section 7 |
 | Whether each job is switched on | launchd's own record, by label, written by `launchctl enable` and `disable`; macOS keeps it outside the home folder, and `auster remove` leaves every label marked enabled, since it can set that record but not delete it | macOS's | B4, B8 |
-| The line that lets Terminal find `auster`, on the person's yes | the end of `~/.zprofile`, marked "added by Auster", written through a hidden `~/.zprofile.auster-new.<pid>` renamed into place, and removed by `auster remove` where it is unchanged (the file itself deleted when nothing else is left in it) | as it was; 0644 when Auster creates the file | B6 |
+| The line that lets Terminal find `auster`, added on the install's yes or an update's yes | the end of `~/.zshrc`, marked "added by Auster", written through a hidden `~/.zshrc.auster-new.<pid>` made 0600 and renamed into place; never written into a file Auster may not change (a link, not a regular file, not the account's own, or not both readable and writable by it), where the line is printed instead. Versions before v0.1.4 wrote it at the end of `~/.zprofile`, where it may still be. `auster remove` takes it out of both files where it is unchanged, the file itself deleted when nothing else is left in it | as it was; 0644 when Auster creates the file | B6; `docs/plans/terminal.md` |
 | The app (built, not yet released) | `~/Applications/Auster.app`, always a whole bundle: built beside it as a hidden `.Auster.app.new.<pid>` and renamed into place, the one it replaces renamed `.Auster.app.old.<pid>` first and then deleted; its four files also kept in the data root's `app/`, from which `auster app` writes it again | the account's; `~/Applications/` made 0700 when missing, never deleted | `docs/plans/app.md` sections 3 and 5 |
 | A report (built, not yet released) | `~/auster-report.txt`, shown in full first by `auster report`, which the person reads and sends or not; written as a hidden `.auster-report.txt.XXXXXX` beside it, made by `mktemp`, and renamed into place with `mv -h`, so that a link at that name is replaced and never followed; the hidden file removed when the write fails and on any exit (`au_rep_clean`, in `bin/auster`'s EXIT trap) | 0600 | `docs/plans/report.md` |
 | A run's own temporary files | a folder made by `mktemp` in `$TMPDIR` named `auster-<what>.XXXXXX`, deleted on any exit, an interruption included (`common/driver.sh`'s `AU_RUN`, `install.sh`'s `AUSTER_TMP`, and those of `auster`'s server check, `people`, `cleanup`, the check job and the recipes' lines). In `common/auster`, `au_tmp` adds each folder to `AU_TMPS` in the same command that makes it, and the EXIT traps of `bin/auster` and of the driver (`au_cleanup`) delete them all. `common/updates.sh` sets its trap only while its folder exists, so a check stopped while curl waits still ends at once (T136, T137) | 0700 | the code; B1 says what Auster writes outside the data root |
@@ -32,9 +32,10 @@ since Auster runs as the person and nothing in it runs as root (AD15); iCloud Dr
 ### Names
 
 - **Identifiers:** the jobs' labels `local.auster.engine`, `local.auster.check` and, from the front door,
-  `local.auster.door`, which, like the data root's path and the `.zprofile` line, can never change once
-  anyone has installed (D3.9); and the app's `local.auster.app` (`docs/plans/app.md` section 12; kept by the
-  owner, 2026-11-28, for a signed app too), which joins that list when the app ships.
+  `local.auster.door`, which, like the data root's path and the line that lets Terminal find `auster` (its text,
+  and its two places, `~/.zshrc` and `~/.zprofile`), can never change once anyone has installed (D3.9); and the
+  app's `local.auster.app` (`docs/plans/app.md` section 12; kept by the owner, 2026-11-28, for a signed app too),
+  which joins that list when the app ships.
 - **Ids in records:** minted, opaque, never reused; a person sees a label and a date (A1, A2, D3.1).
 - **Files a person sees:** plain English with spaces and capitals (`Update Auster.command`, `Auster.app`);
   files only Auster reads: lower case with hyphens.
@@ -43,7 +44,7 @@ since Auster runs as the person and nothing in it runs as root (AD15); iCloud Dr
 
 | Apple's convention | What Auster does | Why |
 |---|---|---|
-| An app's data in `~/Library/Application Support/<bundle identifier>/`, for example `com.example.MyApp` | `~/Library/Application Support/Auster/`, by the product's name | **Differs:** a path a person can read and type in Terminal (the `.zprofile` line, `auster remove`'s words); fixed for good by D3.9 |
+| An app's data in `~/Library/Application Support/<bundle identifier>/`, for example `com.example.MyApp` | `~/Library/Application Support/Auster/`, by the product's name | **Differs:** a path a person can read and type in Terminal (the line in `~/.zshrc`, `auster remove`'s words); fixed for good by D3.9 |
 | Per-user background jobs in `~/Library/LaunchAgents/` | Followed | |
 | Per-user apps in `~/Applications/`, which apps write only when the person directs it | In place, followed (built, not yet released). The install's question names the app, which is the person's direction for the first one; an update that changes only the app rewrites it without asking (`docs/plans/app.md` section 5) | An update is something the person said yes to, and the app is theirs to move to the Trash, which an update respects |
 | Data that can be downloaded again is kept out of backups (Apple's guidance, written for iOS backups; carried over here to Time Machine) | Followed: `store/` and `engines/` (the model and the engine, 44 GB for the household recipe's first build) are left out of Time Machine at every install and update, and the install's question says so, or says it could not be done | `docs/plans/backup.md`; a Mac restored from a backup fetches them again at the next paste or update (T135) |

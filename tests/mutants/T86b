@@ -1,0 +1,3 @@
+# file: common/auster
+# the remover rewrites a file Auster may not change, a link among them
+/^au_zprofile_remove()/,/^}/s/^  if ! au_zprofile_may "\$z"; then$/  if false; then/

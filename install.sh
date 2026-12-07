@@ -39,7 +39,7 @@
 # All functions and constants: the last line calls auster_install_main, so that a download cut short runs
 # nothing (T66). The main function runs nothing outside bash until it has checked its arguments.
 
-AUSTER_SELF_VERSION=v0.1.3
+AUSTER_SELF_VERSION=v0.1.4
 AUSTER_MACOS_FLOOR=27
 AUSTER_API=https://api.github.com/repos/macaiport/auster/commits
 AUSTER_CODELOAD=https://codeload.github.com/macaiport/auster/tar.gz

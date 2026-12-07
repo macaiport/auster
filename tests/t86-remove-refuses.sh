@@ -3,14 +3,15 @@
 # itself (au_root_delete) refuses an empty path, /, the home folder, a path through a link, and a data root whose
 # marker went away between the two questions; for the first of those it is called directly, with rm replaced by
 # a function that only records what it was asked, so that nothing outside the test can ever be deleted. A
-# ~/.zprofile that is a link stays a link, and its target unchanged, at the install and at the removal: the line
-# is printed instead. Mutant: tests/mutants/T86a.
+# ~/.zshrc that is a link, and a ~/.zprofile that is a link holding the line (an earlier version's Mac), each stay a
+# link with its target unchanged, at the install and at the removal: the line is printed instead.
+# Mutants: tests/mutants/T86a, T86b (the remover rewrites a link).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
 . "$TESTS/job-helpers.sh"
 . "$TESTS/command-helpers.sh"
-install_env --zprofile-link
+install_env --zshrc-link --zprofile-link
 cmd_hook
 line='export PATH="$HOME/Library/Application Support/Auster/bin:$PATH"   # added by Auster; auster remove removes this line'
 H0=$H
@@ -54,14 +55,17 @@ mkdir -p "$W/fakebin"; printf '#!/bin/bash\necho "rm $*" >> "%s/rm-asked"\n' "$W
 same "$(cat "$W/rm-ran" 2>/dev/null)" ran "the deletion was called directly, six times"
 same "$(cat "$W/rm-asked")" "" "the deletion is never asked of an empty path, /, the home folder, or a data root that is a link"
 
-# An install, with ~/.zprofile a link: the line is printed, not written
-cp "$W/zprofile-elsewhere" "$W/zprofile-target-before"
-run_install $'no\nyes\nipad\nyes\n' "$IR"
-same "$RC" 0 "the install, yes to the line in ~/.zprofile, which is a link"
+# An install, with ~/.zshrc a link: the line is printed, not written
+cp "$W/zshrc-elsewhere" "$W/zshrc-target-before"
+run_install $'no\nyes\nipad\n' "$IR"
+same "$RC" 0 "the install, yes, with ~/.zshrc a link"
+says "  Terminal    ~/.zshrc is a link, or not a file Auster may change, so it is left as it is. After the yes," "the account's second form"
 says "$line" "it prints the line to add"
-[ -L "$H/.zprofile" ] && ok "the install: ~/.zprofile is still a link" || bad "~/.zprofile is no longer a link"
-cmp -s "$W/zprofile-elsewhere" "$W/zprofile-target-before" && ok "the install: its target is unchanged" || bad "the target changed: $(cat "$W/zprofile-elsewhere")"
-printf '%s\n' "$line" >> "$W/zprofile-elsewhere"   # the household adds it, as the install said
+[ -L "$H/.zshrc" ] && ok "the install: ~/.zshrc is still a link" || bad "~/.zshrc is no longer a link"
+cmp -s "$W/zshrc-elsewhere" "$W/zshrc-target-before" && ok "the install: its target is unchanged" || bad "the target changed: $(cat "$W/zshrc-elsewhere")"
+printf '%s\n' "$line" >> "$W/zshrc-elsewhere"   # the household adds it, as the install said
+cp "$W/zshrc-elsewhere" "$W/zshrc-target-before"
+printf '\n%s\n' "$line" >> "$W/zprofile-elsewhere"   # and an earlier version's line, in the file ~/.zprofile links to
 cp "$W/zprofile-elsewhere" "$W/zprofile-target-before"
 echo keep > "$DATA/sentinel"
 
@@ -83,7 +87,11 @@ same "$RC" 1 "remove, its marker gone before the second yes: refused"
 says "nothing was deleted" "it says nothing was deleted"
 same "$(cat "$DATA/sentinel" 2>/dev/null)" keep "the sentinel in the data root survives"
 [ -d "$DATA/store" ] && ok "the data root is there, whole" || bad "the data root was deleted"
-says "$line" "remove: it prints the line to take out of ~/.zprofile"
+says "~/.zshrc is a link, or not a file Auster may change, so Auster does not change it. Remove this line from it yourself:" "remove: it says why ~/.zshrc is left"
+says "~/.zprofile is a link, or not a file Auster may change, so Auster does not change it. Remove this line from it yourself:" "remove: and ~/.zprofile"
+same "$(grep -cxF -- "$line" "$W/out")" 2 "remove: it prints the line to take out, once for each"
+[ -L "$H/.zshrc" ] && ok "remove: ~/.zshrc is still a link" || bad "remove: ~/.zshrc is no longer a link"
+cmp -s "$W/zshrc-elsewhere" "$W/zshrc-target-before" && ok "remove: its target is unchanged" || bad "remove: the target changed"
 [ -L "$H/.zprofile" ] && ok "remove: ~/.zprofile is still a link" || bad "remove: ~/.zprofile is no longer a link"
-cmp -s "$W/zprofile-elsewhere" "$W/zprofile-target-before" && ok "remove: its target is unchanged" || bad "remove: the target changed"
+cmp -s "$W/zprofile-elsewhere" "$W/zprofile-target-before" && ok "remove: its target is unchanged too" || bad "remove: the ~/.zprofile target changed"
 done_

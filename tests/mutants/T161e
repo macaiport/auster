@@ -1,0 +1,4 @@
+# file: common/auster
+# the newline before the line dropped, when the file ends without one (and the size check told to expect none)
+s/ = 0a \] || printf '\\n' || return 1$/ = 0a ] || true/
+s/ = 0a \] || e=1$/ = 0a ] || true/

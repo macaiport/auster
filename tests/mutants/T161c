@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the account shows its Terminal line though ~/.zshrc already holds the line
+/^  au_zprofile_has "\$HOME\/.zshrc" && return 0$/d

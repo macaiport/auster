@@ -7,7 +7,8 @@
 # Built by V5 (2026-11-26): the shared functions (the data root and its ownership, the lock, questions
 # from the terminal, the job verbs, the server check), `remove` and the start of `status`. V6 made the
 # server check fail closed. V7 (2026-11-26): every subcommand of B6 that needs no update, the keys and the
-# QR code (B7), the line in ~/.zprofile (B6), and removal whole (B8); tests T72 (its revoke clause), T81 to
+# QR code (B7), the line in ~/.zprofile (B6; ~/.zshrc since docs/plans/terminal.md), and removal whole (B8); tests
+# T72 (its revoke clause), T81 to
 # T87, T106, T108, T113 and T114. U2 (2026-11-27): the readers of D3.1's records, below; the ownership
 # rule over the whole data root (au_root_check); the sweep for records of a newer format, which every
 # command that writes runs first (au_ready); the update check's state in `status`, from updates.sh; and
@@ -170,9 +171,12 @@
 # on the terminal's alternate screen (AU_SCREEN), never on standard output, which may be a log; the screen
 # and the scrollback are erased once a device has paired, or on an exit.
 #
-# The line in ~/.zprofile (B6): AU_ZPROFILE_LINE, a constant that names no path but $HOME's, added at the
-# end on the household's yes and removed by `remove` where it is equal byte for byte, every other line as
-# it was. A ~/.zprofile that is a link is never rewritten: the line is printed instead.
+# The line in ~/.zshrc (B6): AU_PATH_LINE, a constant that names no path but $HOME's, added at the end on the
+# household's yes and removed by `remove` from ~/.zshrc and ~/.zprofile (earlier versions wrote there) where it is
+# equal byte for byte, every other line as it was. A file Auster may not change (a link, not a regular file, not this
+# account's own, or not both readable and writable by it) is never rewritten: the line is printed instead. The copy
+# that replaces a file is written under umask 077 and named in AU_COPY, which au_tmp_clean deletes on any exit
+# (docs/plans/terminal.md, section 3.7).
 #
 # Everything runs under /bin/bash 3.2 with what macOS ships (T98). Test variables: AU_TTY names a file
 # that stands for the terminal the questions are read from (a test's answers, one a line); AU_SCREEN, the
@@ -220,13 +224,14 @@ AU_RE_MACOS='^[1-9][0-9]?\.(0|[1-9][0-9]?)(\.(0|[1-9][0-9]?))?$'   # a macOS ver
 AU_RE_USER='^[A-Za-z0-9_][A-Za-z0-9_.-]{0,254}$'   # an account's short name, as `id -un` gives it on macOS
 AU_T=$'\t'
 AU_TMPS=()   # the temporary folders this run made in $TMPDIR (au_tmp), which its EXIT trap deletes (au_tmp_clean)
+AU_COPY=     # the copy that is to replace ~/.zshrc or ~/.zprofile while it is written, deleted by au_tmp_clean too
 if [[ ${AU_SERVER_CHECK_SECS:-} =~ ^[1-9][0-9]{0,2}$ ]]; then AU_CHECK_SECS=$AU_SERVER_CHECK_SECS; fi   # a test's limit
 if [[ ${AU_PAIR_CODE_SECS:-} =~ ^[1-9][0-9]{0,2}$ ]]; then AU_CODE_LIFE=$AU_PAIR_CODE_SECS; fi   # a test's pairing code life
 if [[ ${AU_PAIR_SECS:-} =~ ^[1-9][0-9]{0,3}$ ]]; then AU_PAIR_LIMIT=$AU_PAIR_SECS; fi   # a test's wait for a device
 
-# B6: the line the installer adds to ~/.zprofile on a yes, so that Terminal finds `auster`. Quoted, marked as
+# B6: the line the installer adds to ~/.zshrc on a yes, so that Terminal finds `auster`. Quoted, marked as
 # Auster's, and the same on every Mac, so that `remove` takes out exactly it and nothing that resembles it.
-AU_ZPROFILE_LINE='export PATH="$HOME/Library/Application Support/Auster/bin:$PATH"   # added by Auster; auster remove removes this line'
+AU_PATH_LINE='export PATH="$HOME/Library/Application Support/Auster/bin:$PATH"   # added by Auster; auster remove removes this line'
 
 # B7, front-door.md section 7: the QR code of the link on standard input (one line of at most 254 characters, a
 # trust code or a pairing code, and its newline, nothing else), as lines of half-block characters, black on white, with a quiet zone of four modules (Core Image adds one). Pure ASCII.
@@ -344,10 +349,13 @@ au_tmp_drop() { # DIR -> DIR, one of au_tmp's, deleted now and taken out of AU_T
   AU_TMPS=(${keep[@]+"${keep[@]}"})
 }
 
-au_tmp_clean() { # -> every folder au_tmp made and au_tmp_drop has not deleted, deleted (the EXIT traps)
+au_tmp_clean() { # -> every folder au_tmp made and au_tmp_drop has not deleted, and the copy AU_COPY names, deleted
+  # (the EXIT traps)
   local d
   for d in ${AU_TMPS[@]+"${AU_TMPS[@]}"}; do [ -z "$d" ] || rm -rf "$d"; done
   AU_TMPS=()
+  [ -z "$AU_COPY" ] || rm -f "$AU_COPY"
+  AU_COPY=
 }
 
 au_identity() { # -> AU_UID, AU_USER, AU_DATA, AU_BOOT, AU_SELF_START; prints why and returns 1 when any is unknown. The
@@ -2583,44 +2591,101 @@ au_cmd_open() { # -> docs/plans/app.md, section 4, and front-door.md, section 7:
   [ "${AU_ALERTS:-0}" = 1 ] || au_say "The chat page opens in this Mac's browser, at $url"
 }
 
-# --- the line in ~/.zprofile (B6) ----------------------------------------------------------------------
+# --- the line in ~/.zshrc (B6) ------------------------------------------------------------------------
 
-au_zprofile_has() { [ -f "$HOME/.zprofile" ] && grep -qxF -- "$AU_ZPROFILE_LINE" "$HOME/.zprofile" 2>/dev/null; }
-
-au_zprofile_add() { # -> AU_ZPROFILE_LINE at the end of ~/.zprofile, by rename with the file's own mode; nothing when
-  # it is there. A link, or anything but this account's own file, is not rewritten: the line is printed instead
-  local z="$HOME/.zprofile" t="$HOME/.zprofile.auster-new.$$" m=644
-  au_zprofile_has && return 0
-  if [ -L "$z" ] || { [ -e "$z" ] && { [ ! -f "$z" ] || [ "$(stat -f %u "$z" 2>/dev/null)" != "$AU_UID" ]; }; }; then
-    au_say "~/.zprofile is a link, or not your own file, so Auster does not change it. For Terminal to find auster, add this line to it yourself:"
-    au_say "$AU_ZPROFILE_LINE"
-    return 0
-  fi
-  if [ -f "$z" ]; then m=$(stat -f %Lp "$z") || return 1; fi
-  rm -f "$t"
-  { if [ -s "$z" ]; then cat "$z"; [ "$(tail -c 1 "$z" | od -An -tx1 | tr -d ' \n')" = 0a ] || printf '\n'; fi
-    printf '%s\n' "$AU_ZPROFILE_LINE"; } > "$t" && chmod "$m" "$t" && mv -f "$t" "$z" || { rm -f "$t"; return 1; }
-  au_say "Added to ~/.zprofile, so that a new Terminal window finds auster: $AU_ZPROFILE_LINE"
+au_zprofile_has() { # FILE -> 0 when FILE holds the line
+  [ -f "$1" ] && grep -a -qxF -- "$AU_PATH_LINE" "$1" 2>/dev/null
 }
 
-au_zprofile_remove() { # -> AU_ZPROFILE_LINE taken out of ~/.zprofile wherever a line equals it byte for byte, every
-  # other line as it was, by rename with the file's own mode; a file left empty is deleted (the installer made it).
-  # A link, or anything but this account's own file, is not rewritten: the line is printed instead
-  local z="$HOME/.zprofile" t="$HOME/.zprofile.auster-new.$$" m
+au_zprofile_may() { # FILE -> 0 when Auster may write FILE: there is none, or it is a regular file and no link, this
+  # account's own, and both readable and writable by it (docs/plans/terminal.md, section 3.7)
+  [ -e "$1" ] || [ -L "$1" ] || return 0
+  [ ! -L "$1" ] && [ -f "$1" ] && [ -r "$1" ] && [ -w "$1" ] && [ "$(stat -f %u "$1" 2>/dev/null)" = "$AU_UID" ]
+}
+
+au_tilde() { printf '~%s' "${1#"$HOME"}"; }   # FILE -> its name as the person reads it, ~/.zshrc
+
+au_zprofile_copy() { # FILE -> on standard output, FILE's bytes, a newline when its last byte is not one, and the line;
+  # 1 when reading FILE or a write fails
+  if [ -s "$1" ]; then
+    cat "$1" || return 1
+    [ "$(tail -c 1 "$1" | od -An -tx1 | tr -d ' \n')" = 0a ] || printf '\n' || return 1
+  fi
+  printf '%s\n' "$AU_PATH_LINE"
+}
+
+au_zprofile_add() { # FILE -> AU_PATH_LINE at the end of FILE, by rename with the file's own mode (0644 when it makes
+  # the file); nothing when it is there. A file Auster may not change (au_zprofile_may) is not rewritten: the line is
+  # printed instead. The copy, written under umask 077, replaces FILE only when FILE was read whole and every byte was
+  # written (its size checked); otherwise it is deleted, FILE is as it was, and 1
+  local z=$1 m=644 n u s e=0
+  n=$(au_tilde "$z")
+  au_zprofile_has "$z" && return 0
+  if ! au_zprofile_may "$z"; then
+    au_say "$n is a link, or not a file Auster may change, so Auster does not change it. For Terminal to find auster, add this line to it yourself:"
+    au_say "$AU_PATH_LINE"
+    return 0
+  fi
+  if [ -f "$z" ]; then
+    m=$(stat -f %Lp "$z") && s=$(au_size "$z") || return 1
+    [ "$s" = 0 ] || [ "$(tail -c 1 "$z" | od -An -tx1 | tr -d ' \n')" = 0a ] || e=1
+  else
+    s=0
+  fi
+  AU_COPY="$z.auster-new.$$"
+  rm -f "$AU_COPY"
+  u=$(umask)
+  umask 077
+  { au_zprofile_copy "$z" > "$AU_COPY"; } 2> /dev/null && [ "$(au_size "$AU_COPY")" = $((s + e + ${#AU_PATH_LINE} + 1)) ] &&
+    chmod "$m" "$AU_COPY" && mv -f "$AU_COPY" "$z"
+  s=$?
+  umask "$u"
+  [ "$s" = 0 ] || { rm -f "$AU_COPY"; AU_COPY=; return 1; }
+  AU_COPY=
+  au_say "Added to $n, so that a new Terminal window finds auster: $AU_PATH_LINE"
+}
+
+au_zprofile_remove() { # FILE -> AU_PATH_LINE taken out of FILE wherever a line equals it byte for byte, every other
+  # line as it was (a last line with no newline gains one), by rename with the file's own mode; a file that held
+  # nothing else is deleted. A file Auster may not change (au_zprofile_may) is not rewritten: the line is printed
+  # instead. grep reads it as text whatever bytes it holds (-a), and its status is read: the copy, written under umask
+  # 077, replaces FILE only when grep said 0 and the copy's lines and the lines taken out add up to FILE's; anything
+  # else (a write that failed) deletes the copy, leaves FILE byte for byte as it was, says so, and returns 1
+  local z=$1 m n u r a b c
+  n=$(au_tilde "$z")
   [ -e "$z" ] || [ -L "$z" ] || return 0
-  grep -qxF -- "$AU_ZPROFILE_LINE" "$z" 2>/dev/null || return 0
-  if [ -L "$z" ] || [ ! -f "$z" ] || [ "$(stat -f %u "$z" 2>/dev/null)" != "$AU_UID" ]; then
-    au_say "~/.zprofile is a link, or not your own file, so Auster does not change it. Remove this line from it yourself:"
-    au_say "$AU_ZPROFILE_LINE"
+  grep -a -qxF -- "$AU_PATH_LINE" "$z" 2>/dev/null || return 0
+  if ! au_zprofile_may "$z"; then
+    au_say "$n is a link, or not a file Auster may change, so Auster does not change it. Remove this line from it yourself:"
+    au_say "$AU_PATH_LINE"
     return 0
   fi
   m=$(stat -f %Lp "$z") || return 1
-  rm -f "$t"
-  grep -vxF -- "$AU_ZPROFILE_LINE" "$z" > "$t"
-  if [ ! -s "$t" ]; then rm -f "$t" "$z"; au_say "Auster's line is taken out of ~/.zprofile, which held nothing else."; return 0; fi
-  if chmod "$m" "$t" && mv -f "$t" "$z"; then au_say "Auster's line is taken out of ~/.zprofile."; return 0; fi
-  rm -f "$t"
-  au_say "~/.zprofile could not be rewritten. Remove this line from it yourself: $AU_ZPROFILE_LINE"
+  AU_COPY="$z.auster-new.$$"
+  rm -f "$AU_COPY"
+  u=$(umask)
+  umask 077
+  { grep -a -vxF -- "$AU_PATH_LINE" "$z" > "$AU_COPY"; } 2> /dev/null
+  r=$?
+  umask "$u"
+  if [ "$r" = 1 ] && [ -f "$AU_COPY" ] && [ ! -s "$AU_COPY" ]; then
+    rm -f "$AU_COPY" "$z"
+    AU_COPY=
+    au_say "Auster's line is taken out of $n, which held nothing else."
+    return 0
+  fi
+  if [ "$r" = 0 ]; then
+    a=$(grep -a -c '' "$z") b=$(grep -a -cxF -- "$AU_PATH_LINE" "$z") c=$(grep -a -c '' "$AU_COPY")
+    if [[ $a =~ ^[0-9]+$ ]] && [[ $b =~ ^[1-9][0-9]*$ ]] && [[ $c =~ ^[0-9]+$ ]] && [ $((b + c)) = "$a" ] &&
+      chmod "$m" "$AU_COPY" && mv -f "$AU_COPY" "$z"; then
+      AU_COPY=
+      au_say "Auster's line is taken out of $n."
+      return 0
+    fi
+  fi
+  rm -f "$AU_COPY"
+  AU_COPY=
+  au_say "$n could not be rewritten. Remove this line from it yourself: $AU_PATH_LINE"
   return 1
 }
 
@@ -2660,12 +2725,12 @@ au_root_delete() { # DIR -> DIR deleted, only when it is the data root: the path
 
 au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engine and the front door, unload the three
   # jobs and delete their files and builds/stopped, clear any disabled mark launchd keeps for their labels (launchctl
-  # enable), delete the front door's two keys (front-door.md, section 10), take the line out of ~/.zprofile; then list
-  # what is left and delete it only on a second yes
+  # enable), delete the front door's two keys (front-door.md, section 10), take the line out of ~/.zshrc and
+  # ~/.zprofile; then list what is left and delete it only on a second yes
   local l f
   au_root_check "$AU_DATA" || return 1
   if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed in $AU_DATA."; return 1; fi
-  au_say "This stops Auster's server on this Mac, removes its three background jobs, its line in ~/.zprofile and the app Auster in the Applications folder of your home folder."
+  au_say "This stops Auster's server on this Mac, removes its three background jobs, its line in ~/.zshrc or ~/.zprofile and the app Auster in the Applications folder of your home folder."
   au_yes "Remove Auster?" || { au_say "Nothing was changed."; return 1; }
   au_mkdir "$AU_DATA/builds" && au_lock_take || return 1
   for l in "$AU_LABEL_ENGINE" "$AU_LABEL_DOOR" "$AU_LABEL_CHECK"; do
@@ -2677,7 +2742,8 @@ au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engi
   rm -rf "$AU_DATA/builds/stopped"
   # the front door's keys go at the first yes, even when the files are kept (front-door.md, section 10)
   rm -f "$AU_DATA/door/tls/ca.key" "$AU_DATA/door/tls/server.key"
-  au_zprofile_remove
+  au_zprofile_remove "$HOME/.zshrc"
+  au_zprofile_remove "$HOME/.zprofile"
   au_app_remove   # docs/plans/app.md, section 5: at the first yes, since without the jobs it opens nothing
   au_say "Auster's server is stopped, and its jobs and its app are removed."
   [ ! -d "$AU_DATA/door/tls" ] ||

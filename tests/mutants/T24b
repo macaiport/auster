@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the once-a-run flag dropped from the add: on a link, the sentence to add it yourself is said at each recipe's yes
+/^au_update_line()/,/^}/s/^  \[ "\$AU_LINE_DONE" = 0 \] || return 0$/  :/

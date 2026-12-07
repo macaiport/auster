@@ -14,7 +14,8 @@
 # Built by V5 (2026-11-26): a first install, B3 steps 1 to 15. Step 1 is install.sh's, which runs before
 # anything is fetched; step 2 is install.sh's too. V6 built the jobs' programs, common/auster-engine and
 # common/auster-check, which step 3 copies with the check job's section C into jobs/. V7 added the question
-# about ~/.zprofile (B6), asked with the question; the keys made by common/auster's functions, which
+# about ~/.zprofile (B6), asked with the question (since docs/plans/terminal.md, a line in ~/.zshrc that the
+# install's yes and an update's yes add, said in the account); the keys made by common/auster's functions, which
 # `auster key add` uses too (step 11, with tools/mint-id copied to jobs/mint-id at step 3); and the QR code
 # of step 14. U1 (2026-11-27): step 15 copies common/updates.sh, the rule file, to _update/updates.sh
 # before the stamp (D3.1, T43). U2 (2026-11-27): the records written here are read back by common/auster's
@@ -121,7 +122,7 @@ AU_RE_ENTRY='^[A-Za-z0-9._+@-]+(/[A-Za-z0-9._+@-]+)*/?$'
 
 AU_AWAKE=no AU_DEVICE= AU_LOCKED=0 AU_ROOT_NEW=0 AU_MADE_ROOT=0 AU_CANDIDATE= AU_CANDIDATE_WATCH= AU_CREATED=()
 AU_FETCH_SECS=0 AU_FETCH_BYTES=0 AU_WITHDRAWALS= AU_MEASURED_ENGINE=
-AU_PROGRAMS_CHANGE=0 AU_PROGRAMS_DONE=0 AU_MAC_DONE=0 AU_CHANGED=0 AU_JGPUL= AU_JGPUFROM= AU_MOVING=0 AU_MOVED=0
+AU_PROGRAMS_CHANGE=0 AU_PROGRAMS_DONE=0 AU_MAC_DONE=0 AU_LINE_DONE=0 AU_CHANGED=0 AU_JGPUL= AU_JGPUFROM= AU_MOVING=0 AU_MOVED=0
 AU_UPDATING=0 AU_RETRY=0 AU_JFAILED= AU_PAUSED=0
 AU_RP= AU_RP_RECIPE= AU_RP_BAD=0 AU_RP_GONE=0 AU_RP_DONE=0 AU_RP_WAIT= AU_REPAIRING=0 AU_PROGRAMS_IN=0 AU_JMOVEOFF=0   # the repair (D3.6; U6)
 AU_TM=   # ok or failed: whether Time Machine was told to leave out store/ and engines/ (step 3; docs/plans/backup.md)
@@ -649,6 +650,7 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
   fi
   au_say "  App         The install adds an app named Auster in the Applications folder of your home folder, which"
   au_say "              opens the chat page on this Mac."
+  au_terminal_lines
   while IFS= read -r l; do
     au_split "$l"
     rb=$(au_build_field "${AU_F[1]}" 28)
@@ -671,7 +673,7 @@ au_step6_question() { # -> on a yes, AU_AWAKE and the choice are settled; a no r
     au_ask "Install for $AU_PEOPLE people? Type yes, another number of people (1 to $AU_DEFAULT_PEOPLE), or no:" ||
       au_refuse "Nothing was installed."
     case "$AU_REPLY" in
-      yes|YES|Yes) au_mac_record; au_device_name; au_zprofile_question; return 0 ;;
+      yes|YES|Yes) au_mac_record; au_device_name; au_zprofile_add "$HOME/.zshrc" || au_say "~/.zshrc could not be changed. For Terminal to find auster, add this line to it yourself: $AU_PATH_LINE"; return 0 ;;
       no|NO|No) au_refuse "Nothing was installed, and nothing of this run is left." ;;
     esac
     n=$AU_REPLY
@@ -701,11 +703,28 @@ au_device_name() { # -> AU_DEVICE: the label of the first device, asked with the
   done
 }
 
-au_zprofile_question() { # -> on a yes, the line that lets Terminal find `auster` added to ~/.zprofile (B6): asked
-  # with the question, so that nothing is asked after the downloads, and written at once; no answer is a no
-  au_zprofile_has && return 0
-  au_yes "Add one line to the end of ~/.zprofile, so that Terminal finds the command auster?" || return 0
-  au_zprofile_add || au_say "~/.zprofile could not be changed. For Terminal to find auster, add this line to it yourself: $AU_ZPROFILE_LINE"
+au_terminal_lines() { # -> the account's Terminal line (docs/plans/terminal.md, section 4; B6) while ~/.zshrc lacks
+  # Auster's line and this run has not yet tried to add it (AU_LINE_DONE): that it will be added, or that ~/.zshrc is a
+  # file Auster leaves as it is (au_zprofile_may); and three lines more when $SHELL is set and does not end in /zsh, with
+  # the command's whole name in the data root this home folder gives it (under --check too). The install's yes and an
+  # update's yes add the line, so nothing of its own is asked
+  [ "$AU_LINE_DONE" = 0 ] || return 0
+  au_zprofile_has "$HOME/.zshrc" && return 0
+  if au_zprofile_may "$HOME/.zshrc"; then
+    au_say "  Terminal    One line is added at the end of ~/.zshrc, the settings Terminal reads when it opens, so that"
+    au_say "              Terminal finds the command auster."
+  else
+    au_say "  Terminal    ~/.zshrc is a link, or not a file Auster may change, so it is left as it is. After the yes,"
+    au_say "              Auster shows one line to add to it yourself, so that Terminal finds the command auster."
+  fi
+  case "${SHELL:-}" in
+    ''|*/zsh) ;;
+    *)
+      au_say "              Terminal on this account is set up differently from a new Mac's, and may not read that file."
+      au_say "              If Terminal does not find auster, type the command's whole name, as in"
+      au_say "              \"$HOME/Library/Application Support/Auster/bin/auster\" status"
+      ;;
+  esac
 }
 
 au_mac_record() { # -> builds/mac (au_mac_write); and builds/local-name, the `.local` name the question gave the household's
@@ -1794,6 +1813,7 @@ au_update_question() { # -> 0 on a yes, 1 on a no (D3.6 step 2), for the recipe 
     au_say "              once to check them first."
   fi
   au_move_words
+  [ "$AU_MODE" = people ] || au_terminal_lines   # `auster people` has no au_update_yes, so never adds the line
   au_say ""
   if [ "$AU_MODE" = people ]; then
     au_yes "Change ${AU_JLABEL:-this recipe} to $AU_JP people at a time now?" && return 0
@@ -1832,6 +1852,7 @@ au_update_programs_question() { # -> 0 on a yes, 1 on a no: Auster's own program
   au_say "Auster's own programs change (${AU_FROM:+from $AU_FROM }to $AU_VERSION), and no recipe on this Mac changes."
   au_say "  Programs    They are put in place, and the server restarts once to check them: a few seconds without answers."
   au_move_words
+  au_terminal_lines
   au_say ""
   au_yes "Update Auster's programs now?" && return 0
   au_say "Nothing was changed, and \`auster update\` offers this again."
@@ -1850,6 +1871,7 @@ au_update_yes() { # [RECIPE] -> what follows a yes (B3 steps 6 to 13, D3.6), for
   if [ -n "$AU_RP" ] && [ -n "${1:-}" ] && ! au_repair "$1"; then AU_RP_BAD=1; return 1; fi
   au_update_programs
   au_update_mac
+  au_update_line
   [ -n "${1:-}" ] || return 0
   if [ "$AU_JK" = build ]; then au_update_build "$1"; return $?; fi
   [ "$AU_JK" != repair ] || return 0
@@ -2165,6 +2187,13 @@ au_update_mac() { # -> builds/mac written once, after the yes and once Auster's 
   AU_GPU_LIMIT=$AU_JGPUL AU_MEMORY=$AU_JMEM AU_MACOS=$v AU_ROUTER=$AU_MAC_ROUTER AU_AWAKE=${AU_MAC_LINES[6]#keep-awake"$AU_T"}
   au_mac_write || au_stop "This Mac's figures could not be written."
   AU_CHANGED=1
+}
+
+au_update_line() { # -> the line added to ~/.zshrc once, after the yes, where the question said it would be (au_terminal_lines);
+  # a second recipe's yes in the same run finds it done. A refusal is said, and changes nothing
+  [ "$AU_LINE_DONE" = 0 ] || return 0
+  AU_LINE_DONE=1
+  au_zprofile_add "$HOME/.zshrc" || au_say "~/.zshrc could not be changed. For Terminal to find auster, add this line to it yourself: $AU_PATH_LINE"
 }
 
 au_switch_setting() { # RECIPE -> D3.6, a change of setting, the update's and `auster people`'s alike (B6): nothing fetched or
@@ -2518,7 +2547,12 @@ au_main() {
   au_identity || exit 1
   AU_HOME_DATA=$AU_DATA
   case "$AU_MODE" in
-    remove) au_remove; exit $? ;;   # B8, for an install that stopped before bin/auster was written
+    remove)   # B8, for an install that stopped before bin/auster was written; its traps first, for the copy that
+      # replaces ~/.zshrc or ~/.zprofile (AU_COPY, docs/plans/terminal.md, section 3.7)
+      trap au_tmp_clean EXIT
+      trap 'exit 130' INT
+      trap 'exit 143' TERM
+      au_remove; exit $? ;;
   esac
   AU_RUN=$(mktemp -d "${TMPDIR:-/tmp}/auster-run.XXXXXX") || exit 1
   trap au_cleanup EXIT

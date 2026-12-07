@@ -15,7 +15,8 @@ never moved. No tag is ever named `release`.
 These hold before `release` first moves, and need doing only once.
 
 1. **The name's checks are settled** (D3.9). Several names that can never move once anyone has installed
-   carry the name Auster: the data root's path, the job labels, the marked line in `~/.zprofile`. **Done
+   carry the name Auster: the data root's path, the job labels, the marked line in `~/.zshrc` and `~/.zprofile`
+   (`docs/plans/terminal.md`). **Done
    2026-11-28:** the owner's searches found no prior art, no legal clearance is sought, and the name stays.
 2. **The two rulesets are set and shown active** (AD10; D8, exit criterion 5). They stop `release` being
    rewound or deleted and a pushed `v` tag being moved or deleted, by anyone, while they stand. They do not
@@ -157,6 +158,20 @@ on the development Mac, its answers from a file (`AU_TTY`) as before: a first ru
 (the programs from v0.1.2 to v0.1.3, nothing downloaded), then yes; the server check passed at 75.0 tokens a second
 and `auster status` named v0.1.3. Then `main`, the tag and `release` pushed, and the release page made with the
 project's account.
+
+**v0.1.4, steps 1 to 3 on 2026-12-06:** `terminal` (`docs/plans/terminal.md`) merged into `main` on the owner's word
+("Yes, prepare v0.1.4"), then the release commit. A reader of the most capable model found two faults in its section:
+the first change's bold sentence ran onto a second line, which the gate reads no further than the first and would
+have refused, and the opening said more than the fix does. Both were put right in a second commit, with the line of
+`docs/plans/front-door.md` that T148 refused on `main`, in the wording the front door's branch had given it. Then the
+mutants of the Terminal tests and of the tests it changed red (30 of 30), the whole suite green (203 test files) as
+one run on the last commit, and the gate passing every question but the tag.
+
+**Cut on 2026-12-06:** v0.1.4 at `4e85cf6`, steps 4 to 7 on the owner's word ("Publish"). The tag, and the gate
+passing every question. Step 5 on the development Mac, its answers from a file (`AU_TTY`) as before: a first run
+answering no, to read the question (the programs from v0.1.3 to v0.1.4, nothing downloaded, and the Terminal line),
+then yes; the server check passed at 75.9 tokens a second, the line was added to `~/.zshrc`, and `auster status`
+named v0.1.4. Then `main`, the tag and `release` pushed, and the release page made with the project's account.
 
 ## What the gate asks
 
