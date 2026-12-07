@@ -41,10 +41,15 @@
 > built"): what was downloaded is kept, so pasting the line again goes on from there; (17) T148 failed on `main` too,
 > on a line of section 7 about Add to Home Screen; the line now points at criterion 6; (18) `auster pair` refuses
 > while the server is stopped, as `update` does, since the front door stops with the engine and its door/start is left
-> saying serving (T87, mutant T87f). Verify against: `door/*.go`, `tools/build-frontdoor`, `tools/release-gate`,
-> `common/auster-door`, `common/auster` (`au_server_check`, `au_engine_stop`, `au_door_ready`, `au_cmd_pair`),
-> `common/auster-engine`, `common/auster-check`, `common/driver.sh` (`au_door_prepare`, `au_step11_door`,
-> `AU_PROGRAMS`), `docs/api.md`, `tests/door-helpers.sh`, `tests/t17*.sh`, `tests/t18*.sh`.
+> saying serving (T87, mutant T87f); (19) `main` was merged in after v0.1.4 (2026-12-07): `auster remove` takes the
+> line out of `~/.zshrc` and `~/.zprofile` beside the door's keys, and the update's questions show the front door's
+> words, then the Terminal line; the front door's T85c and T85d are now T85f and T85g, since v0.1.4 released its own,
+> and T162b names `au_terminal_lines` in the programs-only question, since the line it deleted by position became the
+> front door's words; then the whole suite green (220 test files) and every mutant red (687). Verify against:
+> `door/*.go`, `tools/build-frontdoor`, `tools/release-gate`, `common/auster-door`, `common/auster`
+> (`au_server_check`, `au_engine_stop`, `au_door_ready`, `au_cmd_pair`), `common/auster-engine`,
+> `common/auster-check`, `common/driver.sh` (`au_door_prepare`, `au_step11_door`, `AU_PROGRAMS`), `docs/api.md`,
+> `tests/door-helpers.sh`, `tests/t17*.sh`, `tests/t18*.sh`.
 
 > **Status: a draft, 2026-12-04; check-it'd 2026-12-04 — needs-rework (pass 1); reworked the same day; check-it'd
 > 2026-12-04 — build-ready-with-fixes (pass 2), its fixes folded the same day; check-it'd 2026-12-04 —
