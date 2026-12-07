@@ -1,0 +1,3 @@
+# file: door/records.go
+# the account's file not looked at
+s/^	if !isFile(s.path("accounts", rec\["account"\])) {$/	if false {/

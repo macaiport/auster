@@ -1,0 +1,3 @@
+# file: door/engine.go
+# /props passed as is
+s/^		out, err = withoutModelPath(body)$/		out, err = body, nil/

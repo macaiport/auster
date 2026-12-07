@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the question's line on conversations left out
+/^au_move_words() {/,/^}/{s/^\(  au_say "              stop working when the server restarts\.\) A device.s conversations stay in its browser at the old"$/\1"/;/^  au_say "              address and are not shown at the new one; /d;/^  au_say "              conversations\."$/d;}

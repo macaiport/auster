@@ -2,9 +2,10 @@
 # the version and the commit, with the time; `serving` reads as a descriptor of the build chosen, with the speed the
 # server check measured; kept/ is there and empty (nothing served before). After one whose build failed its test:
 # no `serving` and no stamp, and the descriptor in failed/, named by the date and the build, with a speed of 0.
-# After one whose server check failed: `serving` names the build with a speed of 0, kept/ is empty, and no stamp is
-# written. Each record read back by common/auster's readers. The update's half, and a run killed between the two
-# writes of a switch, are U5's. Mutant: tests/mutants/T33a.
+# After one whose server check failed (the engine never listening, at its own port on 127.0.0.1 behind the front door):
+# `serving` names the build with a speed of 0, kept/ is empty, and no stamp is written. Each record read back by
+# common/auster's readers. The update's half, and a run killed between the two writes of a switch, are U5's. Mutant:
+# tests/mutants/T33a.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -40,9 +41,11 @@ kept 0" "a passed install: the stamp, serving with the measured speed, kept/ emp
 same "$(stat -f %Lp "$DATA/builds/$IR/serving")" 600 "serving has mode 0600"
 
 # A first install whose server check is not answered (the engine job's engine never listens), on another home
+ep=$(awk -F'\t' '$1 == "engine" { print $2 }' "$DATA/door/ports")   # the engine's port (door/ports), which this one takes too
 launchctl bootout "gui/$(id -u)/local.auster.engine"
+launchctl bootout "gui/$(id -u)/local.auster.door"
 install_env
-engine_set 'port=8484' behaviour nolisten
+engine_set "port=$ep" behaviour nolisten
 AU_SERVER_CHECK_SECS=4 run_install $'no\nyes\nipad\n' "$IR"
 same "$RC" 4 "a server check not answered: exit 4"
 same "$(reads)" "stamp none

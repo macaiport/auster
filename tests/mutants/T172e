@@ -1,0 +1,3 @@
+# file: door/engine.go
+# no cancel on revoke
+/^			cancel()$/d

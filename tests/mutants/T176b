@@ -1,0 +1,3 @@
+# file: door/trust.js
+# the not-Safari branch left out
+/^    if (notSafari) { show('notsafari'); return; }$/d

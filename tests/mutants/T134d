@@ -1,3 +1,0 @@
-# file: common/auster
-# claim the key is on the clipboard when the write failed
-/^au_cmd_key_copy() {/,/^}/s/^  if \[ "\$rc" != 0 \] || ! \[\[ \$count =~ .*\]\]; then$/  if false; then/

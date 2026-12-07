@@ -1,13 +1,14 @@
 # T132 (docs/plans/app.md, section 5, with the whole bundle replaced): the app's step in the update, and `auster app`.
 # A second paste after an install that never finished (no stamp), with ~/Applications and the app removed, writes both,
-# as a first install would. An update with nothing of the app changed moves nothing: not the bundle's inode, not its
-# mtime (set old beforehand with touch -t), not any file's inode. An update with only common/app/ changed asks no
-# question (a yes is ready, and never read), leaves Auster.app a new bundle (another inode, its mtime moved) with every
-# file equal to the new tree's, the data root's app/ too, leaves no .Auster.app.new.* or .Auster.app.old.*, and makes no
-# engine restart (the kickstarts counted). A replacement cut short between its two renames (no Auster.app, an Auster
-# .Auster.app.old.<pid>) is put back, then updated. An update whose programs fail their server check leaves the app as
-# it was, and jobs/previous/ holds only the programs, its auster byte for byte the old bin/auster; `auster rollback` of
-# the programs leaves the app as it was too. An app the person removed is not put back by an update, and with
+# as a first install would, and hands over to `auster pair` as a first install's end does. An update with nothing of
+# the app changed moves nothing: not the bundle's inode, not its mtime (set old beforehand with touch -t), not any
+# file's inode. An update with only common/app/ changed asks no question (a yes is ready, and never read), leaves
+# Auster.app a new bundle (another inode, its mtime moved) with every file equal to the new tree's, the data root's app/
+# too, leaves no .Auster.app.new.* or .Auster.app.old.*, and makes no engine restart (the kickstarts counted). A
+# replacement cut short between its two renames (no Auster.app, an Auster .Auster.app.old.<pid>) is put back, then
+# updated. An update whose programs fail their server check leaves the app as it was, and jobs/previous/ holds only the
+# programs (the front door's two among them), its auster byte for byte the old bin/auster; `auster rollback` of the
+# programs leaves the app as it was too. An app the person removed is not put back by an update, and with
 # ~/Applications removed too that is not made. `auster app` puts back a removed app from the data root's app/, making
 # ~/Applications, with no quarantine mark even when those files carry one; it refuses when Auster is not installed,
 # making no ~/Applications.
@@ -44,7 +45,7 @@ equal_to "$ROOT/common/app" "after the install, the app is the tree's"
 rm -f "$DATA/_update/scripts"; rm -rf "$A"
 repaste $'\n'
 same "$RC" 0 "a second paste with no stamp, ~/Applications removed: exit 0"
-says "is shown now" "  ...it finishes the install"
+says "Each device pairs once, with \`auster pair\`, which starts now" "  ...it finishes the install"
 [ -d "$A" ] && same "$(stat -f %Lp "$A")" 700 "  ...~/Applications made, mode 0700" || bad "  ...no ~/Applications"
 equal_to "$ROOT/common/app" "  ...and the app written"
 
@@ -92,7 +93,7 @@ awk '{ print } /^set -u$/ && !d { print "exit 1"; d = 1 }' "$ROOT/common/auster-
 cp -p "$DATA/bin/auster" "$W/old-auster"; i0=$(ino "$APP"); f0=$(inodes)
 AU_SERVER_CHECK_SECS=4 update_run $'yes\n'
 same "$RC" 4 "v0.2.0, whose engine job does not start the engine: exit 4"
-same "$(ls "$DATA/jobs/previous" 2>/dev/null | tr '\n' ' ')" "auster auster-check auster-engine capability-lib.js capability.js clipboard.js mint-id registry-lib.js registry.js " \
+same "$(ls "$DATA/jobs/previous" 2>/dev/null | tr '\n' ' ')" "auster auster-check auster-door auster-engine capability-lib.js capability.js clipboard.js frontdoor mint-id registry-lib.js registry.js " \
   "  ...jobs/previous holds the programs, and nothing of the app"
 cmp -s "$DATA/jobs/previous/auster" "$W/old-auster" && ok "  ...its auster byte for byte the old bin/auster" || bad "  ...jobs/previous/auster is not the old bin/auster"
 same "$(ino "$APP"):$(inodes)" "$i0:$f0" "  ...the app as it was"

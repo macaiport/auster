@@ -73,6 +73,7 @@ same "$(runs "$W/calls.js" | cut -d: -f2 | paste -sd, -)" "1,2,3" "the gate on c
 n=0
 for f in "$ROOT"/common/* "$ROOT/common/app/Auster" "$ROOT/common/app/Info.plist" "$ROOT/install.sh" "$ROOT/tools/mint-id"; do
   [ -f "$f" ] || continue
+  [ "$f" != "$ROOT/common/frontdoor" ] || continue   # the front door's binary, built from door/ (front-door.md, 13a)
   n=$((n + 1))
   same "$(runs "$f")" "" "${f#"$ROOT"/} runs none of timeout, jq, python3, git, brew and base32"
 done

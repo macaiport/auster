@@ -1,0 +1,10 @@
+The files of the v0.1.3 release that this tree has changed (docs/plans/front-door.md, section 15: The move from
+v0.1.3, The move failing, and again), each byte for byte as the tag v0.1.3 holds it:
+
+  common/auster  common/auster-check  common/auster-engine  common/driver.sh  tools/mint-id
+
+Every other file v0.1.3's installer reads is this tree's byte for byte (install.sh, common/updates.sh, the check
+job's section C, registry.js, clipboard.js, the app), so a test makes v0.1.3's tree by copying this one and laying
+these over it, with common/auster-door, common/frontdoor and common/frontdoor.src taken out
+(tests/install-helpers.sh, tree_v013). The installer it gives makes a Mac as v0.1.3 left it: the engine on the home
+address with keys/, two jobs, no door/. A change to any other file the installer reads means adding v0.1.3's copy here.

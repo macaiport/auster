@@ -1,0 +1,3 @@
+# file: common/auster-check
+# door/probe's credential sent as a header on curl's command line, in the check job's probe of the front door
+s/-w '%{http_code}' -H @"\$WORK\/probe-key" "\$f\/v1\/models" 2>\/dev\/null)$/-w '%{http_code}' -H "Authorization: Bearer $cred" "$f\/v1\/models" 2>\/dev\/null)/

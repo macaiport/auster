@@ -1,0 +1,3 @@
+# file: common/auster
+# the door job left loaded by the rollback
+/^au_rollback_programs() {/,/^}/{/^    au_job_loaded "\$AU_LABEL_DOOR" \&\& launchctl bootout /d;}

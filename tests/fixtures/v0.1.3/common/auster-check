@@ -1,0 +1,777 @@
+#!/bin/bash
+# jobs/auster-check: the check job's program (docs/plans/v0.1.md, B5), run by launchd as
+# `/bin/bash <data root>/jobs/auster-check` with PATH=/usr/bin:/bin:/usr/sbin:/sbin, when it is loaded and at
+# seven minutes past every fourth hour. Copied byte for byte from the tree's common/auster-check (B3 step 3),
+# and replaced by rename; it loads section C from jobs/capability.js, copied beside it with the two files that
+# file loads.
+#
+# Built by V6 (2026-11-26); its tests are T77 to T80 and T105, and T107's file for the probe's half of the
+# rule that the check fails closed. U8 (2026-11-30, docs/plans/withdrawn.md, section 3) joins it to withdrawn builds: the
+# one ask of `updates.sh --recipes` at step 6 of every run, which the notification of an update waiting and of a
+# withdrawn build share (WORK/recipes), and the notification of the build served withdrawn, at most twice for one build,
+# counted in its own record, _update/withdrawn (withdrawn_note). Its tests: T13, T21, T79's shared ask, T152 and T156.
+# U2 (2026-11-27): its readers of `serving`, `mac`, `start`, `updating`, `paused` and `_update/engine` follow D3.1
+# as common/auster's do (whole records, each value matched, within a bound), and T6 runs each through its table.
+# U7 (2026-11-27): the ownership rule over the whole data root (D3.1, own_tree, common/auster's au_own_tree copied),
+# before anything is done; and the notification of an update waiting (B5 step 6, D3.5), from updates.sh's --noted
+# after a check that fetched, with the version and a recipe's label each in only when it matches its pattern
+# (update_note). Its tests: T5 (no notification), T6 (the jobs' half), T18, T19 (with a notification), T20, T35 (no
+# further notification) and T37.
+#
+# It only reads and records (D2.2, D3.4): it never stops, starts or restarts the engine, and its program and
+# everything it loads hold no command that could (T80 is a gate on the source). Its probe waits in line like
+# any request. Each run, B5's steps in order, every part with a time limit:
+#   1. the update check: `_update/updates.sh --refresh` (U1 deploys it); while it is absent, or while
+#      builds/updating names a live run (U4, T26: no check changes `offer` during an update), no update check,
+#      and the log says so;
+#   2. the engine probe on 127.0.0.1 (below);
+#   3. the address: the home address now, found as the engine job finds it (B4 step 5: the Mac's ports walked, the
+#      default route never read; docs/plans/home-network.md), against `start`'s. builds/network is read once
+#      before it: under the rule `any` (`auster network --any`) the address is, failing the home network, that of
+#      the first port with a private address and a route of its own, and the words of step 6 follow the rule;
+#   4. figures: whether the build served still fits this Mac (section C, common/capability.js) at its setting,
+#      with today's memory and the GPU limit in builds/mac;
+#   5. logs: a log in logs/ above 50 MB (50,000,000 bytes) is truncated in place, so that the engine, which
+#      launchd gave the file open for appending, writes its next line at its start (T105);
+#   6. notifications, in fixed words (D3.5), once for each change of state; then `_update/engine` is written.
+# With no `_update` (moved to the Trash, D3.1), or a data root not this account's alone, it does nothing: the data
+# root of mode 0700, and it and every folder in it, at any depth, this account's and nobody else's to write, with no
+# link in it that leads to a folder but inside an engine's unpacked tree (D3.1, Ownership; U2's reading). It is
+# checked once, before the update check, and the run writes nothing of its own before its step 5.
+# U9 (2026-11-28): with no `_update` while builds/updating names a live run, the log says that a run holds builds/,
+# not that the checks are off: a first install loads this job at its step 12, launchd runs it at once, and the install
+# writes `_update` at its step 15 a minute later (the first real install, docs/phase-2.md section 13). The lock is read
+# by its own reader (live, below), before the ownership rule, for nothing but which sentence the log gets. Its test is
+# T119 (tests/t119-check-first-run.sh).
+#
+# Time limits. Each request has curl's --max-time; each part also has a watchdog of this job's own, since
+# /usr/bin/timeout is not assumed (it may not exist before macOS 26, T79): the part runs in the background,
+# and a part still running at its limit is left behind and counted as failed. Nothing here signals it: when
+# the job ends, launchd ends what is left of its process group (launchd.plist, AbandonProcessGroup). Limits:
+# /health 10 s, the speed question 120 s, the request with no key 30 s, the probe 170 s in all; the update
+# check 60 s, and each of the two asks of updates.sh at step 6 (--recipes, on every run, and --noted) the same;
+# the address 30 s, the figures 60 s, the logs 60 s, a notification 30 s. Test variable: AU_CHECK_LIMIT, a whole
+# number of seconds from 1, replaces the probe's three limits and the update check's, and the probe's slack, so
+# that a test of a hang ends in seconds.
+#
+# The probe (B5 step 2). Skipped, with the result `stopped` (never notified), while builds/stopped exists,
+# whatever it holds; skipped with nothing recorded while builds/updating or builds/paused names a live run of
+# Auster (an install, update or command that makes its own server check, B3 step 13), or serving cannot be
+# read. Otherwise, to http://127.0.0.1:<port>: /health; the speed question (A5) with Auster's own key
+# (keys/probe), passed in a header file and never on a command line; and the request with no key, the same
+# question asking for one token. Results:
+#   down     nothing listens (the question's connection is refused);
+#   open     the engine is up (/health 200, or the question answered 200) and the request with no key was not
+#            refused: refused is HTTP 401 or 403 and nothing else, and any other code, a time-out or no
+#            answer is open (B3 step 13: it fails closed);
+#   ok       the question answered 200 with a writing rate at least half this Mac's own baseline, the speed
+#            in serving's launch line (A5), or with any rate while that speed is 0;
+#   slow     a rate below half the baseline (never while it is 0);
+#   broken   /health 200 and the question HTTP 500, while the speed is not 0 (BD19);
+#   failed   anything else: another code, an answer with no rate, no answer within 120 s, a probe stopped
+#            by its watchdog, and /health 200 with HTTP 500 while the speed is 0.
+#
+# Notifications (B5 step 6), each one fixed sentence passed to osascript as an argument: an update waiting;
+# the build served withdrawn; `open` and `broken` at once; `failed` or `down` on the second run in a row, or at once
+# while the speed is 0, in a sentence that names `auster rollback` when kept/ holds an entry and `auster status` when it
+# does not, or, in their place, one that says the Mac is not on its home network while that is why (S_NOT_HOME, at
+# step 6; docs/plans/home-network.md, 3.8); the address changed; the build no longer fits. Each once for each change
+# of state: `ok` or `slow` (and `stopped`) clear the probe's, an address equal to `start`'s clears the address's, a
+# build that fits clears the figures'.
+#
+# The rule file's recipe lines (U8): at step 6, after the exit for a newer `_update/engine`, not while builds/updating
+# names a live run, and only while `_update/updates.sh` is a regular file, `updates.sh --recipes` is asked once on every
+# run, with the update check's limit, and its answer copied to WORK/recipes for both notifications below. On every run,
+# not only after a check that fetched, since the build served changes without a fetch (an update, `auster rollback`).
+#
+# A build withdrawn (D3.8; docs/plans/withdrawn.md, section 3): judged only when serving was read whole (SERVING=1), never
+# while builds/stopped exists (the record is then left as it is, and the count resumes once the stop is gone), from the
+# line of RECIPE in WORK/recipes, of at least fifteen fields, whose served build (field 5) is SV_BUILD and whose word is
+# same, waiting, withdrawn or passed-over; anything else changes nothing, so a rule file that has not judged (the Mac off
+# or manual, the word unknown even with a code) never clears what was told. Its withdrawal (field 6): `-`, `superseded`
+# or `corrected` delete the record (unless it is a newer format's) and notify nothing; any other value matching
+# ^[a-z]{1,20}$ (the five alarming codes, `other`, or a code a newer rule file knows) notifies at most twice for one
+# build: the first at the first run that sees it, the second at the next run whose update check fetched (a day later),
+# never a third; another build withdrawn starts again at the first. The record is written before the notification, as
+# `noted` is, so a notification that is lost still counts; a record that cannot be written sends none. The sentences are
+# constants (S_WD_*), one for each of the five alarming codes and one for any other value, each with a form for a build
+# waiting (the word waiting): no value goes into them.
+#
+# `_update/withdrawn` (D3.1, U8), the shape of `_update/noted`: one line, `auster-record 1<TAB><build id><TAB><1 or 2>`,
+# what was told and how often. Written only here, by withdrawn_write, as the rule file's _auu_put writes (a folder in its
+# place refuses the write; otherwise the line and a newline go into a temporary file beside it, a link in its place is
+# removed, never followed, and the file is renamed into place); read only here, by withdrawn_read, by the rule file's
+# _auu_read rules, copied since the jobs source nothing: absent; damaged, which counts as absent (a link, a folder or
+# anything not a regular file, over 4,096 bytes, a second line, a first field other than `auster-record 1` that is not a
+# newer format's, `auster-record 0` among them, not exactly three fields, a build out of its pattern, a count other than 1
+# or 2); or newer (`auster-record` and a number above 1), left byte for byte, never deleted or rewritten, and no
+# withdrawal notified while it is there. common/auster's au_newer_records lists it (T95, T156).
+#
+# An update waiting (D3.3, D3.5): a notification is for a new version, never for a build that waits for a reason
+# on the Mac itself, and at most two for one version. The rule file keeps that count: `updates.sh --noted`
+# prints the offered version while the versions alone give ready and `_update/noted` does not yet hold it twice,
+# and writes `noted` before it answers. It is asked only after an update check whose state line's fifth field
+# says `fetched`, so that the second notification of a version comes a check later (a day, D3.4), not at the
+# next firing; never while `builds/updating` is live, when a check left behind at its limit, nor while
+# `_update/engine` is a newer version's (nothing is notified then). Any answer that is not empty sends one; its
+# version goes in only when the whole answer is one line whose first field is a version (`v<a>.<b>.<c>`, as the
+# rule file's), and a recipe's label only when `updates.sh --recipes` gives exactly one recipe whose word is
+# waiting and its label matches A3's pattern. A value that fails is left out, and the sentence is the one
+# without it (T20). Nothing else from the rule file's answers reaches the sentence.
+#
+# `_update/engine` (D3.1), written to a temporary file and renamed. Seven lines, each ending in a newline,
+# exactly these keys in this order, one tab between fields; its reader takes nothing else (bound 1,024 bytes)
+# and treats anything else as absent (nothing notified, no failures counted):
+#   auster-record 1
+#   probe<TAB><result or ->        <TAB><speed or -><TAB><seconds since 1970, or ->   the last probe
+#   failures<TAB><n>               failed or down runs in a row
+#   address<TAB><address or ->     the home address the last run found
+#   told-probe<TAB><open|broken|failed|down|->   the probe's state already notified
+#   told-address<TAB><address or ->              the changed address already notified
+#   told-fit<TAB><yes|no>          whether "no longer fits" is already notified
+# A record of a newer format is left as it is, and nothing is notified.
+#
+# Its exit code is always 0 (D3.4: launchd's view of it is not used).
+set -u
+export LC_ALL=C
+T=$'\t'
+LOG_MAX=50000000
+L_HEALTH=10 L_QUESTION=120 L_NOKEY=30 L_UPDATE=60 SLACK=10
+if [[ ${AU_CHECK_LIMIT:-} =~ ^[1-9][0-9]{0,3}$ ]]; then
+  L_HEALTH=$AU_CHECK_LIMIT L_QUESTION=$AU_CHECK_LIMIT L_NOKEY=$AU_CHECK_LIMIT L_UPDATE=$AU_CHECK_LIMIT SLACK=$AU_CHECK_LIMIT
+fi
+L_PROBE=$((L_HEALTH + L_QUESTION + L_NOKEY + SLACK))
+L_ADDRESS=30 L_FIT=60 L_LOGS=60 L_NOTIFY=30
+
+here=$(cd "$(dirname "$0")" && pwd -P) || exit 0
+DATA=${here%/jobs}
+[ "$DATA" != "$here" ] || { echo "auster-check: not in a data root's jobs folder"; exit 0; }
+
+RE_SHA='^[0-9a-f]{64}$'
+RE_KEY='^[0-9a-f]{32}$'
+RE_RECIPE='^r[a-z2-7]{12}$'
+RE_BUILD='^b[a-z2-7]{12}$'
+RE_ENGINE='^e[a-z2-7]{12}$'
+RE_MODEL='^m[a-z2-7]{12}$'
+RE_NUM='^(0|[1-9][0-9]{0,8})$'
+RE_SIZE='^(0|[1-9][0-9]{0,14})$'
+RE_LABEL='^[a-z][a-z0-9-]{1,40}$'
+RE_UNIT='^(0(\.[0-9]{1,3})?|1(\.0{1,3})?)$'
+RE_SPEED='^(0|[1-9][0-9]{0,5})(\.[0-9]{1,3})?$'
+RE_PID='^[1-9][0-9]{0,9}$'
+RE_BOOT='^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$'
+RE_LSTART='^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [ 123][0-9] [0-2][0-9]:[0-5][0-9]:[0-5][0-9] [0-9]{4}$'
+RE_IPV4='^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$'
+RE_ROUTER='^[0-9a-f]{2}(:[0-9a-f]{2}){5}$'
+RE_DATE='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'
+RE_VER='^v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$'
+
+# The fixed sentences (D3.5). None holds text from a file or the network; the four of an update waiting take a
+# version and a recipe's label, each only after it has matched its pattern, through printf's arguments.
+S_UPDATE="Auster %s is out. auster status says what would change, and auster update asks before changing anything."
+S_UPDATE_FOR="Auster %s is out, with a new build for the recipe %s. auster status says what would change, and auster update asks before changing anything."
+S_UPDATE_ANY="A new version of Auster is out. auster status says what would change, and auster update asks before changing anything."
+S_UPDATE_ANY_FOR="A new version of Auster is out, with a new build for the recipe %s. auster status says what would change, and auster update asks before changing anything."
+S_OPEN="Auster's server on this Mac did not refuse a request that carried no key, so anyone on the home network may be able to use it. auster restart checks it again, and stops it if it is still open."
+S_BROKEN="Auster's server on this Mac is running but answers every question with an error. auster restart starts it again."
+S_FAILED="Auster's server on this Mac did not answer its check twice in a row. auster status says how the engine's last start went."
+S_NOT_HOME="Auster's server on this Mac is not running, because the Mac is not on its home network. It starts by itself once the Mac is back. If the router at home is new, auster network records it there."
+S_NEW_KEPT="Auster's server on this Mac has not answered since its last change, which has not passed a check yet. auster rollback goes back to what it served before."
+S_NEW_ALONE="Auster's server on this Mac has not answered since it was installed or changed, and has not passed a check yet. auster status says how the engine's last start went."
+S_ADDRESS="This Mac's address on the home network has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address."
+S_ADDRESS_ANY="This Mac's network address has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address, on whichever network this Mac is on now."
+S_OPEN_ANY="Auster's server on this Mac did not refuse a request that carried no key, so anyone on its network may be able to use it. auster restart checks it again, and stops it if it is still open."
+S_FIT="The build Auster serves no longer fits this Mac's memory. auster update chooses one that does."
+# A build withdrawn (U8; docs/plans/withdrawn.md, section 3): one sentence for each of the five alarming codes and one for
+# any other value, each in a form for no other build offered and one for a build waiting. The code in each is a literal.
+S_WD_SECURITY="The build Auster serves on this Mac has been withdrawn because a security problem was found in it (security). It keeps serving; auster stop stops the server, and auster status says more."
+S_WD_SECURITY_WAITING="The build Auster serves on this Mac has been withdrawn because a security problem was found in it (security). It keeps serving until auster update moves it to another build."
+S_WD_EGRESS="The build Auster serves on this Mac has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving; auster stop stops the server, and auster status says more."
+S_WD_EGRESS_WAITING="The build Auster serves on this Mac has been withdrawn because it was found to connect to the internet by itself (egress). It keeps serving until auster update moves it to another build."
+S_WD_QUALITY="The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving, and auster status says more."
+S_WD_QUALITY_WAITING="The build Auster serves on this Mac has been withdrawn because it was found to give poor or wrong answers (quality). It keeps serving until auster update moves it to another build."
+S_WD_LICENSE="The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving, and auster status says more."
+S_WD_LICENSE_WAITING="The build Auster serves on this Mac has been withdrawn because its license no longer lets Auster offer it (license). It keeps serving until auster update moves it to another build."
+S_WD_PUBLISHER="The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving, and auster status says more."
+S_WD_PUBLISHER_WAITING="The build Auster serves on this Mac has been withdrawn because a file it is made from is no longer offered by its publisher (publisher). It keeps serving until auster update moves it to another build."
+S_WD_OTHER="The build Auster serves on this Mac has been withdrawn. It keeps serving, and auster status says more."
+S_WD_OTHER_WAITING="The build Auster serves on this Mac has been withdrawn. It keeps serving until auster update moves it to another build."
+
+log() { printf '%s auster-check: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
+split() { local rest=$1; F=(); while :; do case "$rest" in *"$T"*) F+=("${rest%%"$T"*}"); rest=${rest#*"$T"} ;; *) F+=("$rest"); break ;; esac; done; }
+trim() { local s=$1; s=${s#"${s%%[![:space:]]*}"}; s=${s%"${s##*[![:space:]]}"}; printf '%s' "$s"; }
+size() { stat -f %z "$1" 2>/dev/null; }
+ends_in_newline() { [ "$(tail -c 1 "$1" | od -An -tx1 | tr -d ' \n')" = 0a ]; }
+milli() { local w=${1%%.*} f=; case "$1" in *.*) f=${1#*.} ;; esac; f=${f}000; printf '%s' $(( 10#$w * 1000 + 10#${f:0:3} )); }
+
+ME=$(id -u 2>/dev/null)
+dir_ok() { # DIR -> 0 when it is a folder, not a link, owned by this account, that nobody else may write (D3.1)
+  local s m
+  [ -d "$1" ] && [ ! -L "$1" ] || return 1
+  s=$(stat -f '%u %Lp' "$1" 2>/dev/null) || return 1
+  [ "${s%% *}" = "$ME" ] || return 1
+  m=00${s#* }; m=${m: -3}
+  case "${m:1:1}${m:2:1}" in *[2367]*) return 1 ;; esac
+}
+
+own_tree() { # -> 0 when every folder in the data root, at any depth, the root among them, is this account's and
+  # nobody else may write to it, and no link in it leads to a folder (D3.1, Ownership; the links inside an engine's
+  # unpacked tree point inside it, which B3 step 9 checked); otherwise prints the first path that breaks the rule
+  # (from the data root, ./ first) and returns 1, as it does when find cannot walk the whole of it. common/auster's
+  # au_own_tree is the same rule, and updates.sh's auu_own
+  local bad
+  bad=$(cd "$DATA" 2>/dev/null && find . \( -type d \( ! -user "$ME" -o -perm +022 \) \) -print -o \
+    \( -type l ! -path './engines/*/root/*' -exec test -d {} \; \) -print 2>/dev/null) || { printf '.'; return 1; }
+  [ -z "$bad" ] && return 0
+  printf '%s' "${bad%%$'\n'*}"
+  return 1
+}
+
+PART=0 PART_DIR=
+part() { # SECS NAME COMMAND... -> COMMAND run in the background, its output in $PART_DIR/out; 0 when it
+  # ended within SECS, 1 when it did not (it is then left behind: see the header)
+  local secs=$1 name=$2 i=0
+  shift 2
+  PART=$((PART + 1)) PART_DIR="$WORK/$PART-$name"
+  mkdir "$PART_DIR" || return 1
+  ( "$@" > "$PART_DIR/out" 2> "$PART_DIR/err"; echo $? > "$PART_DIR/.rc"; mv "$PART_DIR/.rc" "$PART_DIR/rc" ) < /dev/null &
+  while [ ! -f "$PART_DIR/rc" ]; do
+    if [ "$i" -ge $((secs * 10)) ]; then log "$name: still running after $secs s, so it is left behind"; return 1; fi
+    sleep 0.1
+    i=$((i + 1))
+  done
+}
+
+live() { # FILE AGE -> 0 when the record names a process of this boot that is alive (D3.1: builds/updating and
+  # builds/paused, each read by this reader of its own and never the generic one); AGE, when not 0, is the
+  # oldest in seconds the file may be
+  local f=$1 line s m
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 4096 ] || return 1
+  [ "$(wc -l < "$f" | tr -d ' ')" = 1 ] && ends_in_newline "$f" || return 1
+  IFS= read -r line < "$f" || return 1
+  split "$line"
+  [ "${#F[@]}" -eq 4 ] && [ "${F[0]}" = 'auster-record 1' ] || return 1
+  [[ ${F[1]} =~ $RE_PID ]] && [[ ${F[2]} =~ $RE_BOOT ]] && [[ ${F[3]} =~ $RE_LSTART ]] || return 1
+  if [ "$2" != 0 ]; then m=$(stat -f %m "$f" 2>/dev/null) || return 1; [ $(( $(date +%s) - m )) -le "$2" ] || return 1; fi
+  [ "${F[2]}" = "$(sysctl -n kern.bootsessionuuid 2>/dev/null)" ] || return 1
+  s=$(ps -p "${F[1]}" -o lstart= 2>/dev/null) || return 1
+  [ "$(trim "$s")" = "${F[3]}" ]
+}
+
+read_serving() { # FILE -> SV_* from the descriptor (A5), every field matched as the engine job matches it, or 1
+  local f=$1 l lines=()
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 8192 ] && ends_in_newline "$f" || return 1
+  while IFS= read -r l; do [ ${#l} -le 1000 ] || return 1; lines+=("$l"); done < "$f"
+  [ "${#lines[@]}" -eq 5 ] && [ "${lines[0]}" = 'auster-descriptor 1' ] || return 1
+  split "${lines[1]}"
+  [ "${#F[@]}" -ge 14 ] && [ "${F[0]}" = build ] || return 1
+  [[ ${F[1]} =~ $RE_BUILD ]] && [[ ${F[2]} =~ $RE_ENGINE ]] && [[ ${F[3]} =~ $RE_MODEL ]] || return 1
+  [[ ${F[4]} =~ $RE_SHA ]] && [[ ${F[5]} =~ $RE_SHA ]] && [[ ${F[6]} =~ $RE_SHA ]] || return 1
+  [[ ${F[7]} =~ $RE_NUM ]] && [[ ${F[8]} =~ $RE_NUM ]] && [[ ${F[9]} =~ $RE_NUM ]] && [[ ${F[10]} =~ $RE_NUM ]] || return 1
+  [[ ${F[11]} =~ $RE_UNIT ]] && [[ ${F[12]} =~ $RE_UNIT ]] && [[ ${F[13]} =~ $RE_LABEL ]] || return 1
+  SV_BUILD=${F[1]} SV_TEST=${F[6]}
+  local be=${F[2]} bm=${F[3]}
+  split "${lines[2]}"
+  [ "${#F[@]}" -ge 8 ] && [ "${F[0]}" = engine ] && [ "${F[1]}" = "$be" ] && [ "${F[2]}" = macos-arm64 ] || return 1
+  [[ ${F[3]} =~ ^b[0-9]{4,7}$ ]] && [[ ${F[4]} =~ ^llama-b[0-9]{4,7}-bin-macos-arm64\.(tar\.gz|zip)$ ]] || return 1
+  [[ ${F[5]} =~ $RE_SIZE ]] && [[ ${F[6]} =~ $RE_SHA ]] && [[ ${F[7]} =~ $RE_NUM ]] || return 1
+  split "${lines[3]}"
+  [ "${#F[@]}" -ge 10 ] && [ "${F[0]}" = model ] && [ "${F[1]}" = "$bm" ] || return 1
+  [[ ${F[2]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$ ]] && [[ ${F[3]} =~ ^[0-9a-f]{40}$ ]] || return 1
+  [[ ${F[4]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.gguf$ ]] && [[ ${F[5]} =~ $RE_SIZE ]] && [[ ${F[6]} =~ $RE_SHA ]] || return 1
+  [[ ${F[7]} =~ ^[a-z0-9.-]{2,30}$ ]] && [[ ${F[8]} =~ ^(publisher|endorsed|third-party)$ ]] && [[ ${F[9]} =~ $RE_NUM ]] || return 1
+  SV_TIER=${F[8]}
+  split "${lines[4]}"
+  [ "${#F[@]}" -eq 6 ] && [ "${F[0]}" = launch ] || return 1
+  [[ ${F[1]} =~ ^[1-9][0-9]?$ ]] && [ "${F[1]}" -le 64 ] || return 1
+  [[ ${F[2]} =~ ^[1-9][0-9]{0,6}$ ]] && [ "${F[2]}" -le 1048576 ] || return 1
+  [[ ${F[3]} =~ ^[1-9][0-9]{0,4}$ ]] && [ "${F[3]}" -le 65535 ] || return 1
+  [[ ${F[4]} =~ $RE_SHA ]] && [[ ${F[5]} =~ $RE_SPEED ]] || return 1
+  SV_PEOPLE=${F[1]} SV_CONTEXT=${F[2]} SV_PORT=${F[3]} SV_SPEED=${F[5]}
+  SV_LINES=("${lines[1]}" "${lines[2]}" "${lines[3]}")
+}
+
+mac_read() { # -> MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whole record reads as capability-lib.js's
+  # auCapParseMac reads it (its header gives the form): `auster-record 1`, then six lines, these keys in this order,
+  # one tab before each value, each value matched whole, every line ending in a newline; bound 1,024 bytes. 1
+  # otherwise: the record counts as absent (D3.1), and so does one of a newer format
+  local f="$DATA/builds/mac" l n=0 router= awake=
+  MAC_ROUTER= MAC_AWAKE=
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 1024 ] || return 1
+  [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    split "$l"
+    [ "${#F[@]}" -eq 2 ] || return 1
+    case "$n:${F[0]}" in
+      2:gpu-mib) [[ ${F[1]} =~ $RE_NUM ]] && [ "${F[1]}" -le 1048576 ] || return 1 ;;
+      3:memory-bytes) [[ ${F[1]} =~ $RE_SIZE ]] || return 1 ;;
+      4:macos) [[ ${F[1]} =~ ^[1-9][0-9]?\.(0|[1-9][0-9]?)(\.(0|[1-9][0-9]?))?$ ]] || return 1 ;;
+      5:measured) [[ ${F[1]} =~ $RE_DATE ]] || return 1 ;;
+      6:router) [[ ${F[1]} =~ $RE_ROUTER ]] || return 1; router=${F[1]} ;;
+      7:keep-awake) [[ ${F[1]} =~ ^(yes|no)$ ]] || return 1; awake=${F[1]} ;;
+      *) return 1 ;;
+    esac
+  done < "$f"
+  [ "$n" = 7 ] || return 1
+  MAC_ROUTER=$router MAC_AWAKE=$awake
+}
+
+start_read() { # RECIPE -> START_CODE, START_ADDR and START_BOOT from builds/<recipe>/start (B4 step 6), and 0, when the
+  # whole record is matched as common/auster's au_start_read matches it: five lines, each ending in a newline, these keys
+  # in this order, one tab before each value, each value matched whole; bound 1,024 bytes. Otherwise all three empty, and 1
+  local f="$DATA/builds/$1/start" l n=0 code= addr= boot=
+  START_CODE= START_ADDR= START_BOOT=
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 1024 ] && ends_in_newline "$f" || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    split "$l"
+    [ "${#F[@]}" -eq 2 ] || return 1
+    case "$n:${F[0]}" in
+      2:code) [[ ${F[1]} =~ ^(starting|keys|engine-hash|not-home|no-network)$ ]] || return 1; code=${F[1]} ;;
+      3:address) [ "${F[1]}" = - ] || [[ ${F[1]} =~ $RE_IPV4 ]] || return 1; addr=${F[1]} ;;
+      4:boot) [ "${F[1]}" = - ] || [[ ${F[1]} =~ $RE_BOOT ]] || return 1; boot=${F[1]} ;;
+      5:time) [[ ${F[1]} =~ ^[1-9][0-9]{0,11}$ ]] || return 1 ;;
+      *) return 1 ;;
+    esac
+  done < "$f"
+  [ "$n" = 5 ] || return 1
+  START_CODE=$code START_ADDR=$addr START_BOOT=$boot
+}
+
+# --- the parts --------------------------------------------------------------------------------------------
+
+probe() { # -> one line: the result and the rate (or -), as the header gives them
+  local key base health q qexit n rate=- f w fr
+  IFS= read -r key < "$DATA/keys/probe" && [[ $key =~ $RE_KEY ]] || { printf 'failed\t-\n'; return; }
+  ( umask 077; printf 'Authorization: Bearer %s\n' "$key" > "$WORK/probe-key" )
+  osascript -l JavaScript -e '
+function run(a) {
+  var d = $.NSData.dataWithContentsOfFile(a[0]);
+  if (d.isNil()) return "";
+  var s = $.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding);
+  if (s.isNil()) return "";
+  var t;
+  try { t = JSON.parse(ObjC.unwrap(s)); } catch (e) { return ""; }
+  var q = t && t.speed;
+  if (!q || typeof q.q !== "string" || q.temperature !== 0 || q.max_tokens !== Math.floor(q.max_tokens) ||
+      q.max_tokens < 1 || q.max_tokens > 32768) return "";
+  var m = [{ role: "user", content: q.q }];
+  return JSON.stringify({ messages: m, max_tokens: q.max_tokens, temperature: 0 }) + "\n" +
+    JSON.stringify({ messages: m, max_tokens: 1, temperature: 0 });
+}' "$DATA/store/$SV_TEST" > "$WORK/probe-bodies" 2>/dev/null
+  head -n 1 "$WORK/probe-bodies" > "$WORK/probe-body"; sed -n 2p "$WORK/probe-bodies" > "$WORK/probe-nokey"
+  [ -s "$WORK/probe-body" ] && [ -s "$WORK/probe-nokey" ] || { printf 'failed\t-\n'; return; }
+  f="http://127.0.0.1:$SV_PORT"
+  health=$(curl -q -s --max-time "$L_HEALTH" -o /dev/null -w '%{http_code}' "$f/health" 2>/dev/null)
+  q=$(curl -q -s --max-time "$L_QUESTION" -o "$WORK/probe-answer" -w '%{http_code}' -H @"$WORK/probe-key" \
+    -H 'Content-Type: application/json' --data-binary @"$WORK/probe-body" "$f/v1/chat/completions" 2>/dev/null)
+  qexit=$?
+  rm -f "$WORK/probe-key"
+  if [ "$qexit" = 7 ]; then printf 'down\t-\n'; return; fi
+  if [ "$health" = 200 ] || [ "$q" = 200 ]; then
+    n=$(curl -q -s --max-time "$L_NOKEY" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+      --data-binary @"$WORK/probe-nokey" "$f/v1/chat/completions" 2>/dev/null)
+    if [ "$n" != 401 ] && [ "$n" != 403 ]; then printf 'open\t-\n'; return; fi
+  fi
+  if [ "$q" = 200 ] && rate=$(plutil -extract timings.predicted_per_second raw -o - "$WORK/probe-answer" 2>/dev/null) &&
+     [[ $rate =~ ^[0-9]{1,6}(\.[0-9]+)?$ ]]; then
+    w=${rate%%.*} fr=
+    case "$rate" in *.*) fr=${rate#*.}; fr=${fr:0:3} ;; esac
+    while [ -n "$fr" ] && [ "${fr: -1}" = 0 ]; do fr=${fr%0}; done
+    rate=$((10#$w))${fr:+.$fr}
+    base=$SV_SPEED
+    if [ "$base" != 0 ] && [ $(( 2 * $(milli "$rate") )) -lt "$(milli "$base")" ]; then printf 'slow\t%s\n' "$rate"; else printf 'ok\t%s\n' "$rate"; fi
+    return
+  fi
+  if [ "$health" = 200 ] && [ "$q" = 500 ] && [ "$SV_SPEED" != 0 ]; then printf 'broken\t-\n'; return; fi
+  printf 'failed\t-\n'
+}
+
+network_any() { # -> 0 when builds/network sets the rule `any` (docs/plans/home-network.md, 2.2), read as the engine
+  # job reads it, by this reader of its own: one line of at most 4,096 bytes that ends in a newline, `auster-record
+  # 1`, a tab and `any`, and nothing else. Anything else is absent, a link, a folder and a record of a newer format
+  # among them, and the rule is the home network alone
+  local f="$DATA/builds/network" line
+  [ -f "$f" ] && [ ! -L "$f" ] || return 1
+  [ "$(size "$f")" -le 4096 ] || return 1
+  [ "$(wc -l < "$f" | tr -d ' ')" = 1 ] && ends_in_newline "$f" || return 1
+  IFS= read -r line < "$f" || return 1
+  [ "$line" = "auster-record 1${T}any" ]
+}
+
+address() { # ANY -> the home address now (BD9), found as the engine job finds it (B4 step 5; docs/plans/home-network.md,
+  # 2.1), or -. The Mac's Wi-Fi and wired ports are walked in macOS's service order, each by its own address, its own
+  # route and its own router; the default route is never read, so a VPN that holds it changes nothing. With ANY 1 (the
+  # rule `any`, read in the main shell), when no port is on the home network: the address of the first port that has a
+  # private address and a route of its own
+  local any=${1:-0} hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router first=
+  local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
+  hw=$(networksetup -listallhardwareports 2>/dev/null)
+  so=$(networksetup -listnetworkserviceorder 2>/dev/null)
+  while IFS= read -r line; do
+    [[ $line =~ $re_svc ]] || continue
+    dev=${BASH_REMATCH[1]}
+    case "$seen" in *" $dev "*) continue ;; esac
+    seen+="$dev "
+    printf '%s\n' "$hw" | grep -qxF "Device: $dev" || continue
+    devs+=("$dev")
+  done <<< "$so"
+  for dev in ${devs[@]+"${devs[@]}"}; do
+    # a. the port's address; none, or a self-assigned one, is a port with no address
+    a=$(ipconfig getifaddr "$dev" 2>/dev/null)
+    [[ $a =~ $RE_IPV4 ]] || continue
+    IFS=. read -r -a parts <<< "$a"
+    ok=1; for p in "${parts[@]}"; do [ "$p" -le 255 ] || ok=0; done
+    [ "$ok" = 1 ] || continue
+    case "$a" in 169.254.*) continue ;; esac
+    case "$a" in 10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) continue ;; esac
+    # b. the port's own route: a gateway, and this device named as its interface
+    r=$(route -n get -ifscope "$dev" default 2>/dev/null)
+    if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
+    gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
+    [ "$if_" = "$dev" ] || continue
+    [[ $gw =~ $RE_IPV4 ]] || continue
+    [ -n "$first" ] || first=$a
+    # c. the router's hardware address, as this port's own ARP table has it
+    mac=$(arp -n -i "$dev" "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
+    IFS=: read -r -a parts <<< "$mac"
+    [ "${#parts[@]}" -eq 6 ] || continue
+    router=; ok=1
+    for p in "${parts[@]}"; do
+      [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { ok=0; break; }
+      p=0$p; router+=${router:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
+    done
+    [ "$ok" = 1 ] || continue
+    # d. the router recorded at install
+    if mac_read && [ "$MAC_ROUTER" = "$router" ]; then printf '%s\n' "$a"; return; fi
+  done
+  if [ "$any" = 1 ] && [ -n "$first" ]; then printf '%s\n' "$first"; return; fi
+  echo -
+}
+
+figures() { # -> yes, no or unknown: whether the build served still fits this Mac at its setting (section C).
+  # A registry of the served lines alone, whose recipe allows that setting only, given to capability.js
+  local reg="$WORK/fit.tsv" ram opts=() rc l
+  [ -f "$DATA/jobs/capability.js" ] && [ -f "$DATA/jobs/capability-lib.js" ] && [ -f "$DATA/jobs/registry-lib.js" ] || { echo unknown; return; }
+  { printf 'auster-registry\t1\tv0.1.0\n'
+    printf '%s\n' "${SV_LINES[1]}" "${SV_LINES[2]}" "${SV_LINES[0]}"
+    printf 'recipe\t%s\tserved\t%s\t%s\t%s\t%s\n' "$RECIPE" "$SV_TIER" "$SV_PEOPLE" "$SV_CONTEXT" "$SV_CONTEXT"
+    printf 'order\t%s\t%s\n' "$RECIPE" "$SV_BUILD"; } > "$reg"
+  ram=$(sysctl -n hw.memsize 2>/dev/null)
+  [[ $ram =~ ^[1-9][0-9]{0,14}$ ]] && opts=(--ram "$ram")
+  osascript -l JavaScript "$DATA/jobs/capability.js" "$reg" "$RECIPE" --serving "$SV_BUILD" --keep-build \
+    --people "$SV_PEOPLE" --mac "$DATA/builds/mac" ${opts[@]+"${opts[@]}"} > "$WORK/fit.out" 2>/dev/null
+  rc=$?
+  case "$rc" in
+    0) l=$(awk -F'\t' '$1 == "choice"' "$WORK/fit.out"); split "$l"
+       if [ "${F[1]:-}" = "$SV_BUILD" ] && [ "${F[3]:-}" = "$SV_CONTEXT" ]; then echo yes; else echo no; fi ;;
+    3) l=$(awk -F'\t' '$1 == "refused"' "$WORK/fit.out"); split "$l"
+       if [ "${F[1]:-}" = fit ]; then echo no; else echo unknown; fi ;;
+    *) echo unknown ;;
+  esac
+}
+
+logs() { # -> each log in logs/ above LOG_MAX bytes truncated in place, one line each
+  local f s
+  for f in "$DATA"/logs/*; do
+    [ -f "$f" ] && [ ! -L "$f" ] || continue
+    s=$(size "$f") || continue
+    if [ "$s" -gt "$LOG_MAX" ]; then : > "$f" && printf 'truncated %s, which held %s bytes\n' "${f##*/}" "$s"; fi
+  done
+}
+
+notify() { # SENTENCE -> one notification: a fixed sentence, passed as an argument, never in the script (D3.5)
+  part "$L_NOTIFY" notify osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Auster"' -e 'end run' "$1" ||
+    return 0
+  log "notified: $1"
+}
+
+update_note() { # NOTED -> one notification of an update waiting (B5 step 6, D3.5), NOTED being the file that holds
+  # what updates.sh --noted printed (not empty). The version goes in only when NOTED is one line, ending in a newline,
+  # within 4,096 bytes, whose first field is a version; the label only when --recipes, asked once this run
+  # (WORK/recipes, U8), gives exactly one recipe line whose word is waiting, and its label (the line's 13th field)
+  # matches A3's pattern. Either one failing is left out, and the sentence is the one without it (T20)
+  local f=$1 v= label= n=0 l s i=0
+  if [ "$(size "$f")" -le 4096 ] && [ "$(wc -l < "$f" | tr -d ' ')" = 1 ] && ends_in_newline "$f"; then
+    IFS= read -r l < "$f"; split "$l"
+    [[ ${F[0]} =~ $RE_VER ]] && v=${F[0]}
+  fi
+  if [ -f "$WORK/recipes" ] && [ "$(size "$WORK/recipes")" -le 65536 ]; then
+    while IFS= read -r l; do
+      i=$((i + 1))
+      [ "$i" -gt 1 ] || continue   # the state line
+      split "$l"
+      if [ "${#F[@]}" -ge 15 ] && [ "${F[0]}" = recipe ] && [ "${F[2]}" = waiting ]; then n=$((n + 1)); s=${F[12]}; fi
+    done < "$WORK/recipes"
+    [ "$n" = 1 ] && [[ $s =~ $RE_LABEL ]] && label=$s
+  fi
+  if [ -n "$v" ] && [ -n "$label" ]; then printf -v s "$S_UPDATE_FOR" "$v" "$label"
+  elif [ -n "$v" ]; then printf -v s "$S_UPDATE" "$v"
+  elif [ -n "$label" ]; then printf -v s "$S_UPDATE_ANY_FOR" "$label"
+  else s=$S_UPDATE_ANY; fi
+  notify "$s"
+}
+
+# --- `_update/engine` ---------------------------------------------------------------------------------------
+
+state_read() { # -> ST_* from _update/engine; absent gives the empty state; 1 when it is a newer version's
+  local f="$DATA/_update/engine" first l n=0 keys=(probe failures address told-probe told-address told-fit)
+  ST_RESULT=- ST_SPEED=- ST_TIME=- ST_FAILURES=0 ST_ADDRESS=- ST_TOLD_PROBE=- ST_TOLD_ADDRESS=- ST_TOLD_FIT=no
+  [ -f "$f" ] && [ ! -L "$f" ] || return 0
+  first=$(head -c 4096 "$f" | head -n 1); first=${first%%"$T"*}   # the format first: its first field (D3.1)
+  case "$first" in
+    'auster-record 1') ;;
+    'auster-record '*) [[ ${first#auster-record } =~ ^[1-9][0-9]{0,8}$ ]] && [ "${first#auster-record }" -gt 1 ] && return 1; return 0 ;;
+    *) return 0 ;;
+  esac
+  [ "$(size "$f")" -le 1024 ] && [ "$(wc -l < "$f" | tr -d ' ')" = 7 ] && ends_in_newline "$f" || return 0
+  local v=()
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 0; continue; fi
+    split "$l"
+    [ "${F[0]}" = "${keys[$((n - 2))]}" ] || return 0
+    v+=("${F[@]:1}")
+    case "${F[0]}" in probe) [ "${#F[@]}" -eq 4 ] || return 0 ;; *) [ "${#F[@]}" -eq 2 ] || return 0 ;; esac
+  done < "$f"
+  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $RE_SPEED ]]; } || return 0
+  { [ "${v[2]}" = - ] || [[ ${v[2]} =~ ^[1-9][0-9]{0,11}$ ]]; } && [[ ${v[3]} =~ ^(0|[1-9][0-9]{0,5})$ ]] || return 0
+  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|-)$ ]] || return 0
+  { [ "${v[6]}" = - ] || [[ ${v[6]} =~ $RE_IPV4 ]]; } && [[ ${v[7]} =~ ^(yes|no)$ ]] || return 0
+  ST_RESULT=${v[0]} ST_SPEED=${v[1]} ST_TIME=${v[2]} ST_FAILURES=${v[3]} ST_ADDRESS=${v[4]}
+  ST_TOLD_PROBE=${v[5]} ST_TOLD_ADDRESS=${v[6]} ST_TOLD_FIT=${v[7]}
+}
+
+state_write() { # -> _update/engine from ST_*, by rename
+  local t="$DATA/_update/.engine.new.$$"
+  printf 'auster-record 1\nprobe\t%s\t%s\t%s\nfailures\t%s\naddress\t%s\ntold-probe\t%s\ntold-address\t%s\ntold-fit\t%s\n' \
+    "$ST_RESULT" "$ST_SPEED" "$ST_TIME" "$ST_FAILURES" "$ST_ADDRESS" "$ST_TOLD_PROBE" "$ST_TOLD_ADDRESS" "$ST_TOLD_FIT" > "$t" &&
+    mv -f "$t" "$DATA/_update/engine"
+}
+
+# --- a build withdrawn, and `_update/withdrawn` (U8) ----------------------------------------------------------
+
+withdrawn_read() { # -> WD_BUILD and WD_COUNT from _update/withdrawn, what was told (the header gives the rules), and 0;
+  # absent or damaged, told nothing (- and 0), and 0; 1 when it is a newer format's, which is left as it is
+  local f="$DATA/_update/withdrawn" first line= more= r2=0
+  WD_BUILD=- WD_COUNT=0
+  [ -f "$f" ] && [ ! -L "$f" ] || return 0
+  first=$(head -c 4096 "$f" | head -n 1); first=${first%%"$T"*}   # the format first: its first field (D3.1)
+  case "$first" in
+    'auster-record 1') ;;
+    'auster-record '*) [[ ${first#auster-record } =~ ^[1-9][0-9]{0,8}$ ]] || return 0
+      [ "${first#auster-record }" -gt 1 ] && return 1
+      return 0 ;;
+    *) return 0 ;;
+  esac
+  [ "$(size "$f")" -le 4096 ] || return 0
+  { IFS= read -r line || true; IFS= read -r more || r2=1; } < "$f" 2>/dev/null || return 0
+  [ "$r2" = 1 ] && [ -z "$more" ] || return 0
+  split "$line"
+  [ "${#F[@]}" -eq 3 ] && [ "${F[0]}" = 'auster-record 1' ] && [[ ${F[1]} =~ $RE_BUILD ]] && [[ ${F[2]} =~ ^[12]$ ]] || return 0
+  WD_BUILD=${F[1]} WD_COUNT=${F[2]}
+}
+
+withdrawn_write() { # -> _update/withdrawn from WD_BUILD and WD_COUNT, as the rule file's _auu_put writes; 1 when it is not
+  local f="$DATA/_update/withdrawn" t="$DATA/_update/.withdrawn.new.$$"
+  if [ -d "$f" ] && [ ! -L "$f" ]; then return 1; fi
+  rm -f "$t"
+  if printf 'auster-record 1\t%s\t%s\n' "$WD_BUILD" "$WD_COUNT" > "$t" 2>/dev/null && { [ ! -L "$f" ] || rm -f "$f"; } &&
+     mv -f "$t" "$f" 2>/dev/null; then return 0; fi
+  rm -f "$t"
+  return 1
+}
+
+withdrawn_clear() { # -> _update/withdrawn deleted, unless it is a newer format's (left as it is) or a folder
+  local f="$DATA/_update/withdrawn"
+  [ -f "$f" ] || [ -L "$f" ] || return 0
+  withdrawn_read || return 0
+  rm -f "$f"
+}
+
+withdrawn_note() { # RECIPES -> B5 step 6 for a withdrawn build (docs/plans/withdrawn.md, section 3; the header gives the rules)
+  local b= word= wd= l s w found=0 i=0
+  [ ! -e "$DATA/builds/stopped" ] && [ ! -L "$DATA/builds/stopped" ] || return 0
+  [ -f "$1" ] && [ "$(size "$1")" -le 65536 ] || return 0
+  while IFS= read -r l; do   # the line of RECIPE, the first that names it; the first line is the state line
+    i=$((i + 1))
+    [ "$i" -gt 1 ] || continue
+    split "$l"
+    [ "${#F[@]}" -ge 15 ] && [ "${F[0]}" = recipe ] && [ "${F[1]}" = "$RECIPE" ] || continue
+    b=${F[4]} word=${F[2]} wd=${F[5]} found=1
+    break
+  done < "$1"
+  [ "$found" = 1 ] || return 0
+  [ "$b" = "$SV_BUILD" ] || return 0
+  case "$word" in same|waiting|withdrawn|passed-over) ;; *) return 0 ;; esac
+  case "$wd" in
+    -) withdrawn_clear; return 0 ;;
+    superseded|corrected) withdrawn_clear; return 0 ;;
+  esac
+  [[ $wd =~ ^[a-z]{1,20}$ ]] || return 0
+  withdrawn_read || return 0
+  [ "$WD_BUILD" = "$SV_BUILD" ] || WD_COUNT=0
+  if [ "$WD_COUNT" = 0 ]; then WD_COUNT=1
+  elif [ "$WD_COUNT" = 1 ] && [ "$FETCHED" = 1 ]; then WD_COUNT=2
+  else return 0; fi
+  WD_BUILD=$SV_BUILD
+  withdrawn_write || return 0
+  case "$wd" in
+    security) s=$S_WD_SECURITY w=$S_WD_SECURITY_WAITING ;;
+    egress) s=$S_WD_EGRESS w=$S_WD_EGRESS_WAITING ;;
+    quality) s=$S_WD_QUALITY w=$S_WD_QUALITY_WAITING ;;
+    license) s=$S_WD_LICENSE w=$S_WD_LICENSE_WAITING ;;
+    publisher) s=$S_WD_PUBLISHER w=$S_WD_PUBLISHER_WAITING ;;
+    *) s=$S_WD_OTHER w=$S_WD_OTHER_WAITING ;;
+  esac
+  [ "$word" != waiting ] || s=$w
+  notify "$s"
+}
+
+# --- the run ------------------------------------------------------------------------------------------------
+
+[[ $ME =~ ^[1-9][0-9]*$ ]] || { log "it does not run as root, nor as an account it cannot name"; exit 0; }
+dir_ok "$DATA" && [ "$(stat -f %Lp "$DATA" 2>/dev/null)" = 700 ] && [ -f "$DATA/.auster-data-root" ] ||
+  { log "$DATA is not a data root that only this account owns, so nothing is done"; exit 0; }
+if ! dir_ok "$DATA/_update"; then   # U9: an install loads this job at its step 12 and writes _update at its step 15
+  if live "$DATA/builds/updating" 0; then log "a run of Auster holds builds/ and has not written _update yet, so no check now"
+  else log "no _update folder: the checks are off until the installer line is pasted again"; fi
+  exit 0
+fi
+if ! bad=$(own_tree); then   # D3.1, Ownership (U7): the whole data root, before anything is done
+  case "$bad" in
+    .) log "$DATA cannot be read whole, so it is not known that only this account can write in it, and nothing is done" ;;
+    *) log "$DATA/${bad#./} must be a folder that only this account owns and can write, and no link in the data root may lead to a folder, so nothing is done" ;;
+  esac
+  exit 0
+fi
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/auster-check.XXXXXX") || exit 0
+trap 'rm -rf "$WORK"' EXIT
+NEWER=0
+state_read || NEWER=1
+
+# 1. The update check (D3.3), U1's rule file. Its exit code is not used; its state line's fifth field says whether
+# it fetched, which step 6 reads for an update waiting (U7) and for the second notification of a withdrawn build (U8).
+# U4: not while builds/updating names a live run, so that a check never changes `offer` during an update (T26);
+# `tried` is then left as it is, and the next firing checks.
+FETCHED=0
+if live "$DATA/builds/updating" 0; then
+  log "a run of Auster holds builds/, so no update check now"
+elif [ -f "$DATA/_update/updates.sh" ] && [ ! -L "$DATA/_update/updates.sh" ]; then
+  if part "$L_UPDATE" update /bin/bash "$DATA/_update/updates.sh" --refresh; then
+    log "the update check ran"
+    l=$(head -c 4096 "$PART_DIR/out" | head -n 1); split "$l"
+    [ "${#F[@]}" -ge 5 ] && [ "${F[4]}" = fetched ] && FETCHED=1
+  fi
+else
+  log "no _update/updates.sh yet, so no update check"
+fi
+
+RECIPE=
+for s in "$DATA"/builds/r*/serving; do
+  r=${s%/serving}; r=${r##*/}
+  [[ $r =~ $RE_RECIPE ]] && [ -f "$s" ] && [ ! -L "$s" ] && { RECIPE=$r; break; }
+done
+SERVING=0
+[ -n "$RECIPE" ] && read_serving "$DATA/builds/$RECIPE/serving" && SERVING=1
+
+# 2. The engine probe.
+probed=0
+if [ -e "$DATA/builds/stopped" ] || [ -L "$DATA/builds/stopped" ]; then
+  ST_RESULT=stopped ST_SPEED=- ST_TIME=$(date +%s) probed=1
+  log "the engine is stopped (builds/stopped), so it is not probed"
+elif live "$DATA/builds/updating" 0 || live "$DATA/builds/paused" 1800; then
+  log "a run of Auster holds builds/ and makes its own check, so the engine is not probed"
+elif [ "$SERVING" = 0 ]; then
+  log "nothing that serves can be read, so the engine is not probed"
+else
+  if part "$L_PROBE" probe probe && IFS="$T" read -r ST_RESULT ST_SPEED < "$PART_DIR/out" &&
+     [[ $ST_RESULT =~ ^(ok|slow|open|broken|failed|down)$ ]]; then :; else ST_RESULT=failed ST_SPEED=-; fi
+  [ -n "$ST_SPEED" ] || ST_SPEED=-
+  ST_TIME=$(date +%s) probed=1
+  log "probe: $ST_RESULT, speed $ST_SPEED"
+fi
+
+# 3. The address. The rule is read once, here, and handed to the part; step 6 uses the same reading.
+ANY=0
+network_any && ANY=1
+found=-
+part "$L_ADDRESS" address address "$ANY" && IFS= read -r found < "$PART_DIR/out" && [[ $found =~ $RE_IPV4 ]] || found=-
+ST_ADDRESS=$found
+
+# 4. The figures.
+fits=unknown
+if [ "$SERVING" = 1 ]; then part "$L_FIT" figures figures && IFS= read -r fits < "$PART_DIR/out" || fits=unknown; fi
+
+# 5. The logs.
+if dir_ok "$DATA/logs"; then
+  part "$L_LOGS" logs logs && while IFS= read -r l; do log "$l"; done < "$PART_DIR/out"
+fi
+
+# 6. Notifications, once for each change of state; then the record.
+if [ "$NEWER" = 1 ]; then
+  log "_update/engine was written by a newer version of Auster, so this one leaves it as it is and notifies nothing"
+  exit 0
+fi
+if ! live "$DATA/builds/updating" 0 && [ -f "$DATA/_update/updates.sh" ] && [ ! -L "$DATA/_update/updates.sh" ]; then   # U8
+  if part "$L_UPDATE" recipes /bin/bash "$DATA/_update/updates.sh" --recipes; then cp "$PART_DIR/out" "$WORK/recipes"; fi
+fi
+if [ "$FETCHED" = 1 ] && [ -f "$DATA/_update/updates.sh" ] && [ ! -L "$DATA/_update/updates.sh" ] &&
+   part "$L_UPDATE" noted /bin/bash "$DATA/_update/updates.sh" --noted && [ -s "$PART_DIR/out" ]; then
+  update_note "$PART_DIR/out"   # an update waiting, at most twice for one version (D3.5; the header gives the rule)
+fi
+[ "$SERVING" = 0 ] || withdrawn_note "$WORK/recipes"
+# `start`, read once: its code, its address and its boot session. Then whether the server is down because the Mac is
+# not on its home network (docs/plans/home-network.md, 3.8): the rule is the home network alone, the engine job said
+# so at its last start of this boot, this run's own walk found no home address, and builds/mac reads.
+[ -n "$RECIPE" ] && start_read "$RECIPE" || START_CODE= START_ADDR= START_BOOT=
+BOOT_NOW=$(sysctl -n kern.bootsessionuuid 2>/dev/null)
+[[ $BOOT_NOW =~ $RE_BOOT ]] || BOOT_NOW=
+NOT_HOME=0
+if [ "$ANY" = 0 ] && [ "$START_CODE" = not-home ] && mac_read; then
+  NOT_HOME=1
+  [ -n "$BOOT_NOW" ] && [ "$START_BOOT" = "$BOOT_NOW" ] || NOT_HOME=0
+  [ "$found" = - ] || NOT_HOME=0
+fi
+if [ "$probed" = 1 ]; then
+  case "$ST_RESULT" in
+    ok|slow|stopped) ST_FAILURES=0 ST_TOLD_PROBE=- ;;
+    open|broken)
+      ST_FAILURES=0
+      if [ "$ST_TOLD_PROBE" != "$ST_RESULT" ]; then
+        if [ "$ST_RESULT" = broken ]; then notify "$S_BROKEN"
+        elif [ "$ANY" = 1 ]; then notify "$S_OPEN_ANY"
+        else notify "$S_OPEN"; fi
+        ST_TOLD_PROBE=$ST_RESULT
+      fi ;;
+    failed|down)
+      ST_FAILURES=$((ST_FAILURES + 1))
+      if { [ "$ST_FAILURES" -ge 2 ] || [ "$SV_SPEED" = 0 ]; } && [ "$ST_TOLD_PROBE" != "$ST_RESULT" ]; then
+        if [ "$NOT_HOME" = 1 ]; then notify "$S_NOT_HOME"
+        elif [ "$SV_SPEED" != 0 ]; then notify "$S_FAILED"
+        elif [ -n "$(ls -A "$DATA/builds/$RECIPE/kept" 2>/dev/null)" ]; then notify "$S_NEW_KEPT"
+        else notify "$S_NEW_ALONE"; fi
+        ST_TOLD_PROBE=$ST_RESULT
+      fi ;;
+  esac
+fi
+was=
+[ "$START_CODE" = starting ] && [[ $START_ADDR =~ $RE_IPV4 ]] && was=$START_ADDR
+if [ "$found" != - ] && [ -n "$was" ] && [ "$found" != "$was" ]; then
+  log "this Mac's address for the server is now $found; the engine started on $was"
+  if [ "$ST_TOLD_ADDRESS" != "$found" ]; then
+    if [ "$ANY" = 1 ]; then notify "$S_ADDRESS_ANY"; else notify "$S_ADDRESS"; fi
+    ST_TOLD_ADDRESS=$found
+  fi
+elif [ "$found" != - ] && [ "$found" = "$was" ]; then
+  ST_TOLD_ADDRESS=-
+fi
+case "$fits" in
+  no) if [ "$ST_TOLD_FIT" != yes ]; then notify "$S_FIT"; ST_TOLD_FIT=yes; fi ;;
+  yes) ST_TOLD_FIT=no ;;
+esac
+state_write || log "_update/engine could not be written"
+exit 0

@@ -1,3 +1,3 @@
 # file: common/auster
-# a key in the address: the probe key after a #
-/^au_cmd_open() {/,/^}/s|^  if ! open "\$url" > /dev/null 2>&1; then|  if ! open "$url#$(head -n 1 "$AU_DATA/keys/probe")" > /dev/null 2>\&1; then|
+# the code put in the query
+/^au_cmd_open() {/,/^}/s|^  if ! open "\${url}pair#\$AU_CODE" > /dev/null 2>&1; then|  if ! open "${url}pair?c=$AU_CODE" > /dev/null 2>\&1; then|

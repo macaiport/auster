@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the API reachable on the trust listener
+s/^		http.Error(w, "Not found.", http.StatusNotFound)$/		l.serve(w, r)/

@@ -80,7 +80,9 @@ checks them first, and says so).
 ## 4. When it cannot be done
 
 When `tmutil` fails (it is missing, or refuses), the run goes on: nothing about the server depends on it.
-It is said once, and never claimed otherwise:
+It is said once, and never claimed otherwise. (Since the front door, one exception: `door/`, which holds keys, must
+be left out before any key is written into it, so a run that cannot leave it out stops at that step, exit 5, with no
+key written; `docs/plans/front-door.md`, section 9a and section 13, step 1. T135 tests both.)
 
 - **At a first install,** in the question (section 5), in place of its usual line: "Backups     Time Machine
   could not be told to leave out the model and the engine, so it may back them up (about <size>)." The size
@@ -122,7 +124,7 @@ the log and the failing case, not for safety.) The file is `tests/t135-<name>.sh
 
 | Test | What | Mutants |
 |---|---|---|
-| T135 | A first install asks `tmutil addexclusion` once, for exactly the data root's `store/` and `engines/`, after the lock, and for nothing else (not the data root, not `keys/`, not `builds/`); a second paste, an update and `people` ask again; `install.sh --check` asks nothing (no `tmutil` in `STUB_LOG`) and its question still shows section 5's line; a run refused for a held lock asks nothing. With `STUB_TMUTIL_FAIL=1`: a first install's question shows section 4's line with "about" and the size, and never section 5's; an update says section 4's update sentence once; each goes on to its end, exit 0, with no path and no `tmutil` output on screen. **A restored Mac:** after an install, `store/` and `engines/` deleted whole; an update answered yes makes both again and asks for them, names model, engine, unpacked, template, system prompt and test in its question, fetches the model and the archive, unpacks the engine, passes its server check, exit 0 | (a) leave out the whole data root; (b) stop the run when `tmutil` fails; (c) ask only for a folder this run made; (d) ask before the folder exists; (e) print `tmutil`'s own output; (f) ask in `--check` too; (g) section 5's line when the call failed |
+| T135 | A first install asks `tmutil addexclusion` once, for exactly the data root's `store/` and `engines/`, after the lock, and for nothing else (not the data root, not `keys/`, not `builds/`); a second paste, an update and `people` ask again; `install.sh --check` asks nothing (no `tmutil` in `STUB_LOG`) and its question still shows section 5's line; a run refused for a held lock asks nothing. With `tmutil` failing for `store/` and `engines/` (since the front door: failing for every path, `STUB_TMUTIL_FAIL=1`, a first install stops at the front door's step, exit 5, no `door/` left): a first install's question shows section 4's line with "about" and the size, and never section 5's; an update says section 4's update sentence once; each goes on to its end, exit 0, with no path and no `tmutil` output on screen. **A restored Mac:** after an install, `store/` and `engines/` deleted whole; an update answered yes makes both again and asks for them, names model, engine, unpacked, template, system prompt and test in its question, fetches the model and the archive, unpacks the engine, passes its server check, exit 0 | (a) leave out the whole data root; (b) stop the run when `tmutil` fails; (c) ask only for a folder this run made; (d) ask before the folder exists; (e) print `tmutil`'s own output; (f) ask in `--check` too; (g) section 5's line when the call failed |
 
 ## 8. Exit criteria
 

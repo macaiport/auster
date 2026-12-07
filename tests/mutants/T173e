@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the lookup's body passed as is
+s/^		setBody(r, nb)$/		setBody(r, body); _ = nb/

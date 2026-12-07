@@ -1,0 +1,3 @@
+# file: door/net.go
+# the Location built from the request's Host
+s/status, location = 308, t.base+req.URL.RequestURI()/status, location = 308, "https:\/\/"+req.Host+req.URL.RequestURI()/

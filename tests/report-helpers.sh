@@ -12,7 +12,8 @@
 #                        recipe's folder ($IR), with the modes Auster gives them (records_fixture)
 #   WORDS                the words of section 3, rule 6, after the blank line; NOTW, rule 8's, with its reason
 #   rec FILE LINE...     FILE written with those lines, each ended by a newline, mode 0600 (a record planted)
-#   keys_n N             the devices made N exactly: every device's files removed, then N made with fixed ids
+#   devices_n N          the devices made N exactly: every device's record but Auster's own probe removed, then N made,
+#                        of the household account, with fixed ids, as the program writes them at pairing
 FIELDS="$ROOT/docs/report-fields.tsv"
 # the field list first, with its own message, so that a red from a missing file is never read as a mutant's
 [ -f "$FIELDS" ] || { bad "docs/report-fields.tsv is missing, so the report cannot be checked against it"; done_; }
@@ -66,12 +67,13 @@ rec() {
   printf '%s\n' "$@" > "$f" && chmod 600 "$f"
 }
 
-keys_n() {
-  local i ids=(kaaaaaaaaaaab kaaaaaaaaaaac kaaaaaaaaaaad kaaaaaaaaaaae kaaaaaaaaaaaf kaaaaaaaaaaag kaaaaaaaaaaah kaaaaaaaaaaai kaaaaaaaaaaaj)
-  rm -f "$DATA"/keys/k*
+devices_n() {
+  local i hh f ids=(daaaaaaaaaaab daaaaaaaaaaac daaaaaaaaaaad daaaaaaaaaaae daaaaaaaaaaaf daaaaaaaaaaag daaaaaaaaaaah daaaaaaaaaaai daaaaaaaaaaaj)
+  hh=$(grep -lx 'kind	household' "$DATA"/door/accounts/a* | head -n 1); hh=${hh##*/}
+  for f in "$DATA"/door/devices/*; do grep -qx 'probe	1' "$f" || rm -f "$f"; done
   for ((i = 0; i < $1; i++)); do
-    printf '%032d\n' "$i" > "$DATA/keys/${ids[$i]}"
-    printf 'device-%s\n' "$i" > "$DATA/keys/${ids[$i]}.name"
-    chmod 600 "$DATA/keys/${ids[$i]}" "$DATA/keys/${ids[$i]}.name"
+    rec "$DATA/door/devices/$(printf '%064x' "$((i + 1))")" 'auster-record 1' "id	${ids[$i]}" "account	$hh" 'kind	iPad' \
+      'paired	2026-12-01' 'probe	0' 'reach	network'
+    rec "$DATA/door/names/${ids[$i]}" 'auster-record 1' "label	device $i"
   done
 }

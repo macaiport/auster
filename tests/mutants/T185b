@@ -1,0 +1,4 @@
+# file: common/driver.sh
+# keys/ deleted before the check
+/^    if ! au_door_prepare "\$AU_SV_PORT"; then$/i\
+    rm -rf "$AU_DATA/keys"

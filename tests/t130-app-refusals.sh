@@ -26,7 +26,7 @@ one() { # TEXT FILE LABEL -> TEXT said exactly once in FILE
 one "$FOLDER" "$W/out" "the install, ~/Applications a link: it says, once, that the folder is a link or not the account's alone"
 [ -L "$A" ] && same "$(readlink "$A")" "$W/applications-elsewhere" "  ...the link is left as it was" || bad "  ...~/Applications is no longer the link"
 same "$(ls -A "$W/applications-elsewhere" | tr '\n' ' ')" "sentinel " "  ...nothing written through it, its sentinel kept"
-says "Auster is installed. On a device on the home network, open" "  ...and the install goes on to its end"
+says "Auster is installed. A device pairs once, with \`auster pair\`, which starts now" "  ...and the install goes on to its end"
 engine_up
 
 # --- a second paste: a link at Auster.app

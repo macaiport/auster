@@ -25,7 +25,7 @@ cmd_install
 N="$DATA/builds/network"
 OTHER=STUB_NET_ROUTER_MAC=0:0:5e:0:53:99
 A1="This lets Auster's server answer on other Wi-Fi and wired networks this Mac joins, not only at home."
-A2="Anyone on such a network can reach the server, which still asks every device for its key; and anyone on it who sets out to can read what is sent, the keys included."
+A2="There, the devices already paired are served, and nobody on such a network can read what they send; anyone on it can still see that a server runs. Pairing waits for home: \`auster pair\` works only on the home network."
 AQ="Let the server answer on other networks too? [yes/no] "
 A_NO="Nothing was changed."
 A_Y1="It takes hold when the server next starts: \`auster restart\` does that now (\`auster start\` if it is stopped)."
@@ -38,7 +38,7 @@ H2="Until then, a server that is running keeps answering where it is."
 H_ALREADY="Auster's server is already set to answer on its home network alone. A server that started on another network keeps answering there until \`auster restart\`."
 H_FAIL="builds/network could not be removed, so the server is still set to answer on other networks. \`auster stop\` stops the server until \`auster start\`."
 P_STILL="The server is still set to answer on other networks too: \`auster network --home\` ends that."
-S37="The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, and anyone on such a network can reach it. \`auster network --home\` goes back to the home network alone."
+S37="The server is set to answer on other Wi-Fi and wired networks this Mac joins too, not only at home, for the devices already paired there; pairing waits for home. \`auster network --home\` goes back to the home network alone."
 record() { printf 'auster-record 1\tany\n' > "$N"; chmod 600 "$N"; }
 is_any() { [ -f "$N" ] && [ ! -L "$N" ] && printf 'auster-record 1\tany\n' | cmp -s - "$N"; }
 nothing_there() { [ ! -e "$N" ] && [ ! -L "$N" ]; }

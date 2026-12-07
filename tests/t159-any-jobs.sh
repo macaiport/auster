@@ -1,17 +1,18 @@
 # T159, the two jobs and the words under the rule `any` (docs/plans/home-network.md, 2.2, 3.1 to 3.4, 3.8), the
-# record written by hand. The engine job: at home it starts on the home address, also when an earlier port in the
-# order is on another network with a router; behind another router it starts on that port's address, a VPN holding
-# the default route or not, the router's hardware address seen or not, and with a builds/mac that does not read;
-# with only a port that has a private address and no route of its own, or whose route names another device, or only
-# a public address, `start` says not-home, and the job's log says 3.4's sentence; with no address, no-network. The
-# default route is never read.
+# record written by hand. The engine job, its engine on 127.0.0.1 alone since the front door (docs/plans/front-door.md,
+# section 7): at home `start` holds the home address, also when an earlier port in the order is on another network with
+# a router; behind another router it holds that port's address, a VPN holding the default route or not, the router's
+# hardware address seen or not, and with a builds/mac that does not read; with only a port that has a private address
+# and no route of its own, or whose route names another device, or only a public address, `start` says not-home, and the
+# job's log says 3.4's sentence; with no address, no-network. The default route is never read.
 # The words while the last start says not-home: `auster status` says 3.1's two lines for `any` (no "starts by
 # itself" while stopped, and never the line for a new router), `auster open`, plain and --app, 3.3's one sentence for
-# either code, and `auster restart`, its check not answered, 3.2's reason, after saying that it checks the server on the
-# network this Mac is on. `auster start`, behind another router, says the same of its check, which passes there.
-# The check job finds the address by the same rule; a changed address sends S_ADDRESS_ANY and an open server
-# S_OPEN_ANY, each once; and a server not found, the last start not-home, gets today's sentence and never the one
-# that says the Mac is not on its home network.
+# either code in the door job's start, and `auster restart`, its check not answered, 3.2's reason for the door job,
+# after saying that it checks the server on the network this Mac is on. `auster start`, behind another router, says the
+# same of its check, which passes there.
+# The check job finds the address by the same rule; a changed address sends S_ADDRESS_ANY and an open front door
+# (door_set) S_OPEN_ANY, each once; and a server not found, the last start not-home, gets today's sentence and never the
+# one that says the Mac is not on its home network.
 # Mutants: tests/mutants/T159f (under `any` the home network not looked for first), T159g (the fallback takes a port
 # with no route of its own), T159m (`auster start` says that it checks the server on the home network).
 . "$TESTS/lib.sh"
@@ -37,7 +38,7 @@ starts_on() { # LABEL ADDRESS VAR=VALUE...
   same "$EJ_CODE" starting "$l: start says starting"
   same "$(sed -n 's/^address	//p' "$START")" "$a" "  ...and holds $a"
   if [ -n "$EJ_START" ]; then
-    same "$(sed -n '/^--host$/{n;p;}' "$EJ_START/args")" "127.0.0.1,$a" "  ...the engine listens on 127.0.0.1 and $a only"
+    same "$(sed -n '/^--host$/{n;p;}' "$EJ_START/args")" 127.0.0.1 "  ...the engine listens on 127.0.0.1 only: $a is where the front door serves"
   else
     bad "  ...no engine started"
   fi
@@ -99,8 +100,10 @@ same "$(grep -c 'starts by itself' "$W/out" | tr -d ' ')" 0 "  ...and no line af
 OPEN="Auster's server is not running: this Mac had no Wi-Fi or wired network that it could answer on. It starts by itself, within about a minute, once this Mac is on one."
 mark() { M=$(wc -l < "$STUB_LOG"); : > "$STUB_ALERT_LOG"; }
 opens() { tail -n +$((M + 1)) "$STUB_LOG" | grep '^open ' || true; }
+cp -p "$DATA/door/start" "$W/door-start"
 for c in not-home no-network; do
   start_is "$c"
+  printf "auster-record 1\ncode\t%s\naddress\t-\ntrust\t-\nname\t-\nboot\t%s\ntime\t%s\n" "$c" "$BOOT" "$(date +%s)" > "$DATA/door/start"   # auster open reads the door job's start
   mark; auster open
   same "$RC:$(cat "$W/out")" "1:$OPEN" "open, the last start $c, the rule any: exit 1 and 3.3's one sentence"
   same "$(opens)" "" "  ...opens nothing"
@@ -110,10 +113,11 @@ for c in not-home no-network; do
   same "$(opens)" "" "  ...opens nothing"
 done
 rm -f "$START"
+cp -p "$W/door-start" "$DATA/door/start"
 
 # --- the check job
 S_ADDRESS_ANY="This Mac's network address has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address, on whichever network this Mac is on now."
-S_OPEN_ANY="Auster's server on this Mac did not refuse a request that carried no key, so anyone on its network may be able to use it. auster restart checks it again, and stops it if it is still open."
+S_OPEN_ANY="Auster's server on this Mac did not refuse a request that carried no credential, so anyone on its network may be able to use it. auster restart checks it again, and stops it if it is still open."
 S_FAILED="Auster's server on this Mac did not answer its check twice in a row. auster status says how the engine's last start went."
 fresh() { job_reset; : > "$STUB_NOTIFY_LOG"; }
 
@@ -137,12 +141,13 @@ same "$(probe_field probe):$(probe_field address):$(notes)" ok:10.0.0.5:0 "at ho
 check_job "${ELSE[@]}"
 same "$(notes):$(last_note)" "1:$S_ADDRESS_ANY" "the Mac then behind another router: one notification, S_ADDRESS_ANY"
 : > "$STUB_NOTIFY_LOG"; rm -f "$DATA/_update/engine"
-engine_live 8484 open 1
+door_set open
 check_job
-same "$(probe_field probe)" open "an engine that answers a request with no key: open"
+same "$(probe_field probe)" open "a front door that answers a request with no credential: open"
 same "$(notes):$(last_note)" "1:$S_OPEN_ANY" "  ...one notification, S_OPEN_ANY"
 check_job
 same "$(notes)" 1 "  ...and once only"
+door_set ok
 engine_job_end
 
 fresh
@@ -168,7 +173,7 @@ STUB_NET_GATEWAY= AU_SERVER_CHECK_SECS=3 auster restart
 same "$RC" 4 "auster restart with no network the server can answer on, the rule any: exit 4"
 outsays "Auster's server is restarting. Checking it on the network this Mac is on..." "  ...its first line says where the check is made, and not \"on the home network\""
 same "$(grep -c 'on the home network\.\.\.' "$W/out" | tr -d ' ')" 0 "  ...the home rule's line is not said"
-outsays "The server did not answer its check within 3 s: this Mac had no Wi-Fi or wired network that the server could answer on, so the engine job did not start the engine (not-home)." \
+outsays "The server did not answer its check within 3 s: this Mac had no Wi-Fi or wired network that the server could answer on, so the door job did not start the front door (not-home)." \
   "  ...3.2's reason for the rule any, the code after it"
 outsays "\`auster status\` says how the engine's last start went." "  ...and it names auster status"
 

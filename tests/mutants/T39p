@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 12: the toolchain not compared with its line's latest on go.dev
+/^  \[ "\$line\.\$latest" = "\$v" \] || fail /d

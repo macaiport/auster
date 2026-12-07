@@ -1,0 +1,47 @@
+#!/bin/bash
+# tools/build-frontdoor: builds the front door (docs/plans/front-door.md, section 13a) from this tree's door/ into
+# common/frontdoor, and writes common/frontdoor.src, the sha256 of the sources it was built from. Maintainer tooling:
+# it needs Go, which is on the development Mac only (CLAUDE.md, places outside the repo), never on a household's.
+#
+#   tools/build-frontdoor             build common/frontdoor and write common/frontdoor.src
+#   tools/build-frontdoor --src [DIR] print the sha256 of DIR's door/ sources (this tree's by default), the one
+#                                     calculation this tool, tests/run.sh and tools/release-gate share
+#   tools/build-frontdoor --go        print the path of the Go it builds with, after checking its version
+#
+# The build: CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 GOTOOLCHAIN=local go build -C door -trimpath -buildvcs=false
+# -ldflags='-s -w', to a file named frontdoor (the linker's ad hoc signature takes its identifier from the file's
+# name), so that the same sources and the same Go give the same bytes, as tools/release-gate checks.
+set -u
+export LC_ALL=C
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+GO_VERSION=go1.27.4
+GO_HOME=${AUSTER_GO_HOME:-$HOME/Library/Developer/Auster/go}
+GO="$GO_HOME/$GO_VERSION/bin/go"
+
+src() { # DIR -> the sha256 of DIR/door's files, each by its path from door/
+  (cd "$1/door" && find . -type f | sort | xargs shasum -a 256) | shasum -a 256 | cut -c1-64
+}
+
+gocheck() {
+  [ -x "$GO" ] || { echo "build-frontdoor: no Go at $GO" >&2; return 1; }
+  local v
+  v=$(GOTOOLCHAIN=local "$GO" env GOVERSION 2>/dev/null)
+  [ "$v" = "$GO_VERSION" ] || { echo "build-frontdoor: $GO is ${v:-unreadable}, not $GO_VERSION" >&2; return 1; }
+}
+
+case "${1:-}" in
+  --src) src "${2:-$ROOT}"; exit ;;
+  --go) gocheck && printf '%s\n' "$GO"; exit ;;
+  '') ;;
+  *) echo "usage: tools/build-frontdoor [--src [DIR] | --go]" >&2; exit 2 ;;
+esac
+gocheck || exit 1
+out="$ROOT/common/frontdoor"
+t="$ROOT/common/.frontdoor.build.$$"
+mkdir "$t" || exit 1
+trap 'rm -rf "$t"' EXIT
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 GOTOOLCHAIN=local GOFLAGS= GOPATH="$GO_HOME/path" GOCACHE="$GO_HOME/cache" \
+  "$GO" build -C "$ROOT/door" -trimpath -buildvcs=false -ldflags='-s -w' -o "$t/frontdoor" . || exit 1
+mv -f "$t/frontdoor" "$out" || exit 1
+src "$ROOT" > "$ROOT/common/frontdoor.src" || exit 1
+printf 'built common/frontdoor (%s), sources %s\n' "$(shasum -a 256 "$out" | cut -c1-12)" "$(cut -c1-12 "$ROOT/common/frontdoor.src")"

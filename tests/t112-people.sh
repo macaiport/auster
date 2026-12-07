@@ -1,15 +1,17 @@
 # T112 (U5, U6; B6, C4, D3.6 "If only its setting changes"): `auster people 2` on a Mac serving four, with a newer release
 # waiting (v0.2.0, whose own programs differ, while order 1 waits for this Mac): release's install.sh is fetched and run
 # with `people 2`, the question names the change, and on a yes nothing is fetched but the installer, GitHub's API and the
-# tree, no build is tested, the old descriptor is in kept/ byte for byte, serving is rewritten by rename with two people
-# and a speed of 0 that the server check then replaces, the engine is restarted on it, and no build, no program, no stamp
-# and no `mac` change. On a Mac whose figures allow 15,360 tokens each for four, two people are chosen again at 31,744
-# (C4; T91's `auster people 2`). A stub engine failing at the new setting (three people): exit 4, naming `auster
-# rollback`, serving at the new setting with a speed of 0, the earlier setting kept, nothing in failed/; `auster rollback`
-# then goes back to two people with a speed of 0 until its check passes (watched while the check waits on an engine still
-# loading), writes no `hold` and nothing in failed/, and lists the three-person entry as never checked. More people than
-# the recipe's default, a no, a live lock and no installer from GitHub each change nothing. (Its refusal while a file the
-# engine job checks has changed is T118 (xiv), tests/t118-repair-refusals.sh.)
+# tree (the server check asks this Mac's own front door, at its .local name and HTTPS port), no build is tested (no engine
+# starts but the one at the engine's port behind the door), the old descriptor is in kept/ byte for byte, serving is
+# rewritten by rename with two people and a speed of 0 that the server check through the front door then replaces, the
+# engine is restarted on it, and no build, no program, no stamp and no `mac` change. On a Mac whose figures allow 15,360
+# tokens each for four, two people are chosen again at 31,744 (C4; T91's `auster people 2`). A stub engine failing at the
+# new setting (three people): exit 4, naming `auster rollback`, serving at the new setting with a speed of 0, the earlier
+# setting kept, nothing in failed/; `auster rollback` then goes back to two people with a speed of 0 until its check
+# passes (watched while the check waits on an engine still loading), writes no `hold` and nothing in failed/, and lists
+# the three-person entry as never checked. More people than the recipe's default, a no, a live lock and no installer from
+# GitHub each change nothing. (Its refusal while a file the engine job checks has changed is T118 (xiv),
+# tests/t118-repair-refusals.sh.)
 # Mutants: tests/mutants/T112a (run the test), T112b (rewrite serving in place), T112c (skip the server check), T112d
 # (hold the build itself on that rollback), T112e (change the build), T112f (write the stamp).
 . "$TESTS/lib.sh"
@@ -30,6 +32,8 @@ progs() { snapshot "$DATA/bin"; snapshot "$DATA/jobs"; }
 launch() { sed -n 5p "$S" | cut -f1-4,6; }
 newest_start() { ls -d "$STUB_ENGINE_DIR"/starts/* | tail -n 1; }
 arg_after() { sed -n "/^$2\$/{n;p;}" "$1/args"; }   # START OPTION -> the value the engine was given
+door() { printf '%s:%s' "$(awk -F'\t' '$1 == "name" { print $2 }' "$DATA/door/start")" \
+  "$(awk -F'\t' '$1 == "https" { print $2 }' "$DATA/door/ports")"; }   # the front door's HTTPS name and port
 p0=$(progs) stamp=$(cat "$DATA/_update/scripts") mac=$(cat "$DATA/builds/mac") s0=$(cat "$S") i0=$(stat -f %i "$S")
 n=$(starts); rm -rf "$STUB_CURL_DIR/requests"
 
@@ -40,13 +44,15 @@ outsays "  People      2 people at a time, as asked, in place of 4." "  ...from 
 outsays "  Download    Nothing: it is the build this Mac serves" "  ...nothing to download"
 outsays "Nothing is fetched or tested" "  ...nothing fetched or tested"
 grep -q 'Programs' "$W/out" && bad "  ...it says Auster's programs change" || ok "  ...and no change of Auster's programs"
-outsays "The server answered, at 36.9 tokens a second, and refused a request with no key." "the server check made, and passed"
+outsays "The server answered through its front door, at 36.9 tokens a second, and refused a request with no credential." \
+  "the server check made, and passed"
+same "$(requests "$(door)" | sort -u)" "POST https://$(door)/v1/chat/completions" "  ...asked of this Mac's own front door, by its name"
 same "$(requests | grep -cE 'huggingface|cdn\.example|github\.com/ggml')" 0 "nothing asked of Hugging Face, its CDN or the engine's host"
-same "$(requests | cut -d' ' -f2 | grep '^https:' | sed -E 's|/[^/]*$||' | sort -u | tr '\n' ' ')" \
+same "$(requests | cut -d' ' -f2 | grep '^https:' | grep -vF "://$(door)/" | sed -E 's|/[^/]*$||' | sort -u | tr '\n' ' ')" \
   "https://api.github.com/repos/macaiport/auster/commits/heads https://codeload.github.com/macaiport/auster/tar.gz https://raw.githubusercontent.com/macaiport/auster/refs/heads/release " \
   "  ...nothing fetched but release's install.sh, GitHub's API and the tree"
 for st in $(ls -d "$STUB_ENGINE_DIR"/starts/* | tail -n +$((n + 1))); do
-  grep -qx -- --list-devices "$st/args" || [ "$(arg_after "$st" --port)" = 8484 ] || bad "a candidate engine was started: $(tr '\n' ' ' < "$st/args")"
+  grep -qx -- --list-devices "$st/args" || [ "$(arg_after "$st" --port)" = "$EP" ] || bad "a candidate engine was started: $(tr '\n' ' ' < "$st/args")"
 done
 ok "no candidate engine started for a test"
 same "$(ls "$DATA/builds/$IR/kept" | wc -l | tr -d ' ')" 1 "one entry in kept/"

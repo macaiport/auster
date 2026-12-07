@@ -2,7 +2,8 @@
 # answers on the old build. On a Mac serving order 2 with order 1 waiting, the publisher's HEAD names the registry's size
 # and sha256 but its CDN sends the wrong stand-in (3,400 bytes, its last byte changed): after the yes the file arrives,
 # its size matches, its sha256 does not, and it is deleted. Exit 3; no model A in store/ and no part left; serving as it
-# was; the engine's process the same, and it still answers a household key.
+# was; the engine's process the same, and it still answers a paired device through the front door (its loopback
+# listener; docs/plans/front-door.md, section 10).
 # Mutant: tests/mutants/T8a (compare the size only).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
@@ -24,5 +25,5 @@ says "The recipe household is not updated: it keeps serving build $IB2." "  ...a
 [ -e "$DATA/store/$SA" ] || [ -e "$DATA/store/$SA.part" ] && bad "  ...a file for model A in store/: $(ls "$DATA/store")" || ok "  ...no file for model A in store/, and no part"
 same "$(cat "$DATA/builds/$IR/serving")" "$s0" "  ...serving as it was"
 same "$(engine_pid)" "$pid" "  ...the engine's process the same"
-same "$(ask_engine "$(key_of ipad)")" 200 "  ...and the server still answers a household key"
+same "$(ask_door "$(cred_of ipad)")" 200 "  ...and the server still answers a paired device, through its front door"
 done_

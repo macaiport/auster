@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# -sha256 left off the x509 -req lines
+s/openssl x509 -req -sha256 /openssl x509 -req /

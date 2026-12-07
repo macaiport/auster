@@ -1,13 +1,14 @@
 # T73: the home address (B4 step 5, BD9; docs/plans/home-network.md, 2.1). The engine job walks the Mac's Wi-Fi and
 # wired ports in macOS's service order, each by its own address, route and router, and never reads the default
-# route: a VPN that holds it changes nothing. On the home network it listens on 127.0.0.1 and the home address
-# only, also on a second port in the order, and on the first of two; arp may write the router's address with
-# capitals and leading zeros; its CORS origins are its two addresses and http://127.0.0.1:<port>
-# (docs/plans/app.md, section 4). A port with a public address or one in 172.32/16, a router that is not the one
+# route: a VPN that holds it changes nothing. On the home network `start` holds the home address, where the front door
+# serves, also on a second port in the order, and on the first of two; arp may write the router's address with
+# capitals and leading zeros. The engine itself listens on 127.0.0.1 alone, at the engine's port from door/ports, with
+# its own loopback origin as its one CORS origin (docs/plans/front-door.md, sections 9a and 10; the row "The engine off
+# the network" is T70's, mutant T70f). A port with a public address or one in 172.32/16, a router that is not the one
 # recorded in builds/mac, no ARP entry or one not resolved, a route that names another device, or no route of the
 # port's own: `start` says not-home and no engine is started. A device the service order names that is no hardware
 # port is no port at all: no-network. A device whose name does not fit the pattern is never asked about.
-# Mutants: tests/mutants/T73a to T73h.
+# Mutants: tests/mutants/T73a to T73h (T73c: the engine on every address).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -15,6 +16,7 @@
 job_install
 same "$(sed -n 's/^router	//p' "$DATA/builds/mac")" 00:00:5e:00:53:01 "builds/mac records the router of the install"
 
+arg_() { sed -n "/^$2\$/{n;p;}" "$1/args"; }   # START OPTION -> the value the engine of that start was given
 plain_routes() { grep '^route ' "$STUB_LOG" | grep -v -e ' -ifscope ' | grep -c ' get ' | tr -d ' '; }
 PORTS='Wi-Fi=en0|Thunderbolt Bridge=bridge0|Thunderbolt 1=en1|Thunderbolt 2=en2'
 
@@ -55,8 +57,9 @@ home() { # LABEL ADDRESS VAR=VALUE...
   same "$EJ_CODE" starting "$l: start says starting"
   same "$(sed -n 's/^address	//p' "$DATA/builds/$IR/start")" "$a" "$l: start holds the home address"
   if [ -n "$EJ_START" ]; then
-    same "$(sed -n '/^--host$/{n;p;}' "$EJ_START/args")" "127.0.0.1,$a" "$l: it listens on 127.0.0.1 and $a only"
-    same "$(sed -n '/^--cors-origins$/{n;p;}' "$EJ_START/args")" "http://$a:8484,http://test-mac.local:8484,http://127.0.0.1:8484" "$l: its own two addresses, then 127.0.0.1 for the app's page on this Mac, are its CORS origins"
+    same "$(arg_ "$EJ_START" --host)" 127.0.0.1 "$l: it listens on 127.0.0.1 alone, not on $a, where the front door serves"
+    same "$(arg_ "$EJ_START" --port)" "$EP" "$l: at the engine's port from door/ports"
+    same "$(arg_ "$EJ_START" --cors-origins)" "http://127.0.0.1:$EP" "$l: its one CORS origin is its own loopback origin"
   else
     bad "$l: no engine started"
   fi

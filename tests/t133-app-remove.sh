@@ -1,9 +1,9 @@
 # T133 (docs/plans/app.md, section 5; B8): `auster remove` takes Auster's app out of ~/Applications at its first yes,
-# with the two jobs, and the sentence before that yes names it; answered no at the second question, the app is gone and
-# the files kept. ~/Applications is never deleted, even when that leaves it empty. A link named Auster.app (to a folder
-# that looks like Auster's app and holds a sentinel, there before the install) and another's Auster.app are left as
-# they are, the link's target and its sentinel too, with one sentence. A missing app is no error. Removed whole at
-# last, ~/Applications is still there.
+# with the three jobs (the front door's among them), and the sentence before that yes names the app and the three jobs;
+# answered no at the second question, the app is gone and the files kept. ~/Applications is never deleted, even when
+# that leaves it empty. A link named Auster.app (to a folder that looks like Auster's app and holds a sentinel, there
+# before the install) and another's Auster.app are left as they are, the link's target and its sentinel too, with one
+# sentence. A missing app is no error. Removed whole at last, ~/Applications is still there.
 # Mutants: tests/mutants/T133a (delete an app that is not Auster's), T133b (delete ~/Applications when it is left
 # empty), T133c (delete the app only at the second yes).
 . "$TESTS/lib.sh"
@@ -14,7 +14,7 @@
 cmd_install --app-link   # the install leaves the link as it is (T130)
 A="$H/Applications" APP="$H/Applications/Auster.app"
 LEFT="Auster.app in the Applications folder of your home folder is not Auster's own app, so it was left as it is."
-NAMES="This stops Auster's server on this Mac, removes its two background jobs, its line in ~/.zshrc or ~/.zprofile and the app Auster in the Applications folder of your home folder."
+NAMES="This stops Auster's server on this Mac, removes its three background jobs, its line in ~/.zshrc or ~/.zprofile and the app Auster in the Applications folder of your home folder."
 
 # --- a link named Auster.app
 t0=$(snapshot "$W/app-elsewhere")

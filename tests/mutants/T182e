@@ -1,0 +1,5 @@
+# file: common/driver.sh
+# door/'s exclusion asked after the keys
+s/^  if ! tmutil addexclusion "\$n" > \/dev\/null 2>&1; then$/  if false; then/
+/^  \[ -n "\$AU_DOOR_WHY" \] || au_door_authority /a\
+  tmutil addexclusion "$n" > /dev/null 2>\&1

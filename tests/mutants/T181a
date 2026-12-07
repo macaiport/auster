@@ -1,0 +1,3 @@
+# file: common/auster-door
+# no renewal
+s/^if ! cert_current; then$/if false; then/

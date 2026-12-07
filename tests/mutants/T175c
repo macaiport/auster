@@ -1,0 +1,3 @@
+# file: door/net.go
+# a GET with Authorization redirected
+s/^	case (req.Method == http.MethodGet || req.Method == http.MethodHead) \&\& req.Header.Get("Authorization") == "":$/	case req.Method == http.MethodGet || req.Method == http.MethodHead:/

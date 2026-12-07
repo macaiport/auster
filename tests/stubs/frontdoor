@@ -1,0 +1,110 @@
+#!/bin/bash
+# Stub front door (docs/plans/front-door.md, section 15: Auster's own commands meet the front door through the stub
+# curl's routes, as they meet the engine). It takes the program's arguments as the door job gives them (door/main.go's
+# header), refuses what the program refuses, writes --bound as the program does, and listens nowhere: the stub curl
+# answers requests to its addresses (tests/stubs/curl, "Front doors"). The install trees the tests make hold, as
+# common/frontdoor, a wrapper that runs it with its state folder and log passed as the hidden leading options
+# --stub-dir DIR and --stub-log FILE, since the door job starts the program with an empty environment
+# (tests/install-helpers.sh, install_tree).
+#
+# Its one setting, STUB_ENGINE_DIR/door-behaviour (ok when absent):
+#   ok        answers as the front door would
+#   open      answers requests with no credential, or an unknown one, as a broken front door might
+#   nolisten  starts and never registers: every request is refused
+#   exit:N    starts and exits N at once
+# What it records, under the state folder:
+#   door-starts/NNNN/  one folder per start: args (one a line), env (sorted; PWD, SHLVL and OLDPWD left out), pid,
+#                      stopped (epoch and signal, at exit)
+#   doors/PORT         while it runs, one for its HTTPS port and one for its loopback port: pid, kind (https or
+#                      loopback), data (the data root), name, address (the HTTPS listener's), trust (the trust
+#                      listener's address and port, or none), engine (the engine's port), open (1 under `open`);
+#                      key=value a line. The stub curl reads it.
+#   pids/PID           its start folder, for tests/helpers.sh stub_cleanup
+. "$(dirname "$0")/../stub-lib.sh"
+E=${STUB_ENGINE_DIR:-}
+while :; do
+  case "${1:-}" in
+    --stub-dir) E=$2; shift 2 ;;
+    --stub-log) STUB_LOG=$2; shift 2 ;;
+    *) break ;;
+  esac
+done
+stub_log "$@"
+[ -n "$E" ] || stub_untold "STUB_ENGINE_DIR is not set and no --stub-dir was given"
+die() { echo "frontdoor: $1" >&2; exit "${2:-1}"; }
+
+data= name= https= trust= loop= engine= recipe= bound=
+args=("$@")
+while [ $# -gt 0 ]; do
+  [ $# -ge 2 ] || die "usage: $1 needs a value" 2
+  case "$1" in
+    --data) data=$2 ;; --name) name=$2 ;; --https) https=$2 ;; --trust) trust=$2 ;; --loopback) loop=$2 ;;
+    --engine) engine=$2 ;; --recipe) recipe=$2 ;; --bound) bound=$2 ;;
+    *) die "usage: $1 is not an option" 2 ;;
+  esac
+  shift 2
+done
+re_ap='^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2}):(0|[1-9][0-9]{0,4})$'
+[ -n "$data" ] && [ -n "$bound" ] && [[ $recipe =~ ^r[a-z2-7]{12}$ ]] && [[ $name =~ ^[A-Za-z0-9-]{1,63}\.local$ ]] &&
+  [[ $loop =~ ^(0|[1-9][0-9]{0,4})$ ]] && [[ $https =~ $re_ap ]] && [[ $engine =~ $re_ap ]] &&
+  { [ "$trust" = none ] || [[ $trust =~ $re_ap ]]; } || die "usage: frontdoor --data DIR --name NAME.local ..." 2
+
+start=$(stub_new_dir "$E/door-starts")
+: > "$start/args"
+for a in ${args[@]+"${args[@]}"}; do printf '%s\n' "$(stub_escape "$a")" >> "$start/args"; done
+for nm in $(compgen -e | LC_ALL=C sort); do
+  case "$nm" in PWD|SHLVL|OLDPWD) continue ;; esac
+  printf '%s=%s\n' "$nm" "$(stub_escape "${!nm}")"
+done > "$start/env"
+echo $$ > "$start/pid"
+stopped() { [ -f "$start/stopped" ] || echo "$(/bin/date +%s) $1" > "$start/stopped"; }
+
+behaviour=$(cat "$E/door-behaviour" 2> /dev/null || echo ok)
+case "$behaviour" in
+  exit:*) stopped exit; exit "${behaviour#exit:}" ;;
+  ok|open|nolisten) ;;
+  *) stopped untold; stub_untold "door behaviour $behaviour is not understood" ;;
+esac
+# What the program reads at its start, as it reads it (door/main.go)
+k=$(head -n 1 "$data/door/engine.keys" 2> /dev/null)
+[[ $k =~ ^[0-9a-f]{32}$ ]] || { stopped exit; die "door/engine.keys holds no key on its first line"; }
+for f in tls/server.crt tls/server.key tls/root.crt; do
+  [ -f "$data/door/$f" ] || { stopped exit; die "the certificate cannot be read: door/$f"; }
+done
+hp=${https##*:} lp=$loop
+[ "$hp" != 0 ] || hp=$((20000 + $$ % 20000))
+[ "$lp" != 0 ] || lp=$((hp + 1))
+
+sleeper=
+unregister() {
+  local p
+  for p in "$hp" "$lp"; do
+    if [ -f "$E/doors/$p" ] && [ "$(sed -n 's/^pid=//p' "$E/doors/$p")" = $$ ]; then rm -f "$E/doors/$p"; fi
+  done
+  rm -f "$E/pids/$$"
+}
+on_signal() { stopped "$1"; unregister; [ -z "$sleeper" ] || kill "$sleeper" 2> /dev/null; exit "$2"; }
+trap 'on_signal TERM 143' TERM
+trap 'on_signal INT 130' INT
+trap 'on_signal HUP 129' HUP
+mkdir -p "$E/pids" "$E/doors"
+echo "$start" > "$E/pids/$$"
+
+if [ "$behaviour" != nolisten ]; then
+  for p in "$hp" "$lp"; do
+    old=$(sed -n 's/^pid=//p' "$E/doors/$p" 2> /dev/null)
+    if [ -n "$old" ] && stub_alive "$old"; then stopped exit; rm -f "$E/pids/$$"; die "cannot listen at port $p: address already in use"; fi
+    old=$(sed -n 's/^pid=//p' "$E/ports/$p" 2> /dev/null)
+    if [ -n "$old" ] && stub_alive "$old"; then stopped exit; rm -f "$E/pids/$$"; die "cannot listen at port $p: address already in use"; fi
+  done
+  o=0; [ "$behaviour" = open ] && o=1
+  for p in "$hp:https" "$lp:loopback"; do
+    printf 'pid=%s\nkind=%s\ndata=%s\nname=%s\naddress=%s\ntrust=%s\nengine=%s\nopen=%s\n' "$$" "${p#*:}" "$data" "$name" \
+      "${https%:*}" "$trust" "${engine##*:}" "$o" > "$E/doors/.new-${p%%:*}"
+    mv "$E/doors/.new-${p%%:*}" "$E/doors/${p%%:*}"
+  done
+  tp=-; [ "$trust" = none ] || tp=${trust##*:}
+  ( umask 077; printf 'auster-record 1\nhttps\t%s\ntrust\t%s\nloopback\t%s\npid\t%s\n' "$hp" "$tp" "$lp" "$$" > "$bound.new" ) && mv -f "$bound.new" "$bound"
+fi
+
+while :; do /bin/sleep 3600 & sleeper=$!; wait "$sleeper"; done

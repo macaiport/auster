@@ -1,0 +1,3 @@
+# file: door/pages.go
+# the Web Clip's FullScreen true
+s/<key>FullScreen<\/key><false\/>/<key>FullScreen<\/key><true\/>/

@@ -1,0 +1,3 @@
+# file: common/auster
+# start the engine's job alone: the front door left as it was
+/^au_engine_start()/,/^}/s/^  for l in "\$AU_LABEL_ENGINE" "\$AU_LABEL_DOOR"; do$/  for l in "$AU_LABEL_ENGINE"; do/

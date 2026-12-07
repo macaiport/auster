@@ -1,11 +1,14 @@
 # T24 (U5; D3.6 steps 1 to 5, BD14): several recipes, each failing its own way, do not stop the others. An install refuses a
 # second recipe (BD14), but the records stay per recipe, so the Mac is given three more directly, each with a build of its
 # own waiting, ahead of the household recipe in the order the update takes them (by id): recipe A's new model is cut off
-# by its CDN, recipe B's arrives with the wrong content, and recipe C's candidate fails the recipe's test. v0.1's engine job
-# serves one recipe, so launchd's job is played here by a stand-in that serves every recipe's serving on its own port and
-# waits on builds/paused as the engine job does. Answered yes four times: exit 3; A, B and C each still serve their old
-# build, which answers a household key on its own port, with C's candidate in its failed/; the household recipe, after
-# them, is updated to order 1, which serves. The home's ~/.zshrc is a link, so Auster leaves it as it is
+# by its CDN, recipe B's arrives with the wrong content, and recipe C's candidate fails the recipe's test. The engine job
+# serves one recipe, so launchd's job is played here by a stand-in that serves the household recipe on the engine's port
+# from door/ports, behind the front door, and each other recipe on its serving's port, all on 127.0.0.1, and waits on
+# builds/paused as the engine job does. The front door forwards to the engine's port alone, so the server check after C's
+# failed test is answered by the household recipe's engine (docs/plans/front-door.md, section 9a). Answered yes four
+# times: exit 3; A, B and C each still serve their old build, which answers the front door's key (door/engine.keys) on its
+# own port, with C's candidate in its failed/; the household recipe, after them, is updated to order 1, which serves and
+# answers a household device through the front door. The home's ~/.zshrc is a link, so Auster leaves it as it is
 # (docs/plans/terminal.md): the first question's account says so, the sentence to add the line yourself is said once,
 # at the first yes, and no later question shows a Terminal line; the link's target is unchanged.
 # Mutants: tests/mutants/T24a (stop at the first failure), T24b (the line's once-a-run flag dropped from the add: the
@@ -57,9 +60,9 @@ t1=$(awk -F'\t' -v b="$IB1" '$1 == "build" && $2 == b { print $5 "\t" $6 "\t" $7
 install_tree "$R" "$COMMIT2"
 route_drop "$API/heads/release"; commit_route heads/release "$COMMIT2"
 
-# their records: each serving its old build for one person at 8,192 on a port of its own
+# their records: each serving its old build for one person at 8,192 on a port of its own, above the engine's (8486)
 list=$(sed -n 5p "$W/pristine/builds/$IR/serving" | cut -f5)
-port=8484
+port=$EP
 for x in "$RECA $OA" "$RECB $OB" "$RECC $OC"; do
   set -- $x
   port=$((port + 1))
@@ -69,8 +72,9 @@ for x in "$RECA $OA" "$RECB $OB" "$RECC $OC"; do
   chmod 600 "$DATA/builds/$1/serving"
 done
 
-# launchd's engine job, played by a stand-in that serves every recipe, each on its serving's port, once builds/paused
-# names no live process
+# launchd's engine job, played by a stand-in that serves every recipe once builds/paused names no live process: the
+# household recipe, whose serving's port is the front door's, on the engine's port from door/ports, the others each on
+# its serving's port, all on 127.0.0.1
 cat > "$STUB_LAUNCHCTL_DIR/hooks/local.auster.engine" <<'EOF'
 #!/bin/bash
 S=$STUB_LAUNCHCTL_DIR L=local.auster.engine
@@ -82,15 +86,18 @@ stop() {
   rm -f "$S/pids-all" "$S/pids/$L"
 }
 start() {
-  local plist prog data
+  local plist prog data ep op
   plist=$(cat "$S/loaded/$L"); prog=$(/usr/bin/plutil -extract ProgramArguments.1 raw -o - "$plist"); data=${prog%/jobs/auster-engine}
+  ep=$(/usr/bin/awk -F'\t' '$1 == "engine" { print $2 }' "$data/door/ports")
+  op=$(/usr/bin/awk -F'\t' '$1 == "old" { print $2 }' "$data/door/ports")
   ( while [ -f "$data/builds/paused" ] && kill -0 "$(cut -f2 "$data/builds/paused")" 2>/dev/null; do /bin/sleep 0.1; done
     for s in "$data"/builds/r*/serving; do
-      r=${s%/serving}
+      r=${s%/serving}; p=$(sed -n 5p "$s" | cut -f4)
+      [ "$p" != "$op" ] || p=$ep   # serving's port is the front door's: the engine behind it, on the engine's port
       printf 'auster-record 1\ncode\tstarting\naddress\t10.0.0.5\nboot\t%s\ntime\t%s\n' "$(sysctl -n kern.bootsessionuuid)" "$(/bin/date +%s)" > "$r/start"
       ( cd "$data/store" && exec "$data/engines/$(sed -n 3p "$s" | cut -f7)/root/llama-stub/llama-server" -m "$(sed -n 4p "$s" | cut -f7)" \
-          --alias "$(sed -n 2p "$s" | cut -f2)" --host 127.0.0.1,10.0.0.5 --port "$(sed -n 5p "$s" | cut -f4)" \
-          --api-key-file ../keys/engine.keys ) >> "$data/logs/engine.log" 2>&1 < /dev/null &
+          --alias "$(sed -n 2p "$s" | cut -f2)" --host 127.0.0.1 --port "$p" \
+          --api-key-file ../door/engine.keys ) >> "$data/logs/engine.log" 2>&1 < /dev/null &
       echo $! >> "$S/pids-all"
     done
     wait ) > /dev/null 2>&1 < /dev/null &
@@ -114,15 +121,22 @@ same "$(grep -cF "~/.zshrc is a link, or not a file Auster may change, so Auster
 says "The model's download stopped (it answered 200, then the connection was cut) at 100 bytes" "  ...recipe A: its download cut off"
 says "The model that arrived is not the file the registry names (its sha256 differs), so it was deleted." "  ...recipe B: the wrong content"
 says "Build $NC did not pass the recipe's test on this Mac. The recipe recipe-c stays on build $OC." "  ...recipe C: its candidate failed the test"
-p=8484
+ask_at() { # PORT -> the HTTP code the engine on 127.0.0.1 at PORT gives the speed question asked with the front door's key
+  printf 'Authorization: Bearer %s\n' "$(sed -n 1p "$DATA/door/engine.keys")" > "$W/ask-header"
+  printf '{"messages":[{"role":"user","content":"Count from 1 to 3"}],"max_tokens":8,"temperature":0}' > "$W/ask-body"
+  curl -q -s --max-time 10 -o /dev/null -w '%{http_code}' -H @"$W/ask-header" -H 'Content-Type: application/json' \
+    --data-binary @"$W/ask-body" "http://127.0.0.1:$1/v1/chat/completions"
+  rm -f "$W/ask-header"
+}
+p=$EP
 for x in "$RECA $OA recipe-a" "$RECB $OB recipe-b" "$RECC $OC recipe-c"; do
   set -- $x
   p=$((p + 1))
   same "$(cat "$DATA/builds/$1/serving")" "$(eval "printf '%s' \"\$s0_$1\"")" "$3: serving as it was"
-  same "$(arg_of "$(start_on $p)" --alias) $(ask_engine "$(key_of ipad)" 10.0.0.5 "$p")" "$2 200" "$3: its old build serves, and answers a household key on port $p"
+  same "$(arg_of "$(start_on $p)" --alias) $(ask_at "$p")" "$2 200" "$3: its old build serves, and answers the front door's key on port $p"
 done
 same "$(ls "$DATA/builds/$RECC/failed" | sed 's/.*Z-//')" "$NC" "recipe C: its candidate in failed/"
 same "$(sed -n 2p "$DATA/builds/$IR/serving" | cut -f2) $(sed -n 5p "$DATA/builds/$IR/serving" | cut -f6)" "$IB1 36.9" \
   "the household recipe, after them: updated to order 1, checked"
-same "$(arg_of "$(start_on 8484)" --alias) $(ask_engine "$(key_of ipad)")" "$IB1 200" "  ...which serves, and answers a household key"
+same "$(arg_of "$(start_on $EP)" --alias) $(ask_door "$(cred_of ipad)")" "$IB1 200" "  ...which serves, and answers a household device through the front door"
 done_

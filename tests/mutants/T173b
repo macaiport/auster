@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the lookup's answer passed with the prefix
+s/^		own, _ := json.Marshal(strings.TrimPrefix(id, prefix))$/		own, _ := json.Marshal(id)/

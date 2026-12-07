@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the cookie set on every request
+s/^	if l.d.st.seen(d, l.d.now()) && viaCookie {$/	if l.d.st.seen(d, l.d.now()) || viaCookie {/

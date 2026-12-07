@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# clipboard.js dropped from Auster's programs: a rollback to v0.1.3 would not find each program it had
+s/ common\/clipboard\.js:jobs\/clipboard\.js:644$//

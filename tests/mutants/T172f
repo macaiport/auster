@@ -1,0 +1,3 @@
+# file: door/engine.go
+# no DELETE for a kept answer
+/^				go e.deleteStream(conv)$/d

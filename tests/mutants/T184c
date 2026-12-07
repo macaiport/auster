@@ -1,0 +1,5 @@
+# file: common/driver.sh
+# the door job's file written before the programs
+/^    au_job_write "\$AU_LABEL_DOOR"   # last, /d
+/^    AU_CHANGED=1 AU_PROGRAMS_IN=1$/i\
+    au_job_write "$AU_LABEL_DOOR"

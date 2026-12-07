@@ -85,7 +85,7 @@ done
 STUB_DF_KB=0 is disk-free "under 50 GB" "disk-free: 0 KiB: under 50 GB"
 
 for d in 0:0 1:1 2:'2 to 3' 3:'2 to 3' 4:'4 to 7' 7:'4 to 7' 8:'8 or more' 9:'8 or more'; do
-  keys_n "${d%%:*}"; is devices "${d#*:}" "devices: ${d%%:*} gives ${d#*:}"
+  devices_n "${d%%:*}"; is devices "${d#*:}" "devices: ${d%%:*} gives ${d#*:}"
 done
 
 STUB_NOW=1798804800 is week 2026-W53 "the week of 2027-01-01: 2026-W53, by the ISO year"

@@ -4,7 +4,7 @@
 /^  if \[ "\$AU_MODE" = check \]; then AU_TM=ok$/d
 /^  elif tmutil addexclusion /d
 /^  else AU_TM=failed; fi$/d
-/^  for sub in builds store engines keys logs bin jobs; do$/i\
+/^  for sub in builds store engines logs bin jobs; do   # not keys: /i\
   if [ "$AU_MODE" = check ]; then AU_TM=ok\
   elif tmutil addexclusion "$AU_DATA/store" "$AU_DATA/engines" > /dev/null 2>&1; then AU_TM=ok\
   else AU_TM=failed; fi

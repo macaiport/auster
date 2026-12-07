@@ -2,19 +2,20 @@
 # missing file of the build in use is fetched again by an update, and only it, with serving at a speed other than 0. On
 # a Mac that installed order 1 and serves it: (i) model A changed at the same size: the question names it with its size,
 # and a yes deletes it, asks the stub publisher (HEAD), fetches it, checks its sha256, restarts the engine once (one
-# kickstart) and makes the server check, with serving byte for byte as it was (and not renamed), no candidate started
-# and nothing in kept/; (ii) the template changed: copied again from the tree, with no request but GitHub's API and the
-# tree; (iii) a file of the engine changed with its archive intact: unpacked again, with no request to GitHub's
-# releases; the archive changed: fetched again from them; (iv) llama-server lost its execute bit: unpacked again,
-# executable; (v) a no fetches nothing and changes nothing but logs/ (exit 1); (vi) every file matching: nothing but
-# logs/ changes, as in T65; (vii) a repair with a change of setting (serving order 1 at 16,384, which 32,768 now
-# replaces): one restart, the old setting in kept/. (viii) Serving order 2 with order 1 waiting, Auster's programs
-# unchanged and no jobs/previous/: model B, which order 1 does not share, has changed, and so has the engine's archive,
-# which it does: model B is on a line of its own in the question, fetched again first from the stub publisher at
-# serving's model line, the archive fetched once, and the move completes (exit 0). (ix) Side by side, order 2's template
-# changed and the candidate failing its test, the engine job answering only while the template is serving's (it hashes
-# it at every start, engine-hash otherwise): the repair comes first, so the restart after the failed test passes its
-# check: "did not pass", exit 3, not 4.
+# kickstart of the engine's job, and one of the front door's, counted per label) and makes the server check through the
+# front door, with serving byte for byte as it was (and not renamed), no candidate started and nothing in kept/; (ii) the
+# template changed: copied again from the tree, with no request but GitHub's API and the tree (the server check's to this
+# Mac's own front door aside); (iii) a file of the engine changed with its archive intact: unpacked again, with no
+# request to GitHub's releases; the archive changed: fetched again from them; (iv) llama-server lost its execute bit:
+# unpacked again, executable; (v) a no fetches nothing and changes nothing but logs/ (exit 1); (vi) every file
+# matching: nothing but logs/ changes, as in T65; (vii) a repair with a change of setting (serving order 1 at 16,384,
+# which 32,768 now replaces): one restart, the old setting in kept/. (viii) Serving order 2 with order 1 waiting,
+# Auster's programs unchanged and no jobs/previous/: model B, which order 1 does not share, has changed, and so has the
+# engine's archive, which it does: model B is on a line of its own in the question, fetched again first from the stub
+# publisher at serving's model line, the archive fetched once, and the move completes (exit 0). (ix) Side by side, order
+# 2's template changed and the candidate failing its test, the engine job answering only while the template is serving's
+# (it hashes it at every start, engine-hash otherwise): the repair comes first, so the restart after the failed test
+# passes its check through the front door: "did not pass", exit 3, not 4.
 # Mutants: tests/mutants/T117a (judge the build in use OK without checking its files), T117b (check the model by its
 # size alone), T117c (run the isolated test on a repair), T117d (rewrite serving on a repair), T117e (no server check
 # after a repair), T117f (fetch the archive again when only its unpacked files changed), T117g (check the engine against
@@ -38,7 +39,12 @@ same_size() { # FILE -> its middle byte changed, at the same size, read-only as 
   { head -c $((n / 2)) "$f"; printf 'X'; tail -c +$((n / 2 + 2)) "$f"; } > "$W/changed"
   chmod 644 "$f"; cat "$W/changed" > "$f"; chmod 444 "$f"
 }
-kicks() { job_calls "$1" | grep -o 'launchctl kickstart' | wc -l | tr -d ' '; }
+kicks() { # N -> how many times the engine's job and the front door's were each kickstarted after line N of STUB_LOG: "E D"
+  printf '%s %s' "$(tail -n +$(($1 + 1)) "$STUB_LOG" | grep -c "^launchctl kickstart .*/$EJOB\$")" \
+    "$(tail -n +$(($1 + 1)) "$STUB_LOG" | grep -c "^launchctl kickstart .*/$DJOB\$")"
+}
+door() { printf '%s:%s' "$(awk -F'\t' '$1 == "name" { print $2 }' "$DATA/door/start")" \
+  "$(awk -F'\t' '$1 == "https" { print $2 }' "$DATA/door/ports")"; }   # the front door's HTTPS name and port
 mark() { N=$(wc -l < "$STUB_LOG"); rm -rf "$STUB_CURL_DIR/requests"; S0=$(cat "$S"); I0=$(stat -f %i "$S"); C0=$(ls -d "$STUB_ENGINE_DIR"/starts/* 2>/dev/null | wc -l); }
 candidates() { ls -d "$STUB_ENGINE_DIR"/starts/* 2>/dev/null | tail -n +$((C0 + 1)) | while read -r st; do [ "$(arg_of "$st" --port)" = "$CPORT" ] && echo "$st"; done | wc -l | tr -d ' '; }
 hosts() { requests | grep -E 'huggingface|cdn\.example|github\.com/ggml|objects\.example' | tr '\n' ' '; }
@@ -57,8 +63,9 @@ says "the model standin-a.gguf, which has changed: 3,400 bytes from Hugging Face
 same "$(hosts)" "HEAD $URL_A HEAD $URL_A GET $URL_A GET https://cdn.example.test/a " "  ...asked of the publisher (before the question and before the fetch), then fetched"
 same "$(sha_of "$DATA/store/$SA")" "$SA" "  ...model A whole again in store/"
 same "$(stat -f %Lp "$DATA/store/$SA")" 444 "  ...read-only"
-same "$(kicks "$N")" 1 "  ...the engine restarted once"
-says "The server answered, at 36.9 tokens a second, and refused a request with no key." "  ...and the server check made"
+same "$(kicks "$N")" "1 1" "  ...the engine restarted once, and its front door once"
+says "The server answered through its front door, at 36.9 tokens a second, and refused a request with no credential." \
+  "  ...and the server check made"
 same "$(candidates)" 0 "  ...no candidate started: no test"
 serving_kept "  ..."
 
@@ -69,10 +76,10 @@ repaste $'yes\n'
 same "$RC" 0 "(ii) the template changed: exit 0"
 says "the template, which has changed: from this version of Auster" "  ...the question names it"
 same "$(sha_of "$DATA/store/$T1")" "$T1" "  ...the template whole again in store/"
-same "$(requests | cut -d' ' -f2 | grep '^https:' | sed -E 's|/[^/]*$||' | sort -u | tr '\n' ' ')" \
+same "$(requests | cut -d' ' -f2 | grep '^https:' | grep -vF "://$(door)/" | sed -E 's|/[^/]*$||' | sort -u | tr '\n' ' ')" \
   "https://api.github.com/repos/macaiport/auster/commits/heads https://codeload.github.com/macaiport/auster/tar.gz " \
-  "  ...no request but GitHub's API and the tree"
-same "$(kicks "$N")" 1 "  ...the engine restarted once, and checked"
+  "  ...no request but GitHub's API and the tree (and the server check's, to this Mac's own front door)"
+same "$(kicks "$N")" "1 1" "  ...the engine restarted once, and its front door once, and checked"
 serving_kept "  ..."
 
 # --- (iii) the engine's unpacked files changed with the archive intact, then the archive changed
@@ -85,7 +92,7 @@ same "$(hosts)" "" "  ...nothing asked of GitHub's releases"
 (cd "$ED/root" && find . \( -type f -o -type l \) -print | sed 's|^\./||' | LC_ALL=C sort | while IFS= read -r p; do
   if [ -L "$p" ]; then printf '%s\tlink\t%s\n' "$p" "$(readlink "$p")"; else printf '%s\t%s\t%s\n' "$p" "$(stat -f %z "$p")" "$(shasum -a 256 < "$p" | cut -c1-64)"; fi
 done) | cmp -s - "$ED/files" && ok "  ...unpacked again: its files those its list names" || bad "  ...the engine's files are not those its list names"
-same "$(kicks "$N")" 1 "  ...the engine restarted once"
+same "$(kicks "$N")" "1 1" "  ...the engine restarted once, and its front door once"
 serving_kept "  ..."
 same_size "$ESTORE"
 mark
@@ -104,7 +111,7 @@ same "$RC" 0 "(iv) llama-server not executable: exit 0"
 says "the engine's unpacked files, which have changed" "  ...the question names the engine's files"
 [ -x "$ED/root/llama-stub/llama-server" ] && ok "  ...unpacked again: llama-server executable" || bad "  ...llama-server still not executable"
 same "$(hosts)" "" "  ...nothing fetched"
-same "$(kicks "$N")" 1 "  ...the engine restarted once"
+same "$(kicks "$N")" "1 1" "  ...the engine restarted once, and its front door once"
 
 # --- (v) a no
 chmod 644 "$DATA/store/$T1"; printf '{# one more line #}\n' >> "$DATA/store/$T1"; chmod 444 "$DATA/store/$T1"
@@ -135,7 +142,7 @@ same "$RC" 0 "(vii) a changed template and a change of setting: exit 0"
 says "its setting would change, on the build it serves" "  ...the question: a change of setting"
 says "fetched again first, so that the build this Mac" "  ...with the repair on a line of its own"
 same "$(sha_of "$DATA/store/$T1")" "$T1" "  ...the template whole again"
-same "$(kicks "$N")" 1 "  ...one restart"
+same "$(kicks "$N")" "1 1" "  ...one restart, of the engine and of its front door"
 same "$(sed -n 5p "$S" | cut -f2,3,6)" "4	32768	36.9" "  ...serving at the new setting, checked"
 same "$(ls "$K" | wc -l | tr -d ' '):$(sed -n 5p "$K"/* 2>/dev/null | cut -f2,3)" "1:4	16384" "  ...the old setting in kept/"
 rm -f "$K"/*
@@ -166,7 +173,7 @@ mark
 AU_SERVER_CHECK_SECS=8 repaste $'yes\n'
 same "$RC" 3 "(ix) side by side, order 2's template changed, the candidate failing: exit 3, not 4"
 says "Build $IB1 did not pass the recipe's test on this Mac." "  ...the test failed"
-says "The server answered on build $IB2" "  ...and the restart after it passed its check: the repair came first"
+says "The server answered through its front door on build $IB2" "  ...and the restart after it passed its check: the repair came first"
 same "$(sha_of "$DATA/store/$T2")" "$T2" "  ...order 2's template whole"
 same "$(sed -n 2p "$S" | cut -f2)" "$IB2" "  ...order 2 still serves"
 done_

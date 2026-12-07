@@ -1,0 +1,3 @@
+# file: common/auster
+# a door job's code printed alone
+/^au_door_start_words() {/,/^}/s/^    serving) au_say "The door job's last start: it started the front door (serving)." ;;$/    serving) au_say "The door job's last start: serving." ;;/

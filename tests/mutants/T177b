@@ -1,0 +1,3 @@
+# file: door/main.go
+# the connection cap after the sort
+s/hs.ServeTLS(sortPlain(capListener(hl, connsMax), hostHTTPS, "https:\/\/"+hostHTTPS, logf), "", "")/hs.ServeTLS(capListener(sortPlain(hl, hostHTTPS, "https:\/\/"+hostHTTPS, logf), connsMax), "", "")/

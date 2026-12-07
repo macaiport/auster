@@ -1,0 +1,3 @@
+# file: door/trust.js
+# the session cached at load
+s/var s = session(), k = ++n/var s = (check.s = check.s || session()), k = ++n/

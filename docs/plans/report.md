@@ -135,7 +135,7 @@ them is a fixed sentence (`docs/conventions.md` section 2 says so).
 | `keep-awake` | `yes` or `no`; or `none`, `unreadable`, `newer` | `mac`'s `keep-awake` | whether households let Auster keep the Mac awake (BD10) |
 | `sleep` | `never`, `allowed`, or `unreadable` | `pmset -g`, read as `au_status` reads it | always-on |
 | `disk-free` | `under 50 GB`, `50 to 99 GB`, `100 to 249 GB`, `250 GB or more` (GB of 1,000,000,000, as `au_bytes`; each band includes its lower edge); or `unreadable` | `df -k` of the data root, read as `auCapDf` (`common/capability-lib.js`) reads it: two lines, the header matched, no control character, the volume's line starting with its name, and the Available column, the third figure of the first run of three figures and a percent, each `^(0|[1-9][0-9]{0,11})$`. Not "field 4": a device's name with a space (an autofs map, a network share) would shift the fields and still give digits | the disk rule (C6) |
-| `devices` | `0`, `1`, `2 to 3`, `4 to 7`, `8 or more` | `au_key_list`, counted (Auster's own key is not a device) | the number of people a Mac serves |
+| `devices` | `0`, `1`, `2 to 3`, `4 to 7`, `8 or more` | `au_devices`, counted: the records of `door/devices/` whose account exists (Auster's own probe is not a device; v0.1 counted `au_key_list`) | the number of people a Mac serves |
 | `probe` | the probe's result and its speed, rounded as `speed` (so 0, or anything below 0.5, gives 1: a probe's speed is never `unchecked`), `ok 76`; the result alone when it has no speed; `none` (no record, or a result of `-`), `unreadable`, `newer` | `_update/engine` (`au_probe_read`: `ok`, `slow`, `open`, `broken`, `failed`, `down`, `stopped`) | health under memory pressure (BD19) |
 | `stopped` | `no`, `household`, `open`, `unreadable` (a record that cannot be read), `newer` | `builds/stopped` (`au_stopped_read`; never its time) | how often a server is stopped, and why |
 | `newest-known` | the version `offer` holds; or `none`, `unreadable`, `newer` | `_update/offer` (`au_line_read`, 2 fields; the version matched to `AU_RE_VERSION`) | whether checks reach the release |
@@ -219,9 +219,10 @@ so is anything that hides the sender.
 Each runs under T98's bare tools and a stub environment that sets `STUB_LOG`, against a fixture data root
 staged by a new `tests/report-helpers.sh`: `job_install` (`tests/job-helpers.sh`) for one recipe, with
 `kept/`, `failed/` and `hold` copied from `tests/fixtures/records/two/`, `check_job` for `_update/engine`,
-`release_says` with `check_job` for `offer` and `tried`, and `auster key add` for more devices; and, for
-several recipes, `records_fixture three` copied into a test home's data root (`$HOME/Library/Application
-Support/Auster`, the one `au_identity` sets, so that `AU_DATA` cannot be set from outside). The host name
+`release_says` with `check_job` for `offer` and `tried`, and `devices_n` for more devices
+(`door/devices/`; v0.1 used `auster key add`); and, for several recipes, `records_fixture three` copied into a
+test home's data root (`$HOME/Library/Application Support/Auster`, the one `au_identity` sets, so that `AU_DATA`
+cannot be set from outside). The host name
 and the Wi-Fi name can only be planted through `STUB_CMD_DIR` (the `scutil` stub's host name is fixed, and
 `networksetup` answers only `-listallhardwareports` and, since v0.1.2, `-listnetworkserviceorder`, neither with
 a network's name). The

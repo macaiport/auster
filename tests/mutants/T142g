@@ -1,0 +1,3 @@
+# file: common/auster
+# every device listed under every account
+/^au_status_devices() {/,/^}/{/^      \[ "\${AU_DV_ACS\[\$i\]}" = "\$a" \] || continue$/d;}

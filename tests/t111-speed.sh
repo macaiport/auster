@@ -55,7 +55,7 @@ rm -f "$DATA/_update/engine"; : > "$STUB_NOTIFY_LOG"
 check_job
 told "the probe at 0, kept/ empty" "auster status"
 mv "$W/kept-aside"/* "$DATA/builds/$IR/kept/"
-engine_live 8484 behaviour ok; engine_live 8484 answers ''; engine_live 8484 rate 1
+engine_live "$EP" behaviour ok; engine_live "$EP" answers ''; engine_live "$EP" rate 1   # the engine, on 127.0.0.1 at its own port
 check_job
 same "$(probe_field probe 1) $(probe_field probe 2)" "ok 1" "the probe at 0, the engine writing 1 token a second: ok, never slow"
 

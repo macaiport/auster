@@ -1,0 +1,3 @@
+# file: common/auster-check
+# Auster's own probe key sent as a header on curl's command line, in the check job's probe of the engine
+s/-o "\$WORK\/probe-answer" -w '%{http_code}' -H @"\$WORK\/probe-key" \\$/-o "$WORK\/probe-answer" -w '%{http_code}' -H "Authorization: Bearer $key" \\/

@@ -1,4 +1,3 @@
 # file: common/auster
-# use the name as a path: no pattern, no lookup by name, the name joined to keys/
-/^au_cmd_key_revoke()/,/^}/s/^  au_name_ok "\$name" || return 2$/  :/
-/^au_cmd_key_revoke()/,/^}/s/^  au_key_find "\$name" || .*$/  au_key_list; AU_KEY_ID=$name/
+# a label Auster does not take, taken (au_label_ok)
+/^au_label_ok()/,/^}/s/^  \[\[ \$1 =~ \$AU_RE_LABEL \]\] && return 0$/  return 0/

@@ -14,6 +14,7 @@
 . "$TESTS/report-helpers.sh"
 cmd_install
 records_add || bad "the fixture's kept/, failed/ and hold could not be copied"
+devices_n 1   # one device paired, beside Auster's own probe
 release_says v0.1.1
 check_job
 export STUB_NOW=1795995000 STUB_MACOS=27.2.1   # Sunday 2026-11-29 23:30 UTC
@@ -43,7 +44,7 @@ same "$(val gpu-limit)" 81 "gpu-limit: 81 (53,084 MiB of 64 GiB)"
 same "$(val speed)" 37 "speed: 37 (36.9 tokens a second)"
 same "$(val macos)" 27 "macos: 27 (from 27.2.1)"
 same "$(val week)" "$week" "week: the ISO week of STUB_NOW, in UTC ($week)"
-same "$(val devices)" 1 "devices: 1 (the device named ipad)"
+same "$(val devices)" 1 "devices: 1 (the one paired, Auster's own probe passed over)"
 same "$(val auster)" "v0.1.0 release" "auster: the stamp's version and line"
 same "$(val newest-known)" v0.1.1 "newest-known: the version offer holds"
 same "$(val recipe)" "$IR" "recipe: the installed recipe's id"

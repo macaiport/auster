@@ -1,0 +1,4 @@
+# file: door/records.go
+# the code read, not taken by rename
+s/^	if err := os.Rename(from, to); err != nil {$/	if _, err := os.Stat(from); err != nil {/
+s/^	c := parseCode(readRecord(to))$/	c := parseCode(readRecord(from))/

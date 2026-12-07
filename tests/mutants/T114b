@@ -1,4 +1,3 @@
 # file: common/auster
-# key add shows the new key before the server check
-/^au_cmd_key_add()/,/^}/s/^  if ! au_checked "\$AU_DATA\/keys\/\$id"; then$/  au_qr_show "$name" "$id"\
-&/
+# restart the engine's job alone: au_engine_restart kickstarts the engine and leaves the front door as it was
+/^au_engine_restart()/,/^}/s/^  for l in "\$AU_LABEL_ENGINE" "\$AU_LABEL_DOOR"; do$/  for l in "$AU_LABEL_ENGINE"; do/

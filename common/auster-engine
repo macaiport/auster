@@ -15,6 +15,13 @@
 # and the `.local` name, so that the chat page the app opens on this Mac can answer; a page on another port is still
 # refused, its origin differing (T70, T73).
 #
+# The front door (2026-12-05, docs/plans/front-door.md, section 10): the engine listens on 127.0.0.1 alone, at the engine's
+# port from door/ports (the old port is the front door's now), with door/engine.keys (line 1 the front door's key, line 2
+# Auster's own probe's), and takes one CORS origin, its own loopback origin; the rule of where it runs (step 5) is
+# unchanged, and `start`'s address is the address under that rule, where the front door serves. door/ports that does not
+# read is `keys`, as a key file that does not is: both are written by the installer and the move into door/. Tests T70,
+# T73 and T180.
+#
 # Each start, B4's steps in order:
 #   1. waits while builds/paused names a live process of this boot (D3.1), at most 30 minutes;
 #      then the ownership rule (D3.1): the data root of mode 0700, and it and every folder in it, at any depth,
@@ -22,7 +29,7 @@
 #      engine's unpacked tree. Otherwise it writes nothing (not even `start`), says which folder, waits 60 s
 #      and exits 1. It is checked after the wait, since the run that held `paused` may have changed the root;
 #   2. reads serving after the wait, every field matched against its pattern (A3, A5);
-#   3. checks keys/engine.keys (B7): `keys`;
+#   3. checks door/engine.keys and reads the engine's port from door/ports: `keys`;
 #   4. checks the engine's files against its list, and the template and the system prompt against their
 #      sha256s in the build line (AD13): `engine-hash`. An unreadable serving is `engine-hash` too;
 #   5. finds the home address (BD9) by walking the Mac's Wi-Fi and wired ports (docs/plans/home-network.md):
@@ -37,7 +44,7 @@
 #
 # The `start` record, read by `auster status` and the check job: `auster-record 1`, then four lines, each a
 # key, a tab and a value: `code` (starting, keys, engine-hash, not-home, no-network), `address` (the address
-# the engine listens on beside 127.0.0.1, the home network's or, under the rule `any`, another network's; or -
+# under the rule, the home network's or, under the rule `any`, another network's, where the front door serves; or -
 # when the job stopped before it found one), `boot` (kern.bootsessionuuid) and `time` (seconds since 1970).
 # Written to a temporary file and renamed.
 set -u
@@ -265,6 +272,26 @@ home_address() { # -> ADDR, the home address (BD9, B4 step 5; docs/plans/home-ne
   return 1
 }
 
+ports_read() { # -> EPORT, the engine's port from door/ports (docs/plans/front-door.md, section 9a), and 0, when the whole
+  # record reads: `auster-record 1`, then `https`, `old` and `engine` in that order, each a port and the three different,
+  # one tab before each value, every line ending in a newline; bound 4,096 bytes. 1 otherwise, a record of a newer format
+  # among them. common/auster-door's ports_read, copied
+  local f="$DATA/door/ports" l n=0 v=()
+  EPORT=
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 4096 ] || return 1
+  [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    split "$l"
+    [ "${#F[@]}" -eq 2 ] && [[ ${F[1]} =~ ^[1-9][0-9]{3,4}$ ]] && [ "${F[1]}" -le 65535 ] || return 1
+    case "$n:${F[0]}" in 2:https|3:old|4:engine) v+=("${F[1]}") ;; *) return 1 ;; esac
+  done < "$f"
+  [ "$n" = 4 ] || return 1
+  [ "${v[0]}" != "${v[1]}" ] && [ "${v[0]}" != "${v[2]}" ] && [ "${v[1]}" != "${v[2]}" ] || return 1
+  EPORT=${v[2]}
+}
+
 # 1. Wait while builds/paused names a live process of this boot (D3.1), at most 30 minutes.
 deadline=$(( $(date +%s) + PAUSE_SECS )) n=0
 while paused_live; do
@@ -292,14 +319,16 @@ read_serving "$B/serving" || fault engine-hash "builds/$recipe/serving cannot be
 
 # 3. The key file (B7): a regular file, not a link, of this account, mode 0600, one to 64 lines, each a
 # key and nothing else. The engine takes an empty file, or one of blank or comment lines, as no key at all.
-kf="$DATA/keys/engine.keys"
+# Then the engine's port, from door/ports.
+kf="$DATA/door/engine.keys"
 [ -f "$kf" ] && [ ! -L "$kf" ] && [ "$(stat -f '%u %Lp' "$kf" 2>/dev/null)" = "$ME 600" ] ||
-  fault keys "keys/engine.keys is not a file of mode 0600 of this account."
+  fault keys "door/engine.keys is not a file of mode 0600 of this account."
 ks=$(size "$kf")
-[ "$ks" -ge 33 ] && [ "$ks" -le $((64 * 33)) ] || fault keys "keys/engine.keys holds no key, or too many."
+[ "$ks" -ge 33 ] && [ "$ks" -le $((64 * 33)) ] || fault keys "door/engine.keys holds no key, or too many."
 n=0
-while IFS= read -r k; do n=$((n + 1)); [[ $k =~ $RE_KEY ]] || fault keys "keys/engine.keys holds a line that is not a key."; done < "$kf"
-[ "$n" -ge 1 ] && [ "$n" -le 64 ] && [ "$ks" = $((n * 33)) ] || fault keys "keys/engine.keys is not one key a line."
+while IFS= read -r k; do n=$((n + 1)); [[ $k =~ $RE_KEY ]] || fault keys "door/engine.keys holds a line that is not a key."; done < "$kf"
+[ "$n" -ge 1 ] && [ "$n" -le 64 ] && [ "$ks" = $((n * 33)) ] || fault keys "door/engine.keys is not one key a line."
+ports_read || fault keys "door/ports does not name the engine's port."
 
 # 4. The engine and the template: the engine's file list is made again and must be the one the launch line
 # names (every file by its sha256), and the template and the system prompt must have the build line's.
@@ -337,8 +366,6 @@ if mac_read && [ "$MAC_AWAKE" = yes ]; then caffeinate -i -w $$ > /dev/null 2>&1
 # into each request after its own tools, so that it sends none and never asks to run one (docs/phase-2.md, section 16).
 # Then the engine, with an empty environment, its working folder store/, every path relative to it, and options no
 # registry field can change.
-name=$(scutil --get LocalHostName 2>/dev/null)
-[[ $name =~ ^[A-Za-z0-9-]{1,63}$ ]] || name=
 osascript -l JavaScript -e '
 function run(a) {
   var d = $.NSData.dataWithContentsOfFile(a[0]);
@@ -351,13 +378,11 @@ case "$(head -c 18 "$B/.ui-config.new.$$" 2>/dev/null)" in
   '{"systemMessage":"') mv -f "$B/.ui-config.new.$$" "$B/ui-config.json" ;;
   *) rm -f "$B/.ui-config.new.$$"; fault engine-hash "the UI config could not be written from the system prompt." ;;
 esac
-cors="http://$ADDR:$port"
-[ -z "$name" ] || cors="$cors,http://$name.local:$port"
-cors="$cors,http://127.0.0.1:$port"   # the chat page on this Mac itself, which the app opens (docs/plans/app.md, section 4)
+cors="http://127.0.0.1:$EPORT"   # its own loopback origin alone: the front door strips Origin (front-door.md, section 9a)
 cd "$DATA/store" || fault engine-hash "store/ cannot be entered."
-say "starting build $build on 127.0.0.1 and $ADDR, port $port"
+say "starting build $build on 127.0.0.1, port $EPORT, behind the front door at $ADDR"
 exec env -i PATH="$ENGINE_PATH" "$root/$program" -m "$model" --alias "$build" \
-  -c $((people * context)) -np "$people" --host "127.0.0.1,$ADDR" --port "$port" \
-  --api-key-file ../keys/engine.keys --offline --no-slots --no-webui-mcp-proxy --cors-origins "$cors" \
+  -c $((people * context)) -np "$people" --host 127.0.0.1 --port "$EPORT" \
+  --api-key-file ../door/engine.keys --offline --no-slots --no-webui-mcp-proxy --cors-origins "$cors" \
   --jinja --chat-template-file "$template" --ui-config-file "../builds/$recipe/ui-config.json" \
   --temp "$temp" --top-p "$topp" --fit off -ngl all

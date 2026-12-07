@@ -3,7 +3,8 @@
 # once it is matched as one. `auster people 2` with release's install.sh answered by a code that is no number ("2OO", the
 # stub curl's X-Stub-Code) and with GitHub unreachable; the update's .command file, run as Terminal runs it, with that
 # install.sh answered 503, by a code that is no number, unreachable, and with no answer in time; and the server check of
-# `auster restart` against an engine that answers a request with no key, which names the code it answered.
+# `auster restart` against a front door that answers a request with no credential (door_set open), which names the code
+# it answered.
 # Mutants: tests/mutants/T139a (the .command file takes any code), T139b (people says curl exit), T139c (the open check's
 # reason in the old words).
 . "$TESTS/lib.sh"
@@ -51,12 +52,12 @@ command_says exit:7 - '' "GitHub could not be reached (no network?), so nothing 
 command_says exit:28 - '' "GitHub did not give Auster's installer in time, so nothing was changed." "the file, no answer in time"
 installer 200 "$INSTALL_FX"
 
-# --- the server check, against an engine that answers a request with no key
+# --- the server check, against a front door that answers a request with no credential
 engine_up
-engine_set '*' behaviour open
+door_set open
 auster restart
-same "$RC" 4 "auster restart, the engine open: exit 4"
-outsays "The server did not refuse a request that carried no key, so Auster stopped it: it did not refuse a request that carried no key (it answered 200)." "  ...it names the code the engine answered"
+same "$RC" 4 "auster restart, the front door open: exit 4"
+outsays "The server was open to a request it should have refused, so Auster stopped it: the front door did not refuse a request that carried no credential (it answered 200)." "  ...it names the code the front door answered"
 grep -q 'it gave' "$W/out" && bad "  ...in the old words" || ok "  ...in plain words"
-engine_set '*' behaviour ok
+door_set ok
 done_

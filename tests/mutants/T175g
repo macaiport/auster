@@ -1,0 +1,4 @@
+# file: door/routes.go
+# Origin required on GET
+/^func (l \*listener) originOK(r \*http.Request, withCookie bool) bool {$/a\
+	if _, ok := r.Header["Origin"]; !ok \&\& r.Method == http.MethodGet { return false }

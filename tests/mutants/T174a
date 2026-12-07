@@ -1,0 +1,3 @@
+# file: door/routes.go
+# every path passed
+/^	default:$/{n;s/^		refuse(w, r, l.local())$/		l.d.eng.pass(w, r, d, l.local(), "")/;}

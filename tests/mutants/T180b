@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the probe's record written with no account
+s/^\(         ! au_rec_write "\$n\/devices\/\$h" id "\$pd"\) account "\$ha"\( kind auster\)/\1\2/

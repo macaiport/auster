@@ -1,65 +1,124 @@
-# T83: the QR code (B7). After an install (B3 step 14) and an `auster key show`, no key appears in any stub's
-# logged arguments (STUB_LOG: osascript's among them, the drawing program's source with them), in logs/, in what
-# the installer printed, or in any file the install wrote outside keys/; the code itself goes to the terminal
-# (AU_SCREEN) only, never to standard output. The drawing program gets the key on its input: the key is in none
-# of its arguments, yet the code it draws reads back (tests/qr-read.js) as exactly the key. The code is drawn on
-# the alternate screen, and the screen and scrollback are erased only after the person says they are done:
-# `key show` is answered through a pipe, and nothing is erased while it waits. The key is also on that screen as text,
-# on a line of its own below the code, for a camera that offers no Copy, with words that steer away from the Camera's
-# Search banner (docs/phase-2.md, section 16). Mutants: tests/mutants/T83a, T83b, T83c (no key as text).
+# T83: the QR code (B7, as the front door has it: docs/plans/front-door.md, section 7, and common/auster's AU_QR_JS), which
+# now draws the trust code and the pairing code, links, where it drew a device's key. After an install, whose last step
+# runs `auster pair`, and an `auster pair Household ipad` at the Mac (the stub front door: the test makes the marks the
+# program makes beside its session, trusted and then paired):
+# - The codes go to the terminal (AU_SCREEN) only, on its alternate screen, never to standard output: the install's
+#   standard output and `auster pair`'s hold no code.
+# - The trust code reads back (tests/qr-read.js) as http://<address>:<old port>/start#<session>.<fingerprint>, the
+#   session the one `auster pair` made and the fingerprint the front door's public key's; once the session is marked
+#   trusted, the pairing code reads back as https://<name>.local:<https port>/pair#<code>.<fingerprint>. Each link is also
+#   on the screen as text, on a line of its own below its code; beside the pairing code, the words to scan it with the
+#   device whose page asked for it and to tap Go Back at a warning, and the authority's sha256 in groups of four, as the
+#   device's Settings show it for the profile (FD14).
+# - The drawing program gets the link on its input: the pairing code is in none of its arguments and not in its source
+#   (STUB_LOG), not in what any command printed, not in logs/, and in no file under the home folder, where door/codes
+#   holds only its sha256.
+# - Nothing is erased while `auster pair` waits for the device; once the device has paired, the screen is erased, the
+#   alternate screen left and the scrollback erased, and so they are when the install's pairing gives up and when
+#   `auster pair` is ended by a closed window (HUP).
+# - `auster key show ipad`, gone with keys/, is refused as a command Auster no longer has (exit 2, the usage): nothing is
+#   drawn and the drawing program does not run.
+# What it covered elsewhere now: the trust code holding no pairing code, codes drawn only once the session is trusted,
+# a code replaced when it expires, and the session's and the code's records (T178).
+# Mutants: tests/mutants/T83a (the link in the drawing program's source, as well as on its input), T83b (the screen
+# erased and left as soon as a code is drawn), T83c (no link as text: the screen holds the code only), T83d (the codes
+# drawn on standard output as well as on the terminal).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
 . "$TESTS/job-helpers.sh"
 . "$TESTS/command-helpers.sh"
 cmd_install
+trap 'kill $(jobs -p) 2> /dev/null; engine_job_end; install_cleanup' EXIT   # no `auster pair` outlives the test
 cp "$W/out" "$W/install-out"; cp "$W/screen" "$W/install-screen"
-key=$(key_of ipad) probe=$(cat "$DATA/keys/probe")
-printf '%s\n' "$key" "$probe" > "$W/keys"
-ESC=$'\033'
-
-nowhere() { # LABEL -> ok when no key is in STUB_LOG, logs/, the install's output, or a file the install wrote
-  local hits
-  hits=$( { grep -lF -f "$W/keys" "$STUB_LOG" "$W/install-out" "$DATA"/logs/* 2>/dev/null
-            grep -rlF -f "$W/keys" --exclude-dir=keys "$H" 2>/dev/null; } | sort -u)
-  same "$hits" "" "$1: no key in STUB_LOG, logs/, the install's output, or a file it wrote outside keys/"
+ESC=$'\033' COLOURS=$'\033[38;5;16;48;5;231m' LEAVE=$'\033[H\033[2J\033[?1049l\033[3J'
+O=/usr/bin/openssl SS="$DATA/door/sessions"
+FP=$($O x509 -in "$DATA/door/tls/server.crt" -noout -pubkey | $O pkey -pubin -outform DER | $O dgst -sha256 -binary | base64 |
+  tr '+/' '-_' | tr -d '=')
+RFP=$($O x509 -in "$DATA/door/tls/root.crt" -outform DER | shasum -a 256 | cut -c1-64 | tr 'a-f' 'A-F' | sed 's/..../& /g; s/ $//')
+: > "$W/answers"
+pair_bg() { # SCREEN OUT -> `auster pair Household ipad` in the background, as at the Mac, drawing on SCREEN; PID
+  : > "$1"
+  HOME="$H" AU_PAIR_SECS=60 AU_TTY="$W/answers" AU_SCREEN="$1" /bin/bash "$DATA/bin/auster" pair Household ipad > "$2" 2>&1 &
+  PID=$!
+}
+session() { local i s; for i in $(seq 100); do s=$(ls "$SS" | grep -E '^[A-Za-z0-9_-]{11}$' | head -n 1); [ -n "$s" ] && { echo "$s"; return 0; }; sleep 0.1; done; return 1; }
+on_screen() { local i; for i in $(seq 100); do grep -aqF -- "$2" "$1" && return 0; sleep 0.1; done; return 1; }
+ended() { local i; for i in $(seq 100); do kill -0 "$1" 2> /dev/null || { wait "$1"; return $?; }; sleep 0.1; done; return 99; }
+mark() { # SESSION KIND KEY VALUE -> the mark the front door makes beside a session (door/routes.go), by rename
+  printf 'auster-record 1\n%s\t%s\n' "$3" "$4" > "$SS/.$1.$2.t" && mv "$SS/.$1.$2.t" "$SS/$1.$2"
 }
 
-# The install's step 14
-nowhere "after the install"
-grep -qF "$ESC[38;5;16;48;5;231m" "$W/install-out" && bad "the install printed a QR code on its standard output" || ok "the install's standard output holds no QR code"
-same "$(qr_texts "$W/install-screen")" "$key" "the install drew ipad's key, as a code that reads back as the key"
-grep -qF "$ESC[?1049h" "$W/install-screen" && grep -qF "$ESC[3J" "$W/install-screen" && ok "on the alternate screen, the scrollback erased after it" || bad "install screen: $(cat -v "$W/install-screen" | head -3)"
-grep 'osascript' "$STUB_LOG" | grep -q 'CIQRCodeGenerator' && ok "the drawing program ran" || bad "no drawing program in STUB_LOG"
+# The install's last step: `auster pair`, which drew the trust code and gave up after a second (AU_PAIR_SECS)
+grep -qF "$COLOURS" "$W/install-out" && bad "the install printed a code on its standard output" || ok "the install's standard output holds no code"
+link=$(qr_texts "$W/install-screen")
+[[ $link =~ ^http://10\.0\.0\.5:8484/start#[A-Za-z0-9_-]{11}\.$FP$ ]] &&
+  ok "the install drew the trust code, reading back as http://<address>:<old port>/start#<session>.<fingerprint>" || bad "the install drew [$link]"
+grep -qF "$ESC[?1049h" "$W/install-screen" && ok "on the alternate screen" || bad "install screen: $(head -c 200 "$W/install-screen" | cat -v)"
+[ "$(tail -c ${#LEAVE} "$W/install-screen")" = "$LEAVE" ] && ok "erased and left, the scrollback erased, when it gave up" ||
+  bad "the end of the install's screen: $(tail -c 64 "$W/install-screen" | cat -v)"
 
-# `auster key show`, answered through a pipe
-mkfifo "$W/tty"
-exec 5<> "$W/tty"
-: > "$W/scr"
-HOME="$H" AU_TTY="$W/tty" AU_SCREEN="$W/scr" /bin/bash "$DATA/bin/auster" key show ipad > "$W/show-out" 2>&1 &
-pid=$!
-for i in $(seq 150); do grep -qF "Press Return when ipad has read it" "$W/scr" 2>/dev/null && break; sleep 0.1; done
-grep -qF "Press Return when ipad has read it" "$W/scr" && ok "key show: it asks the person to say when the device has read the code" || bad "key show: no question: $(cat -v "$W/scr" | head -5)"
+# `auster pair Household ipad`: the trust code
+pair_bg "$W/scr" "$W/pair-out"
+S=$(session) || bad "auster pair made no session: $(cat "$W/pair-out")"
+TL="http://10.0.0.5:8484/start#$S.$FP"
+on_screen "$W/scr" "$TL" || bad "no trust code on the screen: $(cat -v "$W/scr" | head -5)"
+grep -qF "$ESC[?1049h" "$W/scr" && ok "auster pair: the code is on the alternate screen" || bad "auster pair: no alternate screen"
+same "$(qr_texts "$W/scr")" "$TL" "the trust code reads back as the link, with this run's session and the front door's fingerprint"
+grep -qxF "$TL" "$W/scr" && ok "the link is on the screen as text, on a line of its own" || bad "no line holding the trust link alone"
+ql=$(grep -anF "$COLOURS" "$W/scr" | tail -n 1 | cut -d: -f1) ll=$(grep -anxF "$TL" "$W/scr" | head -n 1 | cut -d: -f1)
+[ -n "$ql" ] && [ -n "$ll" ] && [ "$ql" -lt "$ll" ] && ok "  ...below its code" || bad "  ...not below its code (code to line $ql, link at $ll)"
+grep -qF "On the device, open the Camera, point it at this code, and tap the link it shows." "$W/scr" && ok "with the words to scan it" ||
+  bad "the trust code's words: $(grep -av "$COLOURS" "$W/scr" | head -4 | cat -v)"
+
+# Marked trusted: the pairing code
+mark "$S" trusted time "$(date +%s)"
+on_screen "$W/scr" 'pair#' || bad "no pairing code was drawn once the session was marked trusted"
+C=$(grep -aEo 'pair#[0-9a-f]{32}' "$W/scr" | tail -n 1 | cut -c6-) PL=
+[ -n "$C" ] && PL="https://test-mac.local:8485/pair#$C.$FP"
+same "$(qr_texts "$W/scr" | tail -n 1)" "$PL" "the pairing code reads back as https://<name>.local:<https port>/pair#<code>.<fingerprint>"
+grep -qxF "$PL" "$W/scr" && ok "its link is on the screen as text, on a line of its own" || bad "no line holding the pairing link alone"
+grep -qF "Now scan this code with the device whose page asked for it." "$W/scr" &&
+  grep -qF "If it shows a warning about the connection, tap Go Back." "$W/scr" &&
+  ok "the words say to scan it with the device whose page asked, and to tap Go Back at a warning" || bad "the pairing code's words: $(grep -av "$COLOURS" "$W/scr" | tail -n 8 | cat -v)"
+grep -qF "Settings shows this Mac's certificate's SHA-256 as $RFP." "$W/scr" &&
+  ok "and the authority's sha256 in groups of four, as the device's Settings show it" || bad "no sha256 of the authority, $RFP"
 sleep 0.5
-kill -0 "$pid" 2>/dev/null && ok "key show: it waits for the answer" || bad "key show: it did not wait"
-cp "$W/scr" "$W/scr-waiting"
-grep -qF "$ESC[?1049h" "$W/scr-waiting" && ok "key show: the code is on the alternate screen" || bad "key show: no alternate screen"
-same "$(qr_texts "$W/scr-waiting")" "$key" "key show: the code reads back as ipad's key"
-grep -qx -- "$key" "$W/scr-waiting" && ok "key show: the key is on the screen as text, on a line of its own" || bad "key show: no line holding the key alone"
-grep -qF "Do not tap the yellow banner" "$W/scr-waiting" && grep -qF "If it offers no Copy, type the key shown below the code." "$W/scr-waiting" \
-  && ok "key show: the words steer away from Search and say to type the key when there is no Copy" || bad "key show: the words: $(head -4 "$W/scr-waiting" | cat -v)"
-grep -qF "$ESC[3J" "$W/scr-waiting" && bad "key show: the scrollback was erased before the person was done" || ok "key show: nothing is erased while it waits"
-grep -qF "$ESC[?1049l" "$W/scr-waiting" && bad "key show: it left the alternate screen before the person was done" || ok "key show: it stays on the alternate screen while it waits"
-printf '\n' >&5
-for i in $(seq 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
-kill -0 "$pid" 2>/dev/null && { kill "$pid"; bad "key show: it did not end after the answer"; }
-wait "$pid"; rc=$?
-exec 5>&-
-same "$rc" 0 "key show: exit 0"
-tail -c 64 "$W/scr" | grep -qF "$ESC[2J$ESC[?1049l$ESC[3J" && ok "key show: after the answer, the screen erased, the alternate screen left and the scrollback erased" || bad "key show: the end of the screen: $(tail -c 64 "$W/scr" | cat -v)"
-grep -qF "$ESC[38;5;16;48;5;231m" "$W/show-out" && bad "key show printed the code on its standard output" || ok "key show's standard output holds no code"
-grep -qF -f "$W/keys" "$W/show-out" && bad "key show printed a key" || ok "key show's standard output holds no key"
-args=$(grep '^osascript' "$STUB_LOG" | grep -F -f "$W/keys")
-same "$args" "" "the drawing program's arguments and source hold no key: it had the key on its input"
-nowhere "after key show"
+kill -0 "$PID" 2> /dev/null && ok "auster pair waits for the device" || bad "auster pair did not wait: $(cat "$W/pair-out")"
+grep -qF "$ESC[3J" "$W/scr" && bad "the scrollback was erased before the device paired" || ok "nothing is erased while it waits"
+grep -qF "$ESC[?1049l" "$W/scr" && bad "it left the alternate screen before the device paired" || ok "it stays on the alternate screen while it waits"
+[ -f "$DATA/door/codes/$(printf '%s' "$C" | shasum -a 256 | cut -c1-64)" ] && ok "the code is kept as its sha256" || bad "no door/codes/<its sha256>"
+grep '^osascript' "$STUB_LOG" | grep -q 'CIQRCodeGenerator' && ok "the drawing program ran" || bad "no drawing program in STUB_LOG"
+same "$(grep -F -- "$C" "$STUB_LOG" | cut -c1-200)" "" "the code is in no stub's arguments: not the drawing program's, nor its source"
+same "$(grep -lF -- "$C" "$W/pair-out" "$W/install-out" "$DATA"/logs/* 2> /dev/null)" "" "nor in what was printed, nor in logs/"
+same "$(grep -rlF -- "$C" "$H" 2> /dev/null)" "" "nor in any file under the home folder"
+
+# Paired: the screen erased
+DEV=dqrcodetest23
+printf 'auster-record 1\nlabel\tipad\n' > "$DATA/door/names/$DEV"
+mark "$S" paired device "$DEV"
+ended "$PID"; same "$?" 0 "auster pair: exit 0 once the device paired"
+[ "$(tail -c ${#LEAVE} "$W/scr")" = "$LEAVE" ] && ok "then the screen erased, the alternate screen left and the scrollback erased" ||
+  bad "the end of the screen: $(tail -c 64 "$W/scr" | cat -v)"
+grep -qxF "Paired with this Mac, for Household: ipad." "$W/pair-out" && ok "naming the device" || bad "it said: $(cat "$W/pair-out")"
+grep -qF "$COLOURS" "$W/pair-out" && bad "auster pair printed a code on its standard output" || ok "its standard output holds no code"
+grep -qF -e "$TL" -e "$PL" "$W/pair-out" && bad "auster pair printed a link" || ok "and no link"
+
+# A closed window
+pair_bg "$W/scr2" "$W/pair-out2"
+S2=$(session) || bad "the second run made no session"
+on_screen "$W/scr2" "start#$S2." || bad "the second run drew no trust code"
+kill -HUP "$PID"
+ended "$PID" > /dev/null
+[ "$(tail -c ${#LEAVE} "$W/scr2")" = "$LEAVE" ] && ok "ended by a closed window (HUP), it erases the screen and leaves it" ||
+  bad "after HUP, the end of the screen: $(tail -c 64 "$W/scr2" | cat -v)"
+
+# `auster key show`, gone
+n=$(wc -l < "$STUB_LOG"); : > "$W/screen"
+auster key show ipad
+same "$RC" 2 "auster key show ipad: exit 2, a command Auster no longer has"
+grep -q '^usage: auster ' "$W/out" && ! grep -qF 'key ' "$W/out" && ok "  ...the usage said, naming no key command" ||
+  bad "  ...said: $(head -n 3 "$W/out")"
+same "$(wc -c < "$W/screen" | tr -d ' ')" 0 "  ...nothing drawn"
+same "$(tail -n +$((n + 1)) "$STUB_LOG" | grep -c '^osascript' | tr -d ' ')" 0 "  ...and the drawing program not run"
 done_

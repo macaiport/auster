@@ -1,0 +1,3 @@
+# file: door/routes.go
+# a new device for every code, cookie or not
+s/^	if curCookie != "" {$/	if false \&\& curCookie != "" {/

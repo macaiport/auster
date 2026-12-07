@@ -1,0 +1,3 @@
+# file: common/auster
+# `auster pair` run with no trust listener (away from home under --any)
+/^au_cmd_pair() {/,/^}/s/^  if \[ "\$AU_DS_TRUST" = - \]; then$/  if false; then/

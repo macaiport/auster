@@ -1,0 +1,3 @@
+# file: common/auster
+# the format number not compared by au_rec_read: a record of any format read as format 1
+/^au_rec_read() {/,/^}/{/^  au_format "\$f" auster-record || return \$?$/d;s/^    if \[ "\$n" = 1 \]; then \[ "\$l" = 'auster-record 1' \] || return 1; continue; fi$/    if [ "$n" = 1 ]; then continue; fi/;}

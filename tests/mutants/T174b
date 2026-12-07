@@ -1,0 +1,3 @@
+# file: door/engine.go
+# Cookie passed on
+s/\[\]string{"Cookie", "Authorization"/[]string{"Authorization"/

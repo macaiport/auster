@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the Host check removed
+s/^	if !l.hostOK(r.Host) {$/	if false {/

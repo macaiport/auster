@@ -1,5 +1,56 @@
 # The front door, first part: pairing, encryption and accounts
 
+> **🔧 As-built (2026-12-05):** built on the branch `front-door`, not merged: `main` was merged into it after v0.1.4
+> (2026-12-07), and the merge into `main` is the owner's call. **Exit criteria 3 and 4 met:** every section 15 test
+> passes, each mutant seen red (`tests/run.sh --mutants`), the whole suite green; the release gate's questions 9 to 12
+> passed on a clean archive of the branch (on the tag at the release); `docs/api.md` written, and the test client
+> (`tests/door-client.sh`) uses only what it says. Criteria 5 (the ease check), 6 (the guide, not rewritten before
+> v0.2.0 is out) and 7 (the release) are to come; M9 is the owner's. **Built:** the program in `door/` (Go 1.27.4,
+> standard library only, with `door/door_test.go`); `common/frontdoor` and `common/frontdoor.src` from
+> `tools/build-frontdoor`; the door job, `common/auster-door`; `auster pair`, `device rename|revoke`, `account
+> add|remove` and `open` (`common/auster`); the engine on 127.0.0.1 alone behind it (`common/auster-engine`); the
+> server check and the check job through it (`common/auster`, `common/auster-check`); the installer's step and the
+> update's move for it (`common/driver.sh`); the release gate's questions 9 to 12 (`tools/release-gate`); the stub
+> engine that listens (`tests/stub-engine.pl`) and the stub front door (`tests/stubs/frontdoor`); T170 to T188 (no
+> T183 or T186) with their mutants; and the older tests rewritten for the front door. Commits `12ac644` to `f5c55b8`
+> and those after it on the branch. **Deviations:** (1) LibreSSL 3.3.6 `genpkey` writes an EC key with explicit curve
+> parameters, which Go refuses ("x509: invalid ECDSA parameters") and RFC 5480 forbids in certificates, so every
+> `genpkey` adds `-pkeyopt ec_param_enc:named_curve` (FD13); (2) `go build` links as `a.out`, so the ad hoc
+> signature's identifier is `a.out` whatever `-o` names, and the build stays reproducible; (3) the program takes
+> `--recipe`, which the door job finds as the engine job does, to name the model in `/v1/models`; (4) a device paired
+> on the loopback listener is recorded `reach loopback` and its credential is good there alone, narrowing section 7's
+> acceptance: every server on 127.0.0.1 receives `auster-local` (RFC 6265, section 8.5), including another account's
+> on the Mac and a sandboxed app's, neither of which can run `auster pair`; devices paired over HTTPS are `reach
+> network`; (5) the HTTPS listener's connection cap holds before plain HTTP is sorted from TLS, so a connection that
+> sends nothing still takes a slot (both from an automated security review of `12ac644`); (6) the proxy has its own
+> transport, with no proxy and compression off, since Go's default asks the engine for gzip itself and undoes it out
+> of sight, which T174 caught on `/props`; (7) `clipboard.js` stays in `AU_PROGRAMS`, unused, so that a rollback to
+> v0.1.3's programs finds it, and a rollback to programs with no front door unloads the door job, deletes its file and
+> its two programs, keeps `door/`, and says every device's old key works again; (8) `door/start` carries the trust
+> step's address (`trust`) and the Mac's name (`name`) beside section 9a's fields, and is written mode 0600; (9)
+> `auster pair` waits at most 30 minutes for a device (`AU_PAIR_LIMIT`; `AU_PAIR_SECS` for tests), since it keeps the
+> display awake; (10) the check job's probe has a result of its own, `door`, for a front door that is down or a
+> `door/probe` it cannot read; (11) the install and the move refuse a Mac with no local hostname, saying where to set
+> it; (12) `tools/mint-id` gains the kinds `a` (account) and `d` (device); (13) the front door's commands refuse
+> beside a record of a newer format (`au_door_ready`), `door/`'s records being among those `au_newer_records` reads;
+> (14) `au_server_check` takes a second start time, for `door/start`, and `au_engine_stop` stops both jobs, the
+> engine's first; (15) `door/engine.keys` has two lines, the front door's key and the check job's probe's; (16) a
+> first install whose `tmutil` cannot leave `door/` out stops at that step, exit 5, with no key written, and the move
+> stops before anything in use changes, exit 3 (`docs/plans/backup.md`, section 4, now names that exception); the
+> install's stop comes after the question's yes and the download, and it stays there (owner, 2026-12-06: "Keep as
+> built"): what was downloaded is kept, so pasting the line again goes on from there; (17) T148 failed on `main` too,
+> on a line of section 7 about Add to Home Screen; the line now points at criterion 6; (18) `auster pair` refuses
+> while the server is stopped, as `update` does, since the front door stops with the engine and its door/start is left
+> saying serving (T87, mutant T87f); (19) `main` was merged in after v0.1.4 (2026-12-07): `auster remove` takes the
+> line out of `~/.zshrc` and `~/.zprofile` beside the door's keys, and the update's questions show the front door's
+> words, then the Terminal line; the front door's T85c and T85d are now T85f and T85g, since v0.1.4 released its own,
+> and T162b names `au_terminal_lines` in the programs-only question, since the line it deleted by position became the
+> front door's words; then the whole suite green (220 test files) and every mutant red (687). Verify against:
+> `door/*.go`, `tools/build-frontdoor`, `tools/release-gate`, `common/auster-door`, `common/auster`
+> (`au_server_check`, `au_engine_stop`, `au_door_ready`, `au_cmd_pair`), `common/auster-engine`,
+> `common/auster-check`, `common/driver.sh` (`au_door_prepare`, `au_step11_door`, `AU_PROGRAMS`), `docs/api.md`,
+> `tests/door-helpers.sh`, `tests/t17*.sh`, `tests/t18*.sh`.
+
 > **Status: a draft, 2026-12-04; check-it'd 2026-12-04 — needs-rework (pass 1); reworked the same day; check-it'd
 > 2026-12-04 — build-ready-with-fixes (pass 2), its fixes folded the same day; check-it'd 2026-12-04 —
 > build-ready-with-fixes (pass 3, a fitted check of that fold), folded the same day. Section 4 measured 2026-12-05, as

@@ -1,3 +1,0 @@
-# file: common/auster
-# no clear on Return: the clipboard said to be cleared, and clipboard.js clear never run
-/^au_cmd_key_copy() {/,/^}/s/^  r=\$(osascript -l JavaScript "\$AU_DATA\/jobs\/clipboard.js" clear "\$count" 2>\/dev\/null)$/  r=cleared/

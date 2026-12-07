@@ -4,9 +4,9 @@
 # file's and section C's says newer (the setting's, au_network_read, takes it as absent, and au_newer_records names
 # it); the jobs' own readers take it as absent (the check job's records of its own,
 # _update/engine and, since U8, _update/withdrawn, as newer); and none rewrites it. Then on an installed Mac: every
-# command of bin/auster that writes
-# refuses while any record is of a newer format, says how to update or remove, and changes nothing; `status` names
-# each such record and says the same; `remove` still works. The driver's half is t95-install-newer.sh.
+# command of bin/auster that writes (the front door's `pair`, `account` and `device` among them; T187 shows the same for
+# door/'s own records) refuses while any record is of a newer format, says how to update or remove, and changes
+# nothing; `status` names each such record and says the same; `remove` still works. The driver's half is t95-install-newer.sh.
 # Mutants: tests/mutants/T95c, T95d and T95e (T95a and T95b are the lock's, T95f the driver's).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
@@ -41,7 +41,7 @@ newer_of local-name big "$DATA/builds/local-name"
 newer_of network same "$DATA/builds/network"
 for f in "$DATA/builds/$IR/hold" "$DATA/_update/noted" "$DATA/builds/local-name" "$DATA/builds/network"; do
   before=$(snapshot "$DATA")
-  for c in stop start restart network 'network --any' 'network --home' update 'people 2' 'key add ipad2' 'key revoke ipad'; do
+  for c in stop start restart network 'network --any' 'network --home' update 'people 2' pair 'account add sam' 'device rename ipad tablet' 'device revoke ipad'; do
     auster $c
     same "$RC" 1 "${f##*/} of a newer format, $c: refused"
     outsays "was written by a newer version of Auster, so this one leaves it as it is." "${f##*/} of a newer format, $c: it says so"

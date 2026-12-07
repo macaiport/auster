@@ -1,0 +1,3 @@
+# file: door/routes.go
+# conv_id passed as is on DELETE
+s/^		conv := streamQuery(r, prefix)$/		conv := ""; if m == http.MethodGet { conv = streamQuery(r, prefix) }/

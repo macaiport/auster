@@ -1,0 +1,3 @@
+# file: door/pair.js
+# the pairing page posting whatever the browser
+s/^  if (\/CriOS|FxiOS/  if (false \&\& \/CriOS|FxiOS/

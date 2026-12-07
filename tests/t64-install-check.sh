@@ -2,8 +2,10 @@
 # leaves the data root, ~/Library/LaunchAgents and ~/.zshrc and ~/.zprofile exactly as they were (snapshot), asks
 # nothing, touches no job, fetches nothing from the model's host, and leaves no temporary folder. Once on a
 # Mac with no Auster, whose account shows the Terminal line (with SHELL=/bin/bash, the command's whole name in the real
-# data root, never the temporary one), once on a Mac where Auster serves, whose ~/.zshrc holds the line, so the account
-# shows none. Mutant: tests/mutants/T64a.
+# data root, never the temporary one), once on a Mac where Auster serves, its front door and engine running, whose
+# ~/.zshrc holds the line, so the account shows none. The question names the front door's address,
+# https://<name>.local, and no port since the front door (docs/plans/front-door.md, section 10), so the clause on the
+# port it would choose is gone (door/ports, which records the ports, is T181's and T184's). Mutant: tests/mutants/T64a.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -35,5 +37,5 @@ before=$(snapshot "$H")
 TMPDIR="$W/tmp/" run_install '' --check "$IR"
 checked "Auster serving"
 grep -qF "  Terminal    " "$W/out" && bad "Auster serving: the account shows a Terminal line" || ok "Auster serving: the line in ~/.zshrc, no Terminal line"
-says "http://test-mac.local:8485/" "Auster serving: the port it would choose is the next free one, since its own engine holds 8484"
+says "  Address     https://test-mac.local, at a port of its own, on the home network" "Auster serving: it names the front door's address"
 done_

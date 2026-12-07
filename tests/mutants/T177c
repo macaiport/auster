@@ -1,0 +1,3 @@
+# file: door/main.go
+# no cap on the log
+s/^	if c.f == nil || c.size+int64(len(b)) > logCap {$/	if c.f == nil {/

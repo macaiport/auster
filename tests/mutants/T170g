@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the User-Agent stored as the label
+s/^		label = defaultLabel(kind, now)$/		label = r.UserAgent()/

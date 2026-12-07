@@ -16,7 +16,7 @@ STUB_NET_DEFAULT=utun0 STUB_NET_SERVICES="Some VPN=|$PORTS" run_install $'no\nno
 cat "$W/out" >> "$W/all"
 same "$RC" 1 "a VPN holding the default route, the question answered no: exit 1"
 says "Install for 4 people? Type yes, another number of people (1 to 4), or no:" "  ...the install came to its question"
-says "  Address     http://test-mac.local:8484/ and http://10.0.0.5:8484/, on the home network" "  ...with the home address"
+says "  Address     https://test-mac.local, at a port of its own, on the home network" "  ...with the home address"
 says "whose router is 00:00:5e:00:53:01. It listens nowhere else: not on another network, and not on a VPN this Mac uses." "  ...the router, and where the server listens"
 same "$(plain_routes)" 0 "  ...and the default route was never read"
 

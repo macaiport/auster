@@ -1,0 +1,3 @@
+# file: common/auster-door
+# the network check skipped: any network with a private address and a route served
+s/^  if \[ "\$ANY" = 1 \] && \[ -n "\$first" \]; then ADDR=\$first; return 0; fi$/  if [ -n "$first" ]; then ADDR=$first; return 0; fi/

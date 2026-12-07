@@ -2,11 +2,13 @@
 # the candidate (the stub engine on the candidate's port) answering every question badly: in turn (this 64 GB Mac cannot
 # hold both builds), exit 3, serving byte for byte as it was, the candidate's descriptor in failed/ (named by the date and
 # the build, with the household's setting and a speed of 0), builds/paused gone, the candidate stopped before the engine
-# job started again, and the server answering a household key on the old build. Side by side (a Mac that holds both),
-# the same, the candidate tested for one person at 8,192, the serving engine restarted after the fail (kickstart -k), and
-# no candidate left running.
+# job started again, and the server answering a household device through the front door on the old build: in turn, the
+# wait for the engine to stop watches the engine's port (door/ports), and ends while the front door keeps listening at
+# serving's, and the server check passes with the front door's start from before the run (docs/plans/front-door.md,
+# sections 9a and 15: The engine's port). Side by side (a Mac that holds both), the same, the candidate tested for one
+# person at 8,192, the serving engine restarted after the fail (kickstart -k), and no candidate left running.
 # Mutants: tests/mutants/T9a (rewrite serving before the test), T9b (in turn, leave the engine job stopped), T9c (side by
-# side, leave the candidate running).
+# side, leave the candidate running), T9d (the wait on serving's port).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -28,12 +30,12 @@ checks() { # LABEL -> what both ways must leave
   same "$(sed -n 2p "$DATA/builds/$IR/failed/$f" | cut -f2) $(sed -n 5p "$DATA/builds/$IR/failed/$f" | cut -f1-4,6)" "$IB1 launch	4	32768	8484	0" \
     "$1: ...a descriptor of order 1 at the household's setting, with a speed of 0"
   [ -e "$DATA/builds/paused" ] && bad "$1: builds/paused is left" || ok "$1: no builds/paused left"
-  c=$(start_on $CPORT); e=$(start_on 8484)
+  c=$(start_on $CPORT); e=$(start_on $EP)
   [ -n "$c" ] && [ "$(arg_of "$c" --alias)" = "$IB1" ] && ok "$1: the candidate was order 1" || bad "$1: no candidate of order 1: [$c]"
   [ -f "$c/stopped" ] && [ ! -f "$STUB_ENGINE_DIR/ports/$CPORT" ] && ok "$1: the candidate is stopped" || bad "$1: the candidate is still running"
   [ -f "$c/stopped" ] && [ "$(cut -d' ' -f1 "$c/stopped")" -le "$(cat "$e/started")" ] && ok "$1: ...before the engine served again" ||
     bad "$1: the candidate stopped at $(cat "$c/stopped" 2>/dev/null), the engine started at $(cat "$e/started")"
-  same "$(arg_of "$e" --alias) $(ask_engine "$(key_of ipad)")" "$IB2 200" "$1: the server answers a household key, on order 2"
+  same "$(arg_of "$e" --alias) $(ask_door "$(cred_of ipad)")" "$IB2 200" "$1: the server answers a household device through the front door, on order 2"
 }
 
 # --- in turn
@@ -42,7 +44,7 @@ update_run $'yes\n'
 same "$RC" 3 "in turn, a candidate that fails its test: exit 3"
 says "This Mac cannot hold both builds at once: the server stops while build $IB1 is tested." "  ...the server stopped for the test"
 says "Build $IB1 did not pass the recipe's test on this Mac. The recipe household stays on build $IB2." "  ...it says the test failed"
-says "The server answered on build $IB2" "  ...and the server check passed on the old build"
+says "The server answered through its front door on build $IB2" "  ...and the server check passed on the old build"
 checks "in turn"
 same "$(arg_of "$(start_on $CPORT)" -c) $(arg_of "$(start_on $CPORT)" -np)" "131072 4" "in turn: the candidate tested at the household's setting"
 

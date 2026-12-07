@@ -1,8 +1,9 @@
 # T67: the question (B3 step 6). A no: exit 1, nothing asked of the model's host, no job touched, and the
 # home folder as it was before the run (the data root this run made is gone). A smaller number of people
 # chooses again and asks again. A yes: the question named the download's size and roughly how long it
-# takes, the memory, the people and their context, the address, the home network, plain HTTP, the account,
-# the sleep setting and the firewall, and on a laptop the lid. Mutants: tests/mutants/T67a and T67b.
+# takes, the memory, the people and their context, the address by https:// (front-door.md, section 10), the
+# home network, that each device pairs once and what it sends is encrypted, the account, the sleep setting and the
+# firewall, and on a laptop the lid. Mutants: tests/mutants/T67a and T67b.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -30,9 +31,12 @@ says "  Download    standin-a.gguf from Hugging Face ($REPO_A): 3,400 bytes in a
 says "At the speed this Mac fetched the engine, that takes under a minute." "roughly how long it takes"
 says "The engine will hold 44.6 GB of this Mac's 64.0 GB of memory, 44.1 GB of it on the GPU." "the memory"
 says "  People      4 people at a time, each with a context of 32,768 tokens." "the people and their context"
-says "  Address     http://test-mac.local:8484/ and http://10.0.0.5:8484/, on the home network" "the address"
+says "  Address     https://test-mac.local, at a port of its own, on the home network" "the address, by https:// and the .local name"
 says "whose router is 00:00:5e:00:53:01. It listens nowhere else: not on another network, and not on a VPN this Mac uses." "the home network"
-says "  Plain HTTP  Anyone on that Wi-Fi who sets out to can read what is sent, the devices' keys included." "plain HTTP"
+says "  Devices     Each device pairs once, with \`auster pair\`, which starts when the install ends. What it sends" "each device pairs once"
+says "              is encrypted, and nobody else on the network can read it." "  ...and what it sends is encrypted"
+q=$(sed -n '/^Auster is ready to install/,/^Install for /p' "$W/out")
+case "$q" in *http://*) bad "an http:// address in the question: $q" ;; "") bad "no question in the output" ;; *) ok "  ...and no http:// address in the question" ;; esac
 says "  Account     The engine runs as tester, with that account's files, and with no sandbox." "the account"
 says "  Sleep       This Mac sleeps after 1 minute idle, and a sleeping Mac does not answer." "the sleep setting"
 says "  Firewall    off." "the firewall"

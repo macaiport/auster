@@ -1,0 +1,3 @@
+# file: common/auster
+# the code added to the trust link
+s/^  link="http:\/\/\$AU_DS_TRUST:\$AU_DP_OLD\/start#\$s\.\$fp"$/  au_code_new "${AU_AC_IDS[$ac]}" "$label" "$s" "$AU_CODE_LIFE"; link="http:\/\/$AU_DS_TRUST:$AU_DP_OLD\/start#$s.$fp.$AU_CODE"/

@@ -12,14 +12,17 @@
 # tree: passed over before the question (exit 3); with the engine job's last start engine-hash besides, the stub engine
 # not listening: no kickstart, exit 3, not 4. (iv) The publisher's HEAD answering 404 for a changed model: passed over
 # before the question, nothing deleted. (v) The download cut short after the yes: exit 3, the part kept, no kickstart,
-# the stub engine still answering, no stamp, and with kept/ empty and no jobs/previous/ the installer line named and not
-# `auster rollback` (xii's first clause). (vi) The disk below the floor with what is left of the model's download (its
-# part counted): passed over for room, naming `auster cleanup`. (xii) The words by state: with no stamp when the run
-# began, "paste the line again ... or remove it", no key shown and still no stamp; a no says "pasting the installer line
-# again offers this again", exit 1, nothing changed. (xiv) `auster people` with a changed template: refused before any
-# restart, naming the installer line, no kickstart, serving byte for byte, exit 1. (xv) A failed/ entry of another build
-# present: the repair fetches serving's model, not the failed entry's. (xvii) A recipe section C passes over (fit) with
-# a changed template: repaired as a repair alone, one check, exit 0.
+# the stub engine still answering a household device through the front door, no stamp, and with kept/ empty and no
+# jobs/previous/ the installer line named and not `auster rollback` (xii's first clause). (vi) The disk below the floor
+# with what is left of the model's download (its part counted): passed over for room, naming `auster cleanup`. (xii) The
+# words by state: with no stamp when the run began, "paste the line again ... or remove it", no QR code drawn and still
+# no stamp; a no says "pasting the installer line again offers this again", exit 1, nothing changed. (xiv) `auster
+# people` with a changed template: refused before any restart, naming the installer line, no kickstart, serving byte for
+# byte, exit 1. (xv) A failed/ entry of another build present: the repair fetches serving's model, not the failed
+# entry's. (xvii) A recipe section C passes over (fit) with a changed template: repaired as a repair alone, one check,
+# exit 0.
+# Each kickstart counted is counted per label: a restart is one of the engine's job and one of the front door's, which
+# is restarted with it (docs/plans/front-door.md, section 10), and each check is made through the front door.
 # Mutants: tests/mutants/T118a (au_update_check ignores the engine job's start code), T118b (take the file's URL and
 # size from _update/registry), T118c (restart a recipe whose repair failed), T118d (decide what the Mac holds by the
 # file existing: no HEAD for a changed model), T118e (no disk rule for a repair's download), T118k (pass the recipe over
@@ -64,7 +67,10 @@ engine_again() { # -> the stub engine answering, and the engine job started agai
   for i in $(seq 150); do engine_alive && return 0; sleep 0.1; done
   bad "the engine did not start again: $(tail -n 5 "$DATA/logs/engine.log")"
 }
-kicks() { job_calls "$1" | grep -o 'launchctl kickstart' | wc -l | tr -d ' '; }
+kicks() { # N -> how many times the engine's job and the front door's were each kickstarted after line N of STUB_LOG: "E D"
+  printf '%s %s' "$(tail -n +$(($1 + 1)) "$STUB_LOG" | grep -c "^launchctl kickstart .*/$EJOB\$")" \
+    "$(tail -n +$(($1 + 1)) "$STUB_LOG" | grep -c "^launchctl kickstart .*/$DJOB\$")"
+}
 mark() { N=$(wc -l < "$STUB_LOG"); rm -rf "$STUB_CURL_DIR/requests"; S0=$(cat "$S"); ST0=$(cat "$ST" 2>/dev/null); }
 hosts() { requests | grep -E 'huggingface|cdn\.example|github\.com/ggml|objects\.example' | tr '\n' ' '; }
 stamp_kept() { same "$(cat "$ST" 2>/dev/null)" "$ST0" "$1: the stamp as it was: no step 15"; }
@@ -77,7 +83,7 @@ mark
 AU_SERVER_CHECK_SECS=4 update_run ''
 same "$RC" 4 "(i) engine-hash with every file matching, the engine not answering: exit 4"
 says "The engine job's last start found a file it checks changed (engine-hash)" "  ...the server is checked for it"
-same "$(kicks "$N")" 1 "  ...the engine started again once"
+same "$(kicks "$N")" "1 1" "  ...the engine started again once, and its front door once"
 stamp_kept "  ..."
 engine_again
 
@@ -118,13 +124,13 @@ update_run $'yes\n'
 same "$RC" 3 "(iii) a changed template in no assets/ of the tree: exit 3"
 says "This version of Auster holds no template with the sha256 build $IB1 names" "  ...passed over, saying so"
 says_not "Fetch the files" "  ...before the question"
-same "$(kicks "$N")" 0 "  ...no restart"
+same "$(kicks "$N")" "0 0" "  ...no restart"
 stamp_kept "  ..."
 start_hash; engine_set '*' behaviour nolisten
 mark
 AU_SERVER_CHECK_SECS=4 update_run $'yes\n'
 same "$RC" 3 "  the same with the engine job's last start engine-hash besides: exit 3, not 4"
-same "$(kicks "$N")" 0 "  ...no kickstart, no check"
+same "$(kicks "$N")" "0 0" "  ...no kickstart, no check"
 stamp_kept "  ..."
 template_on
 engine_again
@@ -151,8 +157,8 @@ mark
 update_run $'yes\n'
 same "$RC" 3 "(v) the model's download cut short after the yes: exit 3"
 same "$(stat -f %z "$DATA/store/$SA.part" 2>/dev/null)" 1000 "  ...the part kept for a resume"
-same "$(kicks "$N")" 0 "  ...no kickstart"
-same "$(ask_engine "$(key_of ipad)")" 200 "  ...the stub engine still answering"
+same "$(kicks "$N")" "0 0" "  ...no kickstart"
+same "$(ask_door "$(cred_of ipad)")" 200 "  ...the stub engine still answering a household device, through the front door"
 stamp_kept "  ..."
 says "Pasting the installer line again fetches it again." "  ...(xii) kept/ empty, no jobs/previous: the installer line named"
 says_not "auster rollback" "  ...and not auster rollback"
@@ -175,7 +181,7 @@ mark
 update_run $'yes\n'
 same "$RC" 3 "(xii) no stamp when the run began, the download cut short again: exit 3"
 says "paste the line again to fetch it again and finish, or remove it with: \"$DATA/bin/auster\" remove" "  ...it names pasting the line again, or removing it"
-same "$(wc -c < "$W/screen" | tr -d ' ')" 0 "  ...no key shown"
+same "$(wc -c < "$W/screen" | tr -d ' ')" 0 "  ...no pairing: no QR code drawn"
 [ -e "$ST" ] && bad "  ...a stamp was written" || ok "  ...and still no stamp"
 cp "$W/stamp" "$ST"
 route_drop https://cdn.example.test/a; curl_route GET https://cdn.example.test/a 200 "$FX/models/standin-a.gguf"
@@ -194,7 +200,7 @@ mark
 ANSWERS=$'yes\n' auster people 2
 same "$RC" 1 "(xiv) auster people 2 with a changed template: exit 1"
 outsays "A file of the build this Mac serves has changed (the template). Pasting the installer line again fetches it again." "  ...refused, naming the installer line"
-same "$(kicks "$N")" 0 "  ...no kickstart"
+same "$(kicks "$N")" "0 0" "  ...no kickstart"
 same "$(cat "$S")" "$S0" "  ...serving byte for byte as it was"
 same "$(sha_of "$DATA/store/$T1")" "$changed" "  ...and nothing repaired"
 template_on
@@ -223,7 +229,8 @@ same "$RC" 0 "(xvii) section C passes the recipe over (fit), its template change
 says "passed over (does not fit)" "  ...the recipe passed over by section C"
 says "Fetch the files of household again now?" "  ...the question a repair's alone"
 same "$(sha_of "$DATA/store/$T1")" "$T1" "  ...the template repaired"
-same "$(kicks "$N")" 1 "  ...one restart, and its check"
-says "The server answered, at 36.9 tokens a second, and refused a request with no key." "  ...which passed"
+same "$(kicks "$N")" "1 1" "  ...one restart, of the engine and of its front door, and its check"
+says "The server answered through its front door, at 36.9 tokens a second, and refused a request with no credential." \
+  "  ...which passed"
 cp -p "$W/mac" "$DATA/builds/mac"
 done_

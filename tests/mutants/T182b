@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the constraint left off the intermediate
+/^nameConstraints = critical, permitted;DNS:local/d

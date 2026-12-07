@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the cookie set with no Max-Age
+s/"__Host-auster=%s; Path=\/; Max-Age=%d; Secure/"__Host-auster=%s; Path=\/; X=%d; Secure/

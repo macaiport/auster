@@ -1,0 +1,4 @@
+# file: common/auster
+# door/ left out of au_newer_records
+/^au_newer_records() {/,/^}/s| "\$AU_DATA"/door/start \\$| \\|
+/^au_newer_records() {/,/^}/{/^    "\$AU_DATA"\/door\/ports "\$AU_DATA"\/door\/accounts/d;/^    "\$AU_DATA"\/door\/sessions\/\* "\$AU_DATA"\/door\/seen\/\*; do$/s/.*/    ; do/;}

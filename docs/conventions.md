@@ -14,10 +14,11 @@
 |---|---|---|---|
 | Everything Auster keeps: programs, builds, models, engines, keys, records, logs | `~/Library/Application Support/Auster/`, the data root, with a marker file `.auster-data-root` | 0700, this account's; every folder in it, at any depth, this account's and writable by nobody else; no link in it may lead to a folder, outside an engine's unpacked tree (links to files are read as absent) | v0.1 plan B1, D3.1 (ownership) |
 | The `auster` command | the data root's `bin/` | 0755 inside the 0700 root | B3 step 3, B6 |
-| Device keys and the engine's key file | the data root's `keys/` | 0600 each, in a 0700 folder | B7 |
+| Device keys and the engine's key file, through v0.1.3 | the data root's `keys/`, deleted by the move to the front door once its check passes | 0600 each, in a 0700 folder | B7; `docs/plans/front-door.md` section 13 |
+| The front door's folder: its authority and certificate, the engine's and the probe's keys, accounts, devices, pairing sessions, its records | the data root's `door/`, made whole as a hidden `.door.new.<pid>` and renamed into place, left out of Time Machine before any key is written into it | 0600 each, in 0700 folders; the root's key deleted once it has signed the intermediate | `docs/plans/front-door.md` sections 8, 9 and 13 |
 | Model files and engine archives | the data root's `store/`, named by sha256, read-only | 0444 | D3.1 |
-| The two background jobs | `~/Library/LaunchAgents/local.auster.engine.plist` and `local.auster.check.plist`; the folder made when missing; each file written as a hidden `.<label>.plist.new.<pid>` beside it, then renamed into place | the account's | B4, B5 |
-| Whether each job is switched on | launchd's own record, by label, written by `launchctl enable` and `disable`; macOS keeps it outside the home folder, and `auster remove` leaves both labels marked enabled, since it can set that record but not delete it | macOS's | B4, B8 |
+| The three background jobs | `~/Library/LaunchAgents/local.auster.engine.plist`, `local.auster.door.plist` and `local.auster.check.plist`; the folder made when missing; each file written as a hidden `.<label>.plist.new.<pid>` beside it, then renamed into place | the account's | B4, B5; `docs/plans/front-door.md` section 7 |
+| Whether each job is switched on | launchd's own record, by label, written by `launchctl enable` and `disable`; macOS keeps it outside the home folder, and `auster remove` leaves every label marked enabled, since it can set that record but not delete it | macOS's | B4, B8 |
 | The line that lets Terminal find `auster`, added on the install's yes or an update's yes | the end of `~/.zshrc`, marked "added by Auster", written through a hidden `~/.zshrc.auster-new.<pid>` made 0600 and renamed into place; never written into a file Auster may not change (a link, not a regular file, not the account's own, or not both readable and writable by it), where the line is printed instead. Versions before v0.1.4 wrote it at the end of `~/.zprofile`, where it may still be. `auster remove` takes it out of both files where it is unchanged, the file itself deleted when nothing else is left in it | as it was; 0644 when Auster creates the file | B6; `docs/plans/terminal.md` |
 | The app (built, not yet released) | `~/Applications/Auster.app`, always a whole bundle: built beside it as a hidden `.Auster.app.new.<pid>` and renamed into place, the one it replaces renamed `.Auster.app.old.<pid>` first and then deleted; its four files also kept in the data root's `app/`, from which `auster app` writes it again | the account's; `~/Applications/` made 0700 when missing, never deleted | `docs/plans/app.md` sections 3 and 5 |
 | A report (built, not yet released) | `~/auster-report.txt`, shown in full first by `auster report`, which the person reads and sends or not; written as a hidden `.auster-report.txt.XXXXXX` beside it, made by `mktemp`, and renamed into place with `mv -h`, so that a link at that name is replaced and never followed; the hidden file removed when the write fails and on any exit (`au_rep_clean`, in `bin/auster`'s EXIT trap) | 0600 | `docs/plans/report.md` |
@@ -30,10 +31,10 @@ since Auster runs as the person and nothing in it runs as root (AD15); iCloud Dr
 
 ### Names
 
-- **Identifiers:** the jobs' labels `local.auster.engine` and `local.auster.check`, which, like the data
-  root's path and the line that lets Terminal find `auster` (its text, and its two places, `~/.zshrc` and
-  `~/.zprofile`), can never change once anyone has installed (D3.9); and the app's
-  `local.auster.app` (`docs/plans/app.md` section 12; kept by the owner, 2026-11-28, for a signed app too),
+- **Identifiers:** the jobs' labels `local.auster.engine`, `local.auster.check` and, from the front door,
+  `local.auster.door`, which, like the data root's path and the line that lets Terminal find `auster` (its text,
+  and its two places, `~/.zshrc` and `~/.zprofile`), can never change once anyone has installed (D3.9); and the
+  app's `local.auster.app` (`docs/plans/app.md` section 12; kept by the owner, 2026-11-28, for a signed app too),
   which joins that list when the app ships.
 - **Ids in records:** minted, opaque, never reused; a person sees a label and a date (A1, A2, D3.1).
 - **Files a person sees:** plain English with spaces and capitals (`Update Auster.command`, `Auster.app`);
