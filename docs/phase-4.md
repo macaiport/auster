@@ -14,7 +14,7 @@ stopped.
 | M5 | **Measured 2026-12-04**, below |
 | M6 | **Measured 2026-12-04**, below; the firewall's half 2026-12-05 |
 | M7, M8 | Not pursued (below) |
-| M9 | **Begun 2026-12-09**, below: the app is built, not yet on a phone |
+| M9 | **Begun 2026-12-09**, below: measured on the Mac, not yet on a phone |
 | Section 11's two, by tool | **Measured 2026-12-05**, below: a delete frees the slot; `.svg` joins the page's patterns |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
@@ -264,18 +264,26 @@ and no other. The server needed no change for it. It builds for iOS 17 and later
 phone, and the Mac has no iOS Simulator runtime. The half that holds the codes, the key and the web view also builds
 as a Mac app (M9Mac), so that a tool can try it first.
 
-**On the Mac so far (macOS 27.2).**
-- **The trust step with no profile:** from the trust code read, the Mac's key was accepted by its fingerprint at
-  0.50 s, and the trust page said the device trusts the Mac at 0.62 s. `auster pair` then drew the pairing code.
-- **Then macOS refused the Mac's `.local` name to the web view:** the pairing page failed 7 s later with
-  `NSURLErrorDomain` -1006, which the system log gives as `DNS Error: PolicyDenied`, and every run after it failed
-  from the start. That is macOS's Local Network privacy, the owner's to allow (System Settings, Privacy & Security,
-  Local Network). Apple's TN3179, which the plan's section 6a rests on, says that traffic from a web view does not
-  need that access; here it did. Whether iOS asks too is for the phone to show: it would be a second prompt beside
-  the camera's. The app now tries a page again each second, since a first load may fail while iOS asks.
-- **Not shown yet:** pairing finished, the app opened again still paired, a streamed answer, another key refused, and
-  the system's own refusal with no pin. The first run's two "refused" cases had passed because the name was not found,
-  which proves nothing; the harness now counts only a refusal for the certificate, and says "not reached" otherwise.
+**On the Mac (2026-12-09, macOS 27.2), `m9.sh mac`, every case as it should be:**
+
+| Case | What happened |
+|---|---|
+| Both codes, through the real `auster pair` | Paired. The first run waited about 4 s for the owner's answer below, then went from the pairing code to the chat page in 0.24 s; in a second run, already paired, the trust code to the chat page took 0.82 s. No profile, no certificate warning |
+| A streamed answer in the web view (the first run) | 41 reads for 42 events, the first at 1.4 s and the last at 4.9 s: passed on as it was written |
+| Opened again, a new process | The chat page in 0.23 s, still paired |
+| Another key's fingerprint | Refused, nothing shown |
+| No pin | Refused by the system for its certificate (-1202): the pin is what lets the app in |
+| Another key's fingerprint, the chat page stored from before | The page's own service worker showed its stored copy; all 8 connections were refused and nothing was answered |
+
+- **Local Network permission.** macOS asked whether the app may reach the local network, though Apple's TN3179, which
+  the plan's section 6a rests on, says that traffic from a web view does not need that access. Answered no, the Mac's
+  `.local` name is refused to the web view (`NSURLErrorDomain` -1006; `DNS Error: PolicyDenied` in the system log) and
+  stays refused; answered yes, everything above works, the first load waiting for the answer. Whether iOS asks too is
+  for the phone to show: it would be a second prompt beside the camera's. The app tries a page again each second.
+- **For the app's plan:** a stored page hides that the Mac is not the one it paired with, or cannot be reached, so the
+  app has to say so itself.
+- **A fault of the harness, fixed:** its first "refused" cases passed because the name was not found, which proves
+  nothing. It now counts only a refusal for the certificate, in a web view that has stored nothing.
 
 ## Section 11's two measurements by tool (2026-12-05)
 

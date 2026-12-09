@@ -8,12 +8,15 @@
 #
 #   m9.sh start <model.gguf>   the data root, the authority, both jobs
 #   m9.sh mac                  the app's shared half on this Mac, through the real `auster pair`: paired; opened again;
-#                              another key refused; no pin, so the system's own answer. macOS asks whether M9Mac may
-#                              reach the local network (System Settings, Privacy & Security, Local Network), which is
-#                              the owner's to answer; exit 3 in a case means the Mac was not reached. Built only when
-#                              its sources changed, so that the answer stands for the next run
+#                              another key refused; no pin, so the system's own answer; another key with the page
+#                              already stored. macOS asks whether M9Mac may reach the local network, which is the
+#                              owner's to answer; exit 3 in a case means the Mac was not reached. Built only when its
+#                              sources changed, so that the answer stands for the next run
+#   m9.sh ask                  on the owner's word: macOS's question about M9Mac and the local network, asked anew. macOS
+#                              keeps the answer by the app's identifier, so this builds M9Mac with a new one
 #   m9.sh app                  a copy of app/ in the run folder, opened in Xcode, so that the team chosen there for
 #                              signing never reaches the repo
+#   m9.sh install              that copy built with the team chosen in Xcode, and put on the connected iPhone
 #   m9.sh pair                 `auster pair` on this terminal, for the iPhone
 #   m9.sh log [reset]          the app's log from the iPhone, after opening it again for the timed check (reset: the app
 #                              made to forget the Mac instead); the iPhone connected and unlocked
@@ -78,6 +81,38 @@ wait_link() {  # $1 the screen's file, $2 the link's start: the last such link d
   return 1
 }
 
+phone() {  # -> DEV, the first iPhone connected to this Mac
+  xcrun devicectl list devices --json-output "$RUN/devices.json" > /dev/null 2>&1
+  DEV=$(/usr/bin/python3 -c 'import json, sys
+for d in json.load(open(sys.argv[1]))["result"]["devices"]:
+    if d["hardwareProperties"].get("deviceType") == "iPhone" and d["connectionProperties"].get("pairingState") == "paired":
+        print(d["identifier"]); break' "$RUN/devices.json" 2> /dev/null)
+  rm -f "$RUN/devices.json"
+  [ -n "$DEV" ] || { echo "no iPhone is connected and paired with this Mac" >&2; return 1; }
+}
+
+build_mac() {  # $A, M9Mac, when it is missing or its sources changed; its identifier ends in $RUN/mac-id's number
+  local id m="$A/Contents/MacOS/M9Mac"
+  id="$BUNDLE.mac$(cat "$RUN/mac-id" 2> /dev/null)"
+  [ -x "$m" ] && [ -z "$(find "$HERE/app/Sources/Door.swift" "$HERE/app/Mac" "$HERE/app/Info.plist" -newer "$m" -type f)" ] &&
+    return
+  mkdir -p "$A/Contents/MacOS"
+  cp "$HERE/app/Info.plist" "$A/Contents/Info.plist"
+  plutil -insert CFBundleIdentifier -string "$id" "$A/Contents/Info.plist" &&
+    plutil -insert CFBundleExecutable -string M9Mac "$A/Contents/Info.plist" &&
+    plutil -insert CFBundleName -string M9Mac "$A/Contents/Info.plist" &&
+    plutil -insert CFBundlePackageType -string APPL "$A/Contents/Info.plist" &&
+    xcrun -sdk macosx swiftc -parse-as-library -swift-version 5 -target arm64-apple-macos14.0 \
+      -o "$m" "$HERE/app/Sources/Door.swift" "$HERE/app/Mac/Mac.swift" &&
+    codesign -s - --force "$A" 2> /dev/null || { echo "the harness did not build" >&2; exit 1; }
+}
+
+mac() {  # ARGS: M9Mac run as an app of its own, then what it printed
+  : > "$RUN/mac.out"
+  open -n -W --stdout "$RUN/mac.out" --stderr "$RUN/mac.out" "$A" --args "$@"
+  cat "$RUN/mac.out"
+}
+
 case "${1:-}" in
 start)
   [ $# -eq 2 ] && [ -f "$2" ] || { echo "usage: $0 start <model.gguf>" >&2; exit 2; }
@@ -117,17 +152,7 @@ start)
 mac)
   running
   A="$RUN/M9Mac.app" FP=$(fp_of "$DOOR/tls/server.crt") HOMEURL="https://$NAME:$SPORT/"
-  M="$A/Contents/MacOS/M9Mac"
-  if [ ! -x "$M" ] || [ -n "$(find "$HERE/app/Sources/Door.swift" "$HERE/app/Mac" "$HERE/app/Info.plist" -newer "$M" -type f)" ]; then
-    mkdir -p "$A/Contents/MacOS"
-    cp "$HERE/app/Info.plist" "$A/Contents/Info.plist"
-    plutil -insert CFBundleIdentifier -string "$BUNDLE.mac" "$A/Contents/Info.plist" &&
-      plutil -insert CFBundleExecutable -string M9Mac "$A/Contents/Info.plist" &&
-      plutil -insert CFBundlePackageType -string APPL "$A/Contents/Info.plist" &&
-      xcrun -sdk macosx swiftc -parse-as-library -swift-version 5 -target arm64-apple-macos14.0 \
-        -o "$A/Contents/MacOS/M9Mac" "$HERE/app/Sources/Door.swift" "$HERE/app/Mac/Mac.swift" &&
-      codesign -s - --force "$A" 2> /dev/null || { echo "the harness did not build" >&2; exit 1; }
-  fi
+  build_mac
   mkdir -p "$RUN/other"
   eval "$(sed -n '/^au_door_authority() {/,/^}/p' "$REPO/common/driver.sh")"
   au_door_authority "$RUN/other" "$NAME" && OTHER=$(fp_of "$RUN/other/server.crt") && rm -f "$RUN/other"/*.key || exit 1
@@ -139,19 +164,40 @@ mac)
   ( L=$(wait_link "$RUN/screen" 'https://') && (umask 077; echo "$L" > "$RUN/pair-link.t") &&
     mv "$RUN/pair-link.t" "$RUN/pair-link" ) &
   {
-    echo "== paired through the two codes"; "$M" pair "$T" "$RUN/pair-link"; echo "exit $?"
+    echo "== paired through the two codes"; mac pair "$T" "$RUN/pair-link"
     sleep 1; kill $PAIR 2> /dev/null; wait $PAIR 2> /dev/null
     echo "auster pair said:"; cat "$RUN/pair.out"
-    echo "== opened again, a new process"; "$M" again "$HOMEURL" "$FP"; echo "exit $?"
-    echo "== another key's fingerprint"; "$M" refused "$HOMEURL" "$OTHER"; echo "exit $?"
-    echo "== no pin: the system's own answer"; "$M" refused "$HOMEURL" -; echo "exit $?"
+    echo "== opened again, a new process"; mac again "$HOMEURL" "$FP"
+    echo "== another key's fingerprint"; mac refused "$HOMEURL" "$OTHER"
+    echo "== no pin: the system's own answer"; mac refused "$HOMEURL" -
+    echo "== another key's fingerprint, with what the first case stored"; mac cached "$HOMEURL" "$OTHER"
   } 2>&1 | tee -a "$RUN/summary.txt"
   rm -f "$RUN/pair-link" "$RUN/screen"
+  ;;
+ask)
+  running
+  A="$RUN/M9Mac.app"
+  echo $(($(cat "$RUN/mac-id" 2> /dev/null || echo 1) + 1)) > "$RUN/mac-id"
+  rm -rf "$A"
+  build_mac
+  mac ask "https://$NAME:$SPORT/" "$(fp_of "$DOOR/tls/server.crt")"
   ;;
 app)
   running
   rm -rf "$RUN/app"
   cp -R "$HERE/app" "$RUN/app" && open -a Xcode "$RUN/app/M9.xcodeproj"
+  ;;
+install)
+  running
+  TEAM=$(sed -n 's/.*DEVELOPMENT_TEAM = "*\([A-Z0-9]*\)"*;.*/\1/p' "$RUN/app/M9.xcodeproj/project.pbxproj" 2> /dev/null | head -n 1)
+  [ -n "$TEAM" ] || { echo "no team chosen yet: $0 app, then Signing & Capabilities, Team" >&2; exit 1; }
+  phone || exit 1
+  ( cd "$RUN/app" && xcodebuild -project M9.xcodeproj -target M9 -sdk iphoneos -allowProvisioningUpdates \
+    -allowProvisioningDeviceRegistration SYMROOT="$RUN/build" OBJROOT="$RUN/build" build ) > "$RUN/build.log" 2>&1 ||
+    { grep 'error:' "$RUN/build.log" | sort -u; exit 1; }
+  xcrun devicectl device install app --device "$DEV" "$RUN/build/Debug-iphoneos/Auster test.app" > "$RUN/install.log" 2>&1 ||
+    { grep -i error "$RUN/install.log"; exit 1; }
+  echo "Auster test is on the iPhone"
   ;;
 pair)
   running
@@ -159,10 +205,7 @@ pair)
   ;;
 log)
   running
-  DEV=$(xcrun devicectl list devices --json-output "$RUN/devices.json" > /dev/null 2>&1
-    plutil -extract result.devices.0.identifier raw -o - "$RUN/devices.json" 2> /dev/null)
-  rm -f "$RUN/devices.json"
-  [ -n "$DEV" ] || { echo "no iPhone is connected" >&2; exit 1; }
+  phone || exit 1
   if [ "${2:-}" = reset ]; then set -- -reset YES; else set -- -check YES; fi
   xcrun devicectl device process launch --terminate-existing --device "$DEV" $BUNDLE "$@" > /dev/null || exit 1
   sleep 30
@@ -176,11 +219,12 @@ stop)
     i=0; while launchctl print "$D/$l" > /dev/null 2>&1 && [ $i -lt 40 ]; do sleep 0.5; i=$((i + 1)); done
     launchctl print "$D/$l" > /dev/null 2>&1 && echo "$l is still loaded" >&2
   done
-  [ -x "$RUN/M9Mac.app/Contents/MacOS/M9Mac" ] && "$RUN/M9Mac.app/Contents/MacOS/M9Mac" forget
-  rm -rf "$H" "$RUN/app" "$RUN/M9Mac.app"
+  A="$RUN/M9Mac.app"
+  [ -d "$A" ] && mac forget
+  rm -rf "$H" "$RUN/app" "$RUN/build" "$RUN/M9Mac.app"
   rm -f "$CUR"
   echo "stopped; the test data root, its keys and the copies deleted; run folder: $RUN"
   echo "On the iPhone, delete the app Auster test."
   ;;
-*) echo "usage: $0 start <model.gguf> | mac | app | pair | log [reset] | stop" >&2; exit 2 ;;
+*) echo "usage: $0 start <model.gguf> | mac | ask | app | install | pair | log [reset] | stop" >&2; exit 2 ;;
 esac

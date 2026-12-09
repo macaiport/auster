@@ -267,8 +267,8 @@ door job makes a new certificate at its start when the Mac's name has changed or
 credential and the fingerprint of the front door's key in the device's Keychain, and shows the engine's chat page in
 a web view that trusts that one key (way D). No authority, nothing in Settings, no warning. Pages loaded in a web
 view need no Local Network permission ("Traffic originating from WKWebView ... doesn't require local network
-access", TN3179), though macOS 27.2 refused one the Mac's name for want of it (M9, 2026-12-09, `docs/phase-4.md`; iOS
-not yet measured); the app asks for it only if its own code reaches the Mac, and it sets `NSAllowsLocalNetworking`,
+access", TN3179), though macOS 27.2 asked for it and refused the Mac's name without it (M9, 2026-12-09, `docs/phase-4.md`;
+iOS not yet measured); the app asks for it only if its own code reaches the Mac, and it sets `NSAllowsLocalNetworking`,
 which iOS 17 and later need to reach an address. A device without the app (Android, a guest's laptop) keeps A's
 step.
 
