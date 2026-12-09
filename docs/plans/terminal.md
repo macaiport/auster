@@ -19,14 +19,17 @@
 > `au_zprofile_may`; the copy is made by `au_zprofile_copy`. **(4)** The words review (exit criterion 3) changed one
 sentence of section 4: `use.html`'s says the line "is not in `~/.zshrc`, or Terminal on this account does not read
 that file", since with another shell the line can be there and not read. Exit criteria 1 to 3 and 6 are met at the build. **Released
-> as v0.1.4 on 2026-12-06** (`4e85cf6`, `docs/release.md`): criterion 7 met; of criterion 4, the update's question on
-> the development Mac showed the Terminal line and its yes added the line to `~/.zshrc`, and the new windows and
-> `~/.zprofile` are the owner's to check; 5 waits for a second Mac's install. `report` was merged into the branch on 2026-12-03 (`9d9a39e`); section 1's cites stay those
-> of `f643552`, and the functions named below are where to look now. **Verify against:** `common/auster` (`au_zprofile_may`, `au_zprofile_copy`,
-> `au_zprofile_add`, `au_zprofile_remove`, `au_tmp_clean`, `au_remove`), `common/driver.sh` (`au_terminal_lines`,
-> `au_step6_question`, `au_update_question`, `au_update_programs_question`, `au_update_yes`, `au_update_line`, the
-> `remove` branch of `au_main`), `tests/t161-install-terminal-line.sh`, `tests/t162-update-terminal-line.sh`,
-> `tests/t24-update-recipes.sh`, `tests/t85-remove.sh`, `tests/t86-remove-refuses.sh`, `tests/t64-install-check.sh`.
+> as v0.1.4 on 2026-12-06** (`4e85cf6`, `docs/release.md`): criterion 7 met, and criterion 4: the update's question on
+> the development Mac showed the Terminal line and its yes added the line to `~/.zshrc`; checked by tool on
+> 2026-12-09, a tab of a terminal built into another app found `auster`, and so did zsh started bare as a login shell,
+> as a new Terminal window starts it, and as one that is not; `~/.zprofile` was last changed before the update. 5
+> waits for a second Mac's install. `report` was merged into the branch on 2026-12-03 (`9d9a39e`); section 1's cites
+> stay those of `f643552`, and the functions named below are where to look now. **Verify against:** `common/auster`
+> (`au_zprofile_may`, `au_zprofile_copy`, `au_zprofile_add`, `au_zprofile_remove`, `au_tmp_clean`, `au_remove`),
+> `common/driver.sh` (`au_terminal_lines`, `au_step6_question`, `au_update_question`, `au_update_programs_question`,
+> `au_update_yes`, `au_update_line`, the `remove` branch of `au_main`), `tests/t161-install-terminal-line.sh`,
+> `tests/t162-update-terminal-line.sh`, `tests/t24-update-recipes.sh`, `tests/t85-remove.sh`,
+> `tests/t86-remove-refuses.sh`, `tests/t64-install-check.sh`.
 
 ## 1. What happened, and what the code does today
 

@@ -9,8 +9,8 @@ The free pieces for running AI at home already exist: engines, open model weight
 them together takes a weekend in Terminal. Auster aims to do that assembly once, as curated recipes.
 A pasted line installs a recipe, and the result is something a household can leave running.
 
-**Status, 2026-12-04: an alpha.** The first release, v0.1.0, came out on 2026-12-02, and v0.1.1 to
-v0.1.3 have followed ([CHANGELOG.md](CHANGELOG.md)). The first recipe, a household assistant, runs on the
+**Status, 2026-12-09: an alpha.** The first release, v0.1.0, came out on 2026-12-02, and v0.1.1 to
+v0.1.4 have followed ([CHANGELOG.md](CHANGELOG.md)). The first recipe, a household assistant, runs on the
 development Mac, which has taken each release, and is in daily use in one household. No one else has been
 asked to install it yet: adding a device to it is still too fiddly to hand to a tester, and a later phase
 makes that simple first ([SPEC.md](SPEC.md)).
@@ -34,7 +34,7 @@ belong to them.
 - **It updates itself, on your word:** one small check a day, a plain account of what changed,
   and nothing downloaded or installed without a yes.
 
-**What v0.1.3 does of this:** all five, for one recipe, the household assistant. A second recipe, for coding in
+**What v0.1.4 does of this:** all five, for one recipe, the household assistant. A second recipe, for coding in
 an editor on the same Mac, is planned (phase 3 in [SPEC.md](SPEC.md)). It has been measured on one Mac only
 (below), so how it adapts to a Mac with less memory is worked out by its rule but not yet seen. And updates have
 so far been taken only on the development Mac, not yet by `auster update` on a Mac installed from an earlier

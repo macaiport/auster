@@ -4,10 +4,10 @@
 > merged into `main` on 2026-12-07 (owner: "Merge."), not yet released. **Exit criteria 3 and 4 met:** every section
 > 15 test passes, each mutant seen red (`tests/run.sh --mutants`), the whole suite green; the release gate's questions
 > 9 to 12 passed on a clean archive of the branch (on the tag at the release); `docs/api.md` written, and the test
-> client (`tests/door-client.sh`) uses only what it says. Criteria 5 (the ease check), 6 (the guide, not rewritten
-> before v0.2.0 is out) and 7 (the release) are to come; M9 is the owner's. **Built:** the program in `door/` (Go
-> 1.27.4, standard library only, with `door/door_test.go`); `common/frontdoor` and `common/frontdoor.src` from
-> `tools/build-frontdoor`; the door job, `common/auster-door`; `auster pair`, `device rename|revoke`, `account
+> client (`tests/door-client.sh`) uses only what it says. Criteria 5 (the ease check), 6 (the guide, rewritten before
+> the release and published after it) and 7 (the release) are to come; M9 is the owner's. **Built:** the program in
+> `door/` (Go 1.27.4, standard library only, with `door/door_test.go`); `common/frontdoor` and `common/frontdoor.src`
+> from `tools/build-frontdoor`; the door job, `common/auster-door`; `auster pair`, `device rename|revoke`, `account
 > add|remove` and `open` (`common/auster`); the engine on 127.0.0.1 alone behind it (`common/auster-engine`); the
 > server check and the check job through it (`common/auster`, `common/auster-check`); the installer's step and the
 > update's move for it (`common/driver.sh`); the release gate's questions 9 to 12 (`tools/release-gate`); the stub

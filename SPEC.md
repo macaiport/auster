@@ -190,8 +190,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    replace `open`). It needs a Mac still on an older version when `release` moves: step 5 leaves the Mac it runs on
    at the new version, `auster update` refuses when nothing is waiting (`au_cmd_update`), and `auster rollback` no
    longer gives back the earlier programs once the server check has passed (it deletes `jobs/previous/`). A second
-   Mac is expected within days: v0.1.3 was published before it came (owner, 2026-12-04), so it installs v0.1.3
-   from the release line and takes v0.1.4 by `auster update`. Whether it is the iMac of item 6 is not recorded.
+   Mac is expected: v0.1.3 was published before it came (owner, 2026-12-04), and v0.1.4 on 2026-12-06 with no
+   install on it recorded, so it installs v0.1.4 from the release line and takes v0.2.0 by `auster update`. Whether it is the iMac of item 6 is not recorded.
 3. `report` (`auster report`, built 2026-12-01, with issue #1's spelling sweep on top). **Released as v0.1.3 on
    2026-12-04** (tag and `release` at `5ba9c2b`), on the owner's word, after the report plan's exit criterion 4:
    reports@auster.build received a test message, and a report made on the Studio, 26 fields, was read line by line
@@ -209,7 +209,7 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 7. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it; the website's issue 6);
    Help once the owner answers SD6 and mail works (Email Routing to receive, Resend to send replies: SD6 as amended
    2026-12-01; their records, the website's issue 7); the launch after v0.1.0 (`docs/plans/site.md` section 10).
-8. The README by 2026-12-16 (above). Its status line is dated 2026-12-03 and says alpha. Which of "What it is
+8. The README by 2026-12-16 (above). Its status line is dated 2026-12-09 and says alpha. Which of "What it is
    meant to do" v0.1 does is in (2026-12-04, the owner's approval), and so is the count: in daily use
    in one household (the owner, 2026-12-04). Left: the links once the two sites are live.
 9. **Terminal finding `auster` after an install** (owner, 2026-12-03: "we need a similar process in the
@@ -222,9 +222,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    branch `terminal`, for v0.1.4, after `report`'s v0.1.3**. It also fixes a fault in every release so far: `auster
    remove` can cut `~/.zprofile` short or delete it when its write fails, as on a full disk. **Merged into `main` and
    released as v0.1.4 on 2026-12-06** (owner, 2026-12-06: "Yes, prepare v0.1.4", then "Publish"; tag and `release` at
-   `4e85cf6`). The update on the development Mac showed the Terminal line and added it. Left: the plan's exit
-   criteria 4 (a new Terminal window and another app's terminal find `auster`, and `~/.zprofile` is as it was: the
-   owner's to check) and 5 (a second Mac's install).
+   `4e85cf6`). The update on the development Mac showed the Terminal line and added it, and the plan's exit criterion
+   4 was checked by tool on 2026-12-09. Left: its criterion 5 (a second Mac's install).
 10. **The front door, phase 4** ([`docs/plans/front-door.md`](docs/plans/front-door.md), drafted 2026-12-04). Built
    next, ahead of phase 3's build (owner, 2026-12-04: "let's build now with CA step and plan for app in the near
    term"). Checked 2026-12-04: needs rework, folded the same day. The owner restated the ease check (R1 (a)): iOS's
@@ -246,7 +245,10 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    check's two measurements by tool taken and folded the same day: deleting a kept answer frees the engine's slot at
    once, and `.svg` joins the page's patterns. **Built 2026-12-05 on the branch `front-door`** (the phase 4 row above),
    `main` brought into it after v0.1.4, and merged into `main` on 2026-12-07 (owner, 2026-12-07: "Merge."); not yet
-   released.
+   released. **Not yet settled (found 2026-12-09): when the ease check runs.** It must pass before v0.2.0 is
+   published, and it needs the front door on the development Mac, which the release's step 5 puts there; once that
+   move's own check has passed, `auster rollback` no longer goes back to v0.1 (the plan, section 13). So an ease check
+   between steps 5 and 6 that fails stops the release but leaves that Mac on the front door.
 11. **What to borrow from Hermes Agent** ([issue 5](https://github.com/macaiport/auster/issues/5), filed 2026-12-09
    at the owner's request). Hermes is a client of a model, not a model server, so it gets no recipe; its designs for
    memory, night work, scheduled jobs and skills go into the two drafted, unphased plans (`docs/plans/local-layer.md`,
