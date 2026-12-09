@@ -291,7 +291,7 @@ codes, the key and the web view also builds as a Mac app (M9Mac), so that a tool
 | The first code | The Mac's key accepted and the trust page satisfied 0.65 s after the code was read: no profile, nothing in Settings, no warning |
 | Both codes, in the run that paired (the app had read another trust code three minutes before, above) | 1.7 s from the trust code to the chat page, the second scan included |
 | What iOS asked | **One question, the camera** (owner: "Only the camera"). Not the local network, as TN3179 says |
-| Questions typed in the chat page | Two in the test engine's log, both answered to the end |
+| A question typed in the chat page ("whats in souffle") | Answered to the end, after the chat page asked "Allow use of get_datetime from Browser Tools?" (below) |
 | Opened again, a new process | The chat page in 0.34 s, still paired; a streamed answer in 41 reads for 42 events, the first at 0.6 s and the last at 4.1 s |
 | The Mac given another key under the same name | Refused, and no page shown: unlike the Mac, the iPhone showed no stored copy |
 | The first key put back | The chat page in 0.30 s, still paired |
@@ -299,6 +299,10 @@ codes, the key and the web view also builds as a Mac app (M9Mac), so that a tool
 **What it says.** An app does away with the trust step: fifteen actions of iOS's own in Safari become none, and what is
 left is the app's install, one question about the camera, and two scans. So way D holds on the iOS of the day, and the
 app's plan (section 6a) can start from it. The server needed no change.
+
+**The question about `get_datetime` was the chat page's, not iOS's,** and came from the test: its engine ran without
+Auster's UI config, which turns the page's tools off in a browser that opens the page for the first time, as an app's
+web view does (`docs/phase-2.md`, sections 16 and 17). `m9.sh` now passes that setting too.
 
 **Not part of what a household would meet:** a build signed with a personal team needed an Apple account in Xcode,
 Developer Mode on the iPhone and its restart, and the developer trusted under VPN & Device Management. TestFlight and

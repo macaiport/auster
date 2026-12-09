@@ -156,8 +156,11 @@ start)
   rec "$DOOR/names/ahousehold234" label Household
   rec "$DOOR/ports" https $SPORT old $TPORT engine $EPORT
   rec "$DOOR/start" code serving address "$ADDR" trust "$ADDR" name "$NAME" boot - time "$(date +%s)"
+  # the chat page's own tools off, as in the household's UI config (common/auster-engine)
+  printf '%s\n' '{"customJson":"{\"tools\":[]}"}' > "$RUN/ui-config.json"
   plist "$ELABEL" "$RUN/engine.log" "$BIN" -m "$2" -c 4096 -np 1 --device none -ngl 0 --host 127.0.0.1 \
-    --port $EPORT --api-key-file "$DOOR/engine.keys" --offline --no-slots > "$RUN/engine.plist"
+    --port $EPORT --api-key-file "$DOOR/engine.keys" --offline --no-slots \
+    --ui-config-file "$RUN/ui-config.json" > "$RUN/engine.plist"
   plist "$LABEL" "$RUN/door.out" "$REPO/common/frontdoor" --data "$DATA" --name "$NAME" --https "$ADDR:$SPORT" \
     --trust "$ADDR:$TPORT" --loopback $TPORT --engine 127.0.0.1:$EPORT --recipe rmmsi4vdvxsr4 \
     --bound "$RUN/bound" > "$RUN/door.plist"
