@@ -6,7 +6,8 @@
 > 9 to 12 passed on a clean archive of the branch (on the tag at the release); `docs/api.md` written, and the test
 > client (`tests/door-client.sh`) uses only what it says. Criteria 5 (the ease check), 6 (the guide, rewritten before
 > the release and published after it) and 7 (the release) are to come. M9 was measured on 2026-12-09 (section 6a).
-> **Open, found by it:** a narrow window or a line spacing above 1 breaks the codes `auster pair` draws (section 7).
+> **Found by it:** a narrow window or a line spacing above 1 broke the codes `auster pair` draws; how they are shown
+> instead is in section 7 ("How both codes are shown"), not built yet.
 > **Built:** the program in
 > `door/` (Go 1.27.4, standard library only, with `door/door_test.go`); `common/frontdoor` and `common/frontdoor.src`
 > from `tools/build-frontdoor`; the door job, `common/auster-door`; `auster pair`, `device rename|revoke`, `account
@@ -308,16 +309,53 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
 
 - **At the Mac,** the admin runs `auster pair` (FD7). It keeps the display awake while it runs (`caffeinate -d -w`
   on its own process: a display that sleeps and locks during the trust step would send the person back for the
-  owner's password), says "Keep this window open until the device has paired", makes its session's record (section
-  9a) and draws **the trust code**, a link with no secret in it: `http://<address>:<old
+  owner's password), says to keep the window open until the device has paired, makes its session's record (section
+  9a) and shows **the trust code**, a link with no secret in it: `http://<address>:<old
   port>/start#<session>.<fingerprint>`. The session is 64 random bits, 11 base64url characters, naming this run of
   `auster pair`; the fingerprint is the base64url sha256 of the front door's public key, for the app. The address,
   not the name, so that a device reaches the page before anything else works. `auster pair` takes no lock, so two
   can run at once.
-  **Open (found 2026-12-09, M9's session, `docs/phase-4.md`):** the codes are drawn as text, so a window narrower than
-  the code (53 columns for the pairing code there) wraps it, and a Terminal profile with a line spacing above 1 puts a
-  bar between its rows; neither could be read, and the owner was stuck at both. To be fixed before the ease check
-  (exit criterion 5); how is not decided.
+  **How both codes are shown** (owner, 2026-12-09: "Sure. Ok to fix now", to a picture in a window at the Mac and, over
+  SSH, text that warns when the window is too narrow; "And the line count check?", so its height too). Drawn only as
+  text, they could not be scanned in M9's session (`docs/phase-4.md`): a window narrower than the code wrapped it, and a
+  Terminal profile with a line spacing of 1.2 put a white bar between its rows.
+  - **At the Mac, in a window of Auster's own.** Unless the command came over SSH (`au_ssh`), `auster pair` starts one
+    program, `AU_WIN_JS` under `osascript -l JavaScript`, which shows the words, the code as a picture (eight points a
+    module, fewer, but never under four, where the screen is too short for the window) and the link as text. It is
+    titled Auster, floats above other windows, on every Space and over a full-screen app, has a close button, and does
+    not take the keyboard from Terminal, so Control-C still ends the run. The pairing code, and each one that replaces
+    it, comes in the same window. Terminal says, once the first code is on the screen: "The code is in a window of its
+    own on this Mac's screen. Keep both windows open until the device has paired."
+  - **What passes between them.** Each code's words and link go through a pipe, never the program's arguments, its source
+    or a file: a FIFO in a folder of `au_tmp`'s, opened by `auster pair` **for reading and writing both** and its name
+    deleted at once, before the program starts with it as its standard input. Opened for writing alone, a code sent
+    after the program had ended killed bash without a word (exit 141) or, with SIGPIPE ignored, came out on standard
+    output with the next line printed (both measured 2026-12-09); opened for both, neither happens. The program writes
+    the line `up` to a file in the same folder, which holds nothing else, once a code is on the screen; its standard
+    error goes to `/dev/null`.
+  - **It closes** once the device has paired, when `auster pair` gives up, and on any exit (`au_qr_leave`, in the EXIT
+    trap of `common/auster`; the install and the update run `auster pair` as a program of its own, so theirs have no
+    window to close). It also looks twice a second whether the process that started it is still its parent, and ends if
+    not, so that a killed `auster pair` leaves no code on the screen; so `auster pair`'s own shell starts it, never a
+    subshell. (The end of the pipe's input cannot be used for this: `NSFileHandle` never reported it, measured
+    2026-12-09.) **Once a code has been on the screen, the program's end is the window closed by hand,** whatever ended
+    it, and ends the pairing as a closed Terminal window does: "The window with the code was closed, so its codes no
+    longer work. `auster pair` starts again.", exit 1, its session and code deleted.
+  - **As text** over SSH, and at the Mac when the window's program ends before its first `up` or has not answered within
+    10 seconds (it is then ended), on the terminal's alternate screen as before, with two changes. **Each character is
+    the lower half block,** its background the upper module's colour and its own colour the lower's: Terminal puts the
+    space a line spacing adds above the character and paints it with the background, so the upper module grows and no
+    bar appears. (Measured 2026-12-09 in a Terminal window with a line spacing of 1.2, from a picture of the window, with
+    Core Image's reader and Vision's: the old drawing unread by both, the upper half block unread by both, the lower
+    read by both.) **And the window must hold it all:** `stty size`, read from the screen the code is drawn on
+    (`AU_SCREEN`, or `/dev/tty`) and never from standard input, gives its columns and lines, and the words, the code and
+    the link, each line wrapped at that width, must fit, with a line for the cursor. When they do not, no code is drawn,
+    and the screen says: "This window is too small for the code. It has <c> columns and <l> lines; <C> columns and <L>
+    lines are enough." and "Make the window larger, or its text smaller, and the code appears by itself."; over SSH also
+    "At the Mac itself, `auster pair` shows the code in a window of its own." C is the window's own width, or the code's
+    where that is larger, and L the lines needed at C columns. The size is read again at each half second, and a change
+    draws the screen anew. Terminal's own 80 by 24 is too small for either code. Where no size can be read, the code is
+    drawn.
 - **On the device,** the Camera's banner opens the trust page (M4). Its script makes two probes, each an image,
   which needs no CORS and fails silently: `http://<name>.local:<old port>/ping`, which says whether the device finds
   the Mac by its name, and `https://<name>.local:<https port>/trusted?s=<session>&n=<counter>`, which reaches the
@@ -852,6 +890,9 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 | Labels | A `User-Agent` holding escape sequences gives a label from the fixed list and the time; an admin's label is kept; every label written or printed matches `AU_RE_LABEL` (section 8) | (a) `door/`: the `User-Agent` stored as the label |
 | Pair, rename and revoke by number | `auster pair` with no account pairs to the household; `device revoke` and `rename` with no argument act on the device whose number was chosen | (a) `common/auster`: the account required; (b) `common/auster`: the list off by one |
 | `auster pair` at the Mac | It runs `caffeinate -d -w` on its own process and says to keep the window open; it takes no lock | (a) `common/auster`: `caffeinate` left out |
+| The codes' window (T189) | The stub `osascript` never passes `AU_WIN_JS` on. By default it ends at once, so every other test gets the text; asked for by a variable, it stands for the window's program: it records what it is sent, outside the home folder, answers `up` after each link, and, as the real one, outlives the end of its input. Then `auster pair` at the Mac sends one program the words and the trust link, once trusted the words and the pairing link, and a fresh code when one expires; the terminal's screen gets nothing, and Terminal's words say where the code is; the pairing code is in no argument, source, output, log or file under the home folder, and no FIFO is left; the program has ended once the device paired, after a give-up, and after INT, HUP and TERM; closed by hand, exit 1 with its words, the session and the code deleted; ended just before the pairing code is sent, the same, and the link is in no output; over SSH (`SSH_CONNECTION`, then `SSH_TTY`) no such program runs and the code is drawn as text; so it is when the program ends at once, and when it never answers, which is then ended. `AU_WIN_JS`'s own picture of each link, drawn off screen at eight and at four points a module, is read back by `CIDetector`; a link that is not Auster's gives no picture; and the points a module are eight on a tall screen, fewer on a short one and never under four | `common/auster`: (a) the link in the program's source; (b) the program left running when the run ends; (c) the window opened over SSH; (d) a closed window not noticed; (e) no text when the window cannot open; (f) a program started for each code; (g) every other row of the picture left out; (h) the pipe opened for writing alone |
+| The codes as text (T83, T190) | `tests/qr-read.js` makes the picture a terminal would, at a line spacing of 1 and of 1.3 with the added space above each character in its background's colour, and gives a code's text only if it reads at both. With the stub `stty`, over SSH: at 80 by 24 no code is drawn and the words name both sizes and the window at the Mac; made exactly the size they name, the code appears by itself and reads back; one line fewer, and one column fewer than the code, are each too small; made small again, the words come back; with no size, the code is drawn. At the Mac, with no window to be had, the words do not point to one | `common/auster`: (T83e) the half blocks as before, black on white; (T190a) the width not compared; (T190b) the height not compared; (T190c) the size read once; (T190d) the words on the window at the Mac said there too |
+| The codes' window, by hand (`scripts/phase-4/codes.sh`) | What no test may do, open a real window, done with made-up links and a picture of the screen: both codes read back from the real window; it closes when its parent is killed, and ends when closed by its own button; the app in front stays in front; it shows over a full-screen app; and the text reads back from a real Terminal window | none: run when `AU_WIN_JS` changes |
 | The authority | After install the root's key is absent; the intermediate carries a critical constraint (permitted DNS `local`, every IPv4 and IPv6 address excluded), path length 0 and `serverAuth`; the certificate is signed with sha256, names only the `.local` name with `serverAuth`, lasts 397 days and is followed by the intermediate in `server.crt`; `openssl verify` with the root as its only trust accepts it and refuses a certificate for a name outside `.local`; the constraint's text, read with `openssl x509 -text`, names the excluded addresses | (a) `common/driver.sh`: the root's key kept; (b) `common/driver.sh`: the constraint left off the intermediate; (c) `common/driver.sh`: the excluded addresses left off; (d) `common/driver.sh`: `-sha256` left off its `x509 -req` lines |
 | Renewal | A new name, or 30 days left, gives a new certificate with the same key | (a) `common/auster-door`: no renewal; (b) `common/auster-door`: a new key at renewal |
 | Backups | The `tmutil` stub's log shows `door/`'s exclusion before the `openssl` stub's log shows its first `genpkey`, at install and in the move; `au_step3_root` with no `door/` still excludes `store/` and `engines/` and warns of nothing | (a) `common/driver.sh`: the exclusion asked after the keys; (b) `common/driver.sh`: `door/` added to `store/` and `engines/`'s call |
@@ -1236,6 +1277,16 @@ found, folded the same day:
   dropped on answers the front door rewrites; the test client's `--compressed`; what resume costs in slots; the
   firewall turned on for the test; the M2 and FD13 rows.
 
+### Fifth pass, a fitted check of how the codes are shown (2026-12-09): build-ready with fixes
+
+Section 7's "How both codes are shown" and its rows in section 15, checked before they were built. Folded: the pipe
+opened for reading and writing both, after the check measured a code sent to a window that had gone coming out on
+standard output (its own cure, each send in a subshell, also holds; this one needs no care at each send); what the stub
+`osascript` does for every other test, which would otherwise have opened real windows; a stub that outlives its input,
+without which mutant (b) stays green; the words about the window at the Mac said only over SSH; which size the words
+name; where `stty` reads; how `up` is read; the program's end after a code was shown always taken as the window closed;
+and a script for what no test can do, the full screen and the killed parent among it.
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Model | Verified against | Verdict |
@@ -1244,6 +1295,7 @@ found, folded the same day:
 | 2026-12-04 | 2, fitted | pairing, trust, platform facts and ease; builder simulation and the rework's mechanics | two agents, read only, one throwaway authority measured and deleted, and every blocker read again inline | Opus 5.5, two | `445fe07` | build-ready-with-fixes |
 | 2026-12-04 | 3, fitted, of the fold | the fold against both pass-2 reports and the code | one agent, read only, one throwaway authority measured and deleted, and the blocker and the measurement read again inline | Opus 5.5, one | `88b3b04` | build-ready-with-fixes |
 | 2026-12-05 | 4, fitted, of section 4's fold | the fold against `docs/phase-4.md` and the engine's and page's source at `b12359` | one agent, read only, and the engine claims read again inline | Opus 5.5, one | `2ffc3d3`, the fold on top | build-ready-with-fixes |
+| 2026-12-09 | 5, fitted, of how the codes are shown | the design against `common/auster`, its tests and stubs, the secret, and the household's words | one agent, read only, with the pipe measured by it and again inline | Fable 5.2, one | `4562fed`, the design on top | build-ready-with-fixes |
 
 Key paths: `common/auster-engine`, `common/auster-check`, `common/auster` (`au_key_*`, `au_cmd_key_*`,
 `au_cmd_people`), `common/driver.sh` (`au_port`), `registry.tsv`, `docs/plans/home-network.md`,
