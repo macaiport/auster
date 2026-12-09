@@ -140,6 +140,16 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** always `wait "$PID1" "$PID2"` with the exact process numbers. The script says so
   where it waits.
 
+### A QR code drawn as text depends on the window it is drawn in (2026-12-09)
+- **Symptom:** the codes `auster pair` draws could not be scanned in two windows on the development Mac, though every
+  test of them passed. One showed broken rows, the other a white bar between the rows.
+- **Root cause:** half-block characters make a picture only when each row fits the window and the lines touch. The
+  first window had 51 columns for a 53-column code; the second was Terminal with a line spacing of 1.2. The tests
+  read the characters, which were right both times.
+- **Prevention:** what a camera reads is tested as a picture of the window, with a profile and a width that are not
+  the defaults. For a session by hand, `scripts/phase-4/m9.sh pair pictures`. Not yet fixed in `auster pair`
+  (`docs/plans/front-door.md`, section 7).
+
 ## Deployment
 
 ### Wrangler's first upload chooses the production branch from the folder's git branch (2026-11-29)

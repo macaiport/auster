@@ -5,7 +5,9 @@
 > 15 test passes, each mutant seen red (`tests/run.sh --mutants`), the whole suite green; the release gate's questions
 > 9 to 12 passed on a clean archive of the branch (on the tag at the release); `docs/api.md` written, and the test
 > client (`tests/door-client.sh`) uses only what it says. Criteria 5 (the ease check), 6 (the guide, rewritten before
-> the release and published after it) and 7 (the release) are to come; M9 is the owner's. **Built:** the program in
+> the release and published after it) and 7 (the release) are to come. M9 was measured on 2026-12-09 (section 6a).
+> **Open, found by it:** a narrow window or a line spacing above 1 breaks the codes `auster pair` draws (section 7).
+> **Built:** the program in
 > `door/` (Go 1.27.4, standard library only, with `door/door_test.go`); `common/frontdoor` and `common/frontdoor.src`
 > from `tools/build-frontdoor`; the door job, `common/auster-door`; `auster pair`, `device rename|revoke`, `account
 > add|remove` and `open` (`common/auster`); the engine on 127.0.0.1 alone behind it (`common/auster-engine`); the
@@ -152,14 +154,14 @@ the admin; the app (section 6a, its own plan) and the other clients (phase 7); s
 ## 4. Measured first, by hand
 
 Phase 1 measured by hand before phase 2 built (`docs/phase-1.md`). This plan does the same, in `docs/phase-4.md`,
-because its biggest choices rest on how iOS, Safari and macOS behave, which is theirs to change and is not settled
-by reading. Each run is on the development Mac and the owner's own devices, with nothing of the installed Auster
-changed: a scratch folder under `~/Library/Developer/Auster/`, excluded from Time Machine, test ports, and test
-authorities that are name-constrained, whose keys are deleted afterwards and whose profiles are removed from every
-device afterwards; `docs/phase-4.md` records each removal. **Measured 2026-12-05, and stopped there:** after the
-session with the iPhone, the owner: "continue along the same dev path but just not get sidetracked on browser rabbit
-holes. keep the eye on the prize so to speak". M1 in the browsers, the rest of M2 to M4, M7 and M8 are not pursued;
-M9, the app's, remains. The findings are in `docs/phase-4.md`; what they change here is folded into the sections
+because its biggest choices rest on how iOS, Safari and macOS behave, which is theirs to change and is not settled by
+reading. Each run is on the development Mac and the owner's own devices, with nothing of the installed Auster changed:
+a scratch folder under `~/Library/Developer/Auster/`, excluded from Time Machine, test ports, and test authorities
+that are name-constrained, whose keys are deleted afterwards and whose profiles are removed from every device
+afterwards; `docs/phase-4.md` records each removal. **Measured 2026-12-05, and stopped there:** after the session with
+the iPhone, the owner: "continue along the same dev path but just not get sidetracked on browser rabbit holes. keep
+the eye on the prize so to speak". M1 in the browsers, the rest of M2 to M4, M7 and M8 are not pursued; M9, the app's,
+was measured on 2026-12-09. The findings are in `docs/phase-4.md`; what they change here is folded into the sections
 they touch, and listed under "Section 4's findings folded (2026-12-05)" below.
 
 | | What | Why it decides something |
@@ -222,7 +224,7 @@ ways:
 |---|---|---|---|
 | A | **The Mac's own certificate authority,** made at install, its reach bounded by a name constraint (FD13). It signs the front door's certificate | Once a device: a profile installed, then trusted in Settings, in Safari only: about fifteen actions of iOS's own, and eleven minutes the one time it was measured, a detour through another browser included (M2, iOS 27.2, 2026-12-05; `docs/phase-4.md`) | Steps in Settings with warnings meant to frighten, once a device ("Kludge city", the owner, during it); a device whose default browser is not Safari takes the step in Safari and opens its pairing code in the other browser (section 7); a profile that someone on the network could swap during the trust step (section 7, FD14) |
 | B | **A publicly trusted certificate** for a name per Mac under a domain of the project's, with DNS answering that name with the Mac's private address, as some media servers do | Nothing: browsers trust it | The project runs a DNS and certificate service that every household's Mac depends on to renew; every Mac's name is published in the public certificate logs; the Mac talks to the project's service, against principle 1 of the local layer; routers that block private addresses in public DNS break it |
-| D | **An Auster app on the device accepts the front door's certificate by the fingerprint its codes carry,** and shows the chat page in a web view that trusts that key alone. No authority, nothing in Settings. An app's web view can be handed such a certificate by its navigation delegate (Apple's documentation for `webView(_:didReceive:completionHandler:)`; M9 measures it) | The app installed once, then the scans | The Apple Developer Program and Apple's review for anything beyond the owner's own devices. A device without the app still needs A |
+| D | **An Auster app on the device accepts the front door's certificate by the fingerprint its codes carry,** and shows the chat page in a web view that trusts that key alone. No authority, nothing in Settings. An app's web view can be handed such a certificate by its navigation delegate (Apple's documentation for `webView(_:didReceive:completionHandler:)`; measured on an iPhone, M9) | The app installed once, then the scans | The Apple Developer Program and Apple's review for anything beyond the owner's own devices. A device without the app still needs A |
 | C | **No browser encryption in phase 4:** pairing over plain HTTP, TLS only for clients that pin the Mac's certificate | Nothing beyond pairing | The household's conversations stay readable on the network |
 
 **Decided (owner, 2026-12-04): A now, D in the near term.** In a browser there is no way round A's step but B, which
@@ -264,21 +266,25 @@ door job makes a new certificate at its start when the Mac's name has changed or
 ## 6a. The app, next (near term, its own plan)
 
 **What it is:** a thin app for iPhone and iPad, and nothing more than it needs: it reads Auster's codes, keeps the
-credential and the fingerprint of the front door's key in the device's Keychain, and shows the engine's chat page in
-a web view that trusts that one key (way D). No authority, nothing in Settings, no warning. Pages loaded in a web
-view need no Local Network permission ("Traffic originating from WKWebView ... doesn't require local network
-access", TN3179), though macOS 27.2 asked for it and refused the Mac's name without it (M9, 2026-12-09, `docs/phase-4.md`;
-iOS not yet measured); the app asks for it only if its own code reaches the Mac, and it sets `NSAllowsLocalNetworking`,
-which iOS 17 and later need to reach an address. A device without the app (Android, a guest's laptop) keeps A's
-step.
+credential and the fingerprint of the front door's key in the device's Keychain, and shows the engine's chat page in a
+web view that trusts that one key (way D). No authority, nothing in Settings, no warning. Pages loaded in a web view
+need no Local Network permission ("Traffic originating from WKWebView ... doesn't require local network access",
+TN3179), and iOS 27.2.1 did not ask for it, though macOS 27.2 did (M9, `docs/phase-4.md`); the app asks for it only if
+its own code reaches the Mac, and it sets `NSAllowsLocalNetworking`, which iOS 17 and later need to reach an address.
+A device without the app (Android, a guest's laptop) keeps A's step.
 
 **Its exit criterion is the ease check's full bar:** a device's first time, the app's install and its permissions
 included, in fewer than v0.1's ten actions, with nothing typed and no trap, by someone other than the owner from the
 screens alone. Until it passes, no one but the owner adds a device by way A alone (section 1).
 
-**When:** its own plan, written once phase 4's build is under way and M9 has measured it; built right after phase 4
-is released, ahead of phase 7's clients, on the owner's word of 2026-12-04; the launcher window, auster.chat and the
-rest stay in phase 7.
+**Measured (M9, 2026-12-09, iOS 27.2.1, `docs/phase-4.md`):** a throwaway app on the owner's iPhone went from the
+first code to the chat page in 1.7 s, the second scan included, with no profile and nothing in Settings; iOS asked one
+question, for the camera. It streamed an answer, opened again still paired, and refused another key. The server needed
+no change.
+
+**When:** its own plan, written once phase 4's build is under way and M9 has measured it (both true since 2026-12-09);
+built right after phase 4 is released, ahead of phase 7's clients, on the owner's word of 2026-12-04; the launcher
+window, auster.chat and the rest stay in phase 7.
 
 **What phase 4 does for it now,** so that the app needs no change to the server:
 - both codes carry the fingerprint of the front door's key (section 7), which a browser ignores and the app keeps;
@@ -286,7 +292,7 @@ rest stay in phase 7.
   pairing code at once;
 - the credential works as a bearer token (section 11), and `docs/api.md` says everything the app uses;
 - a renewed certificate keeps the front door's key;
-- M9 runs during phase 4, so the app's plan starts from a measurement.
+- M9 ran during phase 4, so the app's plan starts from a measurement.
 
 **What it needs that phase 4 does not:** the Apple Developer Program for anything beyond the owner's own devices,
 and Apple's review; a privacy statement for the App Store; its own update path. While Auster is a beta, testers get
@@ -308,6 +314,10 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
   `auster pair`; the fingerprint is the base64url sha256 of the front door's public key, for the app. The address,
   not the name, so that a device reaches the page before anything else works. `auster pair` takes no lock, so two
   can run at once.
+  **Open (found 2026-12-09, M9's session, `docs/phase-4.md`):** the codes are drawn as text, so a window narrower than
+  the code (53 columns for the pairing code there) wraps it, and a Terminal profile with a line spacing above 1 puts a
+  bar between its rows; neither could be read, and the owner was stuck at both. To be fixed before the ease check
+  (exit criterion 5); how is not decided.
 - **On the device,** the Camera's banner opens the trust page (M4). Its script makes two probes, each an image,
   which needs no CORS and fails silently: `http://<name>.local:<old port>/ping`, which says whether the device finds
   the Mac by its name, and `https://<name>.local:<https port>/trusted?s=<session>&n=<counter>`, which reaches the
@@ -632,7 +642,7 @@ own page (its index, its manifest, and the 67 entries of the precache list in `s
 65 matched by the patterns above, and the other two, `/favicon.svg` and `/favicon-dark.svg`, brought `.svg` in.
 
 **FD9, an app on a real iPhone or iPad before phase 7.** Settled by FD3: the app of section 6a, right after phase 4.
-M9 measures first; M8 was not pursued (section 4).
+M9 measured it first (2026-12-09); M8 was not pursued (section 4).
 
 ## 12. Security
 
@@ -800,7 +810,7 @@ comes back here before the build.
 | FD6 | A device several people share | Paired to the household account; telling people apart on it waits for memory |
 | FD7 | The admin's commands | Section 8's: `pair` to the household account by default, `device` with numbered lists, `account` for later; the `key` commands go |
 | FD8 | Where it listens | The rule as it is, applied by the door job; under `--any`, paired devices only away from home |
-| FD9 | An app on a real device before phase 7 | Settled by FD3: the app of section 6a, right after phase 4; M9 measures first (M8 not pursued) |
+| FD9 | An app on a real device before phase 7 | Settled by FD3: the app of section 6a, right after phase 4; M9 measured it 2026-12-09 (M8 not pursued) |
 | FD10 | Moving an installed Mac | One move in v0.2.0, checked through the front door; `keys/` deleted once it passes (section 13); not two steps |
 | FD11 | When section 4's measurements run | First, before the build: they change nothing installed, and M2's count shapes the trust step's words |
 | FD12 | Where the program comes from | Built in this repo and committed, delivered with Auster's programs in the tagged tree; not a registry line (section 13a) |
@@ -867,7 +877,7 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
    (section 4: M1 on macOS, M2 to M4 in part, M5 and M6; M2's count, fifteen actions of iOS's own counted from the
    recorded screens, two of them not shown, beside the baseline's ten, `docs/phase-4.md`); every test key deleted,
    and the test authority removed from the owner's iPhone by the owner the same day (`docs/phase-4.md`, removals).
-   M9 is the app's (section 6a) and does not hold this criterion.
+   M9 is the app's (section 6a) and did not hold this criterion; measured 2026-12-09.
 2. This plan checked again (`check it`), with its fixes folded, before the first commit of the build; and the two
    measurements by tool of section 11 taken (the delete's effect on the engine's slot, the page's files against the
    patterns), with whatever they change folded first (taken and folded 2026-12-05).

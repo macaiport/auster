@@ -84,7 +84,8 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   `docs/plans/front-door.md`, section 4): test authorities and certificates, the prototype's and the test front
   door's binaries and their launchd files, and run logs (`runs/`). Excluded from Time Machine (`tmutil addexclusion`, which marks the folder
   itself), because the test authorities' keys must reach no backup; each run deletes its keys when it ends.
-  Outside the repo for the same reason. Remove it once section 4 is measured and written up in `docs/phase-4.md`.
+  Outside the repo for the same reason. Section 4 is measured
+  (2026-12-09); remove it once `auster pair`'s codes are fixed and tried with an iPhone.
 
 ## Deliberate deviations from sibling-repo practice
 - **No phases, no SPEC.md** (from 1launcher, declined 2026-11-25). The work here is phased, and

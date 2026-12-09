@@ -14,7 +14,7 @@ stopped.
 | M5 | **Measured 2026-12-04**, below |
 | M6 | **Measured 2026-12-04**, below; the firewall's half 2026-12-05 |
 | M7, M8 | Not pursued (below) |
-| M9 | **Begun 2026-12-09**, below: measured on the Mac, not yet on a phone |
+| M9 | **Measured 2026-12-09**, below, on the Mac and the owner's iPhone: an app does away with the trust step, and iOS asks only for the camera |
 | Section 11's two, by tool | **Measured 2026-12-05**, below: a delete frees the slot; `.svg` joins the page's patterns |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
@@ -250,19 +250,18 @@ waited until the owner reloaded. A page that keeps its session in the fragment m
 **What it says.** Way A works in Safari, fails in Focus at every step, and in Safari is far from the ease check's
 full bar: eleven minutes (657.5 s, the detour included) and fifteen actions of iOS's own past warnings meant to
 frighten, in the owner's words a kludge. That is the case for way D, the app, which trusts the Mac by the
-fingerprint the same codes carry (section 6a); M9 measures it. Folded into the plan on 2026-12-05 (its "Section 4's
-findings folded"): the trust page reads its session again on `hashchange` and links onward; an HTTPS port answers
+fingerprint the same codes carry (section 6a); M9 measured it on 2026-12-09, below. Folded into the plan on
+2026-12-05 (its "Section 4's findings folded"): the trust page reads its session again on `hashchange` and links onward; an HTTPS port answers
 plain HTTP with a redirect; the credential is renewed less often than on every request.
 
-## M9: the throwaway app (begun 2026-12-09, not finished)
+## M9: the throwaway app (2026-12-09)
 
 **What it is.** `scripts/phase-4/app/`, 334 lines of Swift, and `scripts/phase-4/m9.sh`, which gives it the
 committed front door and the real `auster pair` on a data root of their own, in front of a test engine on the CPU. The
 app has no network code: it loads each code's link in its own web view, and the trust page and the pairing page do the
 rest, as in a browser. What the app adds is its answer to the certificate: the key whose fingerprint the code carries,
-and no other. The server needed no change for it. It builds for iOS 17 and later with Xcode 27.2; it has not run on a
-phone, and the Mac has no iOS Simulator runtime. The half that holds the codes, the key and the web view also builds
-as a Mac app (M9Mac), so that a tool can try it first.
+and no other. The server needed no change for it. It builds for iOS 17 and later with Xcode 27.2. The half that holds the
+codes, the key and the web view also builds as a Mac app (M9Mac), so that a tool could try it first.
 
 **On the Mac (2026-12-09, macOS 27.2), `m9.sh mac`, every case as it should be:**
 
@@ -278,18 +277,44 @@ as a Mac app (M9Mac), so that a tool can try it first.
 - **Local Network permission.** macOS asked whether the app may reach the local network, though Apple's TN3179, which
   the plan's section 6a rests on, says that traffic from a web view does not need that access. Answered no, the Mac's
   `.local` name is refused to the web view (`NSURLErrorDomain` -1006; `DNS Error: PolicyDenied` in the system log) and
-  stays refused; answered yes, everything above works, the first load waiting for the answer. Whether iOS asks too is
-  for the phone to show: it would be a second prompt beside the camera's. The app tries a page again each second.
+  stays refused; answered yes, everything above works, the first load waiting for the answer. The app tries a page
+  again each second meanwhile. iOS did not ask (below).
 - **For the app's plan:** a stored page hides that the Mac is not the one it paired with, or cannot be reached, so the
   app has to say so itself.
 - **A fault of the harness, fixed:** its first "refused" cases passed because the name was not found, which proves
   nothing. It now counts only a refusal for the certificate, in a web view that has stored nothing.
 
-**Left: the iPhone.** Stopped on 2026-12-09 before it was connected. To go on: `m9.sh start <model.gguf>`, then `m9.sh
-app`; in Xcode, the target M9, Signing & Capabilities, a team (a personal one will do); the iPhone connected by cable,
-trusting this Mac, with Developer Mode on (Settings, Privacy & Security); `m9.sh install`; `m9.sh pair`, the two codes
-scanned and a question asked, every prompt counted; `m9.sh log`, which opens the app again and times an answer; `m9.sh
-stop`. The signing and the install are written but have not run.
+**On the iPhone (2026-12-09, iOS 27.2.1), the owner scanning:**
+
+| Case | What happened |
+|---|---|
+| The first code | The Mac's key accepted and the trust page satisfied 0.65 s after the code was read: no profile, nothing in Settings, no warning |
+| Both codes, in the run that paired (the app had read another trust code three minutes before, above) | 1.7 s from the trust code to the chat page, the second scan included |
+| What iOS asked | **One question, the camera** (owner: "Only the camera"). Not the local network, as TN3179 says |
+| Questions typed in the chat page | Two in the test engine's log, both answered to the end |
+| Opened again, a new process | The chat page in 0.34 s, still paired; a streamed answer in 41 reads for 42 events, the first at 0.6 s and the last at 4.1 s |
+| The Mac given another key under the same name | Refused, and no page shown: unlike the Mac, the iPhone showed no stored copy |
+| The first key put back | The chat page in 0.30 s, still paired |
+
+**What it says.** An app does away with the trust step: fifteen actions of iOS's own in Safari become none, and what is
+left is the app's install, one question about the camera, and two scans. So way D holds on the iOS of the day, and the
+app's plan (section 6a) can start from it. The server needed no change.
+
+**Not part of what a household would meet:** a build signed with a personal team needed an Apple account in Xcode,
+Developer Mode on the iPhone and its restart, and the developer trusted under VPN & Device Management. TestFlight and
+the App Store ask for none of these. `m9.sh install` builds for the connected iPhone by name; without one, Xcode does
+not register the iPhone with the team and makes no profile.
+
+**Two faults found in how `auster pair` draws its codes,** both with the owner stuck at them, neither fixed yet:
+
+- **A window narrower than the code.** The pairing code was 53 columns wide with its margin. In a window of 51, each
+  row wrapped and the code was nothing a camera could read. `auster pair` does not look at the window's width.
+- **Line spacing.** In Terminal with a profile whose line spacing is 1.2 (Terminal's own profiles have 1), a white bar
+  ran between the rows, since a drawn character fills its line only at a spacing of 1; the app did not read even the
+  first code. On 2026-12-05 the Camera read the codes from Terminal (M4); the spacing then was not recorded.
+
+The same codes as pictures (`m9.sh pair pictures`) were read at once, and the session went on from them. The ease check
+(exit criterion 5) would stop at either.
 
 ## Section 11's two measurements by tool (2026-12-05)
 
@@ -328,12 +353,16 @@ joins them. The page's other requests seen on the iPhone and in M6 (`/sw.js`, `w
 - **Launchd jobs.** `local.auster.test-m6` and `local.auster.test-m6-engine` were booted out, and on 2026-12-05
   `local.auster.test-p4-devices` and `local.auster.test-p4-engine` (`devices.sh stop`, which also deleted the run's
   server keys and the engine's key), then `local.auster.test-s11-engine` (`section-11.sh`, which deleted its key on
-  exit), and on 2026-12-09 `local.auster.test-p4-m9-door` and `local.auster.test-p4-m9-engine` (`m9.sh stop`, which
-  deleted the test data root with its keys). None is loaded, and no test engine is running.
+  exit), and on 2026-12-09 `local.auster.test-p4-m9-door` and `local.auster.test-p4-m9-engine`, in both runs (`m9.sh
+  stop`, which deleted the test data root with its keys). None is loaded, and no test engine is running.
 - **M9Mac,** the harness, was deleted with what its web view stored. Its two entries under Local Network in the Mac's
   System Settings are the owner's to remove, or to leave.
+- **The app on the iPhone,** Auster test, was taken off by `m9.sh stop`, and its provisioning profile and build files
+  deleted from the Mac. Developer Mode on the iPhone, the Apple account in Xcode and the development certificate Xcode
+  made are the owner's to keep or remove.
 - **Profiles and trust.** M5 and M6 trust the test root only in each client's own command. On 2026-12-05 the
   iPhone installed authority A's profile, with its Web Clip, and trusted its root fully. **Removed** by the owner the
   same day, as soon as it was asked for (the owner: "i removed the CA from my phone the first time you mentioned
   it"). Setting the default browser back is the owner's choice.
-- **The scratch folder** stays until section 4 is measured, then is removed (`CLAUDE.md`).
+- **The scratch folder** stays until `auster pair`'s codes are fixed and tried with an iPhone, then is removed
+  (`CLAUDE.md`).

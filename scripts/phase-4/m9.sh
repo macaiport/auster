@@ -16,11 +16,14 @@
 #                              keeps the answer by the app's identifier, so this builds M9Mac with a new one
 #   m9.sh app                  a copy of app/ in the run folder, opened in Xcode, so that the team chosen there for
 #                              signing never reaches the repo
-#   m9.sh install              that copy built with the team chosen in Xcode, and put on the connected iPhone
-#   m9.sh pair                 `auster pair` on this terminal, for the iPhone
+#   m9.sh install              that copy built and put on the connected iPhone, signed with the team chosen in Xcode, or
+#                              with the only team of the account signed in there (Xcode, Settings, Accounts)
+#   m9.sh pair [pictures]      `auster pair` on this terminal, for the iPhone (pictures: each code it draws opened as a
+#                              picture instead, for a terminal whose line spacing or width breaks the drawn codes)
 #   m9.sh log [reset]          the app's log from the iPhone, after opening it again for the timed check (reset: the app
 #                              made to forget the Mac instead); the iPhone connected and unlocked
-#   m9.sh stop                 both jobs stopped, every key and the web view's data deleted
+#   m9.sh stop                 the app taken off the iPhone when it is connected, both jobs stopped, every key and the
+#                              web view's data deleted
 #
 # The run folder is under ~/Library/Developer/Auster/phase-4/runs/, which Time Machine leaves out. Nothing here reads
 # the firewall's state. Development Mac only. What it found is in docs/phase-4.md.
@@ -81,12 +84,12 @@ wait_link() {  # $1 the screen's file, $2 the link's start: the last such link d
   return 1
 }
 
-phone() {  # -> DEV, the first iPhone connected to this Mac
+phone() {  # -> DEV and UDID, the first iPhone connected to this Mac, as devicectl and as xcodebuild name it
   xcrun devicectl list devices --json-output "$RUN/devices.json" > /dev/null 2>&1
-  DEV=$(/usr/bin/python3 -c 'import json, sys
+  read -r DEV UDID <<< "$(/usr/bin/python3 -c 'import json, sys
 for d in json.load(open(sys.argv[1]))["result"]["devices"]:
     if d["hardwareProperties"].get("deviceType") == "iPhone" and d["connectionProperties"].get("pairingState") == "paired":
-        print(d["identifier"]); break' "$RUN/devices.json" 2> /dev/null)
+        print(d["identifier"], d["hardwareProperties"]["udid"]); break' "$RUN/devices.json" 2> /dev/null)"
   rm -f "$RUN/devices.json"
   [ -n "$DEV" ] || { echo "no iPhone is connected and paired with this Mac" >&2; return 1; }
 }
@@ -112,6 +115,25 @@ mac() {  # ARGS: M9Mac run as an app of its own, then what it printed
   open -n -W --stdout "$RUN/mac.out" --stderr "$RUN/mac.out" "$A" --args "$@"
   cat "$RUN/mac.out"
 }
+
+# The QR code of the text on standard input, as a PNG at the path given, each module 16 pixels with a quiet zone of four
+PICTURE_JS='ObjC.import("AppKit");
+ObjC.import("CoreImage");
+function run(a) {
+  var f = $.CIFilter.filterWithName("CIQRCodeGenerator");
+  f.setValueForKey($.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile, "inputMessage");
+  f.setValueForKey($("M"), "inputCorrectionLevel");
+  var c = $.NSBitmapImageRep.alloc.initWithCIImage(f.outputImage), n = Number(c.pixelsWide), k = 16, s = (n + 6) * k;
+  var r = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(null, s, s, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0);
+  var g = $.NSGraphicsContext.graphicsContextWithBitmapImageRep(r);
+  $.NSGraphicsContext.setCurrentContext(g);
+  g.imageInterpolation = $.NSImageInterpolationNone;
+  $.NSColor.whiteColor.setFill;
+  $.NSRectFill($.NSMakeRect(0, 0, s, s));
+  c.drawInRect($.NSMakeRect(3 * k, 3 * k, n * k, n * k));
+  g.flushGraphics;
+  if (!r.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $()).writeToFileAtomically(a[0], true)) throw new Error("not written");
+}'
 
 case "${1:-}" in
 start)
@@ -190,18 +212,40 @@ app)
 install)
   running
   TEAM=$(sed -n 's/.*DEVELOPMENT_TEAM = "*\([A-Z0-9]*\)"*;.*/\1/p' "$RUN/app/M9.xcodeproj/project.pbxproj" 2> /dev/null | head -n 1)
-  [ -n "$TEAM" ] || { echo "no team chosen yet: $0 app, then Signing & Capabilities, Team" >&2; exit 1; }
+  [ -n "$TEAM" ] || TEAM=$(defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2> /dev/null |
+    sed -n 's/.*teamID = "*\([A-Z0-9]*\)"*;.*/\1/p' | sort -u)
+  case $TEAM in
+  '') echo "no team: sign in to Xcode (Settings, Accounts)" >&2; exit 1 ;;
+  *[!A-Z0-9]*) echo "more than one team: $0 app, then Signing & Capabilities, Team" >&2; exit 1 ;;
+  esac
   phone || exit 1
-  ( cd "$RUN/app" && xcodebuild -project M9.xcodeproj -target M9 -sdk iphoneos -allowProvisioningUpdates \
-    -allowProvisioningDeviceRegistration SYMROOT="$RUN/build" OBJROOT="$RUN/build" build ) > "$RUN/build.log" 2>&1 ||
+  # built for this iPhone by name, which is what registers it with the team
+  ( cd "$RUN/app" && xcodebuild -project M9.xcodeproj -scheme M9 -destination "platform=iOS,id=$UDID" \
+    -derivedDataPath "$RUN/build" -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+    DEVELOPMENT_TEAM="$TEAM" build ) > "$RUN/build.log" 2>&1 ||
     { grep 'error:' "$RUN/build.log" | sort -u; exit 1; }
-  xcrun devicectl device install app --device "$DEV" "$RUN/build/Debug-iphoneos/Auster test.app" > "$RUN/install.log" 2>&1 ||
+  xcrun devicectl device install app --device "$DEV" "$RUN/build/Build/Products/Debug-iphoneos/Auster test.app" > "$RUN/install.log" 2>&1 ||
     { grep -i error "$RUN/install.log"; exit 1; }
   echo "Auster test is on the iPhone"
   ;;
 pair)
   running
-  HOME="$H" /bin/bash "$REPO/common/auster" pair
+  [ "${2:-}" = pictures ] || { HOME="$H" /bin/bash "$REPO/common/auster" pair; exit; }
+  umask 077
+  : > "$RUN/screen"
+  HOME="$H" AU_SCREEN="$RUN/screen" /bin/bash "$REPO/common/auster" pair > "$RUN/pair.out" 2>&1 &
+  PAIR=$! n=0 last=
+  while kill -0 $PAIR 2> /dev/null; do
+    l=$(LC_ALL=C grep -aoE 'https?://[!-~]*' "$RUN/screen" | tail -n 1)
+    if [ -n "$l" ] && [ "$l" != "$last" ]; then
+      last=$l n=$((n + 1))
+      printf %s "$l" | osascript -l JavaScript -e "$PICTURE_JS" "$H/code-$n.png" && open -a Preview "$H/code-$n.png" &&
+        echo "$(date +%T) code $n shown: ${l%%:*}"
+    fi
+    sleep 0.3
+  done
+  rm -f "$RUN/screen"
+  cat "$RUN/pair.out"
   ;;
 log)
   running
@@ -214,6 +258,10 @@ log)
   ;;
 stop)
   running
+  if [ -d "$RUN/build" ]; then
+    phone 2> /dev/null && xcrun devicectl device uninstall app --device "$DEV" $BUNDLE > /dev/null 2>&1 &&
+      echo "Auster test is off the iPhone" || echo "On the iPhone, delete the app Auster test."
+  fi
   for l in "$LABEL" "$ELABEL"; do
     launchctl bootout "$D/$l" 2> /dev/null
     i=0; while launchctl print "$D/$l" > /dev/null 2>&1 && [ $i -lt 40 ]; do sleep 0.5; i=$((i + 1)); done
@@ -224,7 +272,6 @@ stop)
   rm -rf "$H" "$RUN/app" "$RUN/build" "$RUN/M9Mac.app"
   rm -f "$CUR"
   echo "stopped; the test data root, its keys and the copies deleted; run folder: $RUN"
-  echo "On the iPhone, delete the app Auster test."
   ;;
 *) echo "usage: $0 start <model.gguf> | mac | ask | app | install | pair | log [reset] | stop" >&2; exit 2 ;;
 esac
