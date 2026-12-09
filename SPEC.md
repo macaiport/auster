@@ -247,6 +247,13 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    once, and `.svg` joins the page's patterns. **Built 2026-12-05 on the branch `front-door`** (the phase 4 row above),
    `main` brought into it after v0.1.4, and merged into `main` on 2026-12-07 (owner, 2026-12-07: "Merge."); not yet
    released.
+11. **What to borrow from Hermes Agent** ([issue 5](https://github.com/macaiport/auster/issues/5), filed 2026-12-09
+   at the owner's request). Hermes is a client of a model, not a model server, so it gets no recipe; its designs for
+   memory, night work, scheduled jobs and skills go into the two drafted, unphased plans (`docs/plans/local-layer.md`,
+   `docs/plans/agents-and-escalation.md`), and it may test Auster's interface as an outside client. To be taken into
+   the roadmap (owner, 2026-12-09: "we will incorporate into roadmap"); where the outside-client check goes is not yet
+   decided. By its own documents, as the issue cites them, Hermes needs 64,000 tokens of context, and the household
+   build gives each person 32,768.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
