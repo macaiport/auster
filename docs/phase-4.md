@@ -285,6 +285,12 @@ as a Mac app (M9Mac), so that a tool can try it first.
 - **A fault of the harness, fixed:** its first "refused" cases passed because the name was not found, which proves
   nothing. It now counts only a refusal for the certificate, in a web view that has stored nothing.
 
+**Left: the iPhone.** Stopped on 2026-12-09 before it was connected. To go on: `m9.sh start <model.gguf>`, then `m9.sh
+app`; in Xcode, the target M9, Signing & Capabilities, a team (a personal one will do); the iPhone connected by cable,
+trusting this Mac, with Developer Mode on (Settings, Privacy & Security); `m9.sh install`; `m9.sh pair`, the two codes
+scanned and a question asked, every prompt counted; `m9.sh log`, which opens the app again and times an answer; `m9.sh
+stop`. The signing and the install are written but have not run.
+
 ## Section 11's two measurements by tool (2026-12-05)
 
 Asked for by the plan's fourth check (`docs/plans/front-door.md`, section 11, and exit criterion 2), and taken with
@@ -322,7 +328,10 @@ joins them. The page's other requests seen on the iPhone and in M6 (`/sw.js`, `w
 - **Launchd jobs.** `local.auster.test-m6` and `local.auster.test-m6-engine` were booted out, and on 2026-12-05
   `local.auster.test-p4-devices` and `local.auster.test-p4-engine` (`devices.sh stop`, which also deleted the run's
   server keys and the engine's key), then `local.auster.test-s11-engine` (`section-11.sh`, which deleted its key on
-  exit). None is loaded, and no test engine is running.
+  exit), and on 2026-12-09 `local.auster.test-p4-m9-door` and `local.auster.test-p4-m9-engine` (`m9.sh stop`, which
+  deleted the test data root with its keys). None is loaded, and no test engine is running.
+- **M9Mac,** the harness, was deleted with what its web view stored. Its two entries under Local Network in the Mac's
+  System Settings are the owner's to remove, or to leave.
 - **Profiles and trust.** M5 and M6 trust the test root only in each client's own command. On 2026-12-05 the
   iPhone installed authority A's profile, with its Web Clip, and trusted its root fully. **Removed** by the owner the
   same day, as soon as it was asked for (the owner: "i removed the CA from my phone the first time you mentioned
