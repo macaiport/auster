@@ -14,7 +14,7 @@ stopped.
 | M5 | **Measured 2026-12-04**, below |
 | M6 | **Measured 2026-12-04**, below; the firewall's half 2026-12-05 |
 | M7, M8 | Not pursued (below) |
-| M9 | Still to do: it is the app's measurement (the plan's section 6a) |
+| M9 | **Begun 2026-12-09**, below: the app is built, not yet on a phone |
 | Section 11's two, by tool | **Measured 2026-12-05**, below: a delete frees the slot; `.svg` joins the page's patterns |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
@@ -253,6 +253,29 @@ frighten, in the owner's words a kludge. That is the case for way D, the app, wh
 fingerprint the same codes carry (section 6a); M9 measures it. Folded into the plan on 2026-12-05 (its "Section 4's
 findings folded"): the trust page reads its session again on `hashchange` and links onward; an HTTPS port answers
 plain HTTP with a redirect; the credential is renewed less often than on every request.
+
+## M9: the throwaway app (begun 2026-12-09, not finished)
+
+**What it is.** `scripts/phase-4/app/`, 334 lines of Swift, and `scripts/phase-4/m9.sh`, which gives it the
+committed front door and the real `auster pair` on a data root of their own, in front of a test engine on the CPU. The
+app has no network code: it loads each code's link in its own web view, and the trust page and the pairing page do the
+rest, as in a browser. What the app adds is its answer to the certificate: the key whose fingerprint the code carries,
+and no other. The server needed no change for it. It builds for iOS 17 and later with Xcode 27.2; it has not run on a
+phone, and the Mac has no iOS Simulator runtime. The half that holds the codes, the key and the web view also builds
+as a Mac app (M9Mac), so that a tool can try it first.
+
+**On the Mac so far (macOS 27.2).**
+- **The trust step with no profile:** from the trust code read, the Mac's key was accepted by its fingerprint at
+  0.50 s, and the trust page said the device trusts the Mac at 0.62 s. `auster pair` then drew the pairing code.
+- **Then macOS refused the Mac's `.local` name to the web view:** the pairing page failed 7 s later with
+  `NSURLErrorDomain` -1006, which the system log gives as `DNS Error: PolicyDenied`, and every run after it failed
+  from the start. That is macOS's Local Network privacy, the owner's to allow (System Settings, Privacy & Security,
+  Local Network). Apple's TN3179, which the plan's section 6a rests on, says that traffic from a web view does not
+  need that access; here it did. Whether iOS asks too is for the phone to show: it would be a second prompt beside
+  the camera's. The app now tries a page again each second, since a first load may fail while iOS asks.
+- **Not shown yet:** pairing finished, the app opened again still paired, a streamed answer, another key refused, and
+  the system's own refusal with no pin. The first run's two "refused" cases had passed because the name was not found,
+  which proves nothing; the harness now counts only a refusal for the certificate, and says "not reached" otherwise.
 
 ## Section 11's two measurements by tool (2026-12-05)
 

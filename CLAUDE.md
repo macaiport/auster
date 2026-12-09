@@ -43,7 +43,8 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
 - **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/` and `scripts/phase-4/` (see `docs/phase-1.md`,
-  `docs/phase-2.md`, `docs/phase-4.md`); `scripts/phase-4/devices.sh` runs the session with the devices.
+  `docs/phase-2.md`, `docs/phase-4.md`); `scripts/phase-4/devices.sh` runs the session with the devices, and `scripts/phase-4/m9.sh` the
+  throwaway app's (M9).
 
 ## Siblings
 - **1launcher** (`macgameport/1launcher`) is where the method came from: per-item folders, an installer

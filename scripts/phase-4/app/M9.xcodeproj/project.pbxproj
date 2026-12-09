@@ -1,0 +1,73 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A90000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Auster test.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A90000000000000000000002 = {isa = PBXFileSystemSynchronizedRootGroup; path = Sources; sourceTree = "<group>"; };
+		A90000000000000000000003 = {isa = PBXGroup; children = (A90000000000000000000002, A90000000000000000000004); sourceTree = "<group>"; };
+		A90000000000000000000004 = {isa = PBXGroup; children = (A90000000000000000000001); name = Products; sourceTree = "<group>"; };
+		A90000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A90000000000000000000006 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A90000000000000000000007 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A90000000000000000000010;
+			buildPhases = (A90000000000000000000005, A90000000000000000000006);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (A90000000000000000000002);
+			name = M9;
+			productName = M9;
+			productReference = A90000000000000000000001;
+			productType = "com.apple.product-type.application";
+		};
+		A90000000000000000000008 = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2720; };
+			buildConfigurationList = A90000000000000000000009;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = A90000000000000000000003;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A90000000000000000000004;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A90000000000000000000007);
+		};
+		A90000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (A90000000000000000000011); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A90000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (A90000000000000000000012); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A90000000000000000000011 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A90000000000000000000012 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Auster test";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = local.auster.m9;
+				PRODUCT_NAME = "Auster test";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+	};
+	rootObject = A90000000000000000000008;
+}
