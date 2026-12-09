@@ -7,7 +7,8 @@
 > door"). Kept small on purpose: the owner wants the front door soon (2026-12-01), and this phase exists for what it
 > settles before the front door is designed, not as a finished coding product. Code is cited by function name, as it
 > stands at commit `f2faa81`. Its tests are numbered at the build, after T150. The corrections of the check are folded
-> into the sections below and listed at the end.
+> into the sections below and listed at the end. Section 6a, Hermes Agent as an outside client, was added 2026-12-09
+> after that check and is not yet checked.
 
 ## 1. Why
 
@@ -215,6 +216,21 @@ layer's curation policy (`docs/plans/local-layer.md`, C2):
   tool waits.
 - **The curation policy (C2):** only the entry rule above. The rest waits.
 - **The three agnostic replacements:** they are for a second engine. Phase 3 has none, so they wait for phase 5.
+
+## 6a. Hermes Agent as an outside client (added 2026-12-09, not yet checked)
+
+Placed in phase 3 by the owner (2026-12-09: "Yes, phase 3"), from issue 5, which says why Hermes gets no recipe and
+which of its designs go to the local-layer and agents plans. The check is whether a widely used client the project did
+not write works against Auster: phase 3 fits, since this recipe gives each person up to 131,072 tokens (CD5) where
+Hermes, by its own documents as the issue cites them, needs at least 64,000, and its order 1 made 10 of 10 tool calls
+(section 5, `docs/phase-3.md`); and phase 3 is built after the front door, so the check also asks whether such a
+program can pair. What it measures, from the issue: what Hermes reads from the engine to decide its context (the whole
+window or one person's share); its tool calls on this recipe's build; how much of a person's context its instructions,
+tool schemas and memory take before the first question; replies that say something was saved while its memory file is
+unchanged; and pairing. Hermes runs built from its source in a container, its data in a scratch folder and its web
+search to outside services off, never through its own install script or compose file, and against the household's
+engine only on the owner's yes. Sections 9 and 10 do not carry it yet: it is planned there, and checked, before the
+build. A guide page, "Using Auster from Hermes", waits for the front door's release.
 
 ## 7. Not in phase 3
 
