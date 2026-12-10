@@ -250,9 +250,9 @@ and on no public page, and goes onto a device by cable, from a Mac.
 (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way
 Apple accepts. And an app must be more than "a repackaged website" (4.2): the pairing, the app's own screens and the Mac's key
 are the answer to that, and it may not be enough. And "demos, betas, and trial versions" don't belong in the App Store (2.2), so the
-app goes there as a finished 1.0, whatever Auster's own version says. **None of this is designed here.** They are planned as an addition to this
-document, checked like the rest, once the app works on the owner's devices (section 12, "After v0.2.0"). With them: the age rating,
-since one above a child's limit blocks the install; what the guidelines ask of chatbots (4.7); a privacy page saying that nothing
+app goes there as a finished 1.0, whatever Auster's own version says. **None of this is designed here.** It is planned as an
+addition to this document, checked like the rest, once the app works on the owner's devices (section 12, "After v0.2.0"). With
+it: the age rating, since one above a child's limit blocks the install; what the guidelines ask of chatbots (4.7); a privacy page saying that nothing
 is collected; the privacy manifest; and the developer's name, which the store shows.
 
 ## 11. Tests
@@ -261,13 +261,13 @@ is collected; the privacy manifest; and the developer's name, which the store sh
 
 - **The Mac's side** is the committed front door, run as the suite runs it (`door_up`, `tests/door-helpers.sh`, no launchd), and
   the real `auster pair`, its links read from its screen file as `m9.sh mac` does. The test writes `door/start` and
-  `door/ports` itself, with the trust listener's port (`TP`) as the old port: `door_bash_records` names the loopback listener's, which refuses the first code's
-  page. The engine is the stub, except in the two tests marked (E), which need the engine's own page and run the real engine on
+  `door/ports` itself, with the trust listener's port (`TP`) as the old port: `door_bash_records` names the loopback listener's,
+  which refuses the first code's page. The engine is the stub, except in the two tests marked (E), which need the engine's own page and run the real engine on
   the CPU, its binary and a small model given as `m9.sh start` takes them.
 - **The app** runs in Apple's simulator. A test build reads codes from a file in its own folder, which it watches, since the second
   code exists only after the first has worked; and writes the screen it shows and its words to another. It also
-  runs a script from a file in the page, which is how the tests marked (E) make the page's requests and calls. Taps are XCUITest's. A test build alone also
-  takes 127.0.0.1 for a private address, and a proxy on loopback that leads the test Mac's name there
+  runs a script from a file in the page, which is how the tests marked (E) make the page's requests and calls. Taps are
+  XCUITest's. A test build alone also takes 127.0.0.1 for a private address, and a proxy on loopback that leads the test Mac's name there
   (`proxyConfigurations`), so no test uses the home network or the Mac's real name.
 
 | Test | Passes when | Mutants |
@@ -289,8 +289,8 @@ is collected; the privacy manifest; and the developer's name, which the store sh
 | A release build | Takes no code but the camera's, no script, no proxy and no loopback address | the test ways left in |
 | The look | Each screen in light and dark, at the largest text, on both devices: Apple's accessibility audit clean (an XCUITest), and the pictures looked at | |
 
-**By hand, only what no tool reaches:** PM1, PM2, the camera on the Mac's real codes, a stage 2 build put on a device by cable, and once the App Store has the app,
-the way from the Camera through the trust page to it.
+**By hand, only what no tool reaches:** PM1, PM2, the camera on the Mac's real codes, a stage 2 build put on a device
+by cable, and once the App Store has the app, the way from the Camera through the trust page to it.
 
 The simulator for iOS 27 is not on the development Mac. It comes from Apple through Xcode: iOS 27.2's is an 8.3 GB
 download by Apple's own list, read 2026-12-09 (PD6).
@@ -322,7 +322,7 @@ Decided on 2026-12-09, but for PD1's second half.
 
 | | Question | Decided |
 |---|---|---|
-| PD1 | How people get the app before the App Store has it, and what v0.2.0 waits for | **No TestFlight:** registered devices, then the App Store (section 10). **Open, recommended:** v0.2.0 goes out once the app passes the ease check on registered devices, and the App Store follows. The cost: until then a household the owner doesn't know has only the browser's way, which the guide says |
+| PD1 | How people get the app before the App Store has it, and what v0.2.0 waits for | **No TestFlight:** registered devices, then the App Store (section 10). **Open, recommended:** v0.2.0 goes out once the app passes the ease check on registered devices, and the App Store follows. The cost: until then a household the owner doesn't know has only the browser's way |
 | PD2 | Children under 13 | Their devices registered with the LLC's account, Developer Mode on, until the app is in the App Store ("ok") |
 | PD3 | The credential in the web view's store, not the Keychain | Yes: deleting the app then removes everything (recommended, not objected to) |
 | PD4 | The conversations and the credential in the device's own backup (iCloud's included) | **Left out, for now** ("i think this is fine until we are further along"): what is asked stays on the device and the Mac. The cost: a new phone starts with no conversations and pairs again. Looked at again before the App Store |
