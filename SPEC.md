@@ -257,7 +257,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    app store? i feel like this could be a rabbit hole", then "Yes, go to the app"). The app's plan
    (`docs/plans/phone-app.md`) is checked (2026-12-09, build-ready-with-fixes, folded). The owner decided its
    section 13 the same evening: no TestFlight, registered devices first. Next: a child's iPad tried with the Mac's first
-   code (PM1), and the build. A second Mac, expected within days, and one in another household are to try the server. Giving the app to anyone but the owner needs the Apple Developer account, expected within
+   code (PM1), and the build. A second Mac, expected within days, tries it before v0.2.0;
+   another household comes after the release. Giving the app to anyone but the owner needs the Apple Developer account, expected within
    days of 2026-12-09 (the D-U-N-S number first).
    **M9 measured 2026-12-09** on the owner's iPhone: a throwaway app paired by the two codes alone, 1.7 s from the first
    to the chat page, with one question from iOS, for the camera, where Safari took fifteen actions of iOS's own. So the

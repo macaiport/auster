@@ -251,9 +251,9 @@ and on no public page, and goes onto a device by cable, from a Mac.
 Apple accepts. And an app must be more than "a repackaged website" (4.2): the pairing, the app's own screens and the Mac's key
 are the answer to that, and it may not be enough. And "demos, betas, and trial versions" don't belong in the App Store (2.2), so the
 app goes there as a finished 1.0, whatever Auster's own version says. **None of this is designed here.** It is planned as an
-addition to this document, checked like the rest, once the app works on the owner's devices (section 12, "After v0.2.0"). With
-it: the age rating, since one above a child's limit blocks the install; what the guidelines ask of chatbots (4.7); a privacy page saying that nothing
-is collected; the privacy manifest; and the developer's name, which the store shows.
+addition to this document, checked like the rest, once the app works on the owner's devices (section 12, "Then the App Store"). With
+it: the age rating, since one above a child's limit blocks the install; what the guidelines ask of chatbots (4.7); a privacy page
+saying that nothing is collected; the privacy manifest; and the developer's name, which the store shows.
 
 ## 11. Tests
 
@@ -262,13 +262,13 @@ is collected; the privacy manifest; and the developer's name, which the store sh
 - **The Mac's side** is the committed front door, run as the suite runs it (`door_up`, `tests/door-helpers.sh`, no launchd), and
   the real `auster pair`, its links read from its screen file as `m9.sh mac` does. The test writes `door/start` and
   `door/ports` itself, with the trust listener's port (`TP`) as the old port: `door_bash_records` names the loopback listener's,
-  which refuses the first code's page. The engine is the stub, except in the two tests marked (E), which need the engine's own page and run the real engine on
-  the CPU, its binary and a small model given as `m9.sh start` takes them.
+  which refuses the first code's page. The engine is the stub, except in the two tests marked (E), which need the
+  engine's own page and run the real engine on the CPU, its binary and a small model given as `m9.sh start` takes them.
 - **The app** runs in Apple's simulator. A test build reads codes from a file in its own folder, which it watches, since the second
   code exists only after the first has worked; and writes the screen it shows and its words to another. It also
   runs a script from a file in the page, which is how the tests marked (E) make the page's requests and calls. Taps are
-  XCUITest's. A test build alone also takes 127.0.0.1 for a private address, and a proxy on loopback that leads the test Mac's name there
-  (`proxyConfigurations`), so no test uses the home network or the Mac's real name.
+  XCUITest's. A test build alone also takes 127.0.0.1 for a private address, and a proxy on loopback that
+  leads the test Mac's name there (`proxyConfigurations`), so no test uses the home network or the Mac's real name.
 
 | Test | Passes when | Mutants |
 |---|---|---|
@@ -301,8 +301,8 @@ download by Apple's own list, read 2026-12-09 (PD6).
 2. Section 11's tests pass, each mutant seen red, and the Mac's own suite is green with section 8's changes 2 to 4.
 3. The app on the owner's iPhone and iPad, paired with the development Mac; PM1, PM2 and PM4 answered, and the Blocked screen's
    words written from PM1.
-4. **Two Macs and two households.** The app on every registered device (section 10, stage 2), against an Auster on a second Mac and
-   one in another household; one device moved from one Mac to the other by its code (section 6).
+4. **A second Mac.** The household's devices registered, with the app on them (section 10, stage 2), and the front door installed on
+   a second Mac; one device moved from one Mac to the other by its code (section 6).
 5. **The ease check.** Someone in the household other than the owner, with an iPhone and an iPad that have never been paired and have
    the app, starts at the Mac and adds each from what the screens say alone. Fewer than ten actions each, the App Store's three and
    the way to it counted in as section 4 has them (PD1); nothing typed on the device but its own passcode; no choice that leads
@@ -311,7 +311,10 @@ download by Apple's own list, read 2026-12-09 (PD6).
 6. The guide's Phones and iPads page is written for the app first (`front-door.md`, criterion 6).
 7. This plan's header turned as-built. v0.2.0 can then go out on the owner's word.
 
-**After v0.2.0, the App Store:** Apple's review planned (section 10), that addition checked and built, the app in the store, the
+**After v0.2.0, another household:** one the owner knows installs it by the usual line, its devices registered beforehand. The app
+needs the front door, so this can't come before the release.
+
+**Then the App Store:** Apple's review planned (section 10), that addition checked and built, the app in the store, the
 link on the trust page (section 8, change 1) with its tests green, and the ease check's first steps run once from the Camera on.
 
 **Rollback:** the app holds nothing the Mac needs. A bad build is replaced by the next; the browser's way stays throughout.
