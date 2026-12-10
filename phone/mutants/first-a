@@ -1,0 +1,3 @@
+# file: Auster/First.swift
+# one store for both web views
+s/= \.nonPersistent\(\)/= WKWebsiteDataStore(forIdentifier: Chat.storeID)/

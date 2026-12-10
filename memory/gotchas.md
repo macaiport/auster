@@ -169,6 +169,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** a rule added to a program goes into its stand-in in the same commit. And one test joins the real halves:
   T191 runs `common/frontdoor` on the `door/` the installer makes, with the requests the checks send.
 
+### A passing test that cut off another part of the network than it named (2026-12-10)
+- **Symptom:** the phone app's test for a Mac that doesn't answer passed with the app's own retry taken out.
+- **Root cause:** the test held up everything at its proxy, and in the simulator a web view's `proxyConfigurations` are not
+  used for 127.0.0.1. The first code's page came straight from the Mac at once; only its script, which asks by name, waited,
+  and the script has a retry of its own. A second test had the same weakness in another form: it waited for the right
+  screen, and the app gets there by a second way some seconds later.
+- **Prevention:** run the mutants before believing the tests. Cut a thing off at its source (`door_down`), not only on the
+  way; and check the screens passed through, not only the last (`phone/test`, `silent` and `refused`).
+
 ## Deployment
 
 ### Wrangler's first upload chooses the production branch from the folder's git branch (2026-11-29)

@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the second code alone refused
+s/if let f = firstFingerprint, f != fingerprint \{/if firstFingerprint != fingerprint {/

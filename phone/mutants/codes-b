@@ -1,0 +1,3 @@
+# file: Auster/Code.swift
+# a match of part of the string
+s/s\.wholeMatch\(/s.firstMatch(/

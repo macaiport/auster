@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# a 401 taken for a page
+s/case 401: on\(\.refused\)/case 401: return .allow/

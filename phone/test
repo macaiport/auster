@@ -1,0 +1,407 @@
+#!/bin/bash
+# The phone app's tests (docs/plans/phone-app.md, section 11), in Apple's simulator. They need Xcode with an iOS
+# simulator, so they are apart from tests/run.sh.
+#
+#   phone/test                    every test
+#   phone/test pairing key        those tests
+#   phone/test --look DIR         a picture of each screen in DIR: light, dark, and at the largest text
+#   phone/test --mutants [NAME]   each mutant (phone/mutants/<test>-<letter>) applied to a copy of the app's source; its
+#                                 test must turn red
+#
+# The Mac's side is real: the committed front door (tests/door-helpers.sh, no launchd) and `auster pair`, in front of the
+# suite's stub engine. Everything is on 127.0.0.1: the test Mac's name is in no DNS, and a proxy (net.pl) leads there. The
+# simulated iPhone is one of its own, `Auster test iPhone`, made when missing; no other is touched.
+set -u
+PHONE=$(cd "$(dirname "$0")" && pwd -P)
+export ROOT=${PHONE%/*} TESTS="${PHONE%/*}/tests"
+ID=local.auster.phonetest
+SIM="Auster test iPhone" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
+ALL="codes pairing silent first key again another refused starting gone errors backup release"
+
+sim() { # -> UDID, booted
+  UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
+for l in json.load(sys.stdin)["devices"].values():
+    for d in l:
+        if d["name"] == sys.argv[1]: print(d["udid"]); sys.exit()' "$SIM")
+  if [ -z "$UDID" ]; then
+    local r
+    r=$(xcrun simctl list runtimes -j | /usr/bin/python3 -I -c 'import json, sys
+for r in json.load(sys.stdin)["runtimes"]:
+    if r["isAvailable"] and any(t["identifier"] == sys.argv[1] for t in r["supportedDeviceTypes"]): print(r["identifier"])' \
+      $TYPE | tail -n 1)
+    [ -n "$r" ] || { echo "no iOS simulator here runs an iPhone 17 (Xcode's settings, Components)" >&2; return 1; }
+    UDID=$(xcrun simctl create "$SIM" $TYPE "$r") || return 1
+  fi
+  xcrun simctl bootstatus "$UDID" -b > /dev/null
+}
+
+build() { # SOURCE CONFIGURATION OUT
+  xcodebuild -project "$1/Auster.xcodeproj" -target Auster -configuration "$2" -sdk iphonesimulator -arch arm64 \
+    SYMROOT="$3/out" OBJROOT="$3/obj" CODE_SIGN_IDENTITY=- build > "$3/build.log" 2>&1 ||
+    { grep -E 'error:' "$3/build.log" | sort -u >&2; return 1; }
+}
+
+# --- one test: a process of its own, with a test Mac and a freshly installed app -----------------------------------
+
+app_fresh() {
+  xcrun simctl terminate "$UDID" $ID > /dev/null 2>&1
+  xcrun simctl uninstall "$UDID" $ID > /dev/null 2>&1
+  xcrun simctl install "$UDID" "$APP" || return 1
+  BOX=$(xcrun simctl get_app_container "$UDID" $ID data) && mkdir -p "$BOX/Documents/test" &&
+    cp "$DW/proxy/port" "$BOX/Documents/test/proxy"
+}
+app_open() { xcrun simctl launch --terminate-running-process "$UDID" $ID > /dev/null; }
+app_kill() { xcrun simctl terminate "$UDID" $ID > /dev/null 2>&1; }
+tell() { printf '%s\n' "$2" > "$BOX/Documents/test/$1.t" && mv "$BOX/Documents/test/$1.t" "$BOX/Documents/test/$1"; }
+see() { tell code "$1"; }
+do_() { tell do "$1"; }
+said() { tail -n 1 "$BOX/Documents/test/said" 2> /dev/null; }
+hush() { : > "$BOX/Documents/test/said"; }
+shows() { # SCREEN [SECONDS] -> 0 once the app's last screen is SCREEN
+  local n=0
+  until [ "$(said | cut -f 1)" = "$1" ]; do n=$((n + 1)); [ $n -le $((${2:-10} * 5)) ] || return 1; sleep 0.2; done
+}
+want() { if shows "$2" "${3:-10}"; then ok "$1"; else bad "$1: the app shows [$(said)], not [$2]"; fi; }
+words() { case "$(said | cut -f 2)" in *"$1"*) ok "its words: $1" ;; *) bad "its words are [$(said | cut -f 2)], without [$1]" ;; esac; }
+
+proxy_up() { # [MODE]
+  mkdir -p "$DW/proxy"
+  printf '%s\n' "$DNAME" > "$DW/proxy/names"
+  printf '%s\n' "${1:-ok}" > "$DW/proxy/mode"
+  local p; p=$(cat "$DW/proxy/port" 2> /dev/null); rm -f "$DW/proxy/port"
+  /usr/bin/perl "$PHONE/net.pl" proxy "$DW/proxy" "${p:-0}" 2> "$DW/proxy/err" &
+  NPID=$!; disown $NPID
+  wait_file "$DW/proxy/port" || { echo "the proxy did not listen: $(cat "$DW/proxy/err")" >&2; return 1; }
+}
+proxy_down() { [ -z "${NPID:-}" ] || { kill "$NPID" 2> /dev/null; gone_pid "$NPID"; }; NPID=; }
+network() { proxy_down; proxy_up "$1"; }   # every connection of before is cut
+
+mac_records() { # door/start and door/ports as the door job writes them, the old port the trust listener's
+  rec "$DOOR/start" code serving address 127.0.0.1 trust 127.0.0.1 name "$DNAME" boot - time "$(date +%s)"
+  rec "$DOOR/ports" https "$HP" old "$TP" engine "$EPORT"
+}
+mac_again() { door_up --https "127.0.0.1:$HP" --trust "127.0.0.1:$TP"; }   # at the ports it had
+
+pair_start() { # `auster pair`, its codes as text in $DW/screen; with no device it gives up after 2 minutes, not 30
+  : > "$DW/screen"
+  HOME="$DH" AU_PAIR_SECS=120 SSH_TTY=test AU_SCREEN="$DW/screen" /bin/bash "$ROOT/common/auster" pair > "$DW/pair.out" 2>&1 &
+  PAIR=$!
+}
+link() { # http|https -> the last such link on the Mac's screen, within 15 s
+  local i l
+  for i in $(seq 75); do
+    l=$(LC_ALL=C grep -ao "$1://[!-~]*" "$DW/screen" | tail -n 1)
+    [ -n "$l" ] && { echo "$l"; return; }
+    sleep 0.2
+  done
+  echo "no $1 code on the Mac's screen: $(cat "$DW/pair.out")" >&2
+  return 1
+}
+paired() { # the app paired, its chat page up
+  pair_start
+  app_open && shows 'scan(Auster.Screen.Scan.first)' 30 && see "$(link http)" && see2 && shows 'chat(nil)' 20 ||
+    { bad "the app did not pair: it shows [$(said)]"; done_; }
+  wait $PAIR
+}
+see2() { local l; l=$(link https) && see "$l"; }
+devices() { grep -L "^probe	1$" "$DOOR"/devices/* 2> /dev/null; }
+other_key() { mv "$DOOR/tls" "$DW/tls.was" && door_tls; }
+
+t_codes() {
+  local f good
+  f=$(printf 'A%.0s' $(seq 43))
+  app_open; want "it opens on the camera" 'scan(Auster.Screen.Scan.first)' 30
+  words "Point this iPhone at the code on the Mac's screen."
+  for c in "http://8.8.8.8:8765/start#abcdefghijk.$f" "http://172.32.0.1:8765/start#abcdefghijk.$f" \
+    "http://10.0.0.300:8765/start#abcdefghijk.$f" "http://10.0.0.1:8765/other#abcdefghijk.$f" \
+    "http://10.0.0.1:8765/start#abcdefghijk.$f/x" "https://10.0.0.1:8765/start#abcdefghijk.$f" \
+    "see http://10.0.0.1:8765/start#abcdefghijk.$f" "https://test-mac.example.com:8766/pair#$(printf '0%.0s' $(seq 32)).$f" \
+    "https://test-mac.local:8766/pair#0.$f" "http://test-mac.local:8766/pair#$(printf '0%.0s' $(seq 32)).$f" "hello"; do
+    hush; see "$c"; sleep 0.7
+    if [ -e "$BOX/Documents/test/code" ]; then bad "the app did not look at $c"
+    elif [ -s "$BOX/Documents/test/said" ]; then bad "it took $c: [$(said)]"
+    else ok "passed over: $c"; fi
+  done
+  [ ! -s "$DW/proxy/asked" ] && ok "and nothing was asked of the network" || bad "it asked for $(cat "$DW/proxy/asked")"
+  see "http://127.0.0.1:$TP/start#abcdefghijk.$f"; want "a first code is taken" 'scan(Auster.Screen.Scan.got)'
+}
+
+t_pairing() { # the Mac's name holds capitals
+  pair_start
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30 || bad "it did not open on the camera: [$(said)]"
+  case "$(link http)" in http://127.0.0.1:$TP/start#*) ok "the Mac shows its first code" ;; *) bad "the first code is $(link http)" ;; esac
+  see "$(link http)"; want "the first code read" 'scan(Auster.Screen.Scan.got)'
+  words "Got it. Keep pointing: a second code is coming."
+  L=$(link https) && ok "the Mac moves on to its second code by itself"
+  case "$L" in "https://Test-Mac.local:"*) ok "which holds the name as the Mac has it" ;; *) bad "the second code is $L" ;; esac
+  hush; see "$L"; want "the second code read, the chat page is up" 'chat(nil)' 20
+  same "$(cut -f 1 "$BOX/Documents/test/said" | uniq | tr '\n' ' ')" "pairing chat(nil) " "by way of the pairing page alone"
+  wait $PAIR; same $? 0 "auster pair ends by itself"
+  same "$(sed -n 's/^kind	//p' "$(devices)")" iPhone "the device is recorded as an iPhone"
+  for i in $(seq 60); do [ -n "$(requests_to /health)" ] && break; sleep 0.2; done
+  [ -n "$(requests_to /health)" ] && ok "with the page up it asks after the engine" || bad "it never asked after the engine"
+  # a code already used: the pairing page's own words stay, and the Mac is not taken for this app's
+  app_fresh; app_open; shows 'scan(Auster.Screen.Scan.first)' 30; hush; see "$L"; sleep 4
+  same "$(cut -f 1 "$BOX/Documents/test/said" | uniq | tr '\n' ' ')" "pairing " "a used code leaves the pairing page up"
+  hush; app_open; want "and the app belongs to no Mac" 'scan(Auster.Screen.Scan.first)' 20
+  # on its own, the second code is enough
+  pair_start; dc_trust "$(link http | sed 's/.*#//;s/\..*//')" > /dev/null; L=$(link https)
+  app_fresh; app_open; shows 'scan(Auster.Screen.Scan.first)' 30; see "$L"
+  want "a second code alone pairs" 'chat(nil)' 20
+  wait $PAIR
+  # the second code of another Mac
+  pair_start; app_fresh; app_open; shows 'scan(Auster.Screen.Scan.first)' 30; see "$(link http)"; L=$(link https)
+  see "${L%.*}.$(printf 'A%.0s' $(seq 43))"; want "a second code with another key than the first's is refused" 'scan(Auster.Screen.Scan.mismatch)'
+  words "That code is from another Mac."
+  see "$L"; want "and the right one is still taken" 'chat(nil)' 20
+}
+
+t_silent() {
+  pair_start; L=$(link http); network hang
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30; see "$L"; shows 'scan(Auster.Screen.Scan.got)'
+  sleep 12; same "$(said | cut -f 1)" 'scan(Auster.Screen.Scan.got)' "12 s without the Mac, it waits"
+  want "15 s without it, it says so" 'scan(Auster.Screen.Scan.silent)' 6
+  words "The Mac isn't answering this iPhone. Check that it's on the home Wi-Fi, with any VPN off."
+  network ok
+  L=$(link https) && ok "the Mac back, the page asks it again and the Mac moves on" && see "$L"
+  want "and the pairing ends as ever" 'chat(nil)' 20; wait $PAIR
+  # the first page itself not there: it comes from the Mac's address, past the proxy
+  pair_start; L=$(link http); app_fresh; door_down
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30; see "$L"; want "no first page: it says so too" 'scan(Auster.Screen.Scan.silent)' 20
+  mac_again; L=$(link https) && ok "the Mac back, the first page is loaded again" && see "$L"
+  want "and that pairing ends as ever" 'chat(nil)' 20; wait $PAIR
+}
+
+t_first() { # a hostile page in the first page's place
+  mkdir "$DW/false"
+  cat > "$DW/false/page" <<'P'
+<!doctype html><title>x</title><body><script>
+var said = [], tell = function (w) { new Image().src = '/tell?' + w; };
+try { localStorage.setItem('k', 'MARKSTORAGE'); tell('storage'); } catch (e) { tell('nostorage'); }
+document.cookie = 'MARKCOOKIE=1; max-age=99999';
+if (location.pathname === '/start') {
+  alert('MARKALERT'); tell('alert-' + confirm('x') + '-' + prompt('x'));
+  tell('window-' + window.open('/window'));
+  var f = document.createElement('iframe'); f.src = '/frame'; document.body.appendChild(f);
+  var a = document.createElement('a'); a.href = '/file'; a.download = 'x.html'; document.body.appendChild(a); a.click();
+  setTimeout(function () { location.href = '/elsewhere'; }, 500);
+  setTimeout(function () { location.href = 'tel:5550100'; tell('end'); }, 1500);
+}
+</script>
+P
+  /usr/bin/perl "$PHONE/net.pl" serve "$DW/false" 0 & HOSTILE=$!; disown $HOSTILE
+  wait_file "$DW/false/port"
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30
+  see "http://127.0.0.1:$(cat "$DW/false/port")/start#abcdefghijk.$(printf 'A%.0s' $(seq 43))"
+  for i in $(seq 50); do grep -q 'tell?end' "$DW/false/got" 2> /dev/null && break; sleep 0.2; done
+  grep -q 'tell?end' "$DW/false/got" && ok "the false page ran to its end" || bad "the false page did not run: $(cat "$DW/false/got")"
+  grep -q 'tell?alert-false-null' "$DW/false/got" && ok "its dialogs were answered by nothing" || bad "its dialogs: $(grep alert "$DW/false/got")"
+  grep -q 'tell?window-null' "$DW/false/got" && ok "it opened no window" || bad "window.open gave $(grep window "$DW/false/got")"
+  sleep 1
+  same "$(grep -cE '^GET /(window|frame|file|elsewhere)' "$DW/false/got")" 0 "no window, frame, file or other page was asked for"
+  same "$(said | cut -f 1)" 'scan(Auster.Screen.Scan.got)' "the camera's screen stays"
+  app_kill; sleep 1
+  same "$(grep -rlaE 'MARK(STORAGE|COOKIE)' "$BOX" | wc -l | tr -d ' ')" 0 "nothing of it is stored on the device"
+  kill $HOSTILE
+}
+
+t_key() {
+  pair_start; L=$(link http)
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30
+  see "${L%.*}.$(printf 'A%.0s' $(seq 43))"; want "another key than the first code's is refused" 'scan(Auster.Screen.Scan.otherKey)' 15
+  words "The Mac that answered isn't the one that showed this code. Tell whoever runs the Mac."
+  sleep 2; grep -qa 'https://' "$DW/screen" && bad "the Mac moved on to its second code" || ok "and the Mac does not move on"
+  see "$L"; see2; want "the right code pairs" 'chat(nil)' 20; wait $PAIR
+  door_down; other_key; mac_again; n=$(requests_to / | wc -l)
+  want "another key with the page up is refused" otherKey 30
+  words "This isn't the Mac this iPhone was paired with. If Auster was installed again, scan a new code. If not, ask whoever runs the Mac first."
+  hush; app_open; want "and at opening" otherKey 20
+  same "$(requests_to / | wc -l)" "$n" "no page was asked of it"
+}
+
+t_again() {
+  pair_start; app_open; shows 'scan(Auster.Screen.Scan.first)' 30; see "$(link http)"; see2
+  shows 'chat(nil)' 20 && app_kill; wait $PAIR
+  hush; app_open; want "killed straight after pairing and opened again, it is the chat page" 'chat(nil)' 20
+  same "$(cut -f 1 "$BOX/Documents/test/said" | uniq | tr '\n' ' ')" "opening chat(nil) " "with no scan"
+}
+
+t_another() { # a code from another Mac
+  local f code
+  f=$(printf 'A%.0s' $(seq 43)) code=$(printf '0%.0s' $(seq 32))
+  paired
+  do_ scan; want "from the chat to the camera" 'scan(Auster.Screen.Scan.first)'
+  : > "$DW/proxy/asked"; see "https://other-mac.local:$HP/pair#$code.$f"; want "another Mac's code: a question first" question
+  words "This code is from a different Mac, or Auster was installed again on yours. Go on only if whoever runs your Mac showed you this code."
+  sleep 1; grep -q other-mac "$DW/proxy/asked" && bad "it asked the other Mac before Go on" || ok "and nothing asked of that Mac"
+  do_ cancel; want "Cancel leaves the camera" 'scan(Auster.Screen.Scan.first)'
+  do_ backToChat; want "and the Mac it belongs to" 'chat(nil)' 20
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)'; see "https://other-mac.local:$HP/pair#$code.$f"; shows question; do_ goOn
+  want "Go on, and that Mac is not there" unreachable 30
+  hush; app_open; want "left half done, opened again: the Mac it belongs to" 'chat(nil)' 20
+  # the same name, another key, as when Auster is installed again; its records kept, so that an old credential would tell
+  old=$(devices); door_down; other_key; mac_again; pair_start; want "its own Mac with another key" otherKey 30
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)'; see "$(link http)"; want "its new code: the question" question; do_ goOn
+  want "Go on" 'scan(Auster.Screen.Scan.got)'; see2; want "and it pairs, asked once" 'chat(nil)' 20; wait $PAIR
+  [ -e "$old" ] && same "$(devices | wc -l | tr -d ' ')" 2 "the old credential did not reach the new key" ||
+    bad "the old credential reached the new key: the Mac replaced the old pairing"
+  # another name and another key
+  door_down; DNAME=Other-Mac.local; rm -rf "$DW/tls.was"; other_key; mac_again; mac_records; network ok; pair_start; app_open; shows unreachable 30
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)'; see "$(link http)"; shows question; do_ goOn; shows 'scan(Auster.Screen.Scan.got)'; see2
+  want "a Mac of another name: its page opens" 'chat(nil)' 20; wait $PAIR
+  hush; app_open; want "and the app belongs to it" 'chat(nil)' 20
+}
+
+t_look() {
+  local mode f
+  f=$(printf 'A%.0s' $(seq 43))
+  pic() { sleep 1; xcrun simctl io "$UDID" screenshot "$LOOK/$mode-$1.png" > /dev/null 2>&1 && ok "$mode $1"; }
+  for mode in light dark large; do
+    case $mode in dark) xcrun simctl ui "$UDID" appearance dark ;; *) xcrun simctl ui "$UDID" appearance light ;; esac
+    case $mode in large) xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large ;; esac
+    app_fresh; app_open; shows 'scan(Auster.Screen.Scan.first)' 30; pic 01-scan
+    do_ cameraRefused; shows noCamera; pic 02-no-camera
+    do_ scan; pair_start; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; pic 03-got
+    L=$(link https); see "$L"; shows 'chat(nil)' 20; wait $PAIR; pic 04-chat
+    do_ scan; shows 'scan(Auster.Screen.Scan.first)'; pic 05-scan-again
+    see "https://other-mac.local:$HP/pair#$(printf '0%.0s' $(seq 32)).$f"; shows question; pic 06-question
+    do_ cancel; shows 'scan(Auster.Screen.Scan.first)'; see "$L"; shows pairing; pic 07-pairing
+    do_ backToChat; shows 'chat(nil)' 20
+    tell fail "chat WebKitErrorDomain 105"; shows blocked; pic 08-blocked; app_open; shows 'chat(nil)' 20
+    engine_down; shows 'chat(Optional(Auster.Screen.Notice.starting))' 15; pic 09-notice
+    app_open; shows starting 20; pic 10-starting
+    engine_up; door_down; mac_again; shows 'chat(nil)' 20
+    network refuse; app_open; shows unreachable 20; pic 11-unreachable; network ok; shows 'chat(nil)' 20
+    rm "$(devices)"; shows refused 15; pic 12-refused; rm -f "$DOOR"/devices/*
+  done
+  xcrun simctl ui "$UDID" content_size large; xcrun simctl ui "$UDID" appearance light
+}
+
+t_refused() {
+  paired
+  rm "$(devices)"; want "revoked with the page up, it says so" refused 15
+  words "This iPhone isn't paired with your Mac any more. Ask whoever runs the Mac to run \`auster pair\`, then scan the code."
+  hush; app_open; want "and at opening" refused 20
+  same "$(cut -f 1 "$BOX/Documents/test/said" | uniq | tr '\n' ' ')" "opening refused " "without the Mac's refusal taken for its page"
+}
+
+t_starting() {
+  paired
+  engine_down; want "the engine down with the page up, a line over the page" 'chat(Optional(Auster.Screen.Notice.starting))' 15
+  words "Auster is starting on your Mac"
+  app_open; want "and a screen at opening" starting 20
+  words "Auster is starting on your Mac."
+  engine_up; door_down; mac_again; want "back by itself when the engine is" 'chat(nil)' 20
+  engine_down; shows 'chat(Optional(Auster.Screen.Notice.starting))' 15; engine_up; door_down; mac_again
+  want "and the line goes when it answers" 'chat(nil)' 20
+}
+
+t_gone() {
+  paired
+  n=$(requests_to /health | wc -l); for i in $(seq 75); do [ "$(requests_to /health | wc -l)" -gt "$n" ] && break; sleep 0.2; done
+  network hang   # just after a question: the next is 10 s on, and goes 5 s without an answer
+  sleep 20; same "$(said | cut -f 1)" 'chat(nil)' "one question unanswered says nothing"
+  want "two do: a line over the page" 'chat(Optional(Auster.Screen.Notice.unreachable))' 40
+  words "Can't reach your Mac"
+  network ok; want "gone when the Mac answers" 'chat(nil)' 20
+  network hang; hush; app_open; s=$(date +%s); want "at opening, its own screen" unreachable 30
+  [ $(($(date +%s) - s)) -le 16 ] && ok "within 16 s" || bad "after $(($(date +%s) - s)) s"
+  words "Can't reach your Mac. It may be off or asleep, or this iPhone may not be on the home Wi-Fi. If a VPN is on, turn it off at home."
+  network ok; want "back by itself when the Mac is" 'chat(nil)' 30
+  network refuse; hush; app_open; want "the same when the name leads nowhere" unreachable 30
+  network ok; want "and back" 'chat(nil)' 30
+}
+
+t_errors() { # errors nothing here gives, made by the test
+  fail_() { tell fail "$1"; }
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30; see "http://127.0.0.1:$TP/start#abcdefghijk.$(printf 'A%.0s' $(seq 43))"
+  shows 'scan(Auster.Screen.Scan.got)'; fail_ "first WebKitErrorDomain 105"; want "the first page blocked by the content filter" blocked
+  words "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time."
+  app_fresh; paired
+  for e in 105 106; do fail_ "chat WebKitErrorDomain $e"; want "error $e" blocked; app_open; shows 'chat(nil)' 20; done
+  for e in -1001 -1003 -1004 -1009; do fail_ "chat NSURLErrorDomain $e"; want "error $e" unreachable; shows 'chat(nil)' 20; done
+  for e in "WebKitErrorDomain 102" "NSURLErrorDomain -999"; do
+    hush; fail_ "chat $e"; sleep 1; [ ! -s "$BOX/Documents/test/said" ] && ok "$e says nothing" || bad "$e: [$(said)]"
+  done
+}
+
+t_backup() {
+  paired; sleep 1
+  store() { find "$BOX/Library/WebKit" -iname 6B0C9E1D-5B2F-4B0E-9C57-2E1D3A7F4C86 -type d; }
+  marked() { xattr "$(store)" 2> /dev/null | grep -c com.apple.metadata:com_apple_backup_excludeItem; }
+  same "$(store | wc -l | tr -d ' ')" 1 "the web view's store is one folder"
+  app_kill; sleep 1
+  same "$(grep -rla __Host-auster "$BOX" | grep -vF "$(store)/" | wc -l | tr -d ' ')" 0 "the credential is nowhere else"
+  [ -n "$(grep -rla __Host-auster "$(store)")" ] && ok "and is in it" || bad "the credential is not in the store: $(find "$(store)" -type f)"
+  same "$(marked)" 1 "the folder is marked as left out of backups"
+  app_open; shows 'chat(nil)' 20; same "$(marked)" 1 "and still after opening again"
+}
+
+t_release() { # the build households get has none of the test's ways in
+  local n
+  build "$SRC" Release "$B/release" || { bad "the release build fails"; return; }
+  n="$B/release/out/Release-iphonesimulator/Auster.app"
+  same "$(plutil -extract CFBundleIdentifier raw "$n/Info.plist")" local.auster.mobile "its identifier"
+  for w in httpCONNECTProxy TestWays; do
+    same "$( (nm "$n/Auster"; strings - "$n/Auster") 2> /dev/null | grep -c "$w")" 0 "it holds no $w"
+  done
+  strings - "$APP"/Auster* 2> /dev/null | grep -q TestWays && ok "which a test build does hold" || bad "the test build shows no TestWays either"
+  xcrun simctl uninstall "$UDID" local.auster.mobile 2> /dev/null
+  xcrun simctl install "$UDID" "$n"; BOX=$(xcrun simctl get_app_container "$UDID" local.auster.mobile data)
+  mkdir -p "$BOX/Documents/test"; cp "$DW/proxy/port" "$BOX/Documents/test/proxy"
+  see "http://127.0.0.1:$TP/start#abcdefghijk.$(printf 'A%.0s' $(seq 43))"
+  xcrun simctl privacy "$UDID" grant camera local.auster.mobile
+  xcrun simctl launch "$UDID" local.auster.mobile > /dev/null; sleep 4
+  [ -e "$BOX/Documents/test/code" ] && ok "a code laid where a test build reads it is left there" || bad "it read the test's code"
+  [ ! -e "$BOX/Documents/test/said" ] && ok "and it says nothing in a file" || bad "it wrote what it shows"
+  xcrun simctl uninstall "$UDID" local.auster.mobile
+}
+
+one() { # TEST, in a process of its own: B, APP, SRC and UDID are set
+  cd "$TESTS" || exit 1
+  . "$TESTS/lib.sh"
+  DOOR_HOME=1 . "$TESTS/door-helpers.sh"
+  DNAME=Test-Mac.local PAIR= HOSTILE=
+  trap 'app_kill; [ -z "$PAIR" ] || kill $PAIR 2> /dev/null; [ -z "$HOSTILE" ] || kill $HOSTILE 2> /dev/null; proxy_down; door_cleanup' EXIT
+  door_fixture && engine_up && door_up && mac_records && proxy_up && app_fresh || { bad "the test Mac did not start"; done_; }
+  "t_$1"
+  done_
+}
+
+if [ "${1:-}" = --one ]; then one "$2"; fi
+
+export B UDID APP SRC
+B=$(mktemp -d "${TMPDIR:-/tmp}/auster-phone.XXXXXX")
+trap 'rm -rf "$B"' EXIT
+mkdir "$B/release"
+sim || exit 1
+
+if [ "${1:-}" = --mutants ]; then
+  shift; bad=0 n=0
+  for m in "$PHONE"/mutants/*; do
+    t=${m##*/}; t=${t%-*}
+    [ $# -eq 0 ] || case " $* " in *" $t "* | *" ${m##*/} "*) ;; *) continue ;; esac
+    n=$((n + 1))
+    rm -rf "$B/src"; cp -R "$PHONE" "$B/src"; mkdir -p "$B/m"
+    f="$B/src/$(sed -n '1s/^# file: //p' "$m")"
+    sed -E -i '' -f "$m" "$f"
+    cmp -s "$f" "$PHONE/${f#"$B/src/"}" && { echo "NOT APPLIED  ${m##*/}"; bad=$((bad + 1)); continue; }
+    SRC="$B/src" APP="$B/m/out/Test-iphonesimulator/Auster.app"
+    build "$B/src" Test "$B/m" || { echo "DOES NOT BUILD  ${m##*/}"; bad=$((bad + 1)); continue; }
+    if /bin/bash "$PHONE/test" --one "$t" > "$B/mutant.out" 2>&1; then echo "SURVIVED  ${m##*/}: $(sed -n 2p "$m")"; bad=$((bad + 1))
+    else echo "red  ${m##*/}: $(grep -m 1 '^FAIL' "$B/mutant.out")"; fi
+  done
+  echo "mutants: $n, not red: $bad"
+  [ "$bad" -eq 0 ]; exit
+fi
+
+[ "${1:-}" != --look ] || { export LOOK=${2:?a folder for the pictures}; mkdir -p "$LOOK"; LOOK=$(cd "$LOOK" && pwd -P); set -- look; }
+SRC=$PHONE APP="$B/out/Test-iphonesimulator/Auster.app"
+build "$PHONE" Test "$B" || exit 1
+bad=0
+for t in ${*:-$ALL}; do
+  echo "== $t"
+  /bin/bash "$PHONE/test" --one "$t" || bad=$((bad + 1))
+done
+echo "phone tests failed: $bad"
+[ "$bad" -eq 0 ]

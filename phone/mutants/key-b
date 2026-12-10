@@ -1,0 +1,3 @@
+# file: Auster/Code.swift
+# another key cancelled, not rejected
+s/\(\.rejectProtectionSpace, nil\)/(.cancelAuthenticationChallenge, nil)/

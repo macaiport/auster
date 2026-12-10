@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# /health not asked
+s/, ask\('\/health'\)/, 200/

@@ -256,8 +256,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    evening, on running it through the browser: "do we really need this though if we are going to a dedicated app from the
    app store? i feel like this could be a rabbit hole", then "Yes, go to the app"). The app's plan
    (`docs/plans/phone-app.md`) is checked (2026-12-09, build-ready-with-fixes, folded). The owner decided its
-   section 13 the same evening: no TestFlight, registered devices first. Next: a child's iPad tried with the Mac's first
-   code (PM1), and the build. A second Mac, expected within days, tries it before v0.2.0;
+   section 13 the same evening: no TestFlight, registered devices first. **Its pairing part is built
+   (2026-12-10), in Apple's simulator only.** Next: a child's iPad tried with the Mac's first code (PM1), which comes before
+   the rest of the build, and the app on the owner's iPhone. A second Mac, expected within days, tries it before v0.2.0;
    another household comes after the release. Giving the app to anyone but the owner needs the Apple Developer account, expected within
    days of 2026-12-09 (the D-U-N-S number first).
    **M9 measured 2026-12-09** on the owner's iPhone: a throwaway app paired by the two codes alone, 1.7 s from the first

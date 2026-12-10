@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# another Mac's code taken without a question
+s/if let kept, kept\.fingerprint != fingerprint, agreed != fingerprint \{/if false {/

@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# WebKit's own patience
+s/loadSeconds: TimeInterval = 10/loadSeconds: TimeInterval = 60/

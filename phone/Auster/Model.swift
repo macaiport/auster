@@ -1,0 +1,285 @@
+// What the app shows, and what moves it from one screen to the next (docs/plans/phone-app.md, sections 5 and 6).
+import Observation
+import UIKit
+
+enum Screen: Equatable {
+  enum Scan: Equatable { case first, got, silent, otherKey, mismatch }
+  enum Notice: Equatable { case unreachable, starting }
+  case opening
+  case scan(Scan)
+  case noCamera, blocked, unreachable, starting, refused, otherKey
+  case pairing
+  case chat(Notice?)
+}
+
+@MainActor @Observable
+final class Model {
+  private(set) var screen = Screen.opening {
+    didSet {
+      #if AUSTER_TEST
+        if screen != oldValue { TestWays.say(self) }
+      #endif
+    }
+  }
+  private(set) var question: Code? {  // a code from another Mac, waiting for Go on or Cancel
+    didSet {
+      #if AUSTER_TEST
+        if question != oldValue { TestWays.say(self) }
+      #endif
+    }
+  }
+  private(set) var first: First?
+  private(set) var kept: Mac?  // the Mac this app belongs to: written only once its chat page has answered
+  let chat = Chat()
+
+  @ObservationIgnored private var pending: Mac?
+  @ObservationIgnored private var firstFingerprint: String?
+  @ObservationIgnored private var agreed: String?
+  @ObservationIgnored private var last: String?
+  @ObservationIgnored private var misses = 0
+  @ObservationIgnored private var active = false
+  @ObservationIgnored private var waiting: Task<Void, Never>?  // the one thing the present screen waits for
+  @ObservationIgnored private var asking: Task<Void, Never>?
+
+  init() {
+    kept = UserDefaults.standard.data(forKey: "mac").flatMap { try? JSONDecoder().decode(Mac.self, from: $0) }
+    chat.on = { [weak self] in self?.heard($0) }
+    if let kept { chat.open(kept, kept.home) } else { screen = .scan(.first) }
+  }
+
+  // MARK: the camera
+
+  func read(_ s: String) {
+    guard case .scan = screen, question == nil, s != last, let code = Code(s) else { return }
+    last = s
+    take(code)
+  }
+
+  private func take(_ code: Code) {
+    let fingerprint: String
+    switch code {
+    case .trust(_, let f): fingerprint = f
+    case .pair(_, let mac):
+      fingerprint = mac.fingerprint
+      if let f = firstFingerprint, f != fingerprint { return show(.scan(.mismatch)) }
+    }
+    if let kept, kept.fingerprint != fingerprint, agreed != fingerprint {
+      question = code
+      return
+    }
+    switch code {
+    case .trust(let url, _): openFirst(url, fingerprint)
+    case .pair(let url, let mac): pair(url, mac)
+    }
+  }
+
+  func goOn() {
+    guard let code = question else { return }
+    question = nil
+    switch code {
+    case .trust(_, let f): agreed = f
+    case .pair(_, let mac): agreed = mac.fingerprint
+    }
+    take(code)
+  }
+
+  func cancel() {
+    question = nil
+    last = nil
+  }
+
+  private func openFirst(_ url: URL, _ fingerprint: String) {
+    firstFingerprint = fingerprint
+    first?.close()
+    let f = First(url, fingerprint: fingerprint)
+    f.on = { [weak self] in
+      switch $0 {
+      case .otherKey: self?.show(.scan(.otherKey))
+      case .blocked: self?.show(.blocked)
+      case .unreachable: break  // said once 15 s have passed
+      }
+    }
+    first = f
+    show(.scan(.got))
+    wait(15) { if $0.screen == .scan(.got) { $0.screen = .scan(.silent) } }
+  }
+
+  private func pair(_ url: URL, _ mac: Mac) {
+    closeFirst()
+    pending = mac
+    show(.pairing)
+    Task {
+      if kept?.fingerprint != mac.fingerprint { await chat.forgetCredential(mac.host) }
+      chat.open(mac, url)
+    }
+  }
+
+  private func closeFirst() {
+    first?.close()
+    first = nil
+  }
+
+  // MARK: the buttons
+
+  func scan() {
+    closeFirst()
+    (pending, firstFingerprint, agreed, last) = (nil, nil, nil, nil)
+    show(.scan(.first))
+  }
+
+  func tryAgain() {
+    if pending == nil, kept == nil { return scan() }  // the first code's page was blocked: from the start
+    show(.opening)
+    chat.again()
+  }
+
+  func backToChat() {
+    guard let kept else { return }
+    scan()
+    show(.opening)
+    chat.open(kept, kept.home)
+  }
+
+  func cameraRefused() { if case .scan = screen { show(.noCamera) } }
+
+  // MARK: what the chat's web view says
+
+  private func heard(_ e: Chat.Event) {
+    switch e {
+    case .pairing: show(.pairing)
+    case .up:
+      if let pending {
+        kept = pending
+        UserDefaults.standard.set(try? JSONEncoder().encode(pending), forKey: "mac")
+      }
+      (pending, agreed) = (nil, nil)
+      misses = 0
+      leaveOutOfBackup()
+      show(.chat(nil))
+    case .refused: show(.refused)
+    case .starting:
+      show(.starting)
+      wait(3) { $0.chat.again() }
+    case .failed(.blocked): show(.blocked)
+    case .failed(.otherKey): show(pending == nil ? .otherKey : .scan(.otherKey))
+    case .failed(.unreachable):
+      show(.unreachable)
+      wait(5) { $0.chat.again() }
+    }
+  }
+
+  private func show(_ s: Screen) {
+    waiting?.cancel()
+    screen = s
+  }
+
+  private func wait(_ seconds: Double, _ then: @escaping (Model) -> Void) {
+    waiting = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(seconds))
+      if !Task.isCancelled, let self { then(self) }
+    }
+  }
+
+  // MARK: while the chat page is up
+
+  func became(active now: Bool) {
+    guard now != active else { return }
+    active = now
+    asking?.cancel()
+    guard now else { return }
+    if screen == .unreachable || screen == .starting { chat.again() }
+    asking = Task { [weak self] in
+      while !Task.isCancelled {
+        await self?.ask()
+        try? await Task.sleep(for: .seconds(10))
+      }
+    }
+  }
+
+  private func ask() async {
+    guard case .chat = screen, let r = await chat.ask(), case .chat = screen else { return }
+    if r.whoami == 401 { return show(.refused) }
+    misses = r.whoami == 0 && r.health == 0 ? misses + 1 : 0
+    if misses == 0 { screen = .chat([502, 503].contains(r.health) ? .starting : nil) }
+    if misses >= 2 { screen = .chat(.unreachable) }
+  }
+
+  // MARK: the backup
+
+  // The credential and the conversations are in the store's folder. The folder is marked, not its files: WebKit writes
+  // the cookies' file anew each time.
+  private func leaveOutOfBackup() {
+    let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+    let id = Chat.storeID.uuidString.lowercased()
+    guard
+      let all = FileManager.default.enumerator(
+        at: library.appending(path: "WebKit"), includingPropertiesForKeys: nil)
+    else { return }
+    for case var u as URL in all where u.lastPathComponent.lowercased() == id {
+      var v = URLResourceValues()
+      v.isExcludedFromBackup = true
+      try? u.setResourceValues(v)
+      all.skipDescendants()
+    }
+  }
+}
+
+// MARK: the words (section 5)
+
+struct Words: Equatable {
+  var title = ""
+  var text = ""
+  var more = ""
+}
+
+extension Model {
+  static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+
+  static let question = Words(
+    title: "A different Mac",
+    text: "This code is from a different Mac, or Auster was installed again on yours. Go on only if whoever runs your Mac "
+      + "showed you this code.")
+
+  var words: Words {
+    let device = Model.device
+    switch screen {
+    case .opening, .pairing, .chat(nil): return Words()
+    case .scan(.first):
+      return Words(
+        text: "Point this \(device) at the code on the Mac's screen.",
+        more: "No code there? Ask whoever runs the Mac to run `auster pair`.")
+    case .scan(.got): return Words(text: "Got it. Keep pointing: a second code is coming.")
+    case .scan(.silent):
+      return Words(
+        text: "The Mac isn't answering this \(device). Check that it's on the home Wi-Fi, with any VPN off.")
+    case .scan(.otherKey):
+      return Words(text: "The Mac that answered isn't the one that showed this code. Tell whoever runs the Mac.")
+    case .scan(.mismatch):
+      return Words(text: "That code is from another Mac. Point this \(device) at the Mac you started with.")
+    case .noCamera:
+      return Words(
+        title: "Auster needs the camera to read the Mac's code.",
+        more: "On a child's device, Screen Time may have turned the camera off.")
+    case .blocked:
+      return Words(
+        title: "This \(device)'s Screen Time settings are blocking your Mac.",
+        text: "A parent can allow it in Screen Time.")
+    case .unreachable:
+      return Words(
+        title: "Can't reach your Mac.",
+        text: "It may be off or asleep, or this \(device) may not be on the home Wi-Fi. If a VPN is on, turn it off at "
+          + "home.")
+    case .starting: return Words(title: "Auster is starting on your Mac.")
+    case .refused:
+      return Words(
+        title: "This \(device) isn't paired with your Mac any more.",
+        text: "Ask whoever runs the Mac to run `auster pair`, then scan the code.")
+    case .otherKey:
+      return Words(
+        title: "This isn't the Mac this \(device) was paired with.",
+        text: "If Auster was installed again, scan a new code. If not, ask whoever runs the Mac first.")
+    case .chat(.unreachable): return Words(text: "Can't reach your Mac")
+    case .chat(.starting): return Words(text: "Auster is starting on your Mac")
+    }
+  }
+}

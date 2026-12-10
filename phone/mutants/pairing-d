@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# the pairing page's 200 taken for paired
+s/on\(u\.path\(\) == "\/pair" \? \.pairing : \.up\)/on(.up)/

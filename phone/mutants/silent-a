@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the wait without an end
+/^    wait\(15\)/d

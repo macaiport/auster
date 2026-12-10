@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the two codes' fingerprints not compared
+s/if let f = firstFingerprint, f != fingerprint \{/if false {/

@@ -1,0 +1,4 @@
+# file: Auster/Model.swift
+# the Mac replaced before the pairing
+/^    pending = mac$/a\
+    UserDefaults.standard.set(try? JSONEncoder().encode(mac), forKey: "mac")

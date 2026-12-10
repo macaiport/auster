@@ -2,8 +2,15 @@
 
 > **Status: Triple-checked 2026-12-09 — build-ready-with-fixes,** the fixes folded the same day (Review log). Apple's review is
 > not designed yet (section 10). It is the plan that `front-door.md`, section 6a, names. The owner put it ahead of v0.2.0 on
-> 2026-12-09 ("Yes, go to the app"; `front-door.md`, section 1): v0.2.0 waits until the app passes its ease check. Nothing is
-> built. Tracking: `SPEC.md`, Next, item 10. Code is cited as it stands at `5af1720`.
+> 2026-12-09 ("Yes, go to the app"; `front-door.md`, section 1): v0.2.0 waits until the app passes its ease check.
+> Tracking: `SPEC.md`, Next, item 10. Code is cited as it stands at `5af1720`.
+>
+> **🔧 As-built (2026-12-10): partial, in Apple's simulator only.** Built in `phone/`: the codes, the pairing, the key, the rule,
+> the refusals, another Mac's code, what is kept and its mark for backups, and every screen of section 5; on the Mac, section 8's
+> changes 2 to 4. Not built: links, dialogs and downloads from the page, Scan a code on the icon, the icon itself, and section 11's tests
+> that need them, a tap, the engine's own page or an iPad. Not yet on a real device: the camera has read nothing.
+> Deviations: a button back to the chat and words for a second code from another Mac (section 5); until XCUITest is there, the tests
+> call what a button does, not the button. `phone/test`'s 13 tests pass, and each of its 26 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
 
 ## 1. Why, and what decides
 
@@ -53,7 +60,7 @@ app is killed. Section 6 holds the results.
 |---|---|---|---|
 | PM1 | A child's iPad with the family's own restrictions. First, in minutes, the trust code opened with its Camera, in Safari: shown, blocked, or a parent asked. Then the app itself, for both the Mac's address and its `.local` name, under Ask to Browse and under Approved Websites Only. Also whether the iPad lets an app be installed (Ask to Buy) and use the camera | A child's iPad | Whether the web view will do for children, and the words for a parent. If there is no way through, the plan stops and is reworked (section 14) |
 | PM2 | Photo and file attachments, a video taken from the same menu, an answer interrupted by locking the device and coming back, the page after iOS has ended its process, the keyboard over the page, a whole pairing by VoiceOver, and that iOS asks nothing about the local network | The owner's iPhone and iPad | Section 6's permissions and the page's fit |
-| PM3 | Section 6's rule, stores and failures again, on iOS | By tool, in the simulator | Whether section 6 holds there |
+| PM3 | Section 6's rule, stores and failures again, on iOS | By tool, in the simulator | Whether section 6 holds there. **2026-12-10, iOS 27.2: the stores and the failures do** (`phone/test`), and the rule lets the Mac's own pages through and no other Mac's. That it stops every kind of request, as it did on the Mac, waits for the tests marked (E) |
 | PM4 | That the web view's folder stays out of the device's backup | By tool, then one device's backup | PD4. If it can't be kept out, the owner decides again before anyone else gets the app |
 
 PM1 comes first, since it is the one that could change the design.
@@ -86,6 +93,8 @@ Everything but these is the chat page, edge to edge, with no bar around it.
 | | The first code read | "Got it. Keep pointing: a second code is coming." |
 | | No second code 15 s later | "The Mac isn't answering this iPhone. Check that it's on the home Wi-Fi, with any VPN off." It goes on trying, and goes on reading codes |
 | | The Mac that answers the first code has another key | "The Mac that answered isn't the one that showed this code. Tell whoever runs the Mac." |
+| | The second code is from another Mac than the first | "That code is from another Mac. Point this iPhone at the Mac you started with." (Added in the build, 2026-12-10) |
+| | Opened while the app belongs to a Mac | Button: Back to the chat, on No camera too; without it, a scan begun by mistake had no way out. (Added in the build, 2026-12-10) |
 | No camera | The camera was refused | "Auster needs the camera to read the Mac's code." Button: Open Settings. Under it: "On a child's device, Screen Time may have turned the camera off." |
 | Blocked | iOS's filter refused the Mac's page (105, 106) | Written from PM1. Until then: "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time." |
 | Can't reach the Mac | The page did not load: no such name, no answer, no network | "Can't reach your Mac." Then: "It may be off or asleep, or this iPhone may not be on the home Wi-Fi. If a VPN is on, turn it off at home." The app tries again by itself. Buttons: Try again, Scan a new code |
@@ -215,7 +224,7 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
 4. **The pairing page's words,** as in section 5.
 
 Nothing in the API changes. The link in 1 is fixed in `door/pages.go` and is the App Store's. Until there is one the page is as it is
-today. 2 to 4 can be built at once. Each has its test in the Mac's own suite, 1 with
+today. 2 to 4 are built (2026-12-10: T83, T175, T176, T189). Each has its test in the Mac's own suite, 1 with
 a mutant for each state that leaves the link out.
 
 ## 9. Where it lives, and how it is built
@@ -292,8 +301,12 @@ saying that nothing is collected; the privacy manifest; and the developer's name
 **By hand, only what no tool reaches:** PM1, PM2, the camera on the Mac's real codes, a stage 2 build put on a device
 by cable, and once the App Store has the app, the way from the Camera through the trust page to it.
 
-The simulator for iOS 27 is not on the development Mac. It comes from Apple through Xcode: iOS 27.2's is an 8.3 GB
-download by Apple's own list, read 2026-12-09 (PD6).
+**Seen in the first pictures** (2026-12-10, an iPhone 17): the pairing page's words, the Mac's own, stay small at the largest text
+size, where the app's grow; `door/pages.go` is to follow the device's text size. The chat page itself has not been looked at
+in the app: the stub engine's is empty.
+
+The simulator for iOS 27.2 is on the development Mac since 2026-12-10 (PD6): build 24B8117, 8.3 GB from Apple through Xcode. Asked for as
+`27.2` alone, Xcode fetched another build that runs the iPhone Duo and nothing else.
 
 ## 12. Exit criteria
 

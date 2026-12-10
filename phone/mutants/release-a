@@ -1,0 +1,3 @@
+# file: Auster.xcodeproj/project.pbxproj
+# the test ways left in
+s/SWIFT_COMPILATION_MODE = wholemodule;/&SWIFT_ACTIVE_COMPILATION_CONDITIONS = AUSTER_TEST;/

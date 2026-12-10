@@ -1,0 +1,3 @@
+# file: Auster/First.swift
+# the first page loaded only once
+s/if !closed \{ load\(\) \}/_ = closed/

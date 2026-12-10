@@ -40,6 +40,9 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   PATH of what macOS ships less `timeout`, `jq`, `git`, `brew`, `base32` and `python3` (T98).
   `tests/run.sh 47` runs one test's file; `tests/run.sh --mutants` applies each mutant in
   `tests/mutants/` to a copy of the source and requires its test to turn red.
+- **The phone app's tests:** `phone/test` runs them in Apple's simulator, on an iPhone it makes for itself; `phone/test
+  --mutants` proves each can fail; `phone/test --look DIR` takes a picture of every screen. They need Xcode, so they are
+  apart from `tests/run.sh`. Run them when `phone/`, `door/` or `auster pair` changes.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
 - **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/` and `scripts/phase-4/` (see `docs/phase-1.md`,
