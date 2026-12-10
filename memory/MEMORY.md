@@ -11,7 +11,7 @@ local memory for this project, which is never committed.
   household's Mac, nothing else installed; tests in `tests/run.sh` with mutants. US English spelling (2026-11-30)
 - Phase: v0.1.0 to v0.1.4 released (2026-12-02 to 12-06). Phase 4, the front door, is on `main`, unreleased: it will be
   v0.2.0, which waits for the iPhone and iPad app (`phone/`, built 2026-12-10, in the simulator only).
-  Then phase 3's coding recipe (context 32K to 128K decided) — see [SPEC.md](../SPEC.md)
+  Then a person's history kept on the Mac (SPEC, Next, 12), then phase 3's coding recipe (context 32K to 128K decided) — see [SPEC.md](../SPEC.md)
 - Required from the first release: a built-in update, for Auster itself and for its models
 - Remote: `macaiport/auster`, public since 2026-11-26
 
