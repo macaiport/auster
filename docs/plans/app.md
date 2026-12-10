@@ -380,8 +380,8 @@ A Mac App Store Auster would so be a different product: one app with its engine 
 schedule. What it would bring is a sandbox, which the engine runs without today (BD16). Not for v0.x. The way to a
 standard Mac install is item 5's notarized download; notarization is an automated check for malicious software,
 not a review, and asks nothing about stability. The iPhone and iPad app is another matter: outside the EU the App
-Store is its only way onto other people's devices, by TestFlight while Auster is a beta (2.2;
-`docs/plans/front-door.md`, section 6a).
+Store is its only way onto the devices of people the owner doesn't know; until then, registered devices (2.2;
+`docs/plans/phone-app.md`, section 10).
 
 Sources: Apple's "Placing content in a bundle", "Updating Mac software", "Notarizing macOS software before
 distribution" and the `CFBundleIdentifier` and `NSUpdateSecurityPolicy` references; technotes TN3125, TN3126,

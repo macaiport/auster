@@ -70,9 +70,8 @@ PM1 comes first, since it is the one that could change the design.
 9. Pointed at the Mac's screen. It reads the first code, the Mac shows the second by itself, and the app reads that too
    while the device is still held up. The chat page opens.
 
-**Nine actions, one under the bar, by this count, from the App Store.** From TestFlight there are more than ten, since
-TestFlight is itself an app to install and has a page to accept (PD1). A device that
-has the app already takes three: `auster pair`, the app, pointing.
+**Nine actions, one under the bar, by this count, from the App Store.** On a registered device (section 10) the app is put there
+beforehand, by whoever looks after it. A device that has the app already takes three: `auster pair`, the app, pointing.
 
 The first code serves both: read by the Camera it leads to the app, read by the app it starts the pairing. `auster pair`
 waits 30 minutes for a device (`AU_PAIR_LIMIT`), so the same code is still there after the install.
@@ -140,8 +139,8 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
 - The app answers every certificate question itself: the key whose fingerprint the code carried, and no other. A renewed
   certificate keeps its key (`front-door.md`, FD4). Any other key is answered `.rejectProtectionSpace`, which fails as -1202;
   M9's `.cancelAuthenticationChallenge` fails as -999, the same as a page replaced by the next (M).
-- A 401, a 502 or a 503 for the page itself arrives as a page that loaded. The app cancels it, shows its own screen, and passes over the
-  error 102 that follows. The Mac counts as paired only after a 200 for `/`: the pairing page is a 200 too, and M9
+- A 401, a 502 or a 503 for the page itself arrives as a page that loaded. The app cancels it, shows its own screen, and passes
+  over the error 102 that follows. The Mac counts as paired only after a 200 for `/`: the pairing page is a 200 too, and M9
   took a 401 for success (M). A load gives up after 10 s,
   not WebKit's 60.
 - **Once the page is up, the app hears nothing of its requests** (M). So it asks two things through the page, from a
@@ -215,8 +214,8 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
    (`front-door.md`, section 16, criterion 5).
 4. **The pairing page's words,** as in section 5.
 
-Nothing in the API changes. The link in 1 is fixed in `door/pages.go`: TestFlight's first, the App Store's when there is one.
-Until there is a link the page is as it is today. 2 to 4 can be built at once. Each has its test in the Mac's own suite, 1 with
+Nothing in the API changes. The link in 1 is fixed in `door/pages.go` and is the App Store's. Until there is one the page is as it is
+today. 2 to 4 can be built at once. Each has its test in the Mac's own suite, 1 with
 a mutant for each state that leaves the link out.
 
 ## 9. Where it lives, and how it is built
@@ -237,15 +236,22 @@ a mutant for each state that leaves the link out.
 | Stage | Who | Limits (Apple's pages, read 2026-12-09) |
 |---|---|---|
 | **1. Now: the owner's personal team,** as for M9 | The owner's iPhone and iPad, and a child's iPad if it allows it | A build opens for 7 days, then is installed again from the Mac; 3 devices; 3 such apps on each. Developer Mode, with its restart, and the developer trusted in Settings |
-| **2. The LLC's account, registered devices** | The household, children included | 100 iPhones and 100 iPads a year, each registered by its identifier and installed from the Mac. Developer Mode here too, by developers' reports (Apple's forums, thread 720596) |
-| **3. TestFlight** | Anyone with its link | No one under 13 (TestFlight's terms). Apple reviews the first build given outside the team. A build stops after 90 days, so a new one goes out before then |
-| **4. The App Store** | Anyone, by the age the app is rated for | Apple's review |
+| **2. The LLC's account, registered devices** | People the owner knows, in more than one household, children included | No review by Apple. 100 iPhones and 100 iPads a year, each registered by its identifier; a new device needs a new build. Developer Mode, by developers' reports (Apple's forums, thread 720596). The internet at the first opening (Apple's account help, "Provisioning profile updates"). By developers' reports a build stops when its profile or the membership runs out, within a year |
+| **3. The App Store** | Anyone, by the age the app is rated for | Apple's review |
 
-**Apple's review stands before 3 and 4,** and two of its guidelines are in the way. The reviewer must be able to use the app
+**TestFlight is left out** (owner, 2026-12-09: "Is there anyway around testflight? it is kind of annoying to use"). It would add an
+app to install and a page to accept, no one under 13 may use it, its builds stop after 90 days, and Apple reviews the first build
+given outside the team. It stays possible if people the owner doesn't know are to try the app before the App Store has it.
+
+**A stage 2 build is a private file:** it lists the identifiers of the devices it is made for. It is in no release, no repository
+and on no public page, and goes onto a device by cable, from a Mac.
+
+**Apple's review stands before 3,** and its guidelines are in the way. The reviewer must be able to use the app
 (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way
 Apple accepts. And an app must be more than "a repackaged website" (4.2): the pairing, the app's own screens and the Mac's key
-are the answer to that, and it may not be enough. **Neither is designed here.** They are planned as an addition to this
-document, checked like the rest, once the app works on the owner's devices (section 12, criterion 4). With them: the age rating,
+are the answer to that, and it may not be enough. And "demos, betas, and trial versions" don't belong in the App Store (2.2), so the
+app goes there as a finished 1.0, whatever Auster's own version says. **None of this is designed here.** They are planned as an addition to this
+document, checked like the rest, once the app works on the owner's devices (section 12, "After v0.2.0"). With them: the age rating,
 since one above a child's limit blocks the install; what the guidelines ask of chatbots (4.7); a privacy page saying that nothing
 is collected; the privacy manifest; and the developer's name, which the store shows.
 
@@ -254,13 +260,13 @@ is collected; the privacy manifest; and the developer's name, which the store sh
 **By tool, in `phone/test`,** which needs Xcode, so it is apart from `tests/run.sh`. Each mutant is seen red.
 
 - **The Mac's side** is the committed front door, run as the suite runs it (`door_up`, `tests/door-helpers.sh`, no launchd), and
-  the real `auster pair`, its links read from its screen file as `m9.sh mac` does. The test writes `door/start` and `door/ports` itself, with the
-  trust listener's port (`TP`) as the old port: `door_bash_records` names the loopback listener's, which refuses the first code's
+  the real `auster pair`, its links read from its screen file as `m9.sh mac` does. The test writes `door/start` and
+  `door/ports` itself, with the trust listener's port (`TP`) as the old port: `door_bash_records` names the loopback listener's, which refuses the first code's
   page. The engine is the stub, except in the two tests marked (E), which need the engine's own page and run the real engine on
   the CPU, its binary and a small model given as `m9.sh start` takes them.
 - **The app** runs in Apple's simulator. A test build reads codes from a file in its own folder, which it watches, since the second
-  code exists only after the first has worked; and writes the screen it shows and its words to another. It also runs a script from a file in the page, which is how the
-  tests marked (E) make the page's requests and calls. Taps are XCUITest's. A test build alone also
+  code exists only after the first has worked; and writes the screen it shows and its words to another. It also
+  runs a script from a file in the page, which is how the tests marked (E) make the page's requests and calls. Taps are XCUITest's. A test build alone also
   takes 127.0.0.1 for a private address, and a proxy on loopback that leads the test Mac's name there
   (`proxyConfigurations`), so no test uses the home network or the Mac's real name.
 
@@ -283,8 +289,8 @@ is collected; the privacy manifest; and the developer's name, which the store sh
 | A release build | Takes no code but the camera's, no script, no proxy and no loopback address | the test ways left in |
 | The look | Each screen in light and dark, at the largest text, on both devices: Apple's accessibility audit clean (an XCUITest), and the pictures looked at | |
 
-**By hand, only what no tool reaches:** PM1, PM2, the camera on the Mac's real codes, and at stage 3 the way from the Camera
-through the trust page to the installed app.
+**By hand, only what no tool reaches:** PM1, PM2, the camera on the Mac's real codes, a stage 2 build put on a device by cable, and once the App Store has the app,
+the way from the Camera through the trust page to it.
 
 The simulator for iOS 27 is not on the development Mac. It comes from Apple through Xcode: iOS 27.2's is an 8.3 GB
 download by Apple's own list, read 2026-12-09 (PD6).
@@ -292,35 +298,36 @@ download by Apple's own list, read 2026-12-09 (PD6).
 ## 12. Exit criteria
 
 1. This plan checked (`check it`), its fixes folded, and PM1's first half answered, before the app is built past what PM1 needs.
-2. Section 11's tests pass, each mutant seen red, and the Mac's own suite is green with section 8's changes 2 to
-   4. Change 1, the link, comes with criterion 4.
-3. The app on the owner's iPhone and iPad, paired with the development Mac; PM1, PM2 and PM4 answered, and the Blocked
-   screen's words written from PM1.
-4. Apple's review planned (section 10), that addition checked and built, the app to be had by a link anyone can open, and the
-   link on the trust page (section 8, change 1) with its tests green.
-5. **The ease check.** Someone in the household other than the owner, with an iPhone and an iPad that have never had Auster,
-   starts at the Mac and adds each from what the screens say alone. Fewer than ten actions each, counted as in section 4, with
-   what is counted of the install as PD1 decides; nothing typed on the device but its own passcode; no choice that leads
+2. Section 11's tests pass, each mutant seen red, and the Mac's own suite is green with section 8's changes 2 to 4.
+3. The app on the owner's iPhone and iPad, paired with the development Mac; PM1, PM2 and PM4 answered, and the Blocked screen's
+   words written from PM1.
+4. **Two Macs and two households.** The app on every registered device (section 10, stage 2), against an Auster on a second Mac and
+   one in another household; one device moved from one Mac to the other by its code (section 6).
+5. **The ease check.** Someone in the household other than the owner, with an iPhone and an iPad that have never been paired and have
+   the app, starts at the Mac and adds each from what the screens say alone. Fewer than ten actions each, the App Store's three and
+   the way to it counted in as section 4 has them (PD1); nothing typed on the device but its own passcode; no choice that leads
    somewhere wrong; no help. Then both devices ask at once, one is revoked, the other's answer finishes, and the first one's
    screen says what happened. A screen recording on each device is the count's source.
 6. The guide's Phones and iPads page is written for the app first (`front-door.md`, criterion 6).
 7. This plan's header turned as-built. v0.2.0 can then go out on the owner's word.
 
-**A rehearsal before 4:** the same check from the app's first opening on, with a build installed beforehand, so that a fault in the
-app's own screens is found before the work for Apple. It does not stand for criterion 5.
+**After v0.2.0, the App Store:** Apple's review planned (section 10), that addition checked and built, the app in the store, the
+link on the trust page (section 8, change 1) with its tests green, and the ease check's first steps run once from the Camera on.
 
 **Rollback:** the app holds nothing the Mac needs. A bad build is replaced by the next; the browser's way stays throughout.
 
 ## 13. The owner's decisions
 
-| | Question | Recommended |
+Decided on 2026-12-09, but for PD1's second half.
+
+| | Question | Decided |
 |---|---|---|
-| PD1 | What must the app have reached for v0.2.0 to go out, and what is counted? | **TestFlight, by a link anyone can open.** TestFlight's own steps are written down but not held against the ten, since the App Store has none of them; the store's three are counted in their place. Without a link, a household that installs v0.2.0 has only the browser's way. The cost: v0.2.0 waits for Apple's first review |
-| PD2 | Children under 13, who may not use TestFlight | Their devices registered with the LLC's account, Developer Mode on, until the app is in the App Store |
-| PD3 | The credential in the web view's store, not the Keychain | Yes: deleting the app then removes everything |
-| PD4 | The conversations and the credential in the device's own backup (iCloud's included) | **Left out:** what is asked stays on the device and the Mac. The cost: a new phone starts with no conversations and pairs again |
-| PD5 | The permanent identifier | `local.auster.mobile` |
-| PD6 | Apple's iOS 27 simulator on the development Mac | Yes: with it a tool tests nearly everything, and the owner's devices are needed once or twice |
+| PD1 | How people get the app before the App Store has it, and what v0.2.0 waits for | **No TestFlight:** registered devices, then the App Store (section 10). **Open, recommended:** v0.2.0 goes out once the app passes the ease check on registered devices, and the App Store follows. The cost: until then a household the owner doesn't know has only the browser's way, which the guide says |
+| PD2 | Children under 13 | Their devices registered with the LLC's account, Developer Mode on, until the app is in the App Store ("ok") |
+| PD3 | The credential in the web view's store, not the Keychain | Yes: deleting the app then removes everything (recommended, not objected to) |
+| PD4 | The conversations and the credential in the device's own backup (iCloud's included) | **Left out, for now** ("i think this is fine until we are further along"): what is asked stays on the device and the Mac. The cost: a new phone starts with no conversations and pairs again. Looked at again before the App Store |
+| PD5 | The permanent identifier | `local.auster.mobile` (recommended, not objected to) |
+| PD6 | Apple's iOS 27 simulator on the development Mac | Yes ("yes to this 100%"): iOS 27.2's, through Xcode |
 
 ## 14. Not in this plan
 

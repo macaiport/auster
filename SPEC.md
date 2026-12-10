@@ -255,8 +255,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    `auster people` is used on that Mac. **The ease check is the app's, and v0.2.0 waits for the app** (owner, the same
    evening, on running it through the browser: "do we really need this though if we are going to a dedicated app from the
    app store? i feel like this could be a rabbit hole", then "Yes, go to the app"). The app's plan
-   (`docs/plans/phone-app.md`) is checked (2026-12-09, build-ready-with-fixes, folded). Next: the owner's decisions in its
-   section 13, a child's iPad tried with the Mac's first code (PM1), then the build. Giving the app to anyone but the owner needs the Apple Developer account, expected within
+   (`docs/plans/phone-app.md`) is checked (2026-12-09, build-ready-with-fixes, folded). The owner decided its
+   section 13 the same evening: no TestFlight, registered devices first. Next: a child's iPad tried with the Mac's first
+   code (PM1), and the build. A second Mac, expected within days, and one in another household are to try the server. Giving the app to anyone but the owner needs the Apple Developer account, expected within
    days of 2026-12-09 (the D-U-N-S number first).
    **M9 measured 2026-12-09** on the owner's iPhone: a throwaway app paired by the two codes alone, 1.7 s from the first
    to the chat page, with one question from iOS, for the camera, where Safari took fifteen actions of iOS's own. So the
@@ -281,7 +282,7 @@ in the app plan's section 12: a small compiled launcher, the signed app as a rel
 once notarized, a replacement made only by software of the same developer team. That is a plan of its own. **The
 Mac App Store does not fit Auster** (its rules bar downloading the engine and updating outside the store; the app
 plan's section 12, read 2026-12-04): the Mac's standard install is a notarized download, and the iPhone and iPad app
-goes through TestFlight while Auster is a beta.
+goes onto registered devices while Auster is a beta, then into the App Store (owner, 2026-12-09; no TestFlight).
 
 **Parked, for later discussion** (not phased, not in any plan): [docs/concepts/](docs/concepts/).
 - [central-services.md](docs/concepts/central-services.md): a central service that Auster works
