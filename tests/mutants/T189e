@@ -1,0 +1,3 @@
+# file: common/auster
+# no text when there is no window to be had
+/^au_code_show()/,/^}/s/^      au_qr_leave$/      au_qr_leave; return 1/

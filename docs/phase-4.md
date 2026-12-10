@@ -309,16 +309,32 @@ Developer Mode on the iPhone and its restart, and the developer trusted under VP
 the App Store ask for none of these. `m9.sh install` builds for the connected iPhone by name; without one, Xcode does
 not register the iPhone with the team and makes no profile.
 
-**Two faults found in how `auster pair` draws its codes,** both with the owner stuck at them, neither fixed yet:
+**Two faults found in how `auster pair` draws its codes,** both with the owner stuck at them, and fixed the same day (below):
 
 - **A window narrower than the code.** The pairing code was 53 columns wide with its margin. In a window of 51, each
-  row wrapped and the code was nothing a camera could read. `auster pair` does not look at the window's width.
+  row wrapped and the code was nothing a camera could read. `auster pair` did not look at the window's width.
 - **Line spacing.** In Terminal with a profile whose line spacing is 1.2 (Terminal's own profiles have 1), a white bar
   ran between the rows, since a drawn character fills its line only at a spacing of 1; the app did not read even the
   first code. On 2026-12-05 the Camera read the codes from Terminal (M4); the spacing then was not recorded.
 
-The same codes as pictures (`m9.sh pair pictures`) were read at once, and the session went on from them. The ease check
-(exit criterion 5) would stop at either.
+The same codes as pictures, opened in Preview, were read at once, and the session went on from them.
+
+**What fixed them** (2026-12-09; the plan, section 7, "How both codes are shown"). At the Mac the codes come in a window of
+Auster's own, as pictures; as text, over SSH, they are drawn so that line spacing does not break them, and only in a
+window that holds them. Measured on the development Mac, macOS 27.2, with made-up links, each window read from a picture
+of it by Core Image's reader and by Vision's:
+
+| | Core Image | Vision |
+|---|---|---|
+| Both codes in the window | read | read |
+| The pairing code as text at a line spacing of 1.2, half blocks as before | not read | not read |
+| The same, upper half blocks on the lower module's color | not read | not read |
+| The same, lower half blocks on the upper module's color (as built) | read | read |
+
+The window was up 0.3 s after it was asked for, left the app in front in front, and was gone within 1.2 s of its process
+being killed. Its program is not told when its input ends (`NSFileHandle` gave no notice of it), so it watches its parent.
+**Not measured:** a phone's camera on the new codes, which the ease check does (exit criterion 5), and the window over a
+full-screen app (`scripts/phase-4/codes.sh full`): the Mac's screen had locked by then.
 
 ## Section 11's two measurements by tool (2026-12-05)
 

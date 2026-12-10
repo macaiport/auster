@@ -1,28 +1,30 @@
-# T83: the QR code (B7, as the front door has it: docs/plans/front-door.md, section 7, and common/auster's AU_QR_JS), which
-# now draws the trust code and the pairing code, links, where it drew a device's key. After an install, whose last step
-# runs `auster pair`, and an `auster pair Household ipad` at the Mac (the stub front door: the test makes the marks the
-# program makes beside its session, trusted and then paired):
+# T83: the codes as text (B7, as the front door has it: docs/plans/front-door.md, section 7, and common/auster's
+# AU_QR_JS), the trust code and the pairing code, links, where v0.1 drew a device's key: what `auster pair` draws over
+# SSH, and here, where the stub osascript has no window for it (T189 has the window, T190 the size of the terminal's).
+# After an install, whose last step runs `auster pair`, and an `auster pair Household ipad` at the Mac (the stub front
+# door: the test makes the marks the program makes beside its session, trusted and then paired):
 # - The codes go to the terminal (AU_SCREEN) only, on its alternate screen, never to standard output: the install's
 #   standard output and `auster pair`'s hold no code.
-# - The trust code reads back (tests/qr-read.js) as http://<address>:<old port>/start#<session>.<fingerprint>, the
-#   session the one `auster pair` made and the fingerprint the front door's public key's; once the session is marked
-#   trusted, the pairing code reads back as https://<name>.local:<https port>/pair#<code>.<fingerprint>. Each link is also
-#   on the screen as text, on a line of its own below its code; beside the pairing code, the words to scan it with the
-#   device whose page asked for it and to tap Go Back at a warning, and the authority's sha256 in groups of four, as the
-#   device's Settings show it for the profile (FD14).
+# - The trust code reads back (tests/qr-read.js, at a line spacing of 1 and of 1.3) as http://<address>:<old
+#   port>/start#<session>.<fingerprint>, the session the one `auster pair` made and the fingerprint the front door's
+#   public key's; once the session is marked trusted, the pairing code reads back as https://<name>.local:<https
+#   port>/pair#<code>.<fingerprint>. Each link is also on the screen as text, on a line of its own below its code;
+#   beside the pairing code, the words to scan it with the device whose page asked for it and to tap Go Back at a
+#   warning, and the authority's sha256 in groups of four, as the device's Settings show it for the profile (FD14).
 # - The drawing program gets the link on its input: the pairing code is in none of its arguments and not in its source
 #   (STUB_LOG), not in what any command printed, not in logs/, and in no file under the home folder, where door/codes
 #   holds only its sha256.
 # - Nothing is erased while `auster pair` waits for the device; once the device has paired, the screen is erased, the
 #   alternate screen left and the scrollback erased, and so they are when the install's pairing gives up and when
 #   `auster pair` is ended by a closed window (HUP).
-# - `auster key show ipad`, gone with keys/, is refused as a command Auster no longer has (exit 2, the usage): nothing is
-#   drawn and the drawing program does not run.
+# - `auster key show ipad`, gone with keys/, is refused as a command Auster no longer has (exit 2, the usage): nothing
+#   is drawn and the drawing program does not run.
 # What it covered elsewhere now: the trust code holding no pairing code, codes drawn only once the session is trusted,
 # a code replaced when it expires, and the session's and the code's records (T178).
 # Mutants: tests/mutants/T83a (the link in the drawing program's source, as well as on its input), T83b (the screen
 # erased and left as soon as a code is drawn), T83c (no link as text: the screen holds the code only), T83d (the codes
-# drawn on standard output as well as on the terminal).
+# drawn on standard output as well as on the terminal), T83e (the half blocks as before, unreadable at a line spacing
+# above 1).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -31,7 +33,7 @@
 cmd_install
 trap 'kill $(jobs -p) 2> /dev/null; engine_job_end; install_cleanup' EXIT   # no `auster pair` outlives the test
 cp "$W/out" "$W/install-out"; cp "$W/screen" "$W/install-screen"
-ESC=$'\033' COLOURS=$'\033[38;5;16;48;5;231m' LEAVE=$'\033[H\033[2J\033[?1049l\033[3J'
+ESC=$'\033' COLOURS=$'\033[38;5;231;48;5;231m' LEAVE=$'\033[H\033[2J\033[?1049l\033[3J'
 O=/usr/bin/openssl SS="$DATA/door/sessions"
 FP=$($O x509 -in "$DATA/door/tls/server.crt" -noout -pubkey | $O pkey -pubin -outform DER | $O dgst -sha256 -binary | base64 |
   tr '+/' '-_' | tr -d '=')

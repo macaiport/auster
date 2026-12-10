@@ -1,0 +1,3 @@
+# file: common/auster
+# the window opened over SSH too
+s/^    if ! au_ssh && au_win_open; then$/    if au_win_open; then/

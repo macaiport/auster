@@ -1,3 +1,3 @@
 # file: common/auster
 # no link as text: the screen holds the code only
-/^au_link_draw()/,/^}/s/printf '%s\\n' "\$@" "" "\$qr" "" "\$link" ""; } >> "\$scr"$/printf '%s\\n' "$@" "" "$qr" ""; } >> "$scr"/
+/^au_text_fit()/,/^}/s/^      printf '%s\\n' "\${AU_QR_WORDS\[@\]}" "" "\$AU_QR_PIC" "" "\$AU_QR_LINK"$/      printf '%s\\n' "${AU_QR_WORDS[@]}" "" "$AU_QR_PIC"/

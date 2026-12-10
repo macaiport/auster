@@ -10,6 +10,12 @@
 # the test's home), never logged, and prints the next change count (42, 43, ..., kept in STUB_CLIP.count);
 # with STUB_CLIP_FAIL=1 it reads its input, writes nothing, prints nothing and exits 1, as a write that
 # fails. `clear <count>` prints `cleared`. Its arguments are logged as every call's are (STUB_LOG).
+# The codes' window's program (a script with NSWindow in it: common/auster's AU_WIN_JS) never runs either, so that no test
+# opens a window. By default it ends at once, exit 1, as where no window can be had, and `auster pair` draws text. With
+# STUB_WINDOW, a file outside the test's home, it stands for the window: each line it is sent is appended to that file, and
+# it answers `up` after each link; its process id is appended to STUB_WINDOW.pids. As the real one, it outlives the end of
+# its input, and ends when it is killed or, exit 3, when STUB_WINDOW.close exists: the window closed by hand. With
+# STUB_WINDOW_SILENT=1 it never answers.
 # Every other call passes through to /usr/bin/osascript, so that JavaScript for Automation
 # runs for real.
 # Standard input is logged when osascript reads its script from it (no -e and no file); with
@@ -43,6 +49,18 @@ case "$file" in
     esac ;;
 esac
 case "$script" in
+  *NSWindow*)
+    [ -n "${STUB_WINDOW:-}" ] || exit 1
+    echo "$$" >> "$STUB_WINDOW.pids"
+    while :; do
+      if IFS= read -r -t 1 l; then
+        printf '%s\n' "$l" >> "$STUB_WINDOW"
+        case "$l" in http*) [ "${STUB_WINDOW_SILENT:-0}" = 1 ] || echo up ;; esac
+      else
+        sleep 0.1
+      fi
+      [ ! -e "$STUB_WINDOW.close" ] || exit 3
+    done ;;
   *'display alert'*)
     line=$(stub_escape "$script")
     for a in ${argv[@]+"${argv[@]}"}; do line+=$'\t'$(stub_escape "$a"); done

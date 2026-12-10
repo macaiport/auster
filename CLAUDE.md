@@ -44,7 +44,8 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
 - **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/` and `scripts/phase-4/` (see `docs/phase-1.md`,
   `docs/phase-2.md`, `docs/phase-4.md`); `scripts/phase-4/devices.sh` runs the session with the devices, and `scripts/phase-4/m9.sh` the
-  throwaway app's (M9).
+  throwaway app's (M9). `scripts/phase-4/codes.sh` shows `auster pair`'s codes on the real screen, with made-up links, and
+  reads them back: run it, at an unlocked Mac, when `AU_WIN_JS` or `AU_QR_JS` changes, since no test opens a window.
 
 ## Siblings
 - **1launcher** (`macgameport/1launcher`) is where the method came from: per-item folders, an installer
@@ -85,7 +86,7 @@ The full concept, roadmap and open questions are in [docs/concept.md](docs/conce
   door's binaries and their launchd files, and run logs (`runs/`). Excluded from Time Machine (`tmutil addexclusion`, which marks the folder
   itself), because the test authorities' keys must reach no backup; each run deletes its keys when it ends.
   Outside the repo for the same reason. Section 4 is measured
-  (2026-12-09); remove it once `auster pair`'s codes are fixed and tried with an iPhone.
+  (2026-12-09); remove it once the ease check has passed.
 
 ## Deliberate deviations from sibling-repo practice
 - **No phases, no SPEC.md** (from 1launcher, declined 2026-11-25). The work here is phased, and

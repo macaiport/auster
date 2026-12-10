@@ -1,0 +1,5 @@
+# file: common/auster
+# the pipe to the window's program open for writing alone
+/^au_win_open()/,/^}/s/^  exec 7<> "\$AU_TMP\/in"$/  exec 8<> "$AU_TMP\/in" 7> "$AU_TMP\/in"/
+/^au_win_open()/,/^}/s/ <&7 \(.*\) 7>&- &$/ <\&8 \1 7>\&- 8>\&- \&/
+/^au_win_open()/,/^}/s/^  AU_WIN_PID=\$!$/  AU_WIN_PID=$!; exec 8>\&-/

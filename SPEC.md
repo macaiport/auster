@@ -252,8 +252,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    between steps 5 and 6 that fails stops the release but leaves that Mac on the front door.
    **M9 measured 2026-12-09** on the owner's iPhone: a throwaway app paired by the two codes alone, 1.7 s from the first
    to the chat page, with one question from iOS, for the camera, where Safari took fifteen actions of iOS's own. So the
-   app's plan (section 6a) has its measurement. **To fix before the ease check, found the same day:** a narrow window or
-   a Terminal line spacing above 1 breaks the codes `auster pair` draws (the plan, section 7).
+   app's plan (section 6a) has its measurement. **Found and fixed the same day:** a narrow window or a Terminal line
+   spacing above 1 broke the codes `auster pair` draws, so at the Mac they now come as pictures in a window of their own,
+   and as text only where they fit (the plan, section 7). No phone has scanned the new ones yet: the ease check does.
 11. **What to borrow from Hermes Agent** ([issue 5](https://github.com/macaiport/auster/issues/5), filed 2026-12-09
    at the owner's request). Hermes is a client of a model, not a model server, so it gets no recipe; its designs for
    memory, night work, scheduled jobs and skills go into the two drafted, unphased plans (`docs/plans/local-layer.md`,

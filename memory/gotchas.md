@@ -146,9 +146,19 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Root cause:** half-block characters make a picture only when each row fits the window and the lines touch. The
   first window had 51 columns for a 53-column code; the second was Terminal with a line spacing of 1.2. The tests
   read the characters, which were right both times.
-- **Prevention:** what a camera reads is tested as a picture of the window, with a profile and a width that are not
-  the defaults. For a session by hand, `scripts/phase-4/m9.sh pair pictures`. Not yet fixed in `auster pair`
-  (`docs/plans/front-door.md`, section 7).
+- **Fix:** at the Mac, a window of Auster's own with the code as a picture. As text, the lower half block on the upper
+  module's color, since Terminal puts the added space above the character and fills it with the background; and no code
+  until the window's columns and lines hold it (`docs/plans/front-door.md`, section 7; T83, T189, T190).
+- **Prevention:** what a camera reads is tested as the picture a terminal shows, at a line spacing that is not the
+  default (`tests/qr-read.js`), and on the real screen with `scripts/phase-4/codes.sh`.
+
+### A secret written to a pipe whose reader has gone can come out on standard output (2026-12-09)
+- **Symptom:** found in the check of a plan, before it was built. In bash 3.2, `printf '%s\n' "$secret" >&7` to a pipe
+  with no reader ends the script with exit 141 and no words; with SIGPIPE ignored, the text stays in bash's buffer and
+  is printed on standard output with the next `echo`.
+- **Root cause:** the builtin shares one output buffer with the rest of the shell, and a failed write does not empty it.
+- **Prevention:** open a FIFO for reading and writing both (`exec 7<> fifo`), so that there is always a reader, and ask
+  the program at the other end to answer (`au_win_open`, `au_win_send`; mutant T189h).
 
 ## Deployment
 

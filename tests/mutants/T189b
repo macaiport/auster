@@ -1,0 +1,3 @@
+# file: common/auster
+# the window's program left running when the run ends
+/^au_qr_leave()/,/^}/s/^    { kill "\$AU_WIN_PID"; wait "\$AU_WIN_PID"; } 2>\/dev\/null$/    :/

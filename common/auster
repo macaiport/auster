@@ -165,11 +165,13 @@
 # start (the door job's) and ports. Bash and the program each make or delete whole files and never rewrite a
 # file the other writes.
 #
-# The QR code (B7; front-door.md, section 7). AU_QR_JS, run by JavaScript for Automation, reads a link on its
-# standard input (never its command line), the trust code or the pairing code, and draws it with Core Image's
-# CIQRCodeGenerator, correction level M, in half-block characters, black on white whatever the terminal's colors, with a quiet zone of four modules. It is drawn
-# on the terminal's alternate screen (AU_SCREEN), never on standard output, which may be a log; the screen
-# and the scrollback are erased once a device has paired, or on an exit.
+# The codes `auster pair` shows (B7; front-door.md, section 7, "How both codes are shown"): the trust code and the
+# pairing code, links, as QR codes made by Core Image's CIQRCodeGenerator, correction level M, black on white with a
+# quiet zone of four modules. At the Mac they come in a window of Auster's own (AU_WIN_JS, run by JavaScript for
+# Automation), which is sent each link through a pipe; over SSH, or where no window can be had, as text (AU_QR_JS) on the
+# terminal's alternate screen (AU_SCREEN), once that window is large enough for it. Neither goes to a command line, a
+# file or standard output, which may be a log; the window is closed, and the screen and the scrollback are erased, once a
+# device has paired, or on an exit.
 #
 # The line in ~/.zshrc (B6): AU_PATH_LINE, a constant that names no path but $HOME's, added at the end on the
 # household's yes and removed by `remove` from ~/.zshrc and ~/.zprofile (earlier versions wrote there) where it is
@@ -233,31 +235,132 @@ if [[ ${AU_PAIR_SECS:-} =~ ^[1-9][0-9]{0,3}$ ]]; then AU_PAIR_LIMIT=$AU_PAIR_SEC
 # Auster's, and the same on every Mac, so that `remove` takes out exactly it and nothing that resembles it.
 AU_PATH_LINE='export PATH="$HOME/Library/Application Support/Auster/bin:$PATH"   # added by Auster; auster remove removes this line'
 
-# B7, front-door.md section 7: the QR code of the link on standard input (one line of at most 254 characters, a
-# trust code or a pairing code, and its newline, nothing else), as lines of half-block characters, black on white, with a quiet zone of four modules (Core Image adds one). Pure ASCII.
-AU_QR_JS='ObjC.import("AppKit");
+# B7, front-door.md section 7: what AU_QR_JS and AU_WIN_JS share. modules(LINK) is the QR code of LINK, a trust code or
+# a pairing code, as rows of booleans, true for a black module, with a quiet zone of four modules (Core Image adds one of
+# them); null for anything else. Pure ASCII, as both programs are.
+AU_CODE_JS='ObjC.import("AppKit");
 ObjC.import("CoreImage");
-function run() {
-  var d = $.NSFileHandle.fileHandleWithStandardInput.readDataOfLength(256);
-  var s = ObjC.unwrap($.NSString.alloc.initWithDataEncoding(d, $.NSASCIIStringEncoding));
-  if (typeof s !== "string" || !/^https?:\/\/[A-Za-z0-9.-]{1,80}:[0-9]{1,5}\/(start|pair)#[A-Za-z0-9_.-]{1,120}\n$/.test(s)) return "";
+function modules(s) {
+  if (typeof s !== "string" || !/^https?:\/\/[A-Za-z0-9.-]{1,80}:[0-9]{1,5}\/(start|pair)#[A-Za-z0-9_.-]{1,120}$/.test(s)) return null;
   var f = $.CIFilter.filterWithName("CIQRCodeGenerator");
-  f.setValueForKey($(s.slice(0, -1)).dataUsingEncoding($.NSASCIIStringEncoding), "inputMessage");
+  f.setValueForKey($(s).dataUsingEncoding($.NSASCIIStringEncoding), "inputMessage");
   f.setValueForKey($("M"), "inputCorrectionLevel");
   var rep = $.NSBitmapImageRep.alloc.initWithCIImage(f.outputImage);
-  var n = Number(rep.pixelsWide), g = $.NSColorSpace.genericGrayColorSpace, q = 3, m = [], out = [], x, y, r, l;
-  if (!(n >= 21 && n <= 200) || n !== Number(rep.pixelsHigh)) return "";
-  for (y = -q; y < n + q + 1; y++) {
+  var n = Number(rep.pixelsWide), g = $.NSColorSpace.genericGrayColorSpace, q = 3, m = [], x, y, r;
+  if (!(n >= 21 && n <= 200) || n !== Number(rep.pixelsHigh)) return null;
+  for (y = -q; y < n + q; y++) {
     r = [];
     for (x = -q; x < n + q; x++) r.push(y >= 0 && y < n && x >= 0 && x < n && rep.colorAtXY(x, y).colorUsingColorSpace(g).whiteComponent < 0.5);
     m.push(r);
   }
-  for (y = 0; y + 1 < m.length; y += 2) {
-    l = "\u001b[38;5;16;48;5;231m";
-    for (x = 0; x < m[y].length; x++) l += m[y][x] ? (m[y + 1][x] ? "\u2588" : "\u2580") : (m[y + 1][x] ? "\u2584" : " ");
+  return m;
+}
+'
+
+# The code as text: the link on standard input (one line of at most 254 characters and its newline, nothing else); the
+# columns it takes, then its lines, two rows of modules each. Every character is the lower half block, its own color the
+# lower module and its background the upper one: Terminal puts the space that a line spacing above 1 adds over the
+# character, in the background, so the upper module grows where any other half block leaves a bar between the lines (T83).
+AU_QR_JS=$AU_CODE_JS'function run() {
+  var d = $.NSFileHandle.fileHandleWithStandardInput.readDataOfLength(256);
+  var s = ObjC.unwrap($.NSString.alloc.initWithDataEncoding(d, $.NSASCIIStringEncoding));
+  var m = typeof s === "string" && s.slice(-1) === "\n" ? modules(s.slice(0, -1)) : null, out, x, y, l, c, was;
+  if (!m) return "";
+  out = [String(m.length)];
+  for (y = 0; y < m.length; y += 2) {
+    l = ""; was = "";
+    for (x = 0; x < m.length; x++) {
+      c = "\u001b[38;5;" + (y + 1 < m.length && m[y + 1][x] ? 16 : 231) + ";48;5;" + (m[y][x] ? 16 : 231) + "m";
+      l += (c === was ? "" : c) + "\u2584";
+      was = c;
+    }
     out.push(l + "\u001b[0m");
   }
   return out.join("\n");
+}'
+
+# The window at the Mac: on standard input, for each code, its words, a line each, then its link. It shows them, writes
+# `up`, and waits for the next. It ends when it is closed, and when the process that started it is no longer its parent.
+# points: the size of a module, eight points, fewer where the screen (HIGH) has no room beside the rest, never under four.
+AU_WIN_JS=$AU_CODE_JS'ObjC.import("stdlib");
+ObjC.import("unistd");
+var parent, app, win, view, words, text, buf = "", lines = [];
+function points(n, rest, high) { return Math.max(4, Math.min(8, Math.floor((high - rest) / n))); }
+function picture(m, p) {
+  var n = m.length, i = $.NSImage.alloc.initWithSize($.NSMakeSize(n * p, n * p)), x, y;
+  i.lockFocus;
+  $.NSColor.whiteColor.setFill;
+  $.NSRectFill($.NSMakeRect(0, 0, n * p, n * p));
+  $.NSColor.blackColor.setFill;
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (m[y][x]) $.NSRectFill($.NSMakeRect(x * p, (n - 1 - y) * p, p, p));
+  i.unlockFocus;
+  return i;
+}
+function label(size, color) {
+  var t = $.NSTextField.wrappingLabelWithString($(""));
+  t.font = $.NSFont.systemFontOfSize(size);
+  t.textColor = color;
+  return t;
+}
+function show(link, ws) {
+  var m = modules(link), pad = 20, w = 440, room = $.NSScreen.mainScreen.visibleFrame, f = win.frame, h1, h2, p, side, top;
+  if (!m) return false;
+  words.stringValue = $(ws.join("\n\n"));
+  text.stringValue = $(link);
+  h1 = words.sizeThatFits($.NSMakeSize(w, 2000)).height;
+  h2 = text.sizeThatFits($.NSMakeSize(w, 2000)).height;
+  p = points(m.length, h1 + h2 + pad * 4 + 40, room.size.height);
+  side = m.length * p;
+  w = Math.max(w, side);
+  view.image = picture(m, p);
+  text.frame = $.NSMakeRect(pad, pad, w, h2);
+  view.frame = $.NSMakeRect(pad + (w - side) / 2, pad * 2 + h2, side, side);
+  words.frame = $.NSMakeRect(pad, pad * 3 + h2 + side, w, h1);
+  top = f.origin.y + f.size.height;
+  win.setContentSize($.NSMakeSize(w + pad * 2, h1 + h2 + side + pad * 4));
+  if (win.isVisible) win.setFrameTopLeftPoint($.NSMakePoint(f.origin.x, Math.max(top, room.origin.y + win.frame.size.height)));
+  else win.center;
+  win.orderFrontRegardless;
+  win.display;
+  return true;
+}
+ObjC.registerSubclass({ name: "AusterCodes", methods: {
+  "read:": { types: ["void", ["id"]], implementation: function (n) {
+    var d = n.userInfo.objectForKey("NSFileHandleNotificationDataItem"), k, l;
+    buf += ObjC.unwrap($.NSString.alloc.initWithDataEncoding(d, $.NSASCIIStringEncoding)) || "";
+    while ((k = buf.indexOf("\n")) >= 0) {
+      l = buf.slice(0, k);
+      buf = buf.slice(k + 1);
+      if (!/^https?:/.test(l)) { lines.push(l); continue; }
+      if (!show(l, lines)) $.exit(1);
+      lines = [];
+      $.NSFileHandle.fileHandleWithStandardOutput.writeData($("up\n").dataUsingEncoding($.NSASCIIStringEncoding));
+    }
+    $.NSFileHandle.fileHandleWithStandardInput.readInBackgroundAndNotify;
+  } },
+  "look:": { types: ["void", ["id"]], implementation: function (t) { if ($.getppid() !== parent) $.exit(0); } },
+  "windowWillClose:": { types: ["void", ["id"]], implementation: function (n) { $.exit(3); } }
+} });
+function run() {
+  var d = $.AusterCodes.alloc.init, h = $.NSFileHandle.fileHandleWithStandardInput;
+  parent = $.getppid();
+  app = $.NSApplication.sharedApplication;
+  app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
+  win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(0, 0, 480, 600),
+    $.NSWindowStyleMaskTitled | $.NSWindowStyleMaskClosable, $.NSBackingStoreBuffered, false);
+  win.title = $("Auster");
+  win.releasedWhenClosed = false;
+  win.level = $.NSFloatingWindowLevel;
+  win.collectionBehavior = $.NSWindowCollectionBehaviorCanJoinAllSpaces | $.NSWindowCollectionBehaviorFullScreenAuxiliary;
+  win.delegate = d;
+  view = $.NSImageView.alloc.initWithFrame($.NSMakeRect(0, 0, 10, 10));
+  words = label(14, $.NSColor.labelColor);
+  text = label(11, $.NSColor.secondaryLabelColor);
+  [words, view, text].forEach(function (v) { win.contentView.addSubview(v); });
+  $.NSNotificationCenter.defaultCenter.addObserverSelectorNameObject(d, "read:", "NSFileHandleReadCompletionNotification", h);
+  h.readInBackgroundAndNotify;
+  $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.5, d, "look:", $(), true);
+  app.run;
 }'
 
 au_say() { printf '%s\n' "$*"; }
@@ -2258,22 +2361,108 @@ au_pair_clean() { # -> this run's code while it is untaken, then its session and
   AU_PAIR_SESSION= AU_CODE_HASH= AU_PAIR_CAFF=
 }
 
-au_qr_leave() { # -> the QR code's screen erased and left, then the scrollback erased; once
+au_qr_leave() { # -> the codes' window closed; the screen the text was on erased and left, then the scrollback erased; once
+  if [ -n "${AU_WIN_PID:-}" ]; then
+    { kill "$AU_WIN_PID"; wait "$AU_WIN_PID"; } 2>/dev/null
+    AU_WIN_PID=
+    exec 7>&-
+  fi
+  AU_QR_LINK= AU_QR_PIC= AU_QR_WORDS=()
   [ "${AU_QR_ON:-0}" = 1 ] || return 0
   AU_QR_ON=0
   printf '\033[H\033[2J\033[?1049l\033[3J' >> "${AU_SCREEN:-/dev/tty}" 2>/dev/null
 }
 
-au_link_draw() { # LINK LINE... -> the terminal's alternate screen (AU_SCREEN) cleared, then each LINE, the link as a QR
-  # code and as text. The link reaches the drawing program on its standard input, never its command line, and goes
-  # nowhere but the terminal. 1, drawing nothing, when there is no terminal or the code cannot be drawn
-  local scr=${AU_SCREEN:-/dev/tty} link=$1 qr
+au_win_open() { # -> the codes' window's program (AU_WIN_JS) started by this shell, which it watches: AU_WIN_PID, and
+  # descriptor 7, the pipe to it, open for reading and writing both. Open for writing alone, a link sent once the program
+  # had ended would end bash or come out on standard output later (T189). 1 when there is no pipe
+  au_tmp codes && mkfifo -m 600 "$AU_TMP/in" 2>/dev/null || return 1
+  exec 7<> "$AU_TMP/in"
+  rm -f "$AU_TMP/in"
+  AU_WIN_UP=$AU_TMP/up AU_WIN_SENT=0
+  osascript -l JavaScript -e "$AU_WIN_JS" <&7 > "$AU_WIN_UP" 2>/dev/null 7>&- &
+  AU_WIN_PID=$!
+}
+
+au_win_send() { # LINK LINE... -> each LINE and LINK sent to the window, and 0 once it says that they are on the screen; 1
+  # when its program has ended, or has not said so within 10 s
+  local link=$1 t0=$SECONDS
   shift
-  { : >> "$scr"; } 2>/dev/null || return 1
+  kill -0 "$AU_WIN_PID" 2>/dev/null || return 1
+  printf '%s\n' "$@" "$link" >&7
+  AU_WIN_SENT=$((AU_WIN_SENT + 1))
+  while [ "$(grep -c '^up$' "$AU_WIN_UP" 2>/dev/null)" -lt "$AU_WIN_SENT" ]; do
+    kill -0 "$AU_WIN_PID" 2>/dev/null && [ $((SECONDS - t0)) -le 10 ] || return 1
+    sleep 0.1
+  done
+}
+
+au_rows() { # COLUMNS LINE... -> AU_ROWS: the lines that these take on a screen COLUMNS wide
+  local c=$1 l
+  shift
+  AU_ROWS=0
+  for l in "$@"; do AU_ROWS=$((AU_ROWS + (${#l} > c ? (${#l} + c - 1) / c : 1))); done
+}
+
+au_text_fit() { # -> the screen's size read, and when it is not the one last drawn for, the screen drawn anew: the words, the
+  # code and the link when they all fit, with a line for the cursor; otherwise the size that is enough, and how to get it
+  local scr=${AU_SCREEN:-/dev/tty} size rows=0 cols=0 c w=$AU_QR_WIDE
+  size=$(stty size 2>/dev/null < "$scr")
+  [[ $size =~ ^[1-9][0-9]{0,4}\ [1-9][0-9]{0,4}$ ]] || size=unknown
+  [ "$size" != "$AU_QR_SIZE" ] || return 0
+  AU_QR_SIZE=$size
+  if [ "$size" != unknown ]; then rows=${size% *} cols=${size#* }; fi
+  c=$((cols > w ? cols : w))
+  au_rows "$c" "${AU_QR_WORDS[@]}" "$AU_QR_LINK"
+  AU_ROWS=$((AU_ROWS + (w + 1) / 2 + 3))   # the code, a blank line on each side of it, and the cursor's
+  { [ "${AU_QR_ON:-0}" = 1 ] || printf '\033[?1049h'
+    printf '\033[H\033[2J'
+    if [ "$size" = unknown ] || { [ "$cols" -ge "$w" ] && [ "$rows" -ge "$AU_ROWS" ]; }; then
+      printf '%s\n' "${AU_QR_WORDS[@]}" "" "$AU_QR_PIC" "" "$AU_QR_LINK"
+    else
+      printf '%s\n' "This window is too small for the code. It has $cols columns and $rows lines; $c columns and $AU_ROWS lines are enough." \
+        "Make the window larger, or its text smaller, and the code appears by itself."
+      ! au_ssh || printf '%s\n' "At the Mac itself, \`auster pair\` shows the code in a window of its own."
+    fi
+  } >> "$scr"
+  AU_QR_ON=1   # from here an exit erases it too (the EXIT traps call au_qr_leave)
+}
+
+au_link_draw() { # LINK LINE... -> on the terminal's alternate screen (AU_SCREEN), cleared: each LINE, the link as a QR code
+  # and as text, once they fit (au_text_fit, which au_cmd_pair runs again as it waits). The link reaches the drawing
+  # program on its standard input, never its command line, and goes nowhere but the terminal. 1, drawing nothing, when
+  # there is no terminal or the code cannot be drawn
+  local link=$1 qr
+  shift
+  { : >> "${AU_SCREEN:-/dev/tty}"; } 2>/dev/null || return 1
   qr=$(printf '%s\n' "$link" | osascript -l JavaScript -e "$AU_QR_JS" 2>/dev/null)
   [ -n "$qr" ] || return 1
-  { [ "${AU_QR_ON:-0}" = 1 ] || printf '\033[?1049h'; printf '\033[H\033[2J'; printf '%s\n' "$@" "" "$qr" "" "$link" ""; } >> "$scr"
-  AU_QR_ON=1   # from here an exit erases it too (the EXIT traps call au_qr_leave)
+  AU_QR_LINK=$link AU_QR_WIDE=${qr%%$'\n'*} AU_QR_PIC=${qr#*$'\n'} AU_QR_WORDS=("$@") AU_QR_SIZE=
+  au_text_fit
+}
+
+au_code_show() { # LINK LINE... -> a code and its words shown: at the Mac in a window of its own, over SSH as text, and as text
+  # too when the first code's window cannot be had; AU_CODE_HOW, `window` or `text`, is settled by the first, with the
+  # words that say what to keep open. 1 when it cannot be shown, a window that has closed since among the reasons
+  if [ -z "${AU_CODE_HOW:-}" ]; then
+    if ! au_ssh && au_win_open; then
+      if au_win_send "$@"; then
+        AU_CODE_HOW=window
+        au_say "The code is in a window of its own on this Mac's screen. Keep both windows open until the device has paired."
+        return 0
+      fi
+      au_qr_leave
+    fi
+    AU_CODE_HOW=text
+    au_say "Keep this window open until the device has paired."
+  fi
+  if [ "$AU_CODE_HOW" = window ]; then au_win_send "$@"; else au_link_draw "$@"; fi
+}
+
+au_win_closed() { # -> what a closed window means, said; 1
+  au_qr_leave
+  au_say "The window with the code was closed, so its codes no longer work. \`auster pair\` starts again."
+  return 1
 }
 
 au_door_why() { # -> 0 when door/start says the front door serves, with AU_DS_*; otherwise says why it does not, as
@@ -2302,7 +2491,7 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
   # code; once the device trusts the Mac the pairing code for ACCOUNT (the household's when none is named), a fresh one
   # whenever one expires, until a device pairs; then which device it was and how to revoke it. It takes no lock, so two
   # can run at once; it reads the marks beside its session every half second. 0 once a device paired; 1 refused; 2 a
-  # label Auster does not take. Over SSH it works as at the Mac, the codes drawn on that terminal
+  # label Auster does not take. Over SSH it works as at the Mac, the codes drawn on that terminal (au_code_show)
   local ac label=${2:--} fp rfp link s now dev t0 w
   au_door_ready || return 1
   if [ "$label" != - ]; then au_label_ok "$label" || return 2; fi
@@ -2329,9 +2518,9 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
   AU_CODE= AU_CODE_HASH= AU_CODE_END=
   caffeinate -d -w "$$" > /dev/null 2>&1 &
   AU_PAIR_CAFF=$!
-  au_say "Keep this window open until the device has paired."
+  AU_CODE_HOW=
   link="http://$AU_DS_TRUST:$AU_DP_OLD/start#$s.$fp"
-  if ! au_link_draw "$link" "Pairing a device for ${AU_AC_LABELS[$ac]:-the account with no label}. Keep this window open until the device has paired." \
+  if ! au_code_show "$link" "Pairing a device for ${AU_AC_LABELS[$ac]:-the account with no label}. Keep this window open until the device has paired." \
     "On the device, open the Camera, point it at this code, and tap the link it shows. Its page walks the rest."; then
     au_say "There is no terminal here to draw the code on. In Terminal, at this Mac or over SSH, \`auster pair\` draws it."
     return 1
@@ -2339,6 +2528,7 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
   t0=$SECONDS   # bash's own clock: never the stub date's
   while :; do
     if [ -f "$AU_DATA/door/sessions/$s.paired" ]; then break; fi
+    if [ "$AU_CODE_HOW" = text ]; then au_text_fit; else kill -0 "$AU_WIN_PID" 2>/dev/null || { au_win_closed; return 1; }; fi
     if [ $((SECONDS - t0)) -ge "$AU_PAIR_LIMIT" ]; then
       au_qr_leave
       w="$(( (AU_PAIR_LIMIT + 59) / 60 )) minutes"; [ "$w" != "1 minutes" ] || w="a minute"
@@ -2350,10 +2540,13 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
       [ -z "$AU_CODE_HASH" ] || rm -f "$AU_DATA/door/codes/$AU_CODE_HASH"
       AU_CODE_HASH=
       au_code_new "${AU_AC_IDS[$ac]}" "$label" "$s" "$AU_CODE_LIFE" || { au_qr_leave; au_say "A pairing code could not be made in door/codes."; return 1; }
-      au_link_draw "https://$AU_DS_NAME:$AU_DP_HTTPS/pair#$AU_CODE.$fp" \
+      if ! au_code_show "https://$AU_DS_NAME:$AU_DP_HTTPS/pair#$AU_CODE.$fp" \
         "The device trusts this Mac. Now scan this code with the device whose page asked for it." \
         "If it shows a warning about the connection, tap Go Back. Keep this window open until the device has paired." \
-        "To check the profile on the device: Settings shows this Mac's certificate's SHA-256 as $rfp." || { au_qr_leave; return 1; }
+        "To check the profile on the device: Settings shows this Mac's certificate's SHA-256 as $rfp."; then
+        if [ "$AU_CODE_HOW" = window ]; then au_win_closed; else au_qr_leave; fi
+        return 1
+      fi
       AU_CODE=
     fi
     sleep 0.5

@@ -1,0 +1,3 @@
+# file: common/auster
+# the window's height not compared with what it has to hold
+/^au_text_fit()/,/^}/s/ && \[ "\$rows" -ge "\$AU_ROWS" \]//

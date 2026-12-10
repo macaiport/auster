@@ -1,0 +1,4 @@
+# file: common/auster
+# the half blocks as they were before 2026-12-09, black on white, with a bar between the lines at a line spacing above 1
+/^AU_QR_JS=/,/^}'/s/^      c = .*$/      c = "\\u001b[38;5;16;48;5;231m"; var b = y + 1 < m.length \&\& m[y + 1][x];/
+/^AU_QR_JS=/,/^}'/s/ + "\\u2584";$/ + (m[y][x] ? (b ? "\\u2588" : "\\u2580") : (b ? "\\u2584" : " "));/

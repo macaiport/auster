@@ -18,8 +18,8 @@
 #                              signing never reaches the repo
 #   m9.sh install              that copy built and put on the connected iPhone, signed with the team chosen in Xcode, or
 #                              with the only team of the account signed in there (Xcode, Settings, Accounts)
-#   m9.sh pair [pictures]      `auster pair` on this terminal, for the iPhone (pictures: each code it draws opened as a
-#                              picture instead, for a terminal whose line spacing or width breaks the drawn codes)
+#   m9.sh pair                 `auster pair`, for the iPhone: its codes in a window of their own (on 2026-12-09 they were
+#                              still text, and this script opened each as a picture)
 #   m9.sh log [reset]          the app's log from the iPhone, after opening it again for the timed check (reset: the app
 #                              made to forget the Mac instead); the iPhone connected and unlocked
 #   m9.sh stop                 the app taken off the iPhone when it is connected, both jobs stopped, every key and the
@@ -116,25 +116,6 @@ mac() {  # ARGS: M9Mac run as an app of its own, then what it printed
   cat "$RUN/mac.out"
 }
 
-# The QR code of the text on standard input, as a PNG at the path given, each module 16 pixels with a quiet zone of four
-PICTURE_JS='ObjC.import("AppKit");
-ObjC.import("CoreImage");
-function run(a) {
-  var f = $.CIFilter.filterWithName("CIQRCodeGenerator");
-  f.setValueForKey($.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile, "inputMessage");
-  f.setValueForKey($("M"), "inputCorrectionLevel");
-  var c = $.NSBitmapImageRep.alloc.initWithCIImage(f.outputImage), n = Number(c.pixelsWide), k = 16, s = (n + 6) * k;
-  var r = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(null, s, s, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0);
-  var g = $.NSGraphicsContext.graphicsContextWithBitmapImageRep(r);
-  $.NSGraphicsContext.setCurrentContext(g);
-  g.imageInterpolation = $.NSImageInterpolationNone;
-  $.NSColor.whiteColor.setFill;
-  $.NSRectFill($.NSMakeRect(0, 0, s, s));
-  c.drawInRect($.NSMakeRect(3 * k, 3 * k, n * k, n * k));
-  g.flushGraphics;
-  if (!r.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $()).writeToFileAtomically(a[0], true)) throw new Error("not written");
-}'
-
 case "${1:-}" in
 start)
   [ $# -eq 2 ] && [ -f "$2" ] || { echo "usage: $0 start <model.gguf>" >&2; exit 2; }
@@ -183,7 +164,8 @@ mac)
   au_door_authority "$RUN/other" "$NAME" && OTHER=$(fp_of "$RUN/other/server.crt") && rm -f "$RUN/other"/*.key || exit 1
   rm -f "$RUN/screen" "$RUN/pair-link"
   : > "$RUN/screen"
-  HOME="$H" AU_SCREEN="$RUN/screen" /bin/bash "$REPO/common/auster" pair > "$RUN/pair.out" 2>&1 &
+  # as over SSH, so that the codes are text, which wait_link reads, and no window opens
+  HOME="$H" SSH_TTY=by-hand AU_SCREEN="$RUN/screen" /bin/bash "$REPO/common/auster" pair > "$RUN/pair.out" 2>&1 &
   PAIR=$!
   T=$(wait_link "$RUN/screen" 'http://') || { echo "no trust code drawn: $(cat "$RUN/pair.out")" >&2; kill $PAIR; exit 1; }
   ( L=$(wait_link "$RUN/screen" 'https://') && (umask 077; echo "$L" > "$RUN/pair-link.t") &&
@@ -233,22 +215,7 @@ install)
   ;;
 pair)
   running
-  [ "${2:-}" = pictures ] || { HOME="$H" /bin/bash "$REPO/common/auster" pair; exit; }
-  umask 077
-  : > "$RUN/screen"
-  HOME="$H" AU_SCREEN="$RUN/screen" /bin/bash "$REPO/common/auster" pair > "$RUN/pair.out" 2>&1 &
-  PAIR=$! n=0 last=
-  while kill -0 $PAIR 2> /dev/null; do
-    l=$(LC_ALL=C grep -aoE 'https?://[!-~]*' "$RUN/screen" | tail -n 1)
-    if [ -n "$l" ] && [ "$l" != "$last" ]; then
-      last=$l n=$((n + 1))
-      printf %s "$l" | osascript -l JavaScript -e "$PICTURE_JS" "$H/code-$n.png" && open -a Preview "$H/code-$n.png" &&
-        echo "$(date +%T) code $n shown: ${l%%:*}"
-    fi
-    sleep 0.3
-  done
-  rm -f "$RUN/screen"
-  cat "$RUN/pair.out"
+  HOME="$H" /bin/bash "$REPO/common/auster" pair
   ;;
 log)
   running

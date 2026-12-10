@@ -1,0 +1,3 @@
+# file: common/auster
+# every other row of the window's picture left out
+/^function picture(/,/^}/s/for (y = 0; y < n; y++)/for (y = 0; y < n; y += 2)/

@@ -1,0 +1,3 @@
+# file: common/auster
+# the window's width not compared with the code's
+/^au_text_fit()/,/^}/s/\[ "\$cols" -ge "\$w" \] && //

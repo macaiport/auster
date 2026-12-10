@@ -1,20 +1,41 @@
-// tests/qr-read.js: reads back the QR codes common/auster draws (B7, AU_QR_JS), for V7's tests. Run as
+// tests/qr-read.js: reads back the QR codes common/auster draws as text (B7, AU_QR_JS), for V7's tests. Run as
 //   osascript -l JavaScript tests/qr-read.js FILE
-// FILE is what a test's AU_SCREEN received. Each run of lines that begin with the drawing's colors is one
-// code, two module rows a line in half-block characters; each is made into an image, eight pixels a module,
-// and read by Core Image's CIDetector, as phase 2 read its code back (docs/phase-2.md, section 7). It prints
-// one line for each code, in order: the text it holds, or `unreadable`. Pure ASCII.
+// FILE is what a test's AU_SCREEN received. Each run of lines that begin with the drawing's colors is one code. Each is
+// made into the picture a terminal would show, and read by Core Image's CIDetector, as phase 2 read its code back
+// (docs/phase-2.md, section 7): a character is eight pixels wide and sixteen high, a half block fills its half in the
+// character's color, and the rest is its background. It is read twice, at a line spacing of 1 and of 1.3, the second with
+// five pixels more above every character, in its background, as Terminal adds them (docs/phase-4.md). It prints one line
+// for each code, in order: the text it holds, or `unreadable` unless both readings give the same text. Pure ASCII.
 ObjC.import("AppKit");
 ObjC.import("CoreImage");
 
-var COLOURS = "\u001b[38;5;16;48;5;231m", RESET = "\u001b[0m";
+var COLOURS = /^\u001b\[38;5;(16|231);48;5;(16|231)m/, RESET = "\u001b[0m";
 
-function decode(rows) {
-  var s = 8, w = rows[0].length * s, h = rows.length * s, x, y;
+function cells(l) {   // a line -> its characters, each [the character, its color is black, its background is black]
+  var out = [], fg = false, bg = false, c;
+  while (l !== "" && l !== RESET) {
+    c = COLOURS.exec(l);
+    if (c) { fg = c[1] === "16"; bg = c[2] === "16"; l = l.slice(c[0].length); continue; }
+    out.push([l.charAt(0), fg, bg]);
+    l = l.slice(1);
+  }
+  return out;
+}
+
+function black(cell, y, gap) {   // whether the row of pixels y of a character is black
+  var c = cell[0], on = y >= gap && (c === "\u2588" || (c === "\u2580" && y < gap + 8) || (c === "\u2584" && y >= gap + 8));
+  return on ? cell[1] : cell[2];
+}
+
+function decode(lines, gap) {
+  var line = 16 + gap, w = lines[0].length * 8, h = lines.length * line, x, y, l;
   var rep = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
     null, w, h, 8, 1, false, false, $.NSDeviceWhiteColorSpace, 0, 0);
-  var black = $.NSColor.colorWithDeviceWhiteAlpha(0, 1), white = $.NSColor.colorWithDeviceWhiteAlpha(1, 1);
-  for (y = 0; y < h; y++) for (x = 0; x < w; x++) rep.setColorAtXY(rows[Math.floor(y / s)][Math.floor(x / s)] ? black : white, x, y);
+  var dark = $.NSColor.colorWithDeviceWhiteAlpha(0, 1), white = $.NSColor.colorWithDeviceWhiteAlpha(1, 1);
+  for (y = 0; y < h; y++) {
+    l = lines[Math.floor(y / line)];
+    for (x = 0; x < w; x++) rep.setColorAtXY(black(l[Math.floor(x / 8)], y % line, gap) ? dark : white, x, y);
+  }
   var image = $.CIImage.alloc.initWithBitmapImageRep(rep);
   var options = $.NSDictionary.dictionaryWithObjectForKey($.CIDetectorAccuracyHigh, $.CIDetectorAccuracy);
   var found = $.CIDetector.detectorOfTypeContextOptions($.CIDetectorTypeQRCode, $.CIContext.context, options).featuresInImage(image);
@@ -23,25 +44,23 @@ function decode(rows) {
   return typeof text === "string" ? text : "unreadable";
 }
 
+function read(lines) {
+  if (lines.some(function (l) { return l.length !== lines[0].length; })) return "unreadable";
+  var one = decode(lines, 0);
+  return one === decode(lines, 5) ? one : "unreadable";
+}
+
 function run(argv) {
   var d = $.NSData.dataWithContentsOfFile(argv[0]);
   if (d.isNil()) return "";
   var t = ObjC.unwrap($.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding));
   if (typeof t !== "string") return "";
-  var lines = t.split("\n"), codes = [], rows = null, i, j, l, c, top, bottom;
+  var lines = t.split("\n"), codes = [], code = null, i, l;
   for (i = 0; i <= lines.length; i++) {
     l = i < lines.length ? lines[i] : "";
-    if (l.indexOf(COLOURS) !== 0) { if (rows) codes.push(rows); rows = null; continue; }
-    l = l.slice(COLOURS.length);
-    if (l.slice(-RESET.length) === RESET) l = l.slice(0, -RESET.length);
-    top = []; bottom = [];
-    for (j = 0; j < l.length; j++) {
-      c = l.charAt(j);
-      top.push(c === "\u2588" || c === "\u2580");
-      bottom.push(c === "\u2588" || c === "\u2584");
-    }
-    rows = rows || [];
-    rows.push(top, bottom);
+    if (!COLOURS.test(l)) { if (code) codes.push(code); code = null; continue; }
+    code = code || [];
+    code.push(cells(l));
   }
-  return codes.map(decode).join("\n");
+  return codes.map(read).join("\n");
 }

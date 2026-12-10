@@ -1,3 +1,3 @@
 # file: common/auster
 # the screen erased and left, and the scrollback erased, as soon as a code is drawn
-/^au_link_draw()/,/^}/s/^  AU_QR_ON=1   # from here an exit erases it too .*$/  AU_QR_ON=1; au_qr_leave/
+/^au_text_fit()/,/^}/s/^  AU_QR_ON=1   # from here an exit erases it too .*$/  AU_QR_ON=1; au_qr_leave/

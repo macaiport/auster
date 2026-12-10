@@ -290,6 +290,9 @@ same "$(awk -F'\t' '{print NF, $1, $3, $4}' "$W/updating")" "4 auster-record 1 5
 osascript -e 'display notification "Hi" with title "Auster"' extra; same $? 0 "osascript notification: exit 0"
 same "$(cat "$STUB_NOTIFY_LOG")" "display notification \"Hi\" with title \"Auster\"	extra" "osascript notification: recorded, not shown"
 same "$(osascript -e 'return 6 * 7')" 42 "osascript: anything else runs for real"
+osascript -l JavaScript -e '$.NSWindow' < /dev/null; same $? 1 "osascript, the codes' window: ends at once, and no window opens"
+stty size < /dev/null 2> /dev/null; same $? 1 "stty size: no terminal, unless STUB_STTY names a size"
+echo "24 80" > "$W/size"; same "$(STUB_STTY="$W/size" stty size)" "24 80" "stty size: the size STUB_STTY holds"
 
 # --- the helpers
 H=$(make_home "$W/h1" --zprofile-link --zshrc-link --data-root-link)

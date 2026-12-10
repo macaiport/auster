@@ -1,0 +1,3 @@
+# file: common/auster
+# a program, and so a window, for each code
+/^au_code_show()/,/^}/s/then au_win_send "\$@"; else au_link_draw/then au_qr_leave; au_win_open; au_win_send "$@"; else au_link_draw/

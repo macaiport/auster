@@ -1,0 +1,3 @@
+# file: common/auster
+# the window's size read once, when a code is drawn
+/^au_cmd_pair()/,/^}/s/ = text \]; then au_text_fit; else / = text ]; then :; else /

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Stub stty, for `stty size`, the screen's lines and columns (docs/plans/front-door.md, section 7: the codes as text). It
+# reads the size from the file STUB_STTY names, `<lines> <columns>`, at each call, so that a test can resize the window;
+# with none, it answers as stty does where its standard input is no terminal, as a test's AU_SCREEN, a file, is not.
+. "$(dirname "$0")/../stub-lib.sh"
+stub_begin "$@"
+[ "$*" = size ] || stub_untold "only \`stty size\` is answered"
+if [ -n "${STUB_STTY:-}" ] && [ -s "$STUB_STTY" ]; then cat "$STUB_STTY"; exit 0; fi
+echo "stty: stdin isn't a terminal" >&2
+exit 1

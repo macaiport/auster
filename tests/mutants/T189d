@@ -1,0 +1,3 @@
+# file: common/auster
+# a window closed by hand not noticed
+/^au_cmd_pair()/,/^}/s/ else kill -0 "\$AU_WIN_PID" 2>\/dev\/null || { au_win_closed; return 1; }; fi$/ fi/

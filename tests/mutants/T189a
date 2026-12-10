@@ -1,0 +1,4 @@
+# file: common/auster
+# the link in the window's program's source (a comment ahead of it), as well as on its input
+s/^    if ! au_ssh && au_win_open; then$/    if ! au_ssh \&\& au_win_open "$1"; then/
+/^au_win_open()/,/^}/s/ -e "\$AU_WIN_JS" / -e "\/* $1 *\/ $AU_WIN_JS" /
