@@ -293,6 +293,14 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    (owner, 2026-12-09: "Yes, phase 3"; `docs/plans/coders-companion.md`, section 6a, not yet checked): by its own
    documents, as the issue cites them, Hermes needs 64,000 tokens of context, the household build gives each person
    32,768, and the coding recipe up to 131,072.
+12. **A person's history kept on the Mac** (owner, 2026-12-10: "a users history should carry over between devices on the
+   server"). Today each device keeps its own conversations: the engine's page stores them in that device's browser (IndexedDB,
+   `b12359`), with nothing on the Mac, and can only export and import them as a file. So carrying them over needs a chat page
+   that keeps them on the Mac, for each account; a script slipped into the engine's page to copy its store would break with the
+   page's next change. To be settled with it: the pairing's check, a number on the device confirmed at the Mac (a pairing taken by
+   someone else would read that person's history); whether the history goes into the Mac's backups; that it is deleted with its
+   account; and moving each device's existing conversations in. The memory plan's night work already assumes conversations on the
+   Mac (`docs/plans/local-layer.md`, M4b). When: not decided.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
