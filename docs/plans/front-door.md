@@ -982,6 +982,12 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
    this part is run again. "Fewer than v0.1's ten actions, the trust step included" is the app's
    criterion (section 6a), and no one but the owner adds a device by way A alone before the app has passed it. A
    fail stops the release (section 1).
+   **Planned (owner, 2026-12-09): an iPad first, on 2026-12-10;** the iPhone's half is still to be arranged, and the
+   criterion is not met before both. **A child's device is a case of its own:** in iOS and iPadOS 27 Ask to Browse is on by
+   default for a Child Account under 13, so Safari asks a parent to approve each new website (Apple's support article
+   127512, read 2026-12-09). Whether it takes the Mac's address and its `.local` name for websites, and lets a parent
+   approve them, is not known. If it shows up, its steps are counted apart from Auster's and iOS's own, and the pairing
+   code's five minutes are watched; the trust page says nothing of it today.
 6. The guide's Phones and iPads page rewritten for the two codes and the trust step, its pictures headed with the
    iOS version and date they were checked against; the obligations of `docs/plans/site.md`, section 9, and T148
    updated; built and looked at, and not published before v0.2.0 is out; the design gate.
