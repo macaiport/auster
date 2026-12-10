@@ -4,13 +4,14 @@
 > merged into `main` on 2026-12-07 (owner: "Merge."), not yet released. **Exit criteria 3 and 4 met:** every section
 > 15 test passes, each mutant seen red (`tests/run.sh --mutants`), the whole suite green; the release gate's questions
 > 9 to 12 passed on a clean archive of the branch (on the tag at the release); `docs/api.md` written, and the test
-> client (`tests/door-client.sh`) uses only what it says. Criteria 5 (the ease check), 6 (the guide, rewritten before
+> client (`tests/door-client.sh`) uses only what it says. Criteria 5 (the ease check, **the app's since 2026-12-09, and
+> v0.2.0 waits for it:** section 1), 6 (the guide, rewritten before
 > the release and published after it) and 7 (the release) are to come. M9 was measured on 2026-12-09 (section 6a).
 > **Found by it, and built the same day:** a narrow window or a line spacing above 1 broke the codes `auster pair` drew,
 > so at the Mac they come in a window of their own, and as text only where they fit (section 7, "How both codes are
 > shown"; `AU_WIN_JS`, `au_code_show` and `au_text_fit` in `common/auster`; T189, T190, T83e). Read back from the
 > real screen, over a full-screen app too (`scripts/phase-4/codes.sh`). Still to see: a phone's camera on them
-> (criterion 5).
+> (the app's first build).
 > **Built:** the program in
 > `door/` (Go 1.27.4, standard library only, with `door/door_test.go`); `common/frontdoor` and `common/frontdoor.src`
 > from `tools/build-frontdoor`; the door job, `common/auster-door`; `auster pair`, `device rename|revoke`, `account
@@ -111,6 +112,14 @@ device's first time in fewer than ten actions with nothing typed and no trap, is
 one but the owner adds a device by way A alone before the app has passed it. A's first time costs about twice
 v0.1's; every later pairing of that device costs a few actions. A fail is not released; its cause is written down
 and the plan reworked.
+
+**Moved to the app (owner, 2026-12-09).** Asked to run the check on a child's iPad, the owner: "do we really need this
+though if we are going to a dedicated app from the app store? i feel like this could be a rabbit hole", then "Yes, go to
+the app". Under way A it would have held the release for a way in that only the owner uses before the app, over steps of
+iOS's own that Auster cannot shorten. So the ease check is the app's alone, at its full bar; **v0.2.0 is held until the
+app passes it,** since v0.2.0 without the app makes adding a phone harder than v0.1 does; the app is built against the
+development Mac, which has the front door already (section 13, "The trial"); and way A stays for devices that cannot run
+the app.
 
 ## 2. What it is
 
@@ -286,9 +295,9 @@ first code to the chat page in 1.7 s, the second scan included, with no profile 
 question, for the camera. It streamed an answer, opened again still paired, and refused another key. The server needed
 no change.
 
-**When:** its own plan, written once phase 4's build is under way and M9 has measured it (both true since 2026-12-09);
-built right after phase 4 is released, ahead of phase 7's clients, on the owner's word of 2026-12-04; the launcher
-window, auster.chat and the rest stay in phase 7.
+**When:** now, in its own plan, [`phone-app.md`](phone-app.md), and before phase 4 is released: v0.2.0 waits for it (owner,
+2026-12-09, section 1; until then it was to follow the release). Ahead of phase 7's clients, on the owner's word of
+2026-12-04; the launcher window, auster.chat and the rest stay in phase 7.
 
 **What phase 4 does for it now,** so that the app needs no change to the server:
 - both codes carry the fingerprint of the front door's key (section 7), which a browser ignores and the app keeps;
@@ -399,8 +408,8 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
     `https://<name>.local:<https port>/` that opens in Safari, `FullScreen` false, and the guide rewritten for v0.2.0
     (section 16, criterion 6, which adds its obligations to T148) does not suggest Add to Home Screen. That the Web
     Clip's page shares Safari's cookie is not measured (M3 was not pursued, though the profile on the iPhone carried
-    the Web Clip): the ease check opens Auster from it (section 16, criterion 5 (e)), and if it does not share the
-    cookie, the Web Clip comes out of the profile before the release.
+    the Web Clip), and since 2026-12-09 nothing will measure it, so **the Web Clip comes out of the profile before the
+    release** (section 16, criterion 5), and these words with it.
 - **When the session is marked trusted,** `auster pair` swaps the trust code for **the pairing code**,
   `https://<name>.local:<https port>/pair#<code>.<fingerprint>`, with beside it: "Scan this with the device whose
   page asked for it. If it shows a warning about the connection, tap Go Back." The code is 128 random bits (as
@@ -792,7 +801,7 @@ two ways in, the old one unencrypted.
 rather than a second copy, no one is relying on this working at the moment"). The development Mac's own install moves to
 the front door from a pushed commit of `main`, the way the release's step 5 runs a tag's driver (`docs/release.md`), with
 `--commit` that commit's and `--version v0.1.4`, the version `main` still names. It is the move's first real run, and the
-ease check (section 16, criterion 5) follows on it.
+app is built against it (section 6a; the ease check that was to follow on it is the app's, section 1).
 
 - **Rehearsed 2026-12-09:** that Mac's programs are v0.1.4's byte for byte, where T184 and T185 start from v0.1.3's. Both
   passed in a scratch copy whose fixture held v0.1.4's files instead.
@@ -880,7 +889,7 @@ comes back here before the build.
 | FD1 | The front door's language | Go, standard library only, built reproducibly (section 5); not Swift with SwiftNIO, not the Apache macOS ships with bash behind it |
 | FD2 | Signing with the Apple Developer account in phase 4 | No: ad hoc by Go's linker, as the engine is; signing with the app |
 | FD3 | How a device comes to trust the Mac | **Decided (owner, 2026-12-04):** A now, the Mac's own authority trusted once a device; D, the app, in the near term (section 6a) |
-| R1 | The ease check under A | **Decided (owner, 2026-12-04): (a),** restated (section 1); the full bar is the app's |
+| R1 | The ease check under A | **Decided (owner, 2026-12-04): (a),** restated (section 1); the full bar is the app's. **Since 2026-12-09 there is none under A:** the check is the app's, and v0.2.0 waits for it |
 | FD4 | The certificate's names; the lasting origin | The `.local` name alone, which keeps cookies and conversations through a new address; the trust code uses the address |
 | FD5 | The credential in a browser | The cookie of section 7: `__Host-auster`, `SameSite=Lax` (changed from `Strict` at the second check, which is not sent on a navigation from another site), 400 days, renewed at most once an hour (changed 2026-12-05 from every use, after M3); `auster-local` on the loopback listener |
 | FD6 | A device several people share | Paired to the household account; telling people apart on it waits for memory |
@@ -964,30 +973,13 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 3. Every test in section 15 passes, each mutant seen red, and the whole suite green; the release gate's new
    questions pass on the tag.
 4. `docs/api.md` written, and the test client using only what it says.
-5. **The ease check, the last gate (section 1).** On the development Mac, its own install moved to the front door by the
-   trial (section 13), with macOS's default settings for display
-   sleep and the lock, on the owner's word, with an iPhone and an iPad that have never seen Auster, someone in the
-   owner's household other than the owner starts at the Mac with `auster pair` (or the Auster app's way to add a
-   device, if it has one by then) and adds each device from what the screens say alone. Every action and warning is
-   counted in `docs/phase-4.md` beside M2's count and the iOS version. It passes only if: (a) Auster's own screens
-   ask for nothing beyond the two scans and fetching the profile, nothing is typed on the device but its own
-   passcode, no choice on Auster's screens leads somewhere wrong, and every action at the Mac is counted too,
-   `auster pair` typed included; (b) each iOS screen of the trust step was shown
-   beforehand by the trust page, with its words, and none ends in a dead end: an expired code, a profile deleted
-   after 8 minutes, a return to Safari before the switch is on, a VPN that hides the Mac's name, each leads back to
-   the right next step with at most one action on Auster's page, and iOS's own way back to Settings is counted, not
-   excused; (c) they finish both devices without help; (d) both devices answer over HTTPS at once, and one revoked
-   leaves the other's answer to finish; (e) on each device, Auster opened from the profile's Web Clip is already
-   paired; if not, the Web Clip comes out of the profile, with "The trust listener" test's Web Clip assertions, and
-   this part is run again. "Fewer than v0.1's ten actions, the trust step included" is the app's
-   criterion (section 6a), and no one but the owner adds a device by way A alone before the app has passed it. A
-   fail stops the release (section 1).
-   **Planned (owner, 2026-12-09): an iPad first, on 2026-12-10;** the iPhone's half is still to be arranged, and the
-   criterion is not met before both. **A child's device is a case of its own:** in iOS and iPadOS 27 Ask to Browse is on by
-   default for a Child Account under 13, so Safari asks a parent to approve each new website (Apple's support article
-   127512, read 2026-12-09). Whether it takes the Mac's address and its `.local` name for websites, and lets a parent
-   approve them, is not known. If it shows up, its steps are counted apart from Auster's and iOS's own, and the pairing
-   code's five minutes are watched; the trust page says nothing of it today.
+5. **The ease check, the last gate, is the app's** (owner, 2026-12-09, section 1): its full bar, in the app's own plan
+   (section 6a), passed on a build given out as a household would get it. v0.2.0 is not released before it. **No one is
+   asked to add an iPhone or iPad through the browser as a check.** What that check was to find out about way A is
+   settled so: its screens and words stand as built and as M2 recorded them; the Web Clip, which was to be opened on a
+   device and to come out of the profile if it was not already paired, has been opened on none, so it comes out before
+   the release, with "The trust listener" test's Web Clip assertions and the trust page's words for it. (d), two devices
+   answering at once and one revoked leaving the other's answer to finish, moves to the app's check.
 6. The guide's Phones and iPads page rewritten for the two codes and the trust step, its pictures headed with the
    iOS version and date they were checked against; the obligations of `docs/plans/site.md`, section 9, and T148
    updated; built and looked at, and not published before v0.2.0 is out; the design gate.
