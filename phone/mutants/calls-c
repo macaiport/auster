@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# a link opened without a tap
+s/action\.navigationType == \.linkActivated, //

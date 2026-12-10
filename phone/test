@@ -4,19 +4,27 @@
 #
 #   phone/test                    every test
 #   phone/test pairing key        those tests
+#   phone/test --ipad ...         any of these on an iPad
 #   phone/test --look DIR         a picture of each screen in DIR: light, dark, and at the largest text
+#   phone/test --page MODEL       the app paired with the engine's own page and a real model, on the CPU, until it is told to end
 #   phone/test --mutants [NAME]   each mutant (phone/mutants/<test>-<letter>) applied to a copy of the app's source; its
 #                                 test must turn red
 #
 # The Mac's side is real: the committed front door (tests/door-helpers.sh, no launchd) and `auster pair`, in front of the
 # suite's stub engine. Everything is on 127.0.0.1: the test Mac's name is in no DNS, and a proxy (net.pl) leads there. The
-# simulated iPhone is one of its own, `Auster test iPhone`, made when missing; no other is touched.
+# simulated iPhone and iPad are its own, `Auster test iPhone` and `Auster test iPad`, made when missing; no other is touched.
 set -u
 PHONE=$(cd "$(dirname "$0")" && pwd -P)
 export ROOT=${PHONE%/*} TESTS="${PHONE%/*}/tests"
 ID=local.auster.phonetest
-SIM="Auster test iPhone" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
-ALL="codes pairing silent first key again another refused starting gone errors backup release"
+export DEVICE=${DEVICE:-iPhone}
+[ "${1:-}" != --ipad ] || { DEVICE=iPad; shift; }
+SIM="Auster test $DEVICE" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
+[ $DEVICE = iPhone ] || TYPE=com.apple.CoreSimulator.SimDeviceType.iPad-9th-generation
+LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
+# The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
+TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
+ALL="codes pairing silent first key again another icon refused starting gone errors rule calls backup release"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -29,7 +37,7 @@ for l in json.load(sys.stdin)["devices"].values():
 for r in json.load(sys.stdin)["runtimes"]:
     if r["isAvailable"] and any(t["identifier"] == sys.argv[1] for t in r["supportedDeviceTypes"]): print(r["identifier"])' \
       $TYPE | tail -n 1)
-    [ -n "$r" ] || { echo "no iOS simulator here runs an iPhone 17 (Xcode's settings, Components)" >&2; return 1; }
+    [ -n "$r" ] || { echo "no iOS simulator here runs ${TYPE##*.} (Xcode's settings, Components)" >&2; return 1; }
     UDID=$(xcrun simctl create "$SIM" $TYPE "$r") || return 1
   fi
   xcrun simctl bootstatus "$UDID" -b > /dev/null
@@ -62,7 +70,10 @@ shows() { # SCREEN [SECONDS] -> 0 once the app's last screen is SCREEN
   until [ "$(said | cut -f 1)" = "$1" ]; do n=$((n + 1)); [ $n -le $((${2:-10} * 5)) ] || return 1; sleep 0.2; done
 }
 want() { if shows "$2" "${3:-10}"; then ok "$1"; else bad "$1: the app shows [$(said)], not [$2]"; fi; }
-words() { case "$(said | cut -f 2)" in *"$1"*) ok "its words: $1" ;; *) bad "its words are [$(said | cut -f 2)], without [$1]" ;; esac; }
+words() { # the words, as they are on an iPhone
+  local w=${1//iPhone/$DEVICE}
+  case "$(said | cut -f 2)" in *"$w"*) ok "its words: $w" ;; *) bad "its words are [$(said | cut -f 2)], without [$w]" ;; esac
+}
 
 proxy_up() { # [MODE]
   mkdir -p "$DW/proxy"
@@ -82,9 +93,9 @@ mac_records() { # door/start and door/ports as the door job writes them, the old
 }
 mac_again() { door_up --https "127.0.0.1:$HP" --trust "127.0.0.1:$TP"; }   # at the ports it had
 
-pair_start() { # `auster pair`, its codes as text in $DW/screen; with no device it gives up after 2 minutes, not 30
+pair_start() { # [PERSON]: `auster pair`, its codes as text in $DW/screen; with no device it gives up after 2 minutes, not 30
   : > "$DW/screen"
-  HOME="$DH" AU_PAIR_SECS=120 SSH_TTY=test AU_SCREEN="$DW/screen" /bin/bash "$ROOT/common/auster" pair > "$DW/pair.out" 2>&1 &
+  HOME="$DH" AU_PAIR_SECS=120 SSH_TTY=test AU_SCREEN="$DW/screen" /bin/bash "$ROOT/common/auster" pair "$@" > "$DW/pair.out" 2>&1 &
   PAIR=$!
 }
 link() { # http|https -> the last such link on the Mac's screen, within 15 s
@@ -138,7 +149,7 @@ t_pairing() { # the Mac's name holds capitals
   hush; see "$L"; want "the second code read, the chat page is up" 'chat(nil)' 20
   same "$(cut -f 1 "$BOX/Documents/test/said" | uniq | tr '\n' ' ')" "pairing chat(nil) " "by way of the pairing page alone"
   wait $PAIR; same $? 0 "auster pair ends by itself"
-  same "$(sed -n 's/^kind	//p' "$(devices)")" iPhone "the device is recorded as an iPhone"
+  same "$(sed -n 's/^kind	//p' "$(devices)")" $DEVICE "the device is recorded as an $DEVICE"
   for i in $(seq 60); do [ -n "$(requests_to /health)" ] && break; sleep 0.2; done
   [ -n "$(requests_to /health)" ] && ok "with the page up it asks after the engine" || bad "it never asked after the engine"
   # a code already used: the pairing page's own words stay, and the Mac is not taken for this app's
@@ -251,6 +262,103 @@ t_another() { # a code from another Mac
   do_ scan; shows 'scan(Auster.Screen.Scan.first)'; see "$(link http)"; shows question; do_ goOn; shows 'scan(Auster.Screen.Scan.got)'; see2
   want "a Mac of another name: its page opens" 'chat(nil)' 20; wait $PAIR
   hush; app_open; want "and the app belongs to it" 'chat(nil)' 20
+}
+
+t_icon() { # Scan a code, on the icon
+  paired
+  app_kill; hush; do_ icon; app_open   # as the app opens: its chat page is loading
+  want "Scan a code opens the camera" 'scan(Auster.Screen.Scan.first)' 20
+  sleep 4
+  same "$(said | cut -f 1)" 'scan(Auster.Screen.Scan.first)' "and the chat page, loaded meanwhile, does not take its place"
+  A=$(door_account Ann); pair_start Ann; see "$(link http)"; want "a code for someone else" 'scan(Auster.Screen.Scan.got)'
+  do_ icon; sleep 1; same "$(said | cut -f 1)" 'scan(Auster.Screen.Scan.got)' "Scan a code again leaves the scan as it is"
+  see2; want "the pairing page asks" pairing; sleep 2; do_ replace
+  want "and the app is that person's" 'chat(nil)' 20; wait $PAIR
+  same "$(sed -n 's/^account	//p' "$(devices)")" "$A" "by the Mac's record"
+}
+
+t_rule() { # a page that asks other places for things, by every way a page has
+  cat > "$ER/page" <<'P'
+<!doctype html><title>x</title><body><form id=f method=post action="https://form.test/"></form><script>
+const tell = (w) => fetch('/_app/tell/' + w), own = (text, type) => URL.createObjectURL(new Blob([text], { type }));
+const b = new Image(); b.onload = () => tell('blob'); b.src = own('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>', 'image/svg+xml');
+new Worker(own('postMessage(1)', 'text/javascript')).onmessage = () => tell('worker');
+new Image().src = 'https://picture.test/?secret';
+fetch('https://fetch.test/', { mode: 'no-cors' }).catch(() => {});
+try { new WebSocket('wss://socket.test/'); } catch (e) {}
+navigator.sendBeacon('https://beacon.test/', 'secret');
+document.body.appendChild(document.createElement('iframe')).src = 'https://frame.test/';
+setTimeout(() => f.submit(), 500);
+setTimeout(() => { location.href = 'https://address.test/'; }, 1000);
+setTimeout(() => tell('end'), 2500);
+</script>
+P
+  paired
+  for i in $(seq 50); do [ -n "$(requests_to /_app/tell/end)" ] && break; sleep 0.2; done
+  [ -n "$(requests_to /_app/tell/end)" ] && ok "the page ran to its end" || bad "the page did not run to its end"
+  for w in blob worker; do [ -n "$(requests_to /_app/tell/$w)" ] && ok "its own $w loads" || bad "its own $w does not load"; done
+  for w in picture fetch socket beacon frame form address; do
+    grep -q "^$w\.test:" "$DW/proxy/asked" && bad "$w: another place was asked" || ok "$w: no other place was asked"
+  done
+  same "$(said | cut -f 1)" 'chat(nil)' "and the chat page is still there"
+}
+
+t_calls() { # what the page leaves to a browser
+  local f
+  paired
+  echo '<!doctype html><script>alert("It went wrong."); fetch("/_app/tell/read")</script>' > "$ER/page"
+  app_open; want "the page's alert is shown" alert 20; words "It went wrong."
+  sleep 1; [ -z "$(requests_to /_app/tell/read)" ] && ok "the page waits for it" || bad "the page did not wait"
+  do_ alertRead; want "read, the page is back" 'chat(nil)'
+  for i in $(seq 25); do [ -n "$(requests_to /_app/tell/read)" ] && break; sleep 0.2; done
+  [ -n "$(requests_to /_app/tell/read)" ] && ok "and goes on" || bad "the page did not go on"
+  # an export, as the engine's page makes it
+  cat > "$ER/page" <<'P'
+<!doctype html><body><script>
+const u = URL.createObjectURL(new Blob(['{"said":"MARKEXPORT"}'], { type: 'application/json' })), a = document.createElement('a');
+a.href = u; a.download = 'conversation.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(u);
+</script>
+P
+  app_open; want "an export is handed on" export 20; f=$(said | cut -f 2)
+  same "${f##*/}" conversation.json "by its name"
+  same "$(cat "$f")" '{"said":"MARKEXPORT"}' "whole"
+  do_ exportDone; want "then the chat page is still there" 'chat(nil)'
+  same "$(grep -rla MARKEXPORT "$BOX/tmp" | wc -l | tr -d ' ')" 0 "and no copy is left in the app"
+  # links: the device's browser asks for them, so the page's own change of address must not
+  mkdir "$DW/web"; echo '<!doctype html>elsewhere' > "$DW/web/page"
+  /usr/bin/perl "$PHONE/net.pl" serve "$DW/web" 0 & HOSTILE=$!; disown $HOSTILE; wait_file "$DW/web/port"
+  cat > "$ER/page" <<P
+<!doctype html><body><a id=a target=_blank rel=noopener href="http://127.0.0.1:$(cat "$DW/web/port")/link">x</a><script>
+location.href = 'http://127.0.0.1:$(cat "$DW/web/port")/script';
+setTimeout(() => { a.click(); fetch('/_app/tell/clicked'); }, 1000);
+</script>
+P
+  hush; app_open; shows 'chat(nil)' 20; for i in $(seq 50); do [ -n "$(requests_to /_app/tell/clicked)" ] && break; sleep 0.2; done
+  sleep 2; same "$(cat "$DW/web/got" 2> /dev/null)" "" "the page can't go elsewhere, nor open a link, by itself"
+  do_ a
+  for i in $(seq 150); do grep -q '^GET /link' "$DW/web/got" 2> /dev/null && break; sleep 0.2; done
+  grep -q '^GET /link' "$DW/web/got" && ok "a link a person taps opens in the device's browser" || bad "the link was not opened: $(said)"
+  # a conversation's "Open in new tab"
+  cat > "$ER/page" <<'P'
+<!doctype html><body><button id=tab onclick="window.open('#/chat/1', '_blank')">x</button><script>
+const tell = () => { if (location.hash === '#/chat/1') fetch('/_app/tell/tab'); }; addEventListener('hashchange', tell); tell();
+</script>
+P
+  hush; app_open; want "and the app opens on the chat page" 'chat(nil)' 20; sleep 1; do_ tab
+  for i in $(seq 25); do [ -n "$(requests_to /_app/tell/tab)" ] && break; sleep 0.2; done
+  [ -n "$(requests_to /_app/tell/tab)" ] && ok "what the page opens in a new tab opens in the app" || bad "a new tab opened nothing"
+  xcrun simctl terminate "$UDID" com.apple.mobilesafari 2> /dev/null; kill $HOSTILE
+}
+
+t_page() { # the engine's own page, to be looked at
+  local i
+  engine_down
+  printf '%s\n' '{"customJson":"{\"tools\":[]}"}' > "$DW/ui.json"   # as the household's (common/auster-engine)
+  "$LLAMA" -m "$MODEL" -c 8192 -np 1 --device none -ngl 0 --host 127.0.0.1 --port "$EPORT" --api-key-file "$DOOR/engine.keys" \
+    --chat-template-file "$TEMPLATE" --offline --no-slots --ui-config-file "$DW/ui.json" > "$DW/llama.log" 2>&1 & EPID=$!; disown $EPID
+  for i in $(seq 600); do curl -s "http://127.0.0.1:$EPORT/health" | grep -q '"ok"' && break; sleep 0.5; done
+  paired; ok "paired; it ends once this file is there: $B/end"
+  until [ -e "$B/end" ]; do sleep 1; done
 }
 
 t_look() {
@@ -396,6 +504,7 @@ if [ "${1:-}" = --mutants ]; then
   [ "$bad" -eq 0 ]; exit
 fi
 
+[ "${1:-}" != --page ] || { export MODEL=${2:?a model file}; set -- page; }
 [ "${1:-}" != --look ] || { export LOOK=${2:?a folder for the pictures}; mkdir -p "$LOOK"; LOOK=$(cd "$LOOK" && pwd -P); set -- look; }
 SRC=$PHONE APP="$B/out/Test-iphonesimulator/Auster.app"
 build "$PHONE" Test "$B" || exit 1

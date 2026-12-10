@@ -31,8 +31,11 @@ How the files are named:
 - An `.icns` file has one look. Having macOS change the icon between light and dark is done with a
   different kind of file, made in Apple's Icon Composer. That has not been made, and how it behaves was
   not checked here.
-- **Nothing uses the icon yet.** It is kept here, not under `assets/`, because every file under
-  `assets/` is checked against the registry. Wiring it into an app belongs to the installer's plan.
+- The Mac app carries a copy (`common/app/Auster.icns`). The drawings are kept here, not under `assets/`, because every
+  file under `assets/` is checked against the registry.
+- **The iPhone and iPad app's** two pictures (`phone/Auster/Assets.xcassets`) are the same drawings with the tile grown to the
+  whole square, which iOS rounds itself: the `rect` at 1024 by 1024 with no `rx`, the mark at `translate(139.2 139.2)
+  scale(4.66)`, and no transparency.
 
 ## Not here
 

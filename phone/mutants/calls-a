@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# the page's alert not shown
+/^    await alert\(message\)$/d

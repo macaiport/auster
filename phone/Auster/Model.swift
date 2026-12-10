@@ -14,6 +14,8 @@ enum Screen: Equatable {
 
 @MainActor @Observable
 final class Model {
+  static let shared = Model()
+
   private(set) var screen = Screen.opening {
     didSet {
       #if AUSTER_TEST
@@ -28,6 +30,20 @@ final class Model {
       #endif
     }
   }
+  private(set) var alert: String? {  // the page's, until it has been read
+    didSet {
+      #if AUSTER_TEST
+        TestWays.say(self)
+      #endif
+    }
+  }
+  private(set) var export: URL? {  // a file the page exported, until it has been handed on
+    didSet {
+      #if AUSTER_TEST
+        TestWays.say(self)
+      #endif
+    }
+  }
   private(set) var first: First?
   private(set) var kept: Mac?  // the Mac this app belongs to: written only once its chat page has answered
   let chat = Chat()
@@ -37,6 +53,7 @@ final class Model {
   @ObservationIgnored private var agreed: String?
   @ObservationIgnored private var last: String?
   @ObservationIgnored private var misses = 0
+  @ObservationIgnored private var alerted: CheckedContinuation<Void, Never>?
   @ObservationIgnored private var active = false
   @ObservationIgnored private var waiting: Task<Void, Never>?  // the one thing the present screen waits for
   @ObservationIgnored private var asking: Task<Void, Never>?
@@ -44,6 +61,10 @@ final class Model {
   init() {
     kept = UserDefaults.standard.data(forKey: "mac").flatMap { try? JSONDecoder().decode(Mac.self, from: $0) }
     chat.on = { [weak self] in self?.heard($0) }
+    chat.alert = { [weak self] in await self?.show(alert: $0) }
+    chat.link = { UIApplication.shared.open($0) }
+    chat.exported = { [weak self] in self?.export = $0 }
+    try? FileManager.default.removeItem(at: Chat.exports)  // left when the app was killed over the share sheet
     if let kept { chat.open(kept, kept.home) } else { screen = .scan(.first) }
   }
 
@@ -95,7 +116,9 @@ final class Model {
     f.on = { [weak self] in
       switch $0 {
       case .otherKey: self?.show(.scan(.otherKey))
-      case .blocked: self?.show(.blocked)
+      case .blocked:
+        self?.closeFirst()  // nothing more from it: Try again begins the scan anew
+        self?.show(.blocked)
       case .unreachable: break  // said once 15 s have passed
       }
     }
@@ -127,6 +150,11 @@ final class Model {
     show(.scan(.first))
   }
 
+  func scanFromIcon() {  // a scan already on goes on
+    if case .scan = screen { return }
+    scan()
+  }
+
   func tryAgain() {
     if pending == nil, kept == nil { return scan() }  // the first code's page was blocked: from the start
     show(.opening)
@@ -142,9 +170,41 @@ final class Model {
 
   func cameraRefused() { if case .scan = screen { show(.noCamera) } }
 
+  // MARK: what the page asks for
+
+  var showsPage: Bool {
+    switch screen {
+    case .chat, .pairing: true
+    default: false
+    }
+  }
+
+  private func show(alert text: String) async {
+    guard showsPage, alerted == nil else { return }
+    await withCheckedContinuation {
+      alerted = $0
+      alert = text
+    }
+  }
+
+  func alertRead() {
+    alert = nil
+    alerted?.resume()
+    alerted = nil
+  }
+
+  func exportDone() {
+    if let export { try? FileManager.default.removeItem(at: export.deletingLastPathComponent()) }
+    export = nil
+  }
+
   // MARK: what the chat's web view says
 
   private func heard(_ e: Chat.Event) {
+    switch screen {
+    case .scan, .noCamera: if pending == nil { return }  // the page behind the camera does not end the scan
+    default: break
+    }
     switch e {
     case .pairing: show(.pairing)
     case .up:

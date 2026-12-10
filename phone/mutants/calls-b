@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# a link not handed to the browser
+s/ \{ link\(u\) \}$/ {}/

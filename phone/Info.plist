@@ -2,6 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>NSCameraUsageDescription</key><string>To read the codes on the Mac's screen.</string>
+<key>NSMicrophoneUsageDescription</key><string>For the sound of a video you take.</string>
 <key>NSLocalNetworkUsageDescription</key><string>To reach Auster on your Mac.</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+<key>UIApplicationShortcutItems</key><array><dict>
+<key>UIApplicationShortcutItemType</key><string>scan</string>
+<key>UIApplicationShortcutItemTitle</key><string>Scan a code</string>
+<key>UIApplicationShortcutItemIconSymbolName</key><string>qrcode.viewfinder</string>
+</dict></array>
 </dict></plist>

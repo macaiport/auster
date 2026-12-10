@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# a new tab opens nothing
+/^    if let u = a\.request\.url, isMac\(u\) \{ w\.load\(a\.request\) \}$/d

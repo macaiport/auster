@@ -178,6 +178,14 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** run the mutants before believing the tests. Cut a thing off at its source (`door_down`), not only on the
   way; and check the screens passed through, not only the last (`phone/test`, `silent` and `refused`).
 
+### Every test green, and the app ended at the first touch (2026-12-10)
+- **Symptom:** the phone app paired, showed the chat page and passed its tests, then ended at the first tap: an exception inside
+  UIKit (`UIGestureRecognizer _delayTouchesForEvent`), with nothing of ours in the trace.
+- **Root cause:** a `WKWebView` made before `UIApplication` exists. The SwiftUI `App` value kept the model in a stored property, and
+  that value is made before the app runs. The tests tell the app what to do through a file, so none touches the screen.
+- **Prevention:** nothing that makes a view is stored in an `App`. A test build ends itself when a web view is made too early
+  (`TestWays.appRuns`, mutant `again-b`). And a change to the app is done only once the simulator's finger has touched it.
+
 ## Deployment
 
 ### Wrangler's first upload chooses the production branch from the folder's git branch (2026-11-29)

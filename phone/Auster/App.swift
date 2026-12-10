@@ -5,8 +5,9 @@ import WebKit
 
 @main
 struct AusterApp: App {
-  @State private var model = Model()
+  @UIApplicationDelegateAdaptor private var delegate: Delegate
   @Environment(\.scenePhase) private var phase
+  private var model: Model { .shared }  // not kept here: this value is made before the app runs (Chat.init)
 
   var body: some Scene {
     WindowGroup {
@@ -19,15 +20,27 @@ struct AusterApp: App {
   }
 }
 
+// Scan a code, on the icon (Info.plist): as the app opens, and while it runs.
+final class Delegate: NSObject, UIApplicationDelegate {
+  func application(
+    _ a: UIApplication, configurationForConnecting s: UISceneSession, options: UIScene.ConnectionOptions
+  ) -> UISceneConfiguration {
+    if options.shortcutItem != nil { Model.shared.scanFromIcon() }
+    let c = UISceneConfiguration(name: nil, sessionRole: s.role)
+    c.delegateClass = IconActions.self
+    return c
+  }
+}
+
+final class IconActions: NSObject, UIWindowSceneDelegate {
+  func windowScene(_ s: UIWindowScene, performActionFor item: UIApplicationShortcutItem) async -> Bool {
+    Model.shared.scanFromIcon()
+    return true
+  }
+}
+
 struct Root: View {
   let model: Model
-
-  private var showsPage: Bool {
-    switch model.screen {
-    case .chat, .pairing: true
-    default: false
-    }
-  }
 
   var body: some View {
     ZStack {
@@ -37,13 +50,17 @@ struct Root: View {
           Button("Scan again") { model.scan() }.buttonStyle(.bordered).controlSize(.large).padding()
         }
       }
-      .accessibilityHidden(!showsPage)
+      .accessibilityHidden(!model.showsPage)
+      .alert(model.alert ?? "", isPresented: .constant(model.alert != nil)) { Button("OK") { model.alertRead() } }
+      .sheet(isPresented: Binding(get: { model.export != nil }, set: { if !$0 { model.exportDone() } })) {
+        if let file = model.export { Share(file: file) { model.exportDone() }.presentationDetents([.medium, .large]) }
+      }
       if case .chat(.some) = model.screen {
         Text(model.words.text).font(.callout).padding(.horizontal, 16).padding(.vertical, 8)
           .background(.regularMaterial, in: .capsule).padding(.top, 8)
           .frame(maxHeight: .infinity, alignment: .top).allowsHitTesting(false)
       }
-      if !showsPage { cover }
+      if !model.showsPage { cover }
     }
     .alert(Model.question.title, isPresented: .constant(model.question != nil)) {
       Button("Go on") { model.goOn() }
@@ -125,13 +142,27 @@ struct ScanScreen: View {
       VStack(spacing: 8) {
         marked(model.words.text).font(.title3)
         if !model.words.more.isEmpty { marked(model.words.more).font(.footnote) }
-        if model.kept != nil { Button("Back to the chat") { model.backToChat() }.padding(.top, 4) }
+        if model.kept != nil {  // blue is hard to read on this grey
+          Button("Back to the chat") { model.backToChat() }.buttonStyle(.bordered).tint(.primary).padding(.top, 4)
+        }
       }
       .multilineTextAlignment(.center).padding().frame(maxWidth: .infinity)
       .background(.regularMaterial)
     }
     .onChange(of: model.words) { _, w in AccessibilityNotification.Announcement(w.text).post() }
   }
+}
+
+struct Share: UIViewControllerRepresentable {
+  let file: URL
+  let done: () -> Void
+
+  func makeUIViewController(context: Context) -> UIActivityViewController {
+    let c = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+    c.completionWithItemsHandler = { _, _, _, _ in done() }
+    return c
+  }
+  func updateUIViewController(_ c: UIActivityViewController, context: Context) {}
 }
 
 struct Page: UIViewRepresentable {

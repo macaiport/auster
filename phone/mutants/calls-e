@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the exported copy left in the app
+/^    if let export \{ try\? FileManager/d

@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# a scan under way begun again
+/^    if case \.scan = screen \{ return \}$/d

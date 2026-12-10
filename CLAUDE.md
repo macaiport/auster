@@ -59,7 +59,8 @@ what is under way.
   `tests/run.sh 47` runs one test's file; `tests/run.sh --mutants` applies each mutant in
   `tests/mutants/` to a copy of the source and requires its test to turn red.
 - **The phone app's tests:** `phone/test` runs them in Apple's simulator, on an iPhone it makes for itself; `phone/test
-  --mutants` proves each can fail; `phone/test --look DIR` takes a picture of every screen. They need Xcode, so they are
+  --mutants` proves each can fail; `phone/test --look DIR` takes a picture of every screen; `phone/test --page MODEL` pairs the app
+  with the engine's own page, to be looked at. `--ipad` before any of them does it on an iPad. They need Xcode, so they are
   apart from `tests/run.sh`. Run them when `phone/`, `door/` or `auster pair` changes.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.

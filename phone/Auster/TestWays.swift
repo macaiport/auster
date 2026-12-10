@@ -2,7 +2,7 @@
 // docs/plans/phone-app.md, section 11). In Documents/test/, phone/test writes `proxy` (a port on loopback, read at
 // launch) and `code` (read as if the camera had seen it, then deleted); the app adds a line to `said` for each screen it
 // shows: the screen, a tab, its words. `fail` (`first` or `chat`, a domain, a code) is an error as WebKit would give it. `do` is what a button does, by its
-// name in the model; that the buttons are there is not told by it.
+// name in the model, or an element of the page to click, by its id; that the buttons are there is not told by it.
 #if AUSTER_TEST
   import Network
   import WebKit
@@ -15,6 +15,10 @@
       (try? String(contentsOf: folder.appending(path: name), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    // No test touches the screen, so what a touch would end ends here (Chat.init). By exit, since a crash puts macOS's
+    // "quit unexpectedly" on the Mac's screen.
+    static func appRuns() { if (UIApplication.self as AnyObject).value(forKey: "sharedApplication") == nil { exit(1) } }
+
     // The test Mac's name resolves nowhere: a proxy on loopback leads it there.
     static func proxy(_ store: WKWebsiteDataStore) {
       guard let p = text("proxy"), let port = NWEndpoint.Port(p) else { return }
@@ -22,8 +26,10 @@
     }
 
     static func say(_ m: Model) {
-      let screen = m.question == nil ? "\(m.screen)" : "question"
-      let w = m.question == nil ? m.words : Model.question
+      var (screen, w) = ("\(m.screen)", m.words)
+      if m.question != nil { (screen, w) = ("question", Model.question) }
+      if let text = m.alert { (screen, w) = ("alert", Words(text: text)) }
+      if let file = m.export { (screen, w) = ("export", Words(text: file.path())) }
       let line = "\(screen)\t\([w.title, w.text, w.more].filter { !$0.isEmpty }.joined(separator: " "))\n"
       guard line != last else { return }
       last = line
@@ -53,7 +59,10 @@
           case "cancel": m.cancel()
           case "backToChat": m.backToChat()
           case "cameraRefused": m.cameraRefused()
-          default: break
+          case "icon": m.scanFromIcon()
+          case "alertRead": m.alertRead()
+          case "exportDone": m.exportDone()
+          default: _ = try? await m.chat.web.evaluateJavaScript("document.getElementById('\(d)').click()")  // to WebKit, a person's
           }
         }
         if let e = text("fail")?.split(separator: " "), e.count == 3, let code = Int(e[2]) {

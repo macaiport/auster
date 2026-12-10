@@ -1,0 +1,3 @@
+# file: Auster/App.swift
+# the web view made before the app runs
+s/^  private var model: Model \{ \.shared \}.*/  private let model = Model.shared/

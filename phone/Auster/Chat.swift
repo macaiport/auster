@@ -1,11 +1,12 @@
 // The chat page's web view (docs/plans/phone-app.md, section 6): it answers to the one key, is kept to the one Mac by a
-// content rule, and tells the model what became of each page.
+// content rule, and tells the model what became of each page. What the page leaves to a browser is passed on too: its
+// alerts, the links in an answer, and the files it exports. It calls neither confirm nor prompt (b12359).
 import WebKit
 
 let loadSeconds: TimeInterval = 10  // WebKit's own patience is 60
 
 @MainActor
-final class Chat: NSObject, WKNavigationDelegate {
+final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
   enum Event: Equatable { case up, pairing, refused, starting, failed(Failure) }
 
   // One store, one folder, which is left out of the device's backup. The identifier is the app's own and never changes.
@@ -14,21 +15,28 @@ final class Chat: NSObject, WKNavigationDelegate {
   let web: WKWebView
   let store = WKWebsiteDataStore(forIdentifier: Chat.storeID)
   var on: (Event) -> Void = { _ in }
+  var alert: (String) async -> Void = { _ in }
+  var link: (URL) -> Void = { _ in }
+  var exported: (URL) -> Void = { _ in }
+  static let exports = URL.temporaryDirectory.appending(path: "exports")
   private var mac: Mac?
   private var target: URL?
   private var keyRefused = false
   private var committed = false  // a page is here: what it asks for by itself fails without a word to the app
   private var turn = 0
 
+  // A web view made before UIApplication is there looks right and ends the app at the first touch.
   override init() {
     let c = WKWebViewConfiguration()
     c.websiteDataStore = store
     #if AUSTER_TEST
+      TestWays.appRuns()
       TestWays.proxy(store)
     #endif
     web = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 780), configuration: c)
     super.init()
     web.navigationDelegate = self
+    web.uiDelegate = self
   }
 
   // Everything is blocked but the Mac's own address. With no rule nothing is loaded.
@@ -107,10 +115,17 @@ final class Chat: NSObject, WKNavigationDelegate {
   }
 
   func webView(_ w: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
-    guard let u = action.request.url, let frame = action.targetFrame, !action.shouldPerformDownload else { return .cancel }
-    if !frame.isMainFrame { return isMac(u) || ["about", "blob", "data"].contains(u.scheme ?? "") ? .allow : .cancel }
-    guard isMac(u) else { return .cancel }
-    if u.path() == "/" { target = mac?.home }  // paired: from here on the chat page is what is loaded again
+    guard let u = action.request.url else { return .cancel }
+    let scheme = u.scheme ?? ""
+    if action.shouldPerformDownload { return isMac(u) || ["blob", "data"].contains(scheme) ? .download : .cancel }
+    if let frame = action.targetFrame, !frame.isMainFrame {
+      return isMac(u) || ["about", "blob", "data"].contains(scheme) ? .allow : .cancel
+    }
+    guard isMac(u) else {
+      if action.navigationType == .linkActivated, action.sourceFrame.isMainFrame, ["http", "https"].contains(scheme) { link(u) }
+      return .cancel
+    }
+    if action.targetFrame != nil, u.path() == "/" { target = mac?.home }  // paired: from here on the chat page is what is loaded again
     return .allow
   }
 
@@ -141,5 +156,28 @@ final class Chat: NSObject, WKNavigationDelegate {
     if let f = Failure(error, keyRefused: keyRefused) { on(.failed(f)) }
   }
 
+  // The page's "Open in new tab": there are no tabs, so what is the Mac's opens here.
+  func webView(
+    _ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures
+  ) -> WKWebView? {
+    if let u = a.request.url, isMac(u) { w.load(a.request) }
+    return nil
+  }
+
   func webViewWebContentProcessDidTerminate(_ w: WKWebView) { again() }
+
+  func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame f: WKFrameInfo) async {
+    await alert(message)
+  }
+
+  // An export: into a folder of its own, deleted once it has been handed on.
+  func webView(_ w: WKWebView, navigationAction a: WKNavigationAction, didBecome d: WKDownload) { d.delegate = self }
+
+  func download(_ d: WKDownload, decideDestinationUsing r: URLResponse, suggestedFilename name: String) async -> URL? {
+    let folder = Chat.exports.appending(path: UUID().uuidString)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder.appending(path: name.replacingOccurrences(of: "/", with: "_"))
+  }
+
+  func downloadDidFinish(_ d: WKDownload) { if let f = d.progress.fileURL { exported(f) } }
 }

@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the page behind the camera ends the scan
+/^    case \.scan, \.noCamera: if pending == nil \{ return \}/s/if pending == nil \{ return \}.*/break/

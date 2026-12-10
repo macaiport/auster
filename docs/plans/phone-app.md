@@ -5,12 +5,13 @@
 > 2026-12-09 ("Yes, go to the app"; `front-door.md`, section 1): v0.2.0 waits until the app passes its ease check.
 > Tracking: `SPEC.md`, Next, item 10. Code is cited as it stands at `5af1720`.
 >
-> **🔧 As-built (2026-12-10): partial, in Apple's simulator only.** Built in `phone/`: the codes, the pairing, the key, the rule,
-> the refusals, another Mac's code, what is kept and its mark for backups, and every screen of section 5; on the Mac, section 8's
-> changes 2 to 4. Not built: links, dialogs and downloads from the page, Scan a code on the icon, the icon itself, and section 11's tests
-> that need them, a tap, the engine's own page or an iPad. Not yet on a real device: the camera has read nothing.
-> Deviations: a button back to the chat and words for a second code from another Mac (section 5); until XCUITest is there, the tests
-> call what a button does, not the button. `phone/test`'s 13 tests pass, and each of its 27 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
+> **🔧 As-built (2026-12-10): built, in Apple's simulator only.** All of sections 4 to 7 is in `phone/`, with the icon and Scan a code
+> on it, and section 8's changes 2 to 4 are on the Mac. **Not yet on a real device:** the camera has read nothing, and nothing is known
+> of a child's restrictions (PM1). Seen in the simulator with the engine's own page and a real model: pairing, a question answered, a
+> link, the menu for attachments, an export, dark mode.
+> Deviations: a button back to the chat and words for a second code from another Mac (section 5); "Open in new tab" opens in the app's own
+> page (section 6); the tests call what a button does, not the button (section 11, "Cut for v0.2.0"). `phone/test`'s 16 tests pass on an
+> iPhone 17 and a 9th-generation iPad, and each of its 38 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
 
 ## 1. Why, and what decides
 
@@ -180,9 +181,14 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
   Without it 18 requests of every kind a page makes reached another server; with it, none (M). So a picture address written into
   an answer cannot carry a conversation out, and pictures from the web do not show. WebRTC is not a page load and was not tried.
 - **Links** to elsewhere open in the device's browser, only from the chat page's main frame and only `http` and `https`.
-  **`alert`, `confirm` and `prompt`** are shown as iOS's own; with nothing done about them they do nothing (M). **A download** is
+  A link is opened only on a person's tap. **`alert`** is shown as iOS's own; with nothing done about it, it does nothing (M).
+  `confirm` and `prompt` are left out: the page's own code (`b12359`) calls neither. **A download** is
   answered `.download` before any rule about addresses, and goes to the share sheet; allowed as a page, it replaces the chat with
-  the file's text (M).
+  the file's text (M). The copy in the app is deleted once it has been handed on.
+- **Attachments** are WebKit's own menu. The page takes any kind of file, so the menu offers to film a video, and iOS ends an app
+  that records sound without saying why: the app carries the sentence for the microphone.
+- **One window,** on an iPad too: there is one page, and a web view can't be in two. A conversation's "Open in new tab" opens it in
+  the app's own page.
 - **Coming back.** The page picks up an answer that went on without it (kept answers, `docs/api.md`, section 6). If iOS ended the
   page's process meanwhile, the app loads it again.
 
@@ -293,13 +299,13 @@ saying that nothing is collected; the privacy manifest; and the developer's name
 | No second code | With the Mac not answering from the start: the words after 15 s, and the pairing finished when it answers | the wait without an end; the first page loaded only once |
 | The first page replaced | A hostile page in its place sets storage, calls `alert`, opens windows, navigates and downloads: nothing is shown or opened, and the chat's view holds nothing of it | one store for both; one delegate for both |
 | The key | Another key refused with section 5's words, at the first code, at opening and with the page up | every certificate accepted |
-| Opened again | The chat page, with no scan; the app killed straight after pairing too | the Mac not kept |
+| Opened again | The chat page, with no scan; the app killed straight after pairing too | the Mac not kept; the web view made before the app runs, which ends it at the first touch |
 | Each refusal | Revoked, the engine down, no such name, no answer, each at opening and with the page up: its own words, and back by itself when the Mac is | a 401 taken for a page; `whoami` not asked; `/health` not asked |
 | Blocked | Errors 105 and 106, made by the test since nothing in the simulator gives them, get the Blocked screen | shown as "Can't reach" |
 | Another Mac's code | Cancel changes nothing. Go on: the old cookie never arrives at the new Mac, of the same name or another, and the new Mac's page opens. A pairing left half done keeps the old Mac: its chat page when the names differ, Pair again when they are the same | the cookie kept; the Mac replaced before the pairing; the old rule kept |
-| Scan a code by the icon | It opens the camera's screen, and a code for another person ends in that account | the action not handled |
+| Scan a code by the icon | It opens the camera's screen, which the page loading behind it does not end, and a code for another person ends in that account | the page ending the scan; a scan under way begun again |
 | Kept to the Mac | The page's own blob pictures and workers load; a picture, `fetch`, WebSocket, beacon, form, frame and change of address to another server are never asked for | the rule left out; the blob line left out |
-| The page's calls | `alert`, `confirm` and `prompt` shown and answered; a link handed to the browser; an export reaching the share sheet with the chat still there | each handler left out |
+| The page's calls | `alert` shown, and the page waiting for it; a link handed to the browser on a tap alone; an export reaching the share sheet with the chat still there, and no copy of it left; a new tab opened in the app | each handler left out; a link opened without a tap; the copy kept |
 | Backup | The store's folder is marked as left out, after a pairing and after opening again | the mark left out |
 | A release build | Takes no code but the camera's, no script, no proxy and no loopback address | the test ways left in |
 | The look | Each screen in light and dark, at the largest text, on both devices: the pictures looked at | |

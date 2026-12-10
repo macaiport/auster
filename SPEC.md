@@ -9,7 +9,7 @@ The first version to share with another household. **Work comes from this list**
 
 | | What | Whose | State |
 |---|---|---|---|
-| 1 | The iPhone and iPad app finished in Apple's simulator ([`phone-app.md`](docs/plans/phone-app.md)) | Claude | Under way |
+| 1 | The iPhone and iPad app finished in Apple's simulator ([`phone-app.md`](docs/plans/phone-app.md)) | Claude | Done 2026-12-10 |
 | 2 | The Apple Developer account | Owner | Waiting on the D-U-N-S number |
 | 3 | One session with the devices: the owner's iPhone and iPad, a child's iPad, and a second Mac installed from nothing. Someone else in the household adds a device without help (the ease check) | Both | After 1 and 2 |
 | 4 | The guide's Phones and iPads page, for the app | Claude | After 3, which may change the words |
@@ -274,8 +274,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    evening, on running it through the browser: "do we really need this though if we are going to a dedicated app from the
    app store? i feel like this could be a rabbit hole", then "Yes, go to the app"). The app's plan
    (`docs/plans/phone-app.md`) is checked (2026-12-09, build-ready-with-fixes, folded). The owner decided its
-   section 13 the same evening: no TestFlight, registered devices first. **Its pairing part is built
-   (2026-12-10), in Apple's simulator only.** Next: the rest of it, in the simulator too. Real devices, a
+   section 13 the same evening: no TestFlight, registered devices first. **It is built
+   (2026-12-10), in Apple's simulator only.** Next: the Apple Developer account. Real devices, a
    child's iPad among them, are tried in one session once the Apple Developer account is there, and before anyone else gets the app
    (owner, 2026-12-10; the plan, section 3). A second Mac, expected within days, tries it before v0.2.0;
    another household comes after the release. Giving the app to anyone but the owner needs the Apple Developer account, expected within

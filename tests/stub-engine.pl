@@ -11,7 +11,7 @@
 # answer (a request with X-Conversation-Id, as the engine keeps it running after its client leaves) is
 # DIR/running/<id in hex> while it runs, and a DELETE /v1/stream removes it, which stops it.
 # Settings, read at each request: DIR/chunks (chunks in a streamed answer, 5 by default), DIR/gap (milliseconds
-# between them, 200), DIR/extra (when present, the lookup answers an extra entry whose id is `X`, carrying no
+# between them, 200), DIR/page (when present, what `/` answers), DIR/extra (when present, the lookup answers an extra entry whose id is `X`, carrying no
 # device's prefix). Every request but /health must carry `Authorization: Bearer <KEYFILE's first line>`.
 #
 # Routes: GET /health; GET /props, with a model_path; GET /v1/models, naming the model by the build; POST
@@ -219,7 +219,8 @@ sub serve {
     my $type = $path =~ /\.js$/ ? 'application/javascript' : $path =~ /\.json$|\.webmanifest$/ ? 'application/json'
       : $path =~ /\.png$/ ? 'image/png' : $path =~ /\.svg$/ ? 'image/svg+xml' : $path =~ /\.ico$/ ? 'image/x-icon'
       : 'text/html; charset=utf-8';
-    gzip \"<!doctype html><title>stub page $path</title>" => \my $gz;
+    my $html = ($path eq '/' ? slurp("$dir/page") : undef) // "<!doctype html><title>stub page $path</title>";
+    gzip \$html => \my $gz;
     answer($c, 200, $type, $method eq 'HEAD' ? '' : $gz, 'Content-Encoding: gzip');
   } else {
     json_answer($c, 200, {reached => $path});
