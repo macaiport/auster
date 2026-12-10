@@ -1,8 +1,9 @@
 # The Auster app for iPhone and iPad
 
-> **Status: drafted and first checked on 2026-12-09: needs-rework, reworked the same day; the rework is being checked.** It is
-> the plan that `front-door.md`, section 6a, names. The owner put it ahead of v0.2.0 on 2026-12-09 ("Yes, go to the app";
-> `front-door.md`, section 1): v0.2.0 waits until the app passes its ease check. Nothing is built. Tracking: `SPEC.md`, Next, item 10. Code is cited as it stands at `459307b`.
+> **Status: Triple-checked 2026-12-09 — build-ready-with-fixes,** the fixes folded the same day (Review log). Apple's review is
+> not designed yet (section 10). It is the plan that `front-door.md`, section 6a, names. The owner put it ahead of v0.2.0 on
+> 2026-12-09 ("Yes, go to the app"; `front-door.md`, section 1): v0.2.0 waits until the app passes its ease check. Nothing is
+> built. Tracking: `SPEC.md`, Next, item 10. Code is cited as it stands at `5af1720`.
 
 ## 1. Why, and what decides
 
@@ -89,7 +90,7 @@ Everything but these is the chat page, edge to edge, with no bar around it.
 | No camera | The camera was refused | "Auster needs the camera to read the Mac's code." Button: Open Settings. Under it: "On a child's device, Screen Time may have turned the camera off." |
 | Blocked | iOS's filter refused the Mac's page (105, 106) | Written from PM1. Until then: "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time." |
 | Can't reach the Mac | The page did not load: no such name, no answer, no network | "Can't reach your Mac." Then: "It may be off or asleep, or this iPhone may not be on the home Wi-Fi. If a VPN is on, turn it off at home." The app tries again by itself. Buttons: Try again, Scan a new code |
-| Starting | The front door answers and the engine does not (502) | "Auster is starting on your Mac." It tries again by itself |
+| Starting | The front door answers and the engine does not, or not yet (502, 503) | "Auster is starting on your Mac." It tries again by itself |
 | Pair again | The Mac refused the device | "This iPhone isn't paired with your Mac any more. Ask whoever runs the Mac to run `auster pair`, then scan the code." Button: Scan the code |
 | | Another key | "This isn't the Mac this iPhone was paired with. If Auster was installed again, scan a new code. If not, ask whoever runs the Mac first." Button: Scan the code |
 
@@ -125,25 +126,29 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
   code holds neither the Mac's name nor the HTTPS port, so the page is what knows them. It comes over plain HTTP and could be
   replaced by someone on the network, so this view opens the code's own page and nothing else, answers no dialog, link,
   download or request for the camera, and is thrown away once the second code is read or the scan is left. It sits in the window
-  behind the camera: outside any window WebKit slowed the page's timers (M).
+  behind the camera: outside any window WebKit slowed the page's timers (M). The page tries again by itself only once it has
+  loaded, so until then the app loads it again every 5 s.
 - **The second code** is opened in the chat's web view, where the pairing page posts it and the cookie is set. When a first code
   was read in this run, the two fingerprints must match. Read on its own it is taken as it is, since it carries the name, the
   port and the fingerprint: the app may have been closed between the two, or the Mac may have moved on already.
 - **Another Mac's code,** after Go on: the cookie kept for that name is deleted before anything loads, so the old credential
-  never reaches the new key. The Mac the app belongs to is replaced only once the pairing has worked. Conversations are not
-  deleted.
+  never reaches the new key. The content rule and the accepted key are the new code's for this pairing, and the old ones are put
+  back if it does not finish; the Mac the app belongs to is replaced only once it has. When both Macs go by one name, the old
+  credential is gone at Go on, so a pairing left half done meets Pair again on the old Mac. Conversations are not deleted.
 
 **The key and the failures**
 - The app answers every certificate question itself: the key whose fingerprint the code carried, and no other. A renewed
   certificate keeps its key (`front-door.md`, FD4). Any other key is answered `.rejectProtectionSpace`, which fails as -1202;
   M9's `.cancelAuthenticationChallenge` fails as -999, the same as a page replaced by the next (M).
-- A 401 or a 502 for the page itself arrives as a page that loaded. The app cancels it, shows its own screen, and passes over the
-  error 102 that follows. The Mac counts as paired only after a 200; M9 took a 401 for success (M). A load gives up after 10 s,
+- A 401, a 502 or a 503 for the page itself arrives as a page that loaded. The app cancels it, shows its own screen, and passes over the
+  error 102 that follows. The Mac counts as paired only after a 200 for `/`: the pairing page is a 200 too, and M9
+  took a 401 for success (M). A load gives up after 10 s,
   not WebKit's 60.
-- **Once the page is up, the app hears nothing of its requests** (M). So it asks `/auster/v1/whoami` through the page, from a
-  script world of its own, when it comes to the front and every 10 s while it is there: 401 is refused, 502 is starting, and two
-  without an answer in a row is out of reach. No other path's 401 is taken to mean refused, since paths the front door does not
-  pass get one too.
+- **Once the page is up, the app hears nothing of its requests** (M). So it asks two things through the page, from a
+  script world of its own, when it comes to the front and every 10 s while it is there, each given 5 s. A 401 from
+  `/auster/v1/whoami` is refused; the front door answers that path itself, so it says nothing of the engine. A 502 or a 503 from
+  `/health`, which is passed to the engine, is starting. Two rounds without an answer are out of reach. No other path's 401 is
+  taken to mean refused, since paths the front door does not pass get one too.
 
 **The page**
 - **No network code of the app's own.** Everything goes through web views, so iOS does not ask about the local network: so says
@@ -249,43 +254,50 @@ is collected; the privacy manifest; and the developer's name, which the store sh
 **By tool, in `phone/test`,** which needs Xcode, so it is apart from `tests/run.sh`. Each mutant is seen red.
 
 - **The Mac's side** is the committed front door, run as the suite runs it (`door_up`, `tests/door-helpers.sh`, no launchd), and
-  the real `auster pair`, its links read from its screen file as `m9.sh mac` does. The engine is the stub, except in the two tests
-  marked (E), which need the engine's own page and run the real engine on the CPU.
+  the real `auster pair`, its links read from its screen file as `m9.sh mac` does. The test writes `door/start` and `door/ports` itself, with the
+  trust listener's port (`TP`) as the old port: `door_bash_records` names the loopback listener's, which refuses the first code's
+  page. The engine is the stub, except in the two tests marked (E), which need the engine's own page and run the real engine on
+  the CPU, its binary and a small model given as `m9.sh start` takes them.
 - **The app** runs in Apple's simulator. A test build reads codes from a file in its own folder, which it watches, since the second
-  code exists only after the first has worked; and writes the screen it shows and its words to another. A test build alone also
+  code exists only after the first has worked; and writes the screen it shows and its words to another. It also runs a script from a file in the page, which is how the
+  tests marked (E) make the page's requests and calls. Taps are XCUITest's. A test build alone also
   takes 127.0.0.1 for a private address, and a proxy on loopback that leads the test Mac's name there
   (`proxyConfigurations`), so no test uses the home network or the Mac's real name.
 
 | Test | Passes when | Mutants |
 |---|---|---|
 | Codes | Both kinds read; a public address, another path, a longer string, another scheme passed over | the address not checked; a match of part of the string |
-| Pairing | Both codes to the chat page, `whoami` naming an iPhone or iPad; the Mac's name holding capitals; a second code alone pairs; a second code with another fingerprint than the first's is refused | the name not lower-cased; the second code alone refused; the fingerprints not compared |
+| Pairing | Both codes to the chat page, `whoami` naming an iPhone or iPad; the Mac's name holding capitals; a second code alone pairs; a second code with another fingerprint than the first's is refused | the name not lower-cased; the second code alone refused; the fingerprints not compared; the pairing page's 200 taken for paired |
 | A pairing that fails | Used, late, and for another account: the page's words, Scan again, and the next code pairs | Scan again left out |
-| No second code | The words after 15 s, and the pairing finished when the Mac answers again | the wait without an end |
+| No second code | With the Mac not answering from the start: the words after 15 s, and the pairing finished when it answers | the wait without an end; the first page loaded only once |
 | The first page replaced | A hostile page in its place sets storage, calls `alert`, opens windows, navigates and downloads: nothing is shown or opened, and the chat's view holds nothing of it | one store for both; one delegate for both |
 | The key | Another key refused with section 5's words, at the first code, at opening and with the page up | every certificate accepted |
 | Opened again | The chat page, with no scan; the app killed straight after pairing too | the Mac not kept |
-| Each refusal | Revoked, the engine down, no such name, no answer, each at opening and with the page up: its own words, and back by itself when the Mac is | a 401 taken for a page; `whoami` not asked |
-| Blocked | Errors 105 and 106 get the Blocked screen | shown as "Can't reach" |
-| Another Mac's code | Cancel changes nothing. Go on: the old cookie never arrives at the new Mac, of the same name or another; a pairing left half done keeps the old Mac | the cookie kept; the Mac replaced before the pairing |
+| Each refusal | Revoked, the engine down, no such name, no answer, each at opening and with the page up: its own words, and back by itself when the Mac is | a 401 taken for a page; `whoami` not asked; `/health` not asked |
+| Blocked | Errors 105 and 106, made by the test since nothing in the simulator gives them, get the Blocked screen | shown as "Can't reach" |
+| Another Mac's code | Cancel changes nothing. Go on: the old cookie never arrives at the new Mac, of the same name or another, and the new Mac's page opens. A pairing left half done keeps the old Mac: its chat page when the names differ, Pair again when they are the same | the cookie kept; the Mac replaced before the pairing; the old rule kept |
 | Scan a code by the icon | It opens the camera's screen, and a code for another person ends in that account | the action not handled |
 | Kept to the Mac (E) | The page whole, its blob pictures and workers too; a picture, `fetch`, WebSocket, beacon, form, frame and redirect to another server never arrive | the rule left out; the blob line left out |
 | The page's calls (E) | `alert` shown; a link handed to the browser; an export reaching the share sheet with the chat still there | each handler left out |
 | Backup | The store's folder is marked as left out, after a pairing and after opening again | the mark left out |
-| A release build | Takes no code but the camera's, no proxy and no loopback address | the test ways left in |
+| A release build | Takes no code but the camera's, no script, no proxy and no loopback address | the test ways left in |
 | The look | Each screen in light and dark, at the largest text, on both devices: Apple's accessibility audit clean (an XCUITest), and the pictures looked at | |
 
 **By hand, only what no tool reaches:** PM1, PM2, the camera on the Mac's real codes, and at stage 3 the way from the Camera
 through the trust page to the installed app.
 
-The simulator for iOS 27 is not on the development Mac. It comes from Apple through Xcode and is several gigabytes (PD6).
+The simulator for iOS 27 is not on the development Mac. It comes from Apple through Xcode: iOS 27.2's is an 8.3 GB
+download by Apple's own list, read 2026-12-09 (PD6).
 
 ## 12. Exit criteria
 
 1. This plan checked (`check it`), its fixes folded, and PM1's first half answered, before the app is built past what PM1 needs.
-2. Section 11's tests pass, each mutant seen red, and the Mac's own suite is green with section 8's changes.
-3. The app on the owner's iPhone and iPad, paired with the development Mac; PM1 and PM2 answered.
-4. Apple's review planned (section 10), that addition checked and built, and the app to be had by a link anyone can open.
+2. Section 11's tests pass, each mutant seen red, and the Mac's own suite is green with section 8's changes 2 to
+   4. Change 1, the link, comes with criterion 4.
+3. The app on the owner's iPhone and iPad, paired with the development Mac; PM1, PM2 and PM4 answered, and the Blocked
+   screen's words written from PM1.
+4. Apple's review planned (section 10), that addition checked and built, the app to be had by a link anyone can open, and the
+   link on the trust page (section 8, change 1) with its tests green.
 5. **The ease check.** Someone in the household other than the owner, with an iPhone and an iPad that have never had Auster,
    starts at the Mac and adds each from what the screens say alone. Fewer than ten actions each, counted as in section 4, with
    what is counted of the install as PD1 decides; nothing typed on the device but its own passcode; no choice that leads
@@ -315,14 +327,15 @@ app's own screens is found before the work for Apple. It does not stand for crit
 A chat of the app's own; more than one Mac; Siri, Shortcuts, widgets, the share sheet into Auster; notifications; use away
 from home ([reaching-home.md](../concepts/reaching-home.md)); Android; auster.chat (phase 7).
 
-**If PM1 finds no way through a child's restrictions,** the candidates are a chat of the app's own, or the app fetching the page itself, which would bring iOS's question about the local network; either is a
-different app, and is planned then.
+**If PM1 finds no way through a child's restrictions,** the candidates are a chat of the app's own, or the app fetching the page
+itself, which would bring iOS's question about the local network; either is a different app, and is planned then.
 
 ## Review log
 
 | Date | Pass | Lenses | Method | Verified against | Verdict |
 |---|---|---|---|---|---|
 | 2026-12-09 | 1 | Design, repo and Apple's facts (Fable 5.2); safety, ease and tests (Fable 5.2); a builder's simulation in WebKit on the Mac (Opus 5.5) | Three agents, read-only but for the builder's scratch folder; the name's capitals, the error codes, Developer Mode and the 90 days checked again by hand | `f423222` | needs-rework: no word to the app once the page is up, dead ends in the scan, a 401 taken for success, names with capitals, the tests' means, and TestFlight's review. Folded the same day |
+| 2026-12-09 | 2 | The rework itself, against the code (Fable 5.2) | One agent, read-only; its two blockers confirmed by hand in `door/routes.go` and `tests/door-helpers.sh` | `5af1720` | build-ready-with-fixes: `whoami` can't tell that the engine is starting; the test helper's old port; the rule and the cookie with another Mac's code; tests without means; criteria out of order. Folded the same day |
 
 Key paths: `docs/api.md`, `door/`, `common/auster` (`au_cmd_pair`, `au_code_show`), `scripts/phase-4/app/`,
 `scripts/phase-4/m9.sh`.

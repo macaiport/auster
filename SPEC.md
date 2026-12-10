@@ -254,8 +254,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    would have met, fixed the same day (T191). Until v0.2.0, neither the installer line nor
    `auster people` is used on that Mac. **The ease check is the app's, and v0.2.0 waits for the app** (owner, the same
    evening, on running it through the browser: "do we really need this though if we are going to a dedicated app from the
-   app store? i feel like this could be a rabbit hole", then "Yes, go to the app"). Next: the app's plan
-   (`docs/plans/phone-app.md`). Giving the app to anyone but the owner needs the Apple Developer account, expected within
+   app store? i feel like this could be a rabbit hole", then "Yes, go to the app"). The app's plan
+   (`docs/plans/phone-app.md`) is checked (2026-12-09, build-ready-with-fixes, folded). Next: the owner's decisions in its
+   section 13, a child's iPad tried with the Mac's first code (PM1), then the build. Giving the app to anyone but the owner needs the Apple Developer account, expected within
    days of 2026-12-09 (the D-U-N-S number first).
    **M9 measured 2026-12-09** on the owner's iPhone: a throwaway app paired by the two codes alone, 1.7 s from the first
    to the chat page, with one question from iOS, for the camera, where Safari took fifteen actions of iOS's own. So the
