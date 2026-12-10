@@ -7,7 +7,10 @@
 #   codes.sh window   both codes in the real window, read back from its picture; the app in front stays in front; the
 #                     window gone once its process ends, once it is killed, and once its own button closes it
 #   codes.sh full     the window over a full-screen app, this script's own, which takes the screen for a few seconds
-#   codes.sh text     both codes as text in a new Terminal window, with whatever profile is Terminal's default, read back
+#   codes.sh text     both codes as text, each in a new Terminal window with whatever profile is Terminal's default, read
+#                     back; the windows may stay open, as that profile has it
+#
+# A folder named after any of them gets a copy of its pictures.
 #
 # It needs Screen Recording for the app it runs from. Everything it makes is in a temporary folder that it deletes; it
 # reads and writes nothing of an installed Auster's. What it found is in docs/phase-4.md.
@@ -60,6 +63,16 @@ function run() {
   w.performSelectorWithObjectAfterDelay("toggleFullScreen:", $(), 0.5);
   app.performSelectorWithObjectAfterDelay("terminate:", $(), 8);
   app.run;
+}'
+# FILLS: whether a window of process $1 that is on the screen covers the whole of it, its menu bar's place included
+FILLS_JS='ObjC.import("AppKit");
+ObjC.import("CoreGraphics");
+function run(a) {
+  var s = $.NSScreen.screens.objectAtIndex(0).frame.size;
+  return ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(17, 0))).some(function (w) {
+    var b = w.kCGWindowBounds;
+    return w.kCGWindowOwnerPID === Number(a[0]) && Number(b.Width) >= s.width && Number(b.Height) >= s.height && Number(b.Y) <= 0;
+  });
 }'
 LOCKED_JS='ObjC.import("CoreGraphics"); ObjC.import("Foundation");
 !!ObjC.deepUnwrap(ObjC.castRefToObject($.CGSessionCopyCurrentDictionary())).CGSSessionScreenIsLocked'
@@ -122,7 +135,10 @@ case "${1:-}" in
     sleep 3
     start
     sleep 0.5
+    say "$(osascript -l JavaScript -e "$FILLS_JS" "$F")" true "the app behind it fills the screen"
     screencapture -x -m "$T/full.png"
+    say "$(osascript -l JavaScript -e "$FILLS_JS" "$F")" true "and still does once the picture is taken"
+    [ -z "${2:-}" ] || cp "$T/full.png" "$2"/
     reads "$T/full.png" "$TRUST" "over a full-screen app, from a picture of the whole screen"
     : > "$T/end"; wait "$F" 2>/dev/null ;;
   text)
@@ -143,6 +159,6 @@ case "${1:-}" in
       [ -z "${2:-}" ] || cp "$T/$k.png" "$2"/
       sleep 5
     done ;;
-  *) sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,17s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
 exit "$bad"

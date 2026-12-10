@@ -8,8 +8,9 @@
 > the release and published after it) and 7 (the release) are to come. M9 was measured on 2026-12-09 (section 6a).
 > **Found by it, and built the same day:** a narrow window or a line spacing above 1 broke the codes `auster pair` drew,
 > so at the Mac they come in a window of their own, and as text only where they fit (section 7, "How both codes are
-> shown"; `AU_WIN_JS`, `au_code_show` and `au_text_fit` in `common/auster`; T189, T190, T83e). Still to see: a phone's
-> camera on them (criterion 5), and the window over a full-screen app (`scripts/phase-4/codes.sh full`).
+> shown"; `AU_WIN_JS`, `au_code_show` and `au_text_fit` in `common/auster`; T189, T190, T83e). Read back from the
+> real screen, over a full-screen app too (`scripts/phase-4/codes.sh`). Still to see: a phone's camera on them
+> (criterion 5).
 > **Built:** the program in
 > `door/` (Go 1.27.4, standard library only, with `door/door_test.go`); `common/frontdoor` and `common/frontdoor.src`
 > from `tools/build-frontdoor`; the door job, `common/auster-door`; `auster pair`, `device rename|revoke`, `account

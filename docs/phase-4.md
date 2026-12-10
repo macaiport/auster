@@ -327,14 +327,16 @@ of it by Core Image's reader and by Vision's:
 | | Core Image | Vision |
 |---|---|---|
 | Both codes in the window | read | read |
+| The window over a full-screen app, from a picture of the whole screen | read | read |
 | The pairing code as text at a line spacing of 1.2, half blocks as before | not read | not read |
 | The same, upper half blocks on the lower module's color | not read | not read |
-| The same, lower half blocks on the upper module's color (as built) | read | read |
+| The same, lower half blocks on the upper module's color | read | read |
+| Both codes as text, as built, in the same Terminal profile | read | read |
 
 The window was up 0.3 s after it was asked for, left the app in front in front, and was gone within 1.2 s of its process
 being killed. Its program is not told when its input ends (`NSFileHandle` gave no notice of it), so it watches its parent.
-**Not measured:** a phone's camera on the new codes, which the ease check does (exit criterion 5), and the window over a
-full-screen app (`scripts/phase-4/codes.sh full`): the Mac's screen had locked by then.
+`scripts/phase-4/codes.sh` takes these again. **Not measured:** a phone's camera on the new codes, which the ease check does
+(exit criterion 5).
 
 ## Section 11's two measurements by tool (2026-12-05)
 
