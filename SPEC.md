@@ -288,6 +288,8 @@ goes through TestFlight while Auster is a beta.
   keeps nothing (2026-11-27).
 - [browsing-and-search.md](docs/concepts/browsing-and-search.md): the assistant using a browser the household can
   see and take over, and searching without one, with the rails both need (2026-11-30).
+- [reaching-home.md](docs/concepts/reaching-home.md): a low-cost broker that connects a browser anywhere to the household's
+  own Mac and can't read what passes, the phone app giving the yes (2026-12-09).
 
 ---
 

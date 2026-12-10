@@ -1,8 +1,8 @@
 # The Auster app for iPhone and iPad
 
-> **Status: drafted 2026-12-09, not yet checked.** It is the plan that `front-door.md`, section 6a, names. The owner put it
-> ahead of v0.2.0 on 2026-12-09 ("Yes, go to the app"; `front-door.md`, section 1): v0.2.0 waits until the app passes its
-> ease check. Nothing is built. Tracking: `SPEC.md`, Next, item 10. Code is cited as it stands at `459307b`.
+> **Status: drafted and first checked on 2026-12-09: needs-rework, reworked the same day; the rework is being checked.** It is
+> the plan that `front-door.md`, section 6a, names. The owner put it ahead of v0.2.0 on 2026-12-09 ("Yes, go to the app";
+> `front-door.md`, section 1): v0.2.0 waits until the app passes its ease check. Nothing is built. Tracking: `SPEC.md`, Next, item 10. Code is cited as it stands at `459307b`.
 
 ## 1. Why, and what decides
 
@@ -33,22 +33,27 @@ It has no account, no server of the project's, no figures sent anywhere, and no 
 **Read on 2026-12-09, not measured:**
 - **Parental controls reach into apps.** WebKit asks iOS's filter about every `http` and `https` page wherever a web view
   shows it, when the device is restricted, and its source makes no exception for names on the home network
-  (`ParentalControlsContentFilter.mm`, `canHandleResponse`, WebKit's `main`). On iOS and iPadOS 27 Ask to Browse is on by
+  (`ParentalControlsContentFilter.mm`, `canHandleResponse`, WebKit's `main`). A page it blocks fails in the app with WebKit's
+  error 105 or 106. Developers report that a web view then stays blank where Safari offers to ask a parent (Apple's forums,
+  threads 728426, 732008 and 810534), so Safari's answer does not settle the app's. On iOS and iPadOS 27 Ask to Browse is on by
   default for a child under 13 (Apple's support article 127512): each new website needs a parent's yes, which can be given
   on the child's device with the Screen Time passcode. What iOS's filter says about a `.local` name is not public.
-- **A web view deletes what a page stored** after 7 days of use without a tap or a key on that page (WebKit's tracking
-  prevention, on in every app's web view since iOS 14). The conversations are such data. Someone who uses the page taps it,
-  so this should not be met; the page also asks for storage that is kept (`navigator.storage.persist`).
+- **A web view deletes what a page's script stored** after 7 days of use without a tap or a key on that page (WebKit's
+  tracking prevention, on in every app's web view since iOS 14). The conversations are such data; the credential, a cookie the
+  Mac sets, is not. Someone who uses the page taps it, so this should not be met.
 - **The page calls things a web view leaves to the app** (the page's source at `b12359`): `alert` in its settings, links that
   open a new window, and downloads for exporting conversations. An app that does nothing about them leaves dead buttons.
 
+**Measured on the Mac on 2026-12-09,** in macOS 27.2's WebKit against servers on loopback, none of it on iOS yet: the rule that
+keeps the page to the Mac, two separate stores, how each failure reaches the app, the page's calls, and what is kept when the
+app is killed. Section 6 holds the results.
+
 | | Measured | Where | Decides |
 |---|---|---|---|
-| PM1 | A child's iPad with the family's own restrictions: the trust code opened with its Camera, in Safari. Is the page shown, is a parent asked, can the parent say yes there and then, and does it hold for the `.local` name? Then the app, if the iPad lets a test build on | A child's iPad, a few minutes | Whether the web view will do for children. If a parent's yes is needed once, the app says so before it happens. If there is no way through, the plan stops and is reworked (section 14) |
-| PM2 | Photo and file attachments, a video taken from the same menu, an answer interrupted by locking the device and coming back, the keyboard over the page | The owner's iPhone and iPad | Section 6's permissions and the page's fit |
-| PM3 | The rule that keeps the page to the Mac: the page works whole, and a request elsewhere is refused | By tool | Section 6 |
-| PM4 | Whether leaving the page's data out of the device's backup holds once WebKit has written it | By tool, then one device | PD4 |
-| PM5 | Whether the page's request for kept storage is granted | By tool | Whether the 7-day rule needs more than a sentence |
+| PM1 | A child's iPad with the family's own restrictions. First, in minutes, the trust code opened with its Camera, in Safari: shown, blocked, or a parent asked. Then the app itself, for both the Mac's address and its `.local` name, under Ask to Browse and under Approved Websites Only. Also whether the iPad lets an app be installed (Ask to Buy) and use the camera | A child's iPad | Whether the web view will do for children, and the words for a parent. If there is no way through, the plan stops and is reworked (section 14) |
+| PM2 | Photo and file attachments, a video taken from the same menu, an answer interrupted by locking the device and coming back, the page after iOS has ended its process, the keyboard over the page, a whole pairing by VoiceOver, and that iOS asks nothing about the local network | The owner's iPhone and iPad | Section 6's permissions and the page's fit |
+| PM3 | Section 6's rule, stores and failures again, on iOS | By tool, in the simulator | Whether section 6 holds there |
+| PM4 | That the web view's folder stays out of the device's backup | By tool, then one device's backup | PD4. If it can't be kept out, the owner decides again before anyone else gets the app |
 
 PM1 comes first, since it is the one that could change the design.
 
@@ -64,8 +69,8 @@ PM1 comes first, since it is the one that could change the design.
 9. Pointed at the Mac's screen. It reads the first code, the Mac shows the second by itself, and the app reads that too
    while the device is still held up. The chat page opens.
 
-**Nine actions, one under the bar, by this count.** From TestFlight there are more, since TestFlight is itself an app to
-install and has a page to accept; those are not in a household's way once the app is in the App Store (PD1). A device that
+**Nine actions, one under the bar, by this count, from the App Store.** From TestFlight there are more than ten, since
+TestFlight is itself an app to install and has a page to accept (PD1). A device that
 has the app already takes three: `auster pair`, the app, pointing.
 
 The first code serves both: read by the Camera it leads to the app, read by the app it starts the pairing. `auster pair`
@@ -73,147 +78,224 @@ waits 30 minutes for a device (`AU_PAIR_LIMIT`), so the same code is still there
 
 ## 5. The screens, and their words
 
-Four screens of the app's own. Everything else is the chat page, edge to edge, with no bar around it.
+Everything but these is the chat page, edge to edge, with no bar around it.
 
 | Screen | When | Words |
 |---|---|---|
-| Scan | First opening, and from the others | "Point this iPhone at the code on the Mac's screen." Under it: "No code there? On the Mac, open Terminal and run `auster pair`." After the first code: "Got it. Keep pointing: a second code is coming." |
-| No camera | The camera was refused | "Auster needs the camera to read the Mac's code." Button: Open Settings |
-| Can't reach the Mac | The page did not load: no such name, no answer, no network | "Can't reach your Mac." Then: "It may be off, or this iPhone may not be on the home network. If a VPN is on, turn it off at home." The app tries again by itself. Buttons: Try again, Scan a new code |
-| Pair again | The Mac refused the device, or showed another key | Refused: "This iPhone isn't paired with your Mac any more. Ask whoever runs the Mac to run `auster pair`, then scan the code." Another key: "This isn't the Mac this iPhone was paired with. If Auster was installed again, scan a new code. If not, ask whoever runs the Mac first." Button: Scan the code |
+| Scan | First opening, and from the others | "Point this iPhone at the code on the Mac's screen." Under it: "No code there? Ask whoever runs the Mac to run `auster pair`." |
+| | The first code read | "Got it. Keep pointing: a second code is coming." |
+| | No second code 15 s later | "The Mac isn't answering this iPhone. Check that it's on the home Wi-Fi, with any VPN off." It goes on trying, and goes on reading codes |
+| | The Mac that answers the first code has another key | "The Mac that answered isn't the one that showed this code. Tell whoever runs the Mac." |
+| No camera | The camera was refused | "Auster needs the camera to read the Mac's code." Button: Open Settings. Under it: "On a child's device, Screen Time may have turned the camera off." |
+| Blocked | iOS's filter refused the Mac's page (105, 106) | Written from PM1. Until then: "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time." |
+| Can't reach the Mac | The page did not load: no such name, no answer, no network | "Can't reach your Mac." Then: "It may be off or asleep, or this iPhone may not be on the home Wi-Fi. If a VPN is on, turn it off at home." The app tries again by itself. Buttons: Try again, Scan a new code |
+| Starting | The front door answers and the engine does not (502) | "Auster is starting on your Mac." It tries again by itself |
+| Pair again | The Mac refused the device | "This iPhone isn't paired with your Mac any more. Ask whoever runs the Mac to run `auster pair`, then scan the code." Button: Scan the code |
+| | Another key | "This isn't the Mac this iPhone was paired with. If Auster was installed again, scan a new code. If not, ask whoever runs the Mac first." Button: Scan the code |
 
-"iPad" stands for "iPhone" on an iPad. When the front door answers but the engine does not (502), the third screen says
-"Auster is starting on your Mac." instead, and tries again.
+"iPad" stands for "iPhone" on an iPad.
 
-**A code from another Mac,** read while paired: "This code is from another Mac, or Auster was installed again. Use it from
-now on?" Use it, or Cancel. Nothing stored is deleted.
+**While the chat page is up,** a device that is refused, or meets another key, gets Pair again in place of the page. A Mac that
+has stopped answering gets one line over the top of the page, "Can't reach your Mac" or "Auster is starting on your Mac", gone
+when it answers: the conversations can still be read away from home.
 
-**Getting to the camera when all is well,** to pair for another person: a long press on the icon, Scan a code. Nothing on
-the chat page is given up for it.
+**After the second code** the pairing page is shown with its own words (`door/pair.js`: used, unknown, busy, another account
+and its button), and a Scan again button under it until the chat page is up. Words there for a browser ("This browser is
+already paired") become words for a device.
 
-The pairing page's own words (`door/pair.js`: used, unknown, another account) are shown as they are: once the second code
-is read, the app shows the page, not the camera. Words for a browser in them ("This browser is already paired") become
-words for a device.
+**A code from another Mac,** read while paired: "This code is from a different Mac, or Auster was installed again on yours. Go
+on only if whoever runs your Mac showed you this code." Go on, or Cancel.
+
+**Getting to the camera when all is well,** to pair for another person: a long press on the icon, Scan a code.
 
 The look: the system's own fonts, colors and buttons, light and dark, at every text size, read by VoiceOver; the icon from
 `docs/brand/app-icon/`.
 
 ## 6. How it works
 
-- **The codes** are read as `docs/api.md`, sections 3 and 4, writes them, matched whole; an address that is not a private
-  one is refused. Anything else the camera sees is passed over without a word.
-- **The first code** is opened in a web view of its own that stores nothing and is never shown. The trust page's script
-  makes its request to the Mac over HTTPS, the app accepts the Mac's key, and the Mac moves on. The code holds neither the
-  Mac's name nor the HTTPS port, so the page is what knows them. It comes over plain HTTP and could be replaced by someone
-  on the network, which is why it shares nothing with the chat's web view and is never seen.
-- **The second code** is opened in the chat's web view, where the pairing page posts it and the cookie is set. Its
-  fingerprint must be the first code's.
-- **The key.** The app answers every certificate question itself: the key whose fingerprint the code carried, and no other.
-  A renewed certificate keeps its key (`front-door.md`, FD4).
-- **No network code of its own.** Everything goes through the web view, so iOS does not ask about the local network (M9).
-- **The page is kept to the Mac:** a content rule refuses every request that is not to the Mac's own HTTPS address (PM3). So
-  a picture address written into an answer cannot carry a conversation out. It also means pictures from the web do not show.
-- **Links** to elsewhere open in the device's browser when tapped. **`alert`, `confirm` and `prompt`** are shown as iOS's own.
-  **A download** goes to the share sheet.
-- **What is kept:** the Mac's address, name and fingerprint in the app's settings; the credential as the page's cookie and the
-  conversations as the page's data, in the web view's store. `front-door.md`, section 6a, named the Keychain for the
-  credential. This plan does not use it: what is in the Keychain stays when the app is deleted, and a deleted app should
-  leave nothing that opens the Mac (PD3).
-- **Coming back.** The page picks up an answer that went on without it (kept answers, `docs/api.md`, section 6). If iOS ended
-  the page's process meanwhile, the app loads it again.
-- **One Mac.** A second household or an office waits (section 14).
-- **iOS and iPadOS 17 and later,** as M9 was built.
+Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
 
-**A Mac given a new name** has a new address, so the app can't find it and says so; scanning a new code pairs it again, and
-the conversations kept under the old name are no longer shown. It is the same in a browser.
+**The codes**
+- Read as `docs/api.md`, sections 3 and 4, writes them, matched whole. The first code's address must be private (10/8,
+  172.16/12, 192.168/16, as `common/auster` has it). Anything else the camera sees is passed over without a word.
+- **The Mac's name is lower-cased** before it is compared, kept or put in the rule below. The code carries it as the Mac has it
+  ("Anns-MacBook-Pro"), WebKit lower-cases it, and M9's code then refuses the Mac's own page (M).
+- **The first code** is opened in a web view of its own, which stores nothing and sees none of the chat's cookies or data (M).
+  The trust page's script makes its request to the Mac over HTTPS, the app accepts the Mac's key, and the Mac moves on. The
+  code holds neither the Mac's name nor the HTTPS port, so the page is what knows them. It comes over plain HTTP and could be
+  replaced by someone on the network, so this view opens the code's own page and nothing else, answers no dialog, link,
+  download or request for the camera, and is thrown away once the second code is read or the scan is left. It sits in the window
+  behind the camera: outside any window WebKit slowed the page's timers (M).
+- **The second code** is opened in the chat's web view, where the pairing page posts it and the cookie is set. When a first code
+  was read in this run, the two fingerprints must match. Read on its own it is taken as it is, since it carries the name, the
+  port and the fingerprint: the app may have been closed between the two, or the Mac may have moved on already.
+- **Another Mac's code,** after Go on: the cookie kept for that name is deleted before anything loads, so the old credential
+  never reaches the new key. The Mac the app belongs to is replaced only once the pairing has worked. Conversations are not
+  deleted.
+
+**The key and the failures**
+- The app answers every certificate question itself: the key whose fingerprint the code carried, and no other. A renewed
+  certificate keeps its key (`front-door.md`, FD4). Any other key is answered `.rejectProtectionSpace`, which fails as -1202;
+  M9's `.cancelAuthenticationChallenge` fails as -999, the same as a page replaced by the next (M).
+- A 401 or a 502 for the page itself arrives as a page that loaded. The app cancels it, shows its own screen, and passes over the
+  error 102 that follows. The Mac counts as paired only after a 200; M9 took a 401 for success (M). A load gives up after 10 s,
+  not WebKit's 60.
+- **Once the page is up, the app hears nothing of its requests** (M). So it asks `/auster/v1/whoami` through the page, from a
+  script world of its own, when it comes to the front and every 10 s while it is there: 401 is refused, 502 is starting, and two
+  without an answer in a row is out of reach. No other path's 401 is taken to mean refused, since paths the front door does not
+  pass get one too.
+
+**The page**
+- **No network code of the app's own.** Everything goes through web views, so iOS does not ask about the local network: so says
+  Apple's TN3179, and so it was on one iPhone (M9), though macOS asked. The app carries `NSAllowsLocalNetworking` and the
+  sentence iOS would show. If a device is seen to ask, Can't reach gains a line naming the setting.
+- **The page is kept to the Mac** by a content rule, added before the first load; if it does not compile, nothing is loaded. With
+  NAME lower-cased and PORT the HTTPS port:
+
+  ```json
+  [{"trigger":{"url-filter":".*"},"action":{"type":"block"}},
+   {"trigger":{"url-filter":"^https://NAME\\.local:PORT/","url-filter-is-case-sensitive":true},"action":{"type":"ignore-previous-rules"}},
+   {"trigger":{"url-filter":"^wss://NAME\\.local:PORT/","url-filter-is-case-sensitive":true},"action":{"type":"ignore-previous-rules"}},
+   {"trigger":{"url-filter":"^blob:https://NAME\\.local:PORT/","url-filter-is-case-sensitive":true},"action":{"type":"ignore-previous-rules"}},
+   {"trigger":{"url-filter":"^data:"},"action":{"type":"ignore-previous-rules"}}]
+  ```
+
+  Without it 18 requests of every kind a page makes reached another server; with it, none (M). So a picture address written into
+  an answer cannot carry a conversation out, and pictures from the web do not show. WebRTC is not a page load and was not tried.
+- **Links** to elsewhere open in the device's browser, only from the chat page's main frame and only `http` and `https`.
+  **`alert`, `confirm` and `prompt`** are shown as iOS's own; with nothing done about them they do nothing (M). **A download** is
+  answered `.download` before any rule about addresses, and goes to the share sheet; allowed as a page, it replaces the chat with
+  the file's text (M).
+- **Coming back.** The page picks up an answer that went on without it (kept answers, `docs/api.md`, section 6). If iOS ended the
+  page's process meanwhile, the app loads it again.
+
+**What is kept**
+- The Mac's address, name and fingerprint in the app's settings. The credential as the page's cookie, and the conversations as
+  the page's data, in a web view store of the app's own (`WKWebsiteDataStore(forIdentifier:)`), which is one folder; both were
+  still there after the app was killed straight after pairing (M). The folder as a whole is left out of the device's backup
+  (PD4): the cookie's file is written anew each time, so a mark on the file would not last (M).
+- **Not the Keychain,** which `front-door.md`, section 6a, first named: what is there can outlast the app, and a deleted app
+  should leave nothing that opens the Mac (PD3).
+- So a device restored from a backup, or a new phone set up from an old one, knows its Mac and meets Pair again. That is
+  intended: the old phone's credential does not travel.
+
+**Limits**
+- One Mac. A second household or an office waits (section 14).
+- iOS and iPadOS 17 and later, since older iPads are what children are often given; only 27 has been measured, and the guide
+  says so.
+- A Mac given a new name has a new address, so the app can't find it and says so; scanning a new code pairs it again, and the
+  conversations kept under the old name are no longer shown. It is the same in a browser.
 
 ## 7. What it protects, and what it does not
 
 - Someone on the home network can't read or change what passes, nor stand in for the Mac: the key came by the Mac's screen.
 - They can replace the first, plain page. In a browser that could send a person to another app in the App Store; the page
-  names Auster, and so does the store. In the app it can do no more than fail to move the Mac on.
-- A person shown a false code by someone in the room, who then says yes to another Mac, gives that Mac the conversations
-  stored under the same name. The question says what it is.
+  names Auster, and so does the store. In the app it can at most move the Mac on to its second code, which `front-door.md`,
+  section 12, accepts already, or fail to.
+- A person shown a false code by someone in the room, who then goes on, gives that Mac the conversations stored on the device, if
+  it goes by the same name. The question says whose code to trust; it can't do more. The old credential is not given.
+- A link a person taps can carry text out in its address, as in any browser.
+- On a shared iPad everyone who opens the app sees the same conversations, as whoever it was paired for.
 - A lost device is revoked at the Mac (`auster device revoke`). What is on it is as safe as its passcode.
 
 ## 8. What changes on the Mac
 
-1. **The trust page,** on an iPhone or iPad: "Get the Auster app" first, with what to do after ("Open it and point it at the
-   same code"), and the steps in Settings folded under "Without the app". Other devices see what they see today. The link is
-   fixed in `door/pages.go` once the app has one.
+1. **The trust page,** on an iPhone or iPad, told by the page's script, since an iPad's Safari calls itself a Mac: "Get the
+   Auster app" first, above whatever else the page has to say, with what to do after ("Open it and point it at the same code"),
+   and the steps in Settings folded under "Without the app". It is there in every state, the two that show one sentence alone
+   today included (`door/trust.js`: another browser than Safari, the Mac's name not found), and the advice to make Safari the
+   default browser goes. Other devices see what they see today.
 2. **`auster pair`'s words** for both codes say the app as well as the Camera.
-3. **The Web Clip** leaves the profile, with T175's assertions on it and `docs/api.md`'s mention (`front-door.md`, section 16,
-   criterion 5).
+3. **The Web Clip** leaves the profile, with T175's assertions on it, the trust page's words for it and `docs/api.md`'s mention
+   (`front-door.md`, section 16, criterion 5).
 4. **The pairing page's words,** as in section 5.
 
-Nothing in the API changes. 1 waits for the link; 2 to 4 can be built at once.
+Nothing in the API changes. The link in 1 is fixed in `door/pages.go`: TestFlight's first, the App Store's when there is one.
+Until there is a link the page is as it is today. 2 to 4 can be built at once. Each has its test in the Mac's own suite, 1 with
+a mutant for each state that leaves the link out.
 
 ## 9. Where it lives, and how it is built
 
-- **Source in this repo, in `phone/`,** in Swift, with Apple's own frameworks and nothing else. It starts from M9's
+- **Source in this repo, in `phone/`,** in Swift 6, with Apple's own frameworks and nothing else. It starts from M9's
   `scripts/phase-4/app/`, which is removed once `phone/` has replaced it. Households' Macs receive the folder with the tagged
   tree and never use it.
 - **No team, certificate or device name in the repo.** The team is given on the command line when building.
 - **The identifier is permanent** once the app is in Apple's hands, and stays clear of any domain, as the Mac app's does
   (`app.md`, section 12): `local.auster.mobile` is proposed (PD5). **It is never signed with the owner's personal team.**
   Developers report that an identifier once registered to a personal team could not then be used by their paid account
-  (Apple's developer forums, threads 80294, 107350 and 843925). Test builds use `local.auster.mobile.test`.
-- **Versions** are the app's own, from 1.0. It says which API version it knows (`Auster-API-Version`), and a Mac that answers
-  with another gets: "Update the Auster app."
+  (Apple's developer forums, threads 80294, 107350 and 843925). Test builds use `local.auster.phonetest`.
+- **Versions** are the app's own, from 1.0. The app never refuses a Mac for its version: the pages it shows are the Mac's own,
+  and `docs/api.md`, section 7, keeps version 1 for a stated time.
 
 ## 10. Getting it onto devices
 
 | Stage | Who | Limits (Apple's pages, read 2026-12-09) |
 |---|---|---|
-| **1. Now: the owner's personal team,** as for M9 | The owner's iPhone and iPad, and a child's iPad if it allows it | A build opens for 7 days, then is installed again from the Mac; 3 devices; 3 such apps on each. Developer Mode, and the developer trusted in Settings |
-| **2. The LLC's account, registered devices** | The household, children included | 100 iPhones and 100 iPads a year, each registered by its identifier |
-| **3. TestFlight** | Testers | No one under 13 (TestFlight's terms). Apple reviews the first build given to testers outside the team |
-| **4. The App Store** | Anyone | Apple's review |
+| **1. Now: the owner's personal team,** as for M9 | The owner's iPhone and iPad, and a child's iPad if it allows it | A build opens for 7 days, then is installed again from the Mac; 3 devices; 3 such apps on each. Developer Mode, with its restart, and the developer trusted in Settings |
+| **2. The LLC's account, registered devices** | The household, children included | 100 iPhones and 100 iPads a year, each registered by its identifier and installed from the Mac. Developer Mode here too, by developers' reports (Apple's forums, thread 720596) |
+| **3. TestFlight** | Anyone with its link | No one under 13 (TestFlight's terms). Apple reviews the first build given outside the team. A build stops after 90 days, so a new one goes out before then |
+| **4. The App Store** | Anyone, by the age the app is rated for | Apple's review |
 
-**Apple's review is the risk in 3 and 4,** for two reasons in its guidelines. An app must be more than "a repackaged website"
-(4.2): the camera pairing, the app's own screens and the Mac's key are the answer to that, and it may not be enough. And the
-reviewer must be able to use it (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with
-Apple beforehand, or another way Apple accepts. Neither is designed here. They are taken up once the app works on the
-owner's devices, before anything is sent to Apple. Also needed by then: a privacy page (nothing is collected), the privacy
-manifest, and the developer's name, which the store shows.
+**Apple's review stands before 3 and 4,** and two of its guidelines are in the way. The reviewer must be able to use the app
+(2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way
+Apple accepts. And an app must be more than "a repackaged website" (4.2): the pairing, the app's own screens and the Mac's key
+are the answer to that, and it may not be enough. **Neither is designed here.** They are planned as an addition to this
+document, checked like the rest, once the app works on the owner's devices (section 12, criterion 4). With them: the age rating,
+since one above a child's limit blocks the install; what the guidelines ask of chatbots (4.7); a privacy page saying that nothing
+is collected; the privacy manifest; and the developer's name, which the store shows.
 
 ## 11. Tests
 
-**By tool, in `phone/test`,** which needs Xcode, so it is apart from `tests/run.sh`. It runs the app in Apple's simulator
-against the committed front door and the real `auster pair`, as `m9.sh` does, with the codes handed over in place of the
-camera in test builds only. Each mutant is seen red.
+**By tool, in `phone/test`,** which needs Xcode, so it is apart from `tests/run.sh`. Each mutant is seen red.
+
+- **The Mac's side** is the committed front door, run as the suite runs it (`door_up`, `tests/door-helpers.sh`, no launchd), and
+  the real `auster pair`, its links read from its screen file as `m9.sh mac` does. The engine is the stub, except in the two tests
+  marked (E), which need the engine's own page and run the real engine on the CPU.
+- **The app** runs in Apple's simulator. A test build reads codes from a file in its own folder, which it watches, since the second
+  code exists only after the first has worked; and writes the screen it shows and its words to another. A test build alone also
+  takes 127.0.0.1 for a private address, and a proxy on loopback that leads the test Mac's name there
+  (`proxyConfigurations`), so no test uses the home network or the Mac's real name.
 
 | Test | Passes when | Mutants |
 |---|---|---|
 | Codes | Both kinds read; a public address, another path, a longer string, another scheme passed over | the address not checked; a match of part of the string |
-| Pairing | Both codes to the chat page, `whoami` naming the device as an iPhone or iPad | the second code's fingerprint not compared |
-| The key | Another key refused with section 5's words; no pin, refused | every certificate accepted |
-| The first page | The trust page stores nothing the chat's web view can see | one store for both |
-| Opened again | The chat page, with no scan | the Mac not kept |
-| Each refusal | Revoked, another key, the engine down, no such name: each its own screen and words, and back by itself when the Mac is | a 401 shown as "Can't reach" |
-| Kept to the Mac | The page whole; a picture and a `fetch` to another server on this Mac never arrive | the rule left out |
-| The page's calls | `alert` shown; a link handed to the browser; an export reaching the share sheet | each handler left out |
-| Another Mac's code | Asked first; Cancel changes nothing | replaced without asking |
-| Test codes | A release build takes no code but the camera's | the test way in left in |
-| The look | Each screen in light and dark, the largest text, both devices: Apple's accessibility audit clean, and the pictures looked at | |
+| Pairing | Both codes to the chat page, `whoami` naming an iPhone or iPad; the Mac's name holding capitals; a second code alone pairs; a second code with another fingerprint than the first's is refused | the name not lower-cased; the second code alone refused; the fingerprints not compared |
+| A pairing that fails | Used, late, and for another account: the page's words, Scan again, and the next code pairs | Scan again left out |
+| No second code | The words after 15 s, and the pairing finished when the Mac answers again | the wait without an end |
+| The first page replaced | A hostile page in its place sets storage, calls `alert`, opens windows, navigates and downloads: nothing is shown or opened, and the chat's view holds nothing of it | one store for both; one delegate for both |
+| The key | Another key refused with section 5's words, at the first code, at opening and with the page up | every certificate accepted |
+| Opened again | The chat page, with no scan; the app killed straight after pairing too | the Mac not kept |
+| Each refusal | Revoked, the engine down, no such name, no answer, each at opening and with the page up: its own words, and back by itself when the Mac is | a 401 taken for a page; `whoami` not asked |
+| Blocked | Errors 105 and 106 get the Blocked screen | shown as "Can't reach" |
+| Another Mac's code | Cancel changes nothing. Go on: the old cookie never arrives at the new Mac, of the same name or another; a pairing left half done keeps the old Mac | the cookie kept; the Mac replaced before the pairing |
+| Scan a code by the icon | It opens the camera's screen, and a code for another person ends in that account | the action not handled |
+| Kept to the Mac (E) | The page whole, its blob pictures and workers too; a picture, `fetch`, WebSocket, beacon, form, frame and redirect to another server never arrive | the rule left out; the blob line left out |
+| The page's calls (E) | `alert` shown; a link handed to the browser; an export reaching the share sheet with the chat still there | each handler left out |
+| Backup | The store's folder is marked as left out, after a pairing and after opening again | the mark left out |
+| A release build | Takes no code but the camera's, no proxy and no loopback address | the test ways left in |
+| The look | Each screen in light and dark, at the largest text, on both devices: Apple's accessibility audit clean (an XCUITest), and the pictures looked at | |
 
-**By hand, only what no tool reaches:** PM1, PM2, and the camera on the Mac's real codes.
+**By hand, only what no tool reaches:** PM1, PM2, the camera on the Mac's real codes, and at stage 3 the way from the Camera
+through the trust page to the installed app.
 
 The simulator for iOS 27 is not on the development Mac. It comes from Apple through Xcode and is several gigabytes (PD6).
 
 ## 12. Exit criteria
 
-1. This plan checked (`check it`), its fixes folded, and PM1 answered, before the app is built past what PM1 itself needs.
+1. This plan checked (`check it`), its fixes folded, and PM1's first half answered, before the app is built past what PM1 needs.
 2. Section 11's tests pass, each mutant seen red, and the Mac's own suite is green with section 8's changes.
-3. The app on the owner's iPhone and iPad, paired with the development Mac, and PM2 answered.
-4. A build given out as PD1 decides.
+3. The app on the owner's iPhone and iPad, paired with the development Mac; PM1 and PM2 answered.
+4. Apple's review planned (section 10), that addition checked and built, and the app to be had by a link anyone can open.
 5. **The ease check.** Someone in the household other than the owner, with an iPhone and an iPad that have never had Auster,
-   starts at the Mac and adds each from what the screens say alone. Fewer than ten actions each, counted as in section 4;
-   nothing typed on the device but its own passcode; no choice that leads somewhere wrong; no help. Then both devices ask at
-   once, one is revoked, the other's answer finishes, and the first one's screen says what happened. A screen recording on
-   each device is the count's source.
+   starts at the Mac and adds each from what the screens say alone. Fewer than ten actions each, counted as in section 4, with
+   what is counted of the install as PD1 decides; nothing typed on the device but its own passcode; no choice that leads
+   somewhere wrong; no help. Then both devices ask at once, one is revoked, the other's answer finishes, and the first one's
+   screen says what happened. A screen recording on each device is the count's source.
 6. The guide's Phones and iPads page is written for the app first (`front-door.md`, criterion 6).
 7. This plan's header turned as-built. v0.2.0 can then go out on the owner's word.
+
+**A rehearsal before 4:** the same check from the app's first opening on, with a build installed beforehand, so that a fault in the
+app's own screens is found before the work for Apple. It does not stand for criterion 5.
 
 **Rollback:** the app holds nothing the Mac needs. A bad build is replaced by the next; the browser's way stays throughout.
 
@@ -221,24 +303,26 @@ The simulator for iOS 27 is not on the development Mac. It comes from Apple thro
 
 | | Question | Recommended |
 |---|---|---|
-| PD1 | What must the app have reached for v0.2.0 to go out? | **TestFlight,** with the ease check run on a TestFlight build and TestFlight's own steps counted apart. Waiting for the App Store puts v0.2.0 in the hands of Apple's review |
-| PD2 | Children under 13, who may not use TestFlight | Their devices registered with the LLC's account until the app is in the App Store |
+| PD1 | What must the app have reached for v0.2.0 to go out, and what is counted? | **TestFlight, by a link anyone can open.** TestFlight's own steps are written down but not held against the ten, since the App Store has none of them; the store's three are counted in their place. Without a link, a household that installs v0.2.0 has only the browser's way. The cost: v0.2.0 waits for Apple's first review |
+| PD2 | Children under 13, who may not use TestFlight | Their devices registered with the LLC's account, Developer Mode on, until the app is in the App Store |
 | PD3 | The credential in the web view's store, not the Keychain | Yes: deleting the app then removes everything |
-| PD4 | Conversations in the device's own backup (iCloud's included) | **Left out:** what is asked stays on the device and the Mac. The cost: a new phone starts with none |
+| PD4 | The conversations and the credential in the device's own backup (iCloud's included) | **Left out:** what is asked stays on the device and the Mac. The cost: a new phone starts with no conversations and pairs again |
 | PD5 | The permanent identifier | `local.auster.mobile` |
 | PD6 | Apple's iOS 27 simulator on the development Mac | Yes: with it a tool tests nearly everything, and the owner's devices are needed once or twice |
 
 ## 14. Not in this plan
 
 A chat of the app's own; more than one Mac; Siri, Shortcuts, widgets, the share sheet into Auster; notifications; use away
-from home; Android; auster.chat (phase 7). **If PM1 finds no way through a child's restrictions,** the candidates are a chat
-of the app's own, or the app fetching the page itself, which would bring iOS's question about the local network; either is a
+from home ([reaching-home.md](../concepts/reaching-home.md)); Android; auster.chat (phase 7).
+
+**If PM1 finds no way through a child's restrictions,** the candidates are a chat of the app's own, or the app fetching the page itself, which would bring iOS's question about the local network; either is a
 different app, and is planned then.
 
 ## Review log
 
 | Date | Pass | Lenses | Method | Verified against | Verdict |
 |---|---|---|---|---|---|
+| 2026-12-09 | 1 | Design, repo and Apple's facts (Fable 5.2); safety, ease and tests (Fable 5.2); a builder's simulation in WebKit on the Mac (Opus 5.5) | Three agents, read-only but for the builder's scratch folder; the name's capitals, the error codes, Developer Mode and the 90 days checked again by hand | `f423222` | needs-rework: no word to the app once the page is up, dead ends in the scan, a 401 taken for success, names with capitals, the tests' means, and TestFlight's review. Folded the same day |
 
 Key paths: `docs/api.md`, `door/`, `common/auster` (`au_cmd_pair`, `au_code_show`), `scripts/phase-4/app/`,
 `scripts/phase-4/m9.sh`.

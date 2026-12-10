@@ -279,7 +279,7 @@ door job makes a new certificate at its start when the Mac's name has changed or
 ## 6a. The app, next (near term, its own plan)
 
 **What it is:** a thin app for iPhone and iPad, and nothing more than it needs: it reads Auster's codes, keeps the
-credential and the fingerprint of the front door's key in the device's Keychain, and shows the engine's chat page in a
+credential and the fingerprint of the front door's key (where, is its own plan's PD3), and shows the engine's chat page in a
 web view that trusts that one key (way D). No authority, nothing in Settings, no warning. Pages loaded in a web view
 need no Local Network permission ("Traffic originating from WKWebView ... doesn't require local network access",
 TN3179), and iOS 27.2.1 did not ask for it, though macOS 27.2 did (M9, `docs/phase-4.md`); the app asks for it only if
@@ -301,8 +301,8 @@ no change.
 
 **What phase 4 does for it now,** so that the app needs no change to the server:
 - both codes carry the fingerprint of the front door's key (section 7), which a browser ignores and the app keeps;
-- the trust page's `/trusted` request, which the app makes itself over TLS it pins, so the Mac moves on to the
-  pairing code at once;
+- the trust page's `/trusted` request, which the page makes inside the app's web view over TLS the app pins, so the Mac
+  moves on to the pairing code at once;
 - the credential works as a bearer token (section 11), and `docs/api.md` says everything the app uses;
 - a renewed certificate keeps the front door's key;
 - M9 ran during phase 4, so the app's plan starts from a measurement.
@@ -973,8 +973,8 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 3. Every test in section 15 passes, each mutant seen red, and the whole suite green; the release gate's new
    questions pass on the tag.
 4. `docs/api.md` written, and the test client using only what it says.
-5. **The ease check, the last gate, is the app's** (owner, 2026-12-09, section 1): its full bar, in the app's own plan
-   (section 6a), passed on a build given out as a household would get it. v0.2.0 is not released before it. **No one is
+5. **The ease check, the last gate, is the app's** (owner, 2026-12-09, section 1): its full bar, run and counted as the
+   app's own plan says (`phone-app.md`, section 12). v0.2.0 is not released before it. **No one is
    asked to add an iPhone or iPad through the browser as a check.** What that check was to find out about way A is
    settled so: its screens and words stand as built and as M2 recorded them; the Web Clip, which was to be opened on a
    device and to come out of the profile if it was not already paired, has been opened on none, so it comes out before
