@@ -804,6 +804,17 @@ ease check (section 16, criterion 5) follows on it.
   stand-in holds to the rule, and with it the install's and the move's tests failed as the Mac had until the fix; and T191
   runs the program itself on what the installer makes. `auster rollback` put v0.1.4 back in 7 s, its first real run after
   a move, and the old keys worked again.
+- **The second try, 2026-12-09, from `d490797`: passed,** in 49 s from start to end, the model's sha256 included. The server
+  check was answered through the front door at 76.3 tokens a second and refused with no credential; `keys/` and
+  `jobs/previous/` were deleted. Then, on that install, by tool (`tests/door-client.sh`, the links read from `auster
+  pair`'s text): the trust page, the trust step over HTTPS by the `.local` name as the network resolves it, a pairing, a
+  streamed answer, and `auster device revoke`, after which the same credential got 401. The check job, run once by hand,
+  gave ok.
+- **Found there, not fixed:** on the Mac itself the old address by its name, `http://<name>.local:<old port>/`, answers a
+  bare `421 Refused.`, since the Mac resolves its own name to the loopback listener, which takes 127.0.0.1 alone. At the
+  home address, where every other device finds it, the same name gives the trust page. So a v0.1 bookmark by name in the
+  Mac's own browser is the one dead end (this section's opening says there is none); `auster open` and the app are not
+  affected.
 - **What does not come back:** once the move's check passes, `keys/` is deleted and `auster rollback` does not return to
   v0.1. A fault found after that is fixed on `main` and put on that Mac the same way.
 - **Until v0.2.0 is out, on that Mac:** `auster update` finds nothing waiting, since the version's number is the same. The

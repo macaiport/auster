@@ -249,7 +249,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    released. **When the ease check runs: before the release, on the development Mac's own install** (owner, 2026-12-09:
    "it is ok to test on this setup rather than a second copy, no one is relying on this working at the moment"). So that
    Mac moves to the front door first, from `main`, and stays on it whatever the check finds (the plan, section 13, "The
-   trial"). Not moved yet.
+   trial"). **Moved 2026-12-09,** at the second try: the first failed its server check on a fault that every install
+   would have met, fixed the same day (T191). The ease check is next. Until v0.2.0, neither the installer line nor
+   `auster people` is used on that Mac.
    **M9 measured 2026-12-09** on the owner's iPhone: a throwaway app paired by the two codes alone, 1.7 s from the first
    to the chat page, with one question from iOS, for the camera, where Safari took fifteen actions of iOS's own. So the
    app's plan (section 6a) has its measurement. **Found and fixed the same day:** a narrow window or a Terminal line
