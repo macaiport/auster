@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# a door/ left behind judged whole whatever its probe's reach
+s/ \&\& \[ "\$AU_RV_reach" = network \]//

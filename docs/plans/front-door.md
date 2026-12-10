@@ -27,7 +27,7 @@
 > on the loopback listener is recorded `reach loopback` and its credential is good there alone, narrowing section 7's
 > acceptance: every server on 127.0.0.1 receives `auster-local` (RFC 6265, section 8.5), including another account's
 > on the Mac and a sandboxed app's, neither of which can run `auster pair`; devices paired over HTTPS are `reach
-> network`; (5) the HTTPS listener's connection cap holds before plain HTTP is sorted from TLS, so a connection that
+> network`, and so is Auster's own probe since 2026-12-09 (the trial, section 13); (5) the HTTPS listener's connection cap holds before plain HTTP is sorted from TLS, so a connection that
 > sends nothing still takes a slot (both from an automated security review of `12ac644`); (6) the proxy has its own
 > transport, with no proxy and compression off, since Go's default asks the engine for gzip itself and undoes it out
 > of sight, which T174 caught on `/props`; (7) `clipboard.js` stays in `AU_PROGRAMS`, unused, so that a rollback to
@@ -534,7 +534,7 @@ the ownership rule and the newer-format rule. As D3.1 exempts what the engine re
 | `door/tls/ca.crt`, `ca.key` (0600) | The intermediate: permitted DNS `local`, every address excluded, path length 0, `serverAuth` (FD13) | The installer, or the move |
 | `door/tls/server.crt`, `server.key` (0600) | The front door's certificate, followed by `ca.crt`; 397 days; its key kept across renewals | The installer; the door job when the name changes or 30 days remain |
 | `door/engine.keys` (0600) | The engine's key file, in the format the engine job checks today: line 1 the front door's key, line 2 Auster's own probe key | The installer, or the move |
-| `door/probe` (0600) | Auster's own credential through the front door, for the update's and the check job's probes: a device of the household account, marked as Auster's own in its record. `auster status`, `auster device` and the report pass over it, and the household account cannot be removed | The installer, or the move |
+| `door/probe` (0600) | Auster's own credential through the front door, for the update's and the check job's probes: a device of the household account, marked as Auster's own in its record, and good on the network as well as on the loopback listener (`reach network`), since the server check asks over HTTPS. `auster status`, `auster device` and the report pass over it, and the household account cannot be removed | The installer, or the move |
 | `door/ports` | The HTTPS port; the old port, serving's (the trust page and the loopback listener); the engine's port on `127.0.0.1` | The installer, or the move |
 | `door/start` | At each start of the door job: a code (`serving`, `not-home`, `no-network`, `cert`, `ports`), the address, the boot session, the time. Read by `au_server_check`, `auster status` and the check job, to say why the front door is not serving | The door job |
 | `door/bound` | The ports the program bound (port 0 in the tests) | The program |
@@ -796,6 +796,14 @@ ease check (section 16, criterion 5) follows on it.
 
 - **Rehearsed 2026-12-09:** that Mac's programs are v0.1.4's byte for byte, where T184 and T185 start from v0.1.3's. Both
   passed in a scratch copy whose fixture held v0.1.4's files instead.
+- **The first try, 2026-12-09, from `605422a`: the check failed** (exit 4, after its 180 s), with nothing lost. The engine
+  and the front door ran, and the program answered 401 to Auster's own credential: the installer recorded it as good on
+  the loopback listener alone (deviation 4), and the server check sends it over HTTPS (section 10). Every install of this
+  code would have failed the same way. The tests passed because the stand-in for the program did not hold a credential to
+  its listener. Fixed: the probe's record says `reach network`; a `door/` left by such a try is made anew (T185d); the
+  stand-in holds to the rule, and with it the install's and the move's tests failed as the Mac had until the fix; and T191
+  runs the program itself on what the installer makes. `auster rollback` put v0.1.4 back in 7 s, its first real run after
+  a move, and the old keys worked again.
 - **What does not come back:** once the move's check passes, `keys/` is deleted and `auster rollback` does not return to
   v0.1. A fault found after that is fixed on `main` and put on that Mac the same way.
 - **Until v0.2.0 is out, on that Mac:** `auster update` finds nothing waiting, since the version's number is the same. The
@@ -896,6 +904,7 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 | Revoke racing pairings | Fifty pairings in a loop while one device is revoked: it stays revoked every time, and each of the fifty works | (a) `common/auster`: revoke rebuilds `door/devices/` from a listing less the device and renames it over |
 | Remove an account | Every device of that account is refused; the household's are not; a pairing that races the removal is refused at its first request; the household account cannot be removed | (a) `common/auster`: only the first device deleted; (b) `door/`: the account's file not looked at |
 | The probe | `door/probe` is answered, as a device of the household account; `auster status`, `auster device` and `auster report` pass over it | (a) `common/auster`: the probe's record written with no account; (b) `common/auster`: the probe listed by `auster device` |
+| The program on the installer's `door/` (T191) | After an install, `common/frontdoor` itself, not its stand-in, runs on the `door/` the installer made: the server check's question over HTTPS and the check job's on the loopback listener are both answered with `door/probe`, and refused with no credential | (a) `common/driver.sh`: the probe recorded as good on the loopback listener alone |
 | Nothing kept in the clear | After pairing and chatting, no code or credential appears in any record or log under the data root but `door/probe`, which holds Auster's own; credentials are there as hashes | (a) `door/`: the credential written as is |
 | The engine off the network | The stub engine's recorded arguments are `--host 127.0.0.1` and the engine's port from `door/ports` | (a) `common/auster-engine`: `--host` left as v0.1's |
 | The engine's port | The check job probes the engine at the engine's port and the front door at the old port; an update's wait for the engine to stop watches the engine's port, and ends while the front door still listens | (a) `common/auster-check`: the engine probed at serving's port; (b) `common/driver.sh`: the wait on `AU_SV_PORT` |

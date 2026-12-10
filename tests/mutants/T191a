@@ -1,0 +1,4 @@
+# file: common/driver.sh
+# the probe's device recorded as good on the loopback listener alone, as main had it until 2026-12-09
+s/probe 1 reach network; then$/probe 1 reach loopback; then/
+s/ \&\& \[ "\$AU_RV_reach" = network \]//

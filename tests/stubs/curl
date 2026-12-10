@@ -34,7 +34,8 @@
 # door/tls/root.crt (exit 60 otherwise, and for a NAME that is not its own); plain HTTP to it gets 400. Its loopback
 # listener is http://127.0.0.1:PORT/... (TLS to it: exit 35). /health needs no credential. Anything else needs
 # `Authorization: Bearer CREDENTIAL` whose sha256 names a file in door/devices/ whose account has a file in
-# door/accounts/; with none, or another, 401 and the front door's words (door/pages.go), unless it runs as `open`. A
+# door/accounts/, and over HTTPS only one whose record says `reach network` (door/routes.go, device; T191); with none,
+# or another, 401 and the front door's words (door/pages.go), unless it runs as `open`. A
 # request it lets through goes to the stub engine registered at its engine port, which must listen on 127.0.0.1, its
 # Authorization, Cookie and Origin taken off and the engine's key (line 1 of door/engine.keys) put on; with no such
 # engine, to the routes for http://127.0.0.1:<engine port><path>, as a test that stands in for the engine by routes
@@ -379,7 +380,7 @@ door_answer() { # request folder -> sets r_* as a live stub front door answers, 
     dev= acct=
     [ -z "$cred" ] || dev="$ddata/door/devices/$(printf '%s' "$cred" | shasum -a 256 | cut -c1-64)"
     [ -z "$dev" ] || acct=$(sed -n 's/^account	//p' "$dev" 2>/dev/null)
-    if [ -z "$acct" ] || [ ! -f "$ddata/door/accounts/$acct" ]; then
+    if [ -z "$acct" ] || [ ! -f "$ddata/door/accounts/$acct" ] || { [ "$kind" = https ] && ! grep -qx 'reach	network' "$dev"; }; then
       r_status=401 r_body="$work/door-body" r_headers=$'Content-Type: application/json\n'
       if [ "$kind" = loopback ]; then k="Open Auster from the Auster app, or run \`auster open\` in Terminal."
       else k="This device isn't paired with this Mac. Ask whoever runs the Mac to run \`auster pair\`."; fi

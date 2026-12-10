@@ -7,9 +7,10 @@
 #   v0.1.3's programs back and takes the front door's out of jobs/, says that every device's old key works again,
 #   and v0.1.3's engine starts on the home address with keys/, where the device's old key is answered; door/ stays.
 # - The next try reuses the door/ left behind (its authority the same), and fails again the same way; after another
-#   rollback, a door/ that is no longer whole is made anew, with nothing nested inside it, and the move then passes.
+#   rollback, a door/ whose probe is good on the loopback listener alone is made anew; and after one more, so is a door/
+#   that is no longer whole, with nothing nested inside it, and the move then passes.
 # Mutants: tests/mutants/T185a (the door job left loaded by the rollback), T185b (keys/ deleted before the check), T185c
-# (the rename made onto an existing door/).
+# (the rename made onto an existing door/), T185d (a door/ left behind judged whole whatever its probe's reach).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -71,6 +72,19 @@ AU_SERVER_CHECK_SECS=4 update_run $'yes\n'
 same "$RC" 4 "the next try, the front door still not listening: exit 4"
 cmp -s "$DOOR/tls/root.crt" "$W/root-1" && ok "  ...door/ reused: its authority the same" || bad "  ...door/ was made anew"
 back "after the second failed check"
+
+# --- a door/ whose probe is good on the loopback listener alone, as main made it until 2026-12-09, is made anew: the server
+# check asks over HTTPS, so reusing it would fail every try
+f=$(grep -lx 'probe	1' "$DOOR"/devices/*)
+sed 's/^reach	network$/reach	loopback/' "$f" > "$W/probe-rec" && cat "$W/probe-rec" > "$f"
+grep -qx 'reach	loopback' "$f" && ok "door/ with a probe of the loopback listener alone" || bad "the probe's record was not changed: $(cat "$f")"
+echo nolisten > "$STUB_ENGINE_DIR/door-behaviour"
+AU_SERVER_CHECK_SECS=4 update_run $'yes\n'
+same "$RC" 4 "  ...the next try, the front door not listening: exit 4"
+cmp -s "$DOOR/tls/root.crt" "$W/root-1" && bad "  ...door/ was reused" || ok "  ...door/ made anew"
+same "$(grep -lx 'probe	1' "$DOOR"/devices/* | while IFS= read -r f; do grep '^reach	' "$f"; done)" "reach	network" "  ...its probe good on the network"
+cp "$DOOR/tls/root.crt" "$W/root-1"
+back "after that failed check"
 
 # --- a door/ no longer whole is made anew, nothing nested in it, and the move passes
 rm -f "$DOOR/probe"

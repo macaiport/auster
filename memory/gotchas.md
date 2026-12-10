@@ -160,6 +160,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** open a FIFO for reading and writing both (`exec 7<> fifo`), so that there is always a reader, and ask
   the program at the other end to answer (`au_win_open`, `au_win_send`; mutant T189h).
 
+### Two halves tested against stand-ins for each other, and never together (2026-12-09)
+- **Symptom:** the first real move to the front door failed its server check, with every test green. The program refused
+  Auster's own credential over HTTPS.
+- **Root cause:** the rule that a credential recorded `reach loopback` is good on the loopback listener alone came into
+  the program after the installer's tests had their stand-in for it (`tests/stubs/curl`), which never learned the rule.
+  The program's own tests made their `door/` by hand, and asked with that credential on the loopback listener only.
+- **Prevention:** a rule added to a program goes into its stand-in in the same commit. And one test joins the real halves:
+  T191 runs `common/frontdoor` on the `door/` the installer makes, with the requests the checks send.
+
 ## Deployment
 
 ### Wrangler's first upload chooses the production branch from the folder's git branch (2026-11-29)

@@ -978,7 +978,8 @@ AU_DOOR_NEW=   # the folder au_door_prepare is making, which au_cleanup deletes 
 
 au_door_whole() { # DIR -> 0 when DIR holds every file au_door_prepare makes, as it makes them: its folders this account's
   # alone, each file a regular file that is not empty, two keys in engine.keys, a credential in probe whose device is
-  # Auster's own probe of the household account, and three different ports in ports
+  # Auster's own probe of the household account, good on the network (au_server_check asks there), and three different
+  # ports in ports
   local d=$1 f c h
   au_dir_ok "$d" || return 1
   for f in $AU_DOOR_DIRS; do au_dir_ok "$d/$f" || return 1; done
@@ -987,7 +988,7 @@ au_door_whole() { # DIR -> 0 when DIR holds every file au_door_prepare makes, as
     [[ $(sed -n 2p "$d/engine.keys") =~ $AU_RE_KEY ]] || return 1
   IFS= read -r c < "$d/probe" && [[ $c =~ $AU_RE_SHA ]] || return 1
   h=$(printf '%s' "$c" | openssl dgst -sha256 2>/dev/null); h=${h##* }
-  [[ $h =~ $AU_RE_SHA ]] && au_rec_read "$d/devices/$h" account probe && [ "$AU_RV_probe" = 1 ] &&
+  [[ $h =~ $AU_RE_SHA ]] && au_rec_read "$d/devices/$h" account probe reach && [ "$AU_RV_probe" = 1 ] && [ "$AU_RV_reach" = network ] &&
     [[ $AU_RV_account =~ $AU_RE_ACCOUNT ]] && au_rec_read "$d/accounts/$AU_RV_account" kind &&
     [ "$AU_RV_kind" = household ] || return 1
   au_rec_read "$d/ports" https old engine || return 1
@@ -1062,7 +1063,8 @@ au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). 
   # does not is deleted first, so that a rename never targets a folder that exists. Otherwise made as .door.new.<pid>,
   # left out of Time Machine (tmutil addexclusion, which follows the folder through its rename) before any key is written
   # into it; then the authority and the certificate (au_door_authority), door/engine.keys (line 1 the front door's key,
-  # line 2 the probe's), door/probe and its device, Auster's own probe of the household account, which is made too, and
+  # line 2 the probe's), door/probe and its device, Auster's own probe of the household account, which is made too
+  # (`reach network`: the server check asks over HTTPS at the home address, the check job on the loopback listener), and
   # door/ports: the old port (OLD-PORT, serving's), the front door's HTTPS port the next free one above it, and the
   # engine's the first free one above that on 127.0.0.1; and renamed into place. 0 when door/ is whole; 1 with
   # AU_DOOR_WHY, the reason in words, and nothing of this step's left
@@ -1094,7 +1096,7 @@ au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). 
     elif ! ( umask 077; printf '%s\n%s\n' "$k1" "$k2" > "$n/engine.keys" && printf '%s\n' "$c" > "$n/probe" ) 2>/dev/null ||
          ! au_rec_write "$n/names/$ha" label Household || ! au_rec_write "$n/accounts/$ha" kind household ||
          ! au_rec_write "$n/names/$pd" label 'Auster probe' ||
-         ! au_rec_write "$n/devices/$h" id "$pd" account "$ha" kind auster paired "$day" probe 1 reach loopback; then
+         ! au_rec_write "$n/devices/$h" id "$pd" account "$ha" kind auster paired "$day" probe 1 reach network; then
       AU_DOOR_WHY="its records could not be written"
     fi
   fi

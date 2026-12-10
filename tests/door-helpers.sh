@@ -100,7 +100,7 @@ door_fixture() {
   rec "$DOOR/names/$HA" label Household
   PROBE=$($O rand -hex 32)
   ( umask 077; printf '%s\n' "$PROBE" > "$DOOR/probe" )
-  rec "$DOOR/devices/$(hash_of "$PROBE")" id "$PD" account "$HA" kind auster paired 2026-12-05 probe 1 reach loopback
+  rec "$DOOR/devices/$(hash_of "$PROBE")" id "$PD" account "$HA" kind auster paired 2026-12-05 probe 1 reach network
   rec "$DOOR/names/$PD" label 'Auster probe'
 }
 
