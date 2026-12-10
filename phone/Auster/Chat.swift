@@ -122,7 +122,8 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
       return isMac(u) || ["about", "blob", "data"].contains(scheme) ? .allow : .cancel
     }
     guard isMac(u) else {
-      if action.navigationType == .linkActivated, action.sourceFrame.isMainFrame, ["http", "https"].contains(scheme) { link(u) }
+      // Only what opens a new window, as the page's links do: WebKit lets that through on a tap alone, a plain link on a script's click too.
+      if action.targetFrame == nil, action.sourceFrame.isMainFrame, ["http", "https"].contains(scheme) { link(u) }
       return .cancel
     }
     if action.targetFrame != nil, u.path() == "/" { target = mac?.home }  // paired: from here on the chat page is what is loaded again

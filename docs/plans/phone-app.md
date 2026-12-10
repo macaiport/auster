@@ -8,7 +8,7 @@
 > **🔧 As-built (2026-12-10): built, in Apple's simulator only.** All of sections 4 to 7 is in `phone/`, with the icon and Scan a code
 > on it, and section 8's changes 2 to 4 are on the Mac. **Not yet on a real device:** the camera has read nothing, and nothing is known
 > of a child's restrictions (PM1). Seen in the simulator with the engine's own page and a real model: pairing, a question answered, a
-> link, the menu for attachments, an export, dark mode.
+> link, the menu for attachments, an export, dark mode. Each button pressed once.
 > Deviations: a button back to the chat and words for a second code from another Mac (section 5); "Open in new tab" opens in the app's own
 > page (section 6); the tests call what a button does, not the button (section 11, "Cut for v0.2.0"). `phone/test`'s 16 tests pass on an
 > iPhone 17 and a 9th-generation iPad, and each of its 38 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
@@ -181,7 +181,9 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
   Without it 18 requests of every kind a page makes reached another server; with it, none (M). So a picture address written into
   an answer cannot carry a conversation out, and pictures from the web do not show. WebRTC is not a page load and was not tried.
 - **Links** to elsewhere open in the device's browser, only from the chat page's main frame and only `http` and `https`.
-  A link is opened only on a person's tap. **`alert`** is shown as iOS's own; with nothing done about it, it does nothing (M).
+  A link is opened only on a person's tap: the app takes only links that open a new window, as every link in an answer does (`b12359`),
+  and WebKit lets those through on a tap alone. A plain link went through on a script's click too, with the link's kind no different
+  (found 2026-12-10). **`alert`** is shown as iOS's own; with nothing done about it, it does nothing (M).
   `confirm` and `prompt` are left out: the page's own code (`b12359`) calls neither. **A download** is
   answered `.download` before any rule about addresses, and goes to the share sheet; allowed as a page, it replaces the chat with
   the file's text (M). The copy in the app is deleted once it has been handed on.
@@ -217,7 +219,8 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
   section 12, accepts already, or fail to.
 - A person shown a false code by someone in the room, who then goes on, gives that Mac the conversations stored on the device, if
   it goes by the same name. The question says whose code to trust; it can't do more. The old credential is not given.
-- A link a person taps can carry text out in its address, as in any browser.
+- A link a person taps can carry text out in its address, as in any browser. A script that got into the page could open one at the
+  next tap anywhere on it; the browser then comes to the front.
 - On a shared iPad everyone who opens the app sees the same conversations, as whoever it was paired for.
 - A lost device is revoked at the Mac (`auster device revoke`). What is on it is as safe as its passcode.
 
@@ -305,7 +308,7 @@ saying that nothing is collected; the privacy manifest; and the developer's name
 | Another Mac's code | Cancel changes nothing. Go on: the old cookie never arrives at the new Mac, of the same name or another, and the new Mac's page opens. A pairing left half done keeps the old Mac: its chat page when the names differ, Pair again when they are the same | the cookie kept; the Mac replaced before the pairing; the old rule kept |
 | Scan a code by the icon | It opens the camera's screen, which the page loading behind it does not end, and a code for another person ends in that account | the page ending the scan; a scan under way begun again |
 | Kept to the Mac | The page's own blob pictures and workers load; a picture, `fetch`, WebSocket, beacon, form, frame and change of address to another server are never asked for | the rule left out; the blob line left out |
-| The page's calls | `alert` shown, and the page waiting for it; a link handed to the browser on a tap alone; an export reaching the share sheet with the chat still there, and no copy of it left; a new tab opened in the app | each handler left out; a link opened without a tap; the copy kept |
+| The page's calls | `alert` shown, and the page waiting for it; a link handed to the browser on a tap alone, not on a script's click, form or change of address; an export reaching the share sheet with the chat still there, and no copy of it left; a new tab opened in the app | each handler left out; a link opened without a tap; the copy kept |
 | Backup | The store's folder is marked as left out, after a pairing and after opening again | the mark left out |
 | A release build | Takes no code but the camera's, no script, no proxy and no loopback address | the test ways left in |
 | The look | Each screen in light and dark, at the largest text, on both devices: the pictures looked at | |

@@ -328,13 +328,16 @@ P
   mkdir "$DW/web"; echo '<!doctype html>elsewhere' > "$DW/web/page"
   /usr/bin/perl "$PHONE/net.pl" serve "$DW/web" 0 & HOSTILE=$!; disown $HOSTILE; wait_file "$DW/web/port"
   cat > "$ER/page" <<P
-<!doctype html><body><a id=a target=_blank rel=noopener href="http://127.0.0.1:$(cat "$DW/web/port")/link">x</a><script>
+<!doctype html><body><a id=a target=_blank rel=noopener href="http://127.0.0.1:$(cat "$DW/web/port")/link">x</a>
+<a id=plain href="http://127.0.0.1:$(cat "$DW/web/port")/plain">y</a>
+<form id=form target=_blank action="http://127.0.0.1:$(cat "$DW/web/port")/form"></form><script>
 location.href = 'http://127.0.0.1:$(cat "$DW/web/port")/script';
-setTimeout(() => { a.click(); fetch('/_app/tell/clicked'); }, 1000);
+setTimeout(() => { a.click(); plain.click(); form.submit(); fetch('/_app/tell/clicked'); }, 1000);
 </script>
 P
   hush; app_open; shows 'chat(nil)' 20; for i in $(seq 50); do [ -n "$(requests_to /_app/tell/clicked)" ] && break; sleep 0.2; done
-  sleep 2; same "$(cat "$DW/web/got" 2> /dev/null)" "" "the page can't go elsewhere, nor open a link, by itself"
+  for i in $(seq 100); do [ -s "$DW/web/got" ] && break; sleep 0.2; done   # the device's browser is slow to start
+  same "$(cat "$DW/web/got" 2> /dev/null)" "" "the page can't go elsewhere, nor open a link, by itself"
   do_ a
   for i in $(seq 150); do grep -q '^GET /link' "$DW/web/got" 2> /dev/null && break; sleep 0.2; done
   grep -q '^GET /link' "$DW/web/got" && ok "a link a person taps opens in the device's browser" || bad "the link was not opened: $(said)"

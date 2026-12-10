@@ -186,6 +186,14 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** nothing that makes a view is stored in an `App`. A test build ends itself when a web view is made too early
   (`TestWays.appRuns`, mutant `again-b`). And a change to the app is done only once the simulator's finger has touched it.
 
+### "Nothing happened" was checked before it could have (2026-12-10)
+- **Symptom:** the phone app's test said a page's script can't open a link by itself. It could: a plain link, clicked by the
+  script, opened in Safari with no tap. An automated review of the commit said so.
+- **Root cause:** two. The test's link was of the kind WebKit stops by itself (`target=_blank`), not the plain kind it lets through,
+  which carries the same `linkActivated` as a tap. And it looked 2 s later, when Safari takes longer than that to start.
+- **Prevention:** a test that something does not happen waits as long as the thing takes when it does (`phone/test`, `calls`, waits 20 s),
+  and tries every form of it. Its mutant has to be the fault itself.
+
 ## Deployment
 
 ### Wrangler's first upload chooses the production branch from the folder's git branch (2026-11-29)
