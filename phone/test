@@ -113,7 +113,8 @@ t_codes() {
   app_open; want "it opens on the camera" 'scan(Auster.Screen.Scan.first)' 30
   words "Point this iPhone at the code on the Mac's screen."
   for c in "http://8.8.8.8:8765/start#abcdefghijk.$f" "http://172.32.0.1:8765/start#abcdefghijk.$f" \
-    "http://10.0.0.300:8765/start#abcdefghijk.$f" "http://10.0.0.1:8765/other#abcdefghijk.$f" \
+    "http://010.0.0.1:8765/start#abcdefghijk.$f" "http://10.0.0.300:8765/start#abcdefghijk.$f" \
+    "http://10.0.0.1:8765/other#abcdefghijk.$f" \
     "http://10.0.0.1:8765/start#abcdefghijk.$f/x" "https://10.0.0.1:8765/start#abcdefghijk.$f" \
     "see http://10.0.0.1:8765/start#abcdefghijk.$f" "https://test-mac.example.com:8766/pair#$(printf '0%.0s' $(seq 32)).$f" \
     "https://test-mac.local:8766/pair#0.$f" "http://test-mac.local:8766/pair#$(printf '0%.0s' $(seq 32)).$f" "hello"; do

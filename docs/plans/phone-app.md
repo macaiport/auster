@@ -10,7 +10,7 @@
 > changes 2 to 4. Not built: links, dialogs and downloads from the page, Scan a code on the icon, the icon itself, and section 11's tests
 > that need them, a tap, the engine's own page or an iPad. Not yet on a real device: the camera has read nothing.
 > Deviations: a button back to the chat and words for a second code from another Mac (section 5); until XCUITest is there, the tests
-> call what a button does, not the button. `phone/test`'s 13 tests pass, and each of its 26 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
+> call what a button does, not the button. `phone/test`'s 13 tests pass, and each of its 27 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
 
 ## 1. Why, and what decides
 
@@ -126,7 +126,7 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
 
 **The codes**
 - Read as `docs/api.md`, sections 3 and 4, writes them, matched whole. The first code's address must be private (10/8,
-  172.16/12, 192.168/16, as `common/auster` has it). Anything else the camera sees is passed over without a word.
+  172.16/12, 192.168/16, as `common/auster` has it), with no leading zeros, which WebKit reads as octal. Anything else the camera sees is passed over without a word.
 - **The Mac's name is lower-cased** before it is compared, kept or put in the rule below. The code carries it as the Mac has it
   ("Anns-MacBook-Pro"), WebKit lower-cases it, and M9's code then refuses the Mac's own page (M).
 - **The first code** is opened in a web view of its own, which stores nothing and sees none of the chat's cookies or data (M).
@@ -281,7 +281,7 @@ saying that nothing is collected; the privacy manifest; and the developer's name
 
 | Test | Passes when | Mutants |
 |---|---|---|
-| Codes | Both kinds read; a public address, another path, a longer string, another scheme passed over | the address not checked; a match of part of the string |
+| Codes | Both kinds read; a public address, a home address with a leading zero (010 is 8 to WebKit), another path, a longer string, another scheme passed over | the address not checked; a leading zero taken; a match of part of the string |
 | Pairing | Both codes to the chat page, `whoami` naming an iPhone or iPad; the Mac's name holding capitals; a second code alone pairs; a second code with another fingerprint than the first's is refused | the name not lower-cased; the second code alone refused; the fingerprints not compared; the pairing page's 200 taken for paired |
 | A pairing that fails | Used, late, and for another account: the page's words, Scan again, and the next code pairs | Scan again left out |
 | No second code | With the Mac not answering from the start: the words after 15 s, and the pairing finished when it answers | the wait without an end; the first page loaded only once |

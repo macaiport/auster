@@ -34,10 +34,12 @@ enum Code: Equatable {
   }
 }
 
-// An address of a home network: 10/8, 172.16/12 or 192.168/16, as common/auster has it.
+// An address of a home network: 10/8, 172.16/12 or 192.168/16, as common/auster has it. Only as it is usually written:
+// 010 is 10 to Int and 8 to WebKit.
 private func isHome(_ address: String) -> Bool {
   let n = address.split(separator: ".").compactMap { Int($0) }
-  guard n.count == 4, n.allSatisfy({ $0 <= 255 }) else { return false }
+  guard n.count == 4, n.allSatisfy({ $0 <= 255 }), n.map({ "\($0)" }).joined(separator: ".") == address
+  else { return false }
   #if AUSTER_TEST
     if n == [127, 0, 0, 1] { return true }
   #endif
