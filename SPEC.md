@@ -3,6 +3,24 @@
 Product name Auster (decided 2026-11-25), repo `macaiport/auster`. Concept, roadmap and open questions:
 [docs/concept.md](docs/concept.md).
 
+## The way to v0.2.0
+
+The first version to share with another household. **Work comes from this list** (`CLAUDE.md`, "Does it ship?"; owner, 2026-12-10).
+
+| | What | Whose | State |
+|---|---|---|---|
+| 1 | The iPhone and iPad app finished in Apple's simulator ([`phone-app.md`](docs/plans/phone-app.md)) | Claude | Under way |
+| 2 | The Apple Developer account | Owner | Waiting on the D-U-N-S number |
+| 3 | One session with the devices: the owner's iPhone and iPad, a child's iPad, and a second Mac installed from nothing. Someone else in the household adds a device without help (the ease check) | Both | After 1 and 2 |
+| 4 | The guide's Phones and iPads page, for the app | Claude | After 3, which may change the words |
+| 5 | The release | Owner says "publish" | After 4 |
+
+Beside it, for its date: the README by 2026-12-16 (Next, 8).
+
+**After v0.2.0, not before:** the coding recipe (phase 3); the App Store, and with it Apple's accessibility audit, the tests that press
+the app's buttons, and the link on the trust page; the pairing page following the device's text size; what to borrow from
+Hermes Agent; the power cut; Spotlight in a fresh account; U8's criterion 8. The long list under "Next" is the record of each.
+
 ## Build Status
 
 | Phase | Scope | Status |

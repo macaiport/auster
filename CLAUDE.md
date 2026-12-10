@@ -7,6 +7,24 @@ recipes with one-line installs and double-clickable results, the way
 folder: model, quant, server config and client setup, with pinned checksums and measured findings.
 The full concept, roadmap and open questions are in [docs/concept.md](docs/concept.md).
 
+## Does it ship? Asked before any work starts
+Owner, 2026-12-10: "We need to complete tasks that get us to a usable, shareable version and not spend cycles on parts of the
+plan that will be [deprecated] prior to release. Some side tests like this might serve a purpose and when they do, we should do
+them but we have to be careful not to waste time on nonproductive dev."
+
+**Work comes from one list: "The way to v0.2.0", at the top of `SPEC.md`.** Before starting a piece of work, or asking the owner
+for a test, say in one line which item it finishes, and ask:
+1. **Will it still be there in the release?** A part that is to be replaced gets no more code, tests, review or documents.
+2. **If it is a test or a measurement: what would be built differently for each answer?** Nothing: skip it. Something: do it at
+   the last moment that still saves work, together with whatever else needs the same devices or the same person.
+3. **Would something smaller do for the release?** Then that.
+
+What fails goes on the list's "After v0.2.0" as a line, and nowhere else. **A plan's own gate or exit criterion is asked the same
+when it is reached:** it was written knowing less, so change the plan rather than follow it. Two were followed too far: the ease
+check through the browser (2026-12-09) and a child's iPad tried in Safari (2026-12-10), both for the app to replace. What keeps a
+household's data safe or undamaged is not cut by this. When the owner says "rabbit hole", stop and answer the three for
+what is under way.
+
 ## Name and home
 - The product is **Auster**, decided 2026-11-25. Its home on GitHub is `macaiport/auster`, the
   counterpart to `macgameport/1launcher`. This local folder is still called `macaiport`.

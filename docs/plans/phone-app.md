@@ -60,7 +60,7 @@ app is killed. Section 6 holds the results.
 |---|---|---|---|
 | PM1 | A child's iPad with the family's own restrictions. First, in minutes, the trust code opened with its Camera, in Safari: shown, blocked, or a parent asked. Then the app itself, for both the Mac's address and its `.local` name, under Ask to Browse and under Approved Websites Only. Also whether the iPad lets an app be installed (Ask to Buy) and use the camera | A child's iPad | Whether the web view will do for children, and the words for a parent. If there is no way through, the plan stops and is reworked (section 14) |
 | PM2 | Photo and file attachments, a video taken from the same menu, an answer interrupted by locking the device and coming back, the page after iOS has ended its process, the keyboard over the page, a whole pairing by VoiceOver, and that iOS asks nothing about the local network | The owner's iPhone and iPad | Section 6's permissions and the page's fit |
-| PM3 | Section 6's rule, stores and failures again, on iOS | By tool, in the simulator | Whether section 6 holds there. **2026-12-10, iOS 27.2: the stores and the failures do** (`phone/test`), and the rule lets the Mac's own pages through and no other Mac's. That it stops every kind of request, as it did on the Mac, waits for the tests marked (E) |
+| PM3 | Section 6's rule, stores and failures again, on iOS | By tool, in the simulator | Whether section 6 holds there. **2026-12-10, iOS 27.2: the stores and the failures do** (`phone/test`), and the rule lets the Mac's own pages through and no other Mac's. That it stops every kind of request, as it did on the Mac, is section 11's "Kept to the Mac" |
 | PM4 | That the web view's folder stays out of the device's backup | By tool, then one device's backup | PD4. If it can't be kept out, the owner decides again before anyone else gets the app |
 
 **PM1, PM2 and PM4's device wait for one session** (owner, 2026-12-10: "Can we skip the multi device testing [until] we can publish an
@@ -275,13 +275,15 @@ saying that nothing is collected; the privacy manifest; and the developer's name
 - **The Mac's side** is the committed front door, run as the suite runs it (`door_up`, `tests/door-helpers.sh`, no launchd), and
   the real `auster pair`, its links read from its screen file as `m9.sh mac` does. The test writes `door/start` and
   `door/ports` itself, with the trust listener's port (`TP`) as the old port: `door_bash_records` names the loopback listener's,
-  which refuses the first code's page. The engine is the stub, except in the two tests marked (E), which need the
-  engine's own page and run the real engine on the CPU, its binary and a small model given as `m9.sh start` takes them.
+  which refuses the first code's page. The engine is the stub throughout, and the page it serves for `/` can be the test's own.
 - **The app** runs in Apple's simulator. A test build reads codes from a file in its own folder, which it watches, since the second
-  code exists only after the first has worked; and writes the screen it shows and its words to another. It also
-  runs a script from a file in the page, which is how the tests marked (E) make the page's requests and calls. Taps are
-  XCUITest's. A test build alone also takes 127.0.0.1 for a private address, and a proxy on loopback that
+  code exists only after the first has worked; and writes the screen it shows and its words to another. It does what a button
+  does when told to in a file. A test build alone also takes 127.0.0.1 for a private address, and a proxy on loopback that
   leads the test Mac's name there (`proxyConfigurations`), so no test uses the home network or the Mac's real name.
+- **Cut for v0.2.0** (2026-12-10; `CLAUDE.md`, "Does it ship?"): a second test harness that presses the buttons (XCUITest), with
+  Apple's accessibility audit, which come with the App Store; until then each button is pressed once by tool. And the real engine in
+  two of the tests: what they check is the app's, so a page of their own makes the same requests and calls. The engine's own page is
+  looked at once in the app, with a real model.
 
 | Test | Passes when | Mutants |
 |---|---|---|
@@ -296,18 +298,17 @@ saying that nothing is collected; the privacy manifest; and the developer's name
 | Blocked | Errors 105 and 106, made by the test since nothing in the simulator gives them, get the Blocked screen | shown as "Can't reach" |
 | Another Mac's code | Cancel changes nothing. Go on: the old cookie never arrives at the new Mac, of the same name or another, and the new Mac's page opens. A pairing left half done keeps the old Mac: its chat page when the names differ, Pair again when they are the same | the cookie kept; the Mac replaced before the pairing; the old rule kept |
 | Scan a code by the icon | It opens the camera's screen, and a code for another person ends in that account | the action not handled |
-| Kept to the Mac (E) | The page whole, its blob pictures and workers too; a picture, `fetch`, WebSocket, beacon, form, frame and redirect to another server never arrive | the rule left out; the blob line left out |
-| The page's calls (E) | `alert` shown; a link handed to the browser; an export reaching the share sheet with the chat still there | each handler left out |
+| Kept to the Mac | The page's own blob pictures and workers load; a picture, `fetch`, WebSocket, beacon, form, frame and change of address to another server are never asked for | the rule left out; the blob line left out |
+| The page's calls | `alert`, `confirm` and `prompt` shown and answered; a link handed to the browser; an export reaching the share sheet with the chat still there | each handler left out |
 | Backup | The store's folder is marked as left out, after a pairing and after opening again | the mark left out |
 | A release build | Takes no code but the camera's, no script, no proxy and no loopback address | the test ways left in |
-| The look | Each screen in light and dark, at the largest text, on both devices: Apple's accessibility audit clean (an XCUITest), and the pictures looked at | |
+| The look | Each screen in light and dark, at the largest text, on both devices: the pictures looked at | |
 
 **By hand, only what no tool reaches:** PM1, PM2, the camera on the Mac's real codes, a stage 2 build put on a device
 by cable, and once the App Store has the app, the way from the Camera through the trust page to it.
 
 **Seen in the first pictures** (2026-12-10, an iPhone 17): the pairing page's words, the Mac's own, stay small at the largest text
-size, where the app's grow; `door/pages.go` is to follow the device's text size. The chat page itself has not been looked at
-in the app: the stub engine's is empty.
+size, where the app's grow; `door/pages.go` is to follow the device's text size, after v0.2.0.
 
 The simulator for iOS 27.2 is on the development Mac since 2026-12-10 (PD6): build 24B8117, 8.3 GB from Apple through Xcode. Asked for as
 `27.2` alone, Xcode fetched another build that runs the iPhone Duo and nothing else.
@@ -333,7 +334,8 @@ The simulator for iOS 27.2 is on the development Mac since 2026-12-10 (PD6): bui
 **After v0.2.0, another household:** one the owner knows installs it by the usual line, its devices registered beforehand. The app
 needs the front door, so this can't come before the release.
 
-**Then the App Store:** Apple's review planned (section 10), that addition checked and built, the app in the store, the
+**Then the App Store:** Apple's review planned (section 10), that addition checked and built, the buttons' tests and Apple's
+accessibility audit (section 11), the app in the store, the
 link on the trust page (section 8, change 1) with its tests green, and the ease check's first steps run once from the Camera on.
 
 **Rollback:** the app holds nothing the Mac needs. A bad build is replaced by the next; the browser's way stays throughout.
