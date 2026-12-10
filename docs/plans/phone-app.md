@@ -63,7 +63,11 @@ app is killed. Section 6 holds the results.
 | PM3 | Section 6's rule, stores and failures again, on iOS | By tool, in the simulator | Whether section 6 holds there. **2026-12-10, iOS 27.2: the stores and the failures do** (`phone/test`), and the rule lets the Mac's own pages through and no other Mac's. That it stops every kind of request, as it did on the Mac, waits for the tests marked (E) |
 | PM4 | That the web view's folder stays out of the device's backup | By tool, then one device's backup | PD4. If it can't be kept out, the owner decides again before anyone else gets the app |
 
-PM1 comes first, since it is the one that could change the design.
+**PM1, PM2 and PM4's device wait for one session** (owner, 2026-12-10: "Can we skip the multi device testing [until] we can publish an
+app or is it really needed at this point?"). It isn't needed to build: M9 paired a real iPhone this way, and PM1's first half is
+Safari's answer, which does not settle the app's. So the app is finished in the simulator, and the devices are tried once, when
+the LLC's account can put it on them (section 12, criterion 3). The risk taken: PM1 could still change the design for children, and
+then the chat's part of the app is built again (section 14).
 
 ## 4. Adding a device, counted
 
@@ -310,10 +314,12 @@ The simulator for iOS 27.2 is on the development Mac since 2026-12-10 (PD6): bui
 
 ## 12. Exit criteria
 
-1. This plan checked (`check it`), its fixes folded, and PM1's first half answered, before the app is built past what PM1 needs.
+1. This plan checked (`check it`) and its fixes folded, before the app is built. **Done 2026-12-09.**
 2. Section 11's tests pass, each mutant seen red, and the Mac's own suite is green with section 8's changes 2 to 4.
-3. The app on the owner's iPhone and iPad, paired with the development Mac; PM1, PM2 and PM4 answered, and the Blocked screen's
-   words written from PM1.
+3. **The devices, in one session** once the app is finished in the simulator and the LLC's account is there (section 3). The app on the
+   owner's iPhone and iPad and on a child's iPad, paired with the development Mac; PM1 first, then PM2 and PM4, and the Blocked
+   screen's words written from PM1. Criteria 4 and 5 follow in the same session where they can. Nobody else gets the app, and
+   neither v0.2.0 nor the App Store has it, before this.
 4. **A second Mac.** The household's devices registered, with the app on them (section 10, stage 2), and the front door installed on
    a second Mac; one device moved from one Mac to the other by its code (section 6).
 5. **The ease check.** Someone in the household other than the owner, with an iPhone and an iPad that have never been paired and have
