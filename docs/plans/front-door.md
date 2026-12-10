@@ -783,10 +783,26 @@ update's yes:
 
 After a passed check there is no way back to v0.1 by `auster rollback`, as after any update whose check passed: a
 fault is fixed by the next release. The release's step 5 (`docs/release.md`) runs this move on the development Mac
-before the release reaches any other: the move's first real run, and its rehearsal. **The alternative** is two
+before the release reaches any other, unless the trial below has made it there already. **The alternative** is two
 steps: v0.2.0 adds the front door with the engine still on the network, and v0.2.1 moves the engine once devices
 have paired; it keeps v0.1's way in alive while the new one is tried, at the cost of two releases and a time with
 two ways in, the old one unencrypted.
+
+**The trial, before the release** (owner, 2026-12-09, on where the ease check runs: "it is ok to test on this setup
+rather than a second copy, no one is relying on this working at the moment"). The development Mac's own install moves to
+the front door from a pushed commit of `main`, the way the release's step 5 runs a tag's driver (`docs/release.md`), with
+`--commit` that commit's and `--version v0.1.4`, the version `main` still names. It is the move's first real run, and the
+ease check (section 16, criterion 5) follows on it.
+
+- **Rehearsed 2026-12-09:** that Mac's programs are v0.1.4's byte for byte, where T184 and T185 start from v0.1.3's. Both
+  passed in a scratch copy whose fixture held v0.1.4's files instead.
+- **What does not come back:** once the move's check passes, `keys/` is deleted and `auster rollback` does not return to
+  v0.1. A fault found after that is fixed on `main` and put on that Mac the same way.
+- **Until v0.2.0 is out, on that Mac:** `auster update` finds nothing waiting, since the version's number is the same. The
+  installer line and `auster people` are not to be used there: both run the release's driver, v0.1.4's, which knows no
+  front door.
+- **Then v0.2.0 reaches it as an ordinary update,** so the release's step 5 no longer makes the move there. A change to
+  the move after the trial has only its tests until another v0.1 Mac takes it.
 
 ## 13a. The program's build, its delivery and the suite
 
@@ -928,7 +944,8 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 3. Every test in section 15 passes, each mutant seen red, and the whole suite green; the release gate's new
    questions pass on the tag.
 4. `docs/api.md` written, and the test client using only what it says.
-5. **The ease check, the last gate (section 1).** On the development Mac, with macOS's default settings for display
+5. **The ease check, the last gate (section 1).** On the development Mac, its own install moved to the front door by the
+   trial (section 13), with macOS's default settings for display
    sleep and the lock, on the owner's word, with an iPhone and an iPad that have never seen Auster, someone in the
    owner's household other than the owner starts at the Mac with `auster pair` (or the Auster app's way to add a
    device, if it has one by then) and adds each device from what the screens say alone. Every action and warning is
@@ -948,8 +965,8 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 6. The guide's Phones and iPads page rewritten for the two codes and the trust step, its pictures headed with the
    iOS version and date they were checked against; the obligations of `docs/plans/site.md`, section 9, and T148
    updated; built and looked at, and not published before v0.2.0 is out; the design gate.
-7. Released as v0.2.0 through the update, the release's step 5 being the move's first real run, `auster status`
-   naming it, and this plan's header turned as-built.
+7. Released as v0.2.0 through the update, the move's first real run being the trial (section 13) or the release's step
+   5, `auster status` naming it, and this plan's header turned as-built.
 
 ## 17. Phase and release
 
