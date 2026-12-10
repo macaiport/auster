@@ -127,7 +127,7 @@ func (l *listener) trust(w http.ResponseWriter, r *http.Request) {
 	case "/auster.mobileconfig":
 		w.Header().Set("Content-Type", "application/x-apple-aspen-config")
 		w.Header().Set("Cache-Control", "no-store")
-		w.Write(profile(l.d.rootDER, l.d.name, l.d.httpsPort))
+		w.Write(profile(l.d.rootDER, l.d.name))
 	case "/auster.crt":
 		w.Header().Set("Content-Type", "application/x-x509-ca-cert")
 		w.Header().Set("Content-Disposition", `attachment; filename="auster.crt"`)

@@ -70,7 +70,7 @@ same "$(qr_texts "$W/scr")" "$TL" "the trust code reads back as the link, with t
 grep -qxF "$TL" "$W/scr" && ok "the link is on the screen as text, on a line of its own" || bad "no line holding the trust link alone"
 ql=$(grep -anF "$COLOURS" "$W/scr" | tail -n 1 | cut -d: -f1) ll=$(grep -anxF "$TL" "$W/scr" | head -n 1 | cut -d: -f1)
 [ -n "$ql" ] && [ -n "$ll" ] && [ "$ql" -lt "$ll" ] && ok "  ...below its code" || bad "  ...not below its code (code to line $ql, link at $ll)"
-grep -qF "On the device, open the Camera, point it at this code, and tap the link it shows." "$W/scr" && ok "with the words to scan it" ||
+grep -qF "On the device, point the Auster app at this code and hold it there. No app? Point the Camera at it, and tap the link it shows." "$W/scr" && ok "with the words to scan it" ||
   bad "the trust code's words: $(grep -av "$COLOURS" "$W/scr" | head -4 | cat -v)"
 
 # Marked trusted: the pairing code
@@ -80,7 +80,7 @@ C=$(grep -aEo 'pair#[0-9a-f]{32}' "$W/scr" | tail -n 1 | cut -c6-) PL=
 [ -n "$C" ] && PL="https://test-mac.local:8485/pair#$C.$FP"
 same "$(qr_texts "$W/scr" | tail -n 1)" "$PL" "the pairing code reads back as https://<name>.local:<https port>/pair#<code>.<fingerprint>"
 grep -qxF "$PL" "$W/scr" && ok "its link is on the screen as text, on a line of its own" || bad "no line holding the pairing link alone"
-grep -qF "Now scan this code with the device whose page asked for it." "$W/scr" &&
+grep -qF "Now point the same device at this code." "$W/scr" &&
   grep -qF "If it shows a warning about the connection, tap Go Back." "$W/scr" &&
   ok "the words say to scan it with the device whose page asked, and to tap Go Back at a warning" || bad "the pairing code's words: $(grep -av "$COLOURS" "$W/scr" | tail -n 8 | cat -v)"
 grep -qF "Settings shows this Mac's certificate's SHA-256 as $RFP." "$W/scr" &&

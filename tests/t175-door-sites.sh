@@ -12,12 +12,11 @@
 #   carrying the cookie with Sec-Fetch-Site: cross-site that is not a navigation is refused; no permissive CORS header.
 # - No HSTS: no response on any listener carries Strict-Transport-Security.
 # - The trust listener serves /, /start, /ping, the profile and /auster.crt and nothing of the API; the profile holds
-#   the root and a Web Clip to https://<name>.local:<https port>/ with FullScreen false; the trust page holds no
-#   pairing code and links nowhere to /pair.
+#   the root and nothing else; the trust page holds no pairing code and links nowhere to /pair.
 # Mutants: T175a (the Location built from the request's Host), T175b (a POST redirected), T175c (a GET with
 # Authorization redirected), T175d (the Host check removed), T175e (the Origin check removed), T175f
 # (Access-Control-Allow-Origin: *), T175g (Origin required on GET), T175h (Origin required with Bearer), T175i (HSTS
-# sent), T175j (the API reachable on the trust listener), T175k (the Web Clip's FullScreen true).
+# sent), T175j (the API reachable on the trust listener), T175k (a Web Clip in the profile).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
@@ -87,16 +86,15 @@ for p in / /start; do
 done
 case "$page" in *'/pair'*) bad "the trust page links to /pair" ;; *) ok "the trust page links nowhere to /pair" ;; esac
 echo "$page" | grep -Eq '[0-9a-f]{32}' && bad "the trust page holds a 32-hex string" || ok "and holds no pairing code"
+echo "$page" | grep -qi 'web clip\|icon the profile' && bad "the trust page speaks of an icon from the profile" || ok "and of no icon from the profile"
 same "$(tl /ping -o /dev/null -D "$DW/h" -w '%{http_code} %{content_type}')" "200 image/gif" "it serves /ping"
 cat "$DW/h" >> "$H"
 same "$(tl /auster.mobileconfig -o "$DW/p.mobileconfig" -D "$DW/h" -w '%{http_code} %{content_type}')" \
   "200 application/x-apple-aspen-config" "it serves the profile"
 cat "$DW/h" >> "$H"
-same "$(plutil -extract PayloadContent.1.URL raw -o - "$DW/p.mobileconfig")" "https://$DNAME:$HP/" \
-  "the profile's Web Clip opens https://<name>.local:<https port>/"
-same "$(plutil -extract PayloadContent.1.FullScreen raw -o - "$DW/p.mobileconfig")" false "with FullScreen false"
+same "$(plutil -extract PayloadContent raw -o - "$DW/p.mobileconfig")" 1 "the profile holds one payload"
 same "$(plutil -extract PayloadContent.0.PayloadType raw -o - "$DW/p.mobileconfig")" com.apple.security.root \
-  "the profile's first payload is a root"
+  "which is a root"
 same "$(plutil -extract PayloadContent.0.PayloadContent raw -o - "$DW/p.mobileconfig")" \
   "$($O x509 -in "$DOOR/tls/root.crt" -outform DER | base64)" "and it holds the Mac's root"
 tl /auster.crt -o "$DW/root.der" -D "$DW/h" > /dev/null; cat "$DW/h" >> "$H"

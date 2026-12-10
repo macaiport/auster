@@ -34,8 +34,8 @@ port>` the front door's HTTPS port and `<old port>` the port v0.1 served on. All
 The Mac makes its own certificate authority at install: a root, whose key is deleted once it has signed, and an
 intermediate constrained to `.local` names, which signs the front door's certificate. A client trusts the root:
 
-- `GET http://<name>.local:<old port>/auster.mobileconfig`: an Apple configuration profile holding the root (and a
-  Web Clip for the chat page), for iPhone, iPad and Mac;
+- `GET http://<name>.local:<old port>/auster.mobileconfig`: an Apple configuration profile holding the root,
+  for iPhone, iPad and Mac;
 - `GET http://<name>.local:<old port>/auster.crt`: the root alone, DER, for Android and computers.
 
 Both come over plain HTTP, so a client checks what it installed against the Mac: the pairing link carries the

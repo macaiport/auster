@@ -7,11 +7,13 @@
 //       the hash becomes T with no hashchange and the timer fires; both load; the hash becomes U and hashchange fires
 //   osascript -l JavaScript tests/door-js.js trust-ua SCRIPT CONFIG USER-AGENT
 //       the trust page loaded with session S in another browser, its probes left unanswered
-//   osascript -l JavaScript tests/door-js.js pair SCRIPT USER-AGENT HASH
-//       the pairing page loaded at /pair with HASH; the post answered {"paired":true}
+//   osascript -l JavaScript tests/door-js.js pair SCRIPT USER-AGENT HASH [ERROR]
+//       the pairing page loaded at /pair with HASH; the post answered {"paired":true}, or the first one refused with
+//       ERROR and, where the page then offers its button, the button pressed
 //
 // It prints what the script did, a line each: `probe URL`, `shown STATE` (the one s-* section not hidden), `when
-// TEXT`, `href ID URL`, `timer MS`, `fetch METHOD URL BODY`, `replaceState URL`, `replace URL` and `msg TEXT`.
+// TEXT`, `href ID URL`, `timer MS`, `fetch METHOD URL BODY`, `replaceState URL`, `replace URL`, `msg TEXT` and
+// `button shown`.
 ObjC.import('Foundation');
 var S = 'Ab3_dE-fGh1', T = 'Tt0_tT-tTt2', U = 'Uu9-uU_uUu3';
 var SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ' +
@@ -28,7 +30,7 @@ function run(argv) {
   var out = [];
   function say() { out.push(Array.prototype.join.call(arguments, ' ')); }
   var mode = argv[0], src = read(argv[1]);
-  var els = {}, winOn = {}, docOn = {}, timers = [], images = [], seen = 0;
+  var els = {}, winOn = {}, docOn = {}, timers = [], images = [], seen = 0, refusal;
   function el(id) {
     if (!els[id]) els[id] = { id: id, hidden: true, href: undefined, textContent: '', onclick: null };
     return els[id];
@@ -44,7 +46,9 @@ function run(argv) {
   globalThis.setTimeout = function (f, ms) { timers.push(f); say('timer', ms); return timers.length; };
   globalThis.fetch = function (url, o) {
     say('fetch', o.method, url, o.body);
-    return thenable({ ok: true, json: function () { return thenable({ paired: true }); } });
+    var e = refusal;
+    refusal = undefined;
+    return thenable({ ok: !e, json: function () { return thenable(e ? { error: e } : { paired: true }); } });
   };
   function probes() { for (; seen < images.length; seen++) say('probe', images[seen].src); }
   function answer(ping, trusted) {
@@ -85,8 +89,10 @@ function run(argv) {
     navigator.userAgent = argv[2];
     loc.pathname = '/pair';
     loc.hash = argv[3];
+    refusal = argv[4];
     (0, eval)(src);
     say('msg', el('msg').textContent);
+    if (el('replace').onclick) { say('button', el('replace').hidden ? 'hidden' : 'shown'); el('replace').onclick(); }
   }
   return out.join('\n');
 }

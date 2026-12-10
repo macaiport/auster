@@ -9,9 +9,10 @@
 #   with U comes at once. With a user agent holding FxiOS or CriOS it shows the not-Safari words, probes nothing and
 #   makes no link to the profile.
 # - The pairing page: with FxiOS it posts nothing; with Safari's user agent it clears the code from the address,
-#   posts it as JSON to /pair, and goes to the chat page.
+#   posts it as JSON to /pair, and goes to the chat page. On a device paired for someone else it says so, of the
+#   device, since the Auster app shows this page too, and posts again with replace only once its button is pressed.
 # Mutants: T176a (the session cached at load), T176b (the not-Safari branch left out), T176c (the pairing page posting
-# whatever the browser).
+# whatever the browser), T176d (the device paired for another person without being asked).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
@@ -68,6 +69,10 @@ JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) Ap
 same "$(grep '^fetch ' "$DW/p")" "fetch POST /pair {\"code\":\"$code\",\"touch\":true}" "with Safari's user agent it posts the code as JSON"
 grep -q '^replaceState /pair$' "$DW/p" && ok "having cleared it from the address" || bad "the code stays in the address"
 grep -q '^replace /$' "$DW/p" && ok "and goes to the chat page once paired" || bad "it does not go to the chat page"
+JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' "#$code" other-account > "$DW/p"
+same "$(sed -n '/^msg /,$d;/^fetch /p' "$DW/p")" "fetch POST /pair {\"code\":\"$code\",\"touch\":true}" "refused as another person's, it posts nothing more by itself"
+grep -q '^msg This device is already paired with this Mac for someone else\. ' "$DW/p" && ok "says it of the device" || bad "its words are [$(grep '^msg' "$DW/p")]"
+same "$(sed -n '/^button shown/,$p' "$DW/p" | grep '^fetch ')" "fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"replace\":true}" "and replaces the pairing once its button is pressed"
 JS pair "$DW/pair.js" 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15' "#nothex" > "$DW/p"
 same "$(grep -c '^fetch ' "$DW/p")" 0 "a link with no code posts nothing"
 done_

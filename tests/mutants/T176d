@@ -1,0 +1,3 @@
+# file: door/pair.js
+# the device paired for another person without being asked
+s/^        b\.hidden = false;/        b.hidden = false; post(true);/

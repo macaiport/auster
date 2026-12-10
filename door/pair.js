@@ -27,7 +27,7 @@
       if (x.ok) { location.replace('/'); return; }
       if (e === 'used') msg.textContent = 'This code was already used by another device. Tell whoever runs the Mac.';
       else if (e === 'other-account') {
-        msg.textContent = 'This browser is already paired with this Mac for someone else. Pair it for the person ' +
+        msg.textContent = 'This device is already paired with this Mac for someone else. Pair it for the person ' +
           'this code is for instead? The pairing it has now ends.';
         var b = document.getElementById('replace');
         b.hidden = false;

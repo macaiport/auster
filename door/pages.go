@@ -97,8 +97,8 @@ func trustPage(w http.ResponseWriter, name string, trustPort, httpsPort int) {
 while at home.</p></section>
 <section id="s-notsafari" hidden><p>This browser can't take the step that lets this device trust the Mac. Make
 Safari this device's default browser in Settings, then scan the code on the Mac's screen again.</p></section>
-<section id="s-standalone" hidden><p>This icon can't use Auster. Delete it, and use the Auster icon the profile
-added.</p></section>
+<section id="s-standalone" hidden><p>This icon can't use Auster. Delete it, and ask whoever runs the Mac to run
+<code>auster pair</code>.</p></section>
 <section id="s-untrusted" hidden>
 <p><b>This device needs to trust this Mac once,</b> so that nobody else on the network can read what it sends to
 Auster. iOS shows these screens; tap what is in blue.</p>
@@ -109,7 +109,7 @@ this?<br>Ignore · <b>Allow</b></div>
 <div class="ios">Profile Downloaded. Review the profile in the Settings app if you want to install it.<br>
 <b>Close</b></div></li>
 <li>Open Settings now: the profile waits 8 minutes. Tap <b>Profile Downloaded</b>, near the top.
-<div class="ios">Install Profile · Signed by: Not Signed · Contains: Web Clip, Certificate<br><b>Install</b></div>
+<div class="ios">Install Profile · Signed by: Not Signed · Contains: Certificate<br><b>Install</b></div>
 Then this device's passcode, and on the warnings about an unmanaged root certificate and an unsigned profile,
 <b>Install</b> again, then <b>Done</b>.</li>
 <li>In Settings, <b>General</b>, then <b>About</b>, then <b>Certificate Trust Settings</b> at the bottom (not VPN &amp;
@@ -139,10 +139,9 @@ func uuid() string {
 	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
 }
 
-// profile: the configuration profile, the root and a Web Clip to the HTTPS listener that opens in Safari (section 7).
-func profile(rootDER []byte, name string, httpsPort int) []byte {
+// profile: the configuration profile, which holds the root and nothing else (section 7).
+func profile(rootDER []byte, name string) []byte {
 	id := "local.auster.door." + strings.ReplaceAll(strings.TrimSuffix(name, ".local"), ".", "-")
-	clip := fmt.Sprintf("https://%s:%d/", name, httpsPort)
 	return []byte(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>PayloadContent</key><array>
@@ -152,12 +151,6 @@ func profile(rootDER []byte, name string, httpsPort int) []byte {
 <key>PayloadDisplayName</key><string>Auster on ` + html.EscapeString(name) + `</string>
 <key>PayloadCertificateFileName</key><string>auster.cer</string>
 <key>PayloadContent</key><data>` + base64.StdEncoding.EncodeToString(rootDER) + `</data></dict>
-<dict><key>PayloadType</key><string>com.apple.webClip.managed</string><key>PayloadVersion</key><integer>1</integer>
-<key>PayloadIdentifier</key><string>` + html.EscapeString(id) + `.clip</string>
-<key>PayloadUUID</key><string>` + uuid() + `</string>
-<key>PayloadDisplayName</key><string>Auster</string><key>Label</key><string>Auster</string>
-<key>URL</key><string>` + html.EscapeString(clip) + `</string>
-<key>FullScreen</key><false/><key>IsRemovable</key><true/></dict>
 </array><key>PayloadType</key><string>Configuration</string><key>PayloadVersion</key><integer>1</integer>
 <key>PayloadIdentifier</key><string>` + html.EscapeString(id) + `</string>
 <key>PayloadUUID</key><string>` + uuid() + `</string>

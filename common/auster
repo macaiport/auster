@@ -2521,7 +2521,7 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
   AU_CODE_HOW=
   link="http://$AU_DS_TRUST:$AU_DP_OLD/start#$s.$fp"
   if ! au_code_show "$link" "Pairing a device for ${AU_AC_LABELS[$ac]:-the account with no label}. Keep this window open until the device has paired." \
-    "On the device, open the Camera, point it at this code, and tap the link it shows. Its page walks the rest."; then
+    "On the device, point the Auster app at this code and hold it there. No app? Point the Camera at it, and tap the link it shows."; then
     au_say "There is no terminal here to draw the code on. In Terminal, at this Mac or over SSH, \`auster pair\` draws it."
     return 1
   fi
@@ -2541,7 +2541,7 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
       AU_CODE_HASH=
       au_code_new "${AU_AC_IDS[$ac]}" "$label" "$s" "$AU_CODE_LIFE" || { au_qr_leave; au_say "A pairing code could not be made in door/codes."; return 1; }
       if ! au_code_show "https://$AU_DS_NAME:$AU_DP_HTTPS/pair#$AU_CODE.$fp" \
-        "The device trusts this Mac. Now scan this code with the device whose page asked for it." \
+        "The device trusts this Mac. Now point the same device at this code." \
         "If it shows a warning about the connection, tap Go Back. Keep this window open until the device has paired." \
         "To check the profile on the device: Settings shows this Mac's certificate's SHA-256 as $rfp."; then
         if [ "$AU_CODE_HOW" = window ]; then au_win_closed; else au_qr_leave; fi

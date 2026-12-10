@@ -405,12 +405,10 @@ this website" leads somewhere wrong. So pairing is two codes, shown one after th
   - **No session,** as from an old bookmark or icon (section 13): to a device that trusts the Mac, a button to the
     chat page and word to replace the old bookmark; to any other, "Ask whoever runs the Mac to run `auster pair`."
   - **In a Home Screen web app** (`navigator.standalone`), which keeps its cookies apart from Safari's: "This icon
-    can't use Auster. Delete it, and use the Auster icon the profile added." The profile carries a Web Clip to
-    `https://<name>.local:<https port>/` that opens in Safari, `FullScreen` false, and the guide rewritten for v0.2.0
-    (section 16, criterion 6, which adds its obligations to T148) does not suggest Add to Home Screen. That the Web
-    Clip's page shares Safari's cookie is not measured (M3 was not pursued, though the profile on the iPhone carried
-    the Web Clip), and since 2026-12-09 nothing will measure it, so **the Web Clip comes out of the profile before the
-    release** (section 16, criterion 5), and these words with it.
+    can't use Auster. Delete it, and ask whoever runs the Mac to run `auster pair`." The guide rewritten for v0.2.0
+    (section 16, criterion 6, which adds its obligations to T148) does not suggest Add to Home Screen. Until 2026-12-10
+    the profile carried a Web Clip to the chat page; that its page shares Safari's cookie was never measured, and
+    nothing will measure it, so it was taken out (section 16, criterion 5).
 - **When the session is marked trusted,** `auster pair` swaps the trust code for **the pairing code**,
   `https://<name>.local:<https port>/pair#<code>.<fingerprint>`, with beside it: "Scan this with the device whose
   page asked for it. If it shows a warning about the connection, tap Go Back." The code is 128 random bits (as
@@ -625,7 +623,7 @@ written down as one document and has held through a release" (`SPEC.md`). This p
 - **The trust listener,** over plain HTTP at the old port, answering to `<address>:<old port>` and
   `<name>.local:<old port>`: `GET /` and `GET /start` (the trust page, `/` with no session, as v0.1's bookmarks
   ask), `GET /ping` (an image, for the name's probe), `GET /auster.mobileconfig` (the profile, made by the program
-  from `door/tls/root.crt`, the name and the port, with its Web Clip), `GET /auster.crt` (the root alone, DER, for
+  from `door/tls/root.crt` and the name), `GET /auster.crt` (the root alone, DER, for
   Android and computers), and nothing of the API;
 - **the HTTPS listener,** at `<name>.local:<https port>`: `GET /trusted?s=<session>&n=<counter>` (a 1×1 image,
   `no-store`); `GET /pair` (the pairing page) and `POST /pair` (JSON), the code for a credential; the API, the chat
@@ -933,7 +931,7 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
 | Plain HTTP on the HTTPS port | A plain HTTP GET to the HTTPS port, with a `Host` of the listener's, gets a 308 to `https://<name>.local:<https port>` with the same path and query; with a foreign `Host`, a refusal; a plain HTTP POST, and a GET carrying `Authorization`, a refusal whose words say to use `https://`, and the stub engine sees nothing; no response carries `Strict-Transport-Security` | (a) `door/`: the `Location` built from the request's `Host`; (b) `door/`: a POST redirected; (c) `door/`: a GET with `Authorization` redirected |
 | Another site, another name | A foreign `Host` is refused on each of the three listeners; a request from another origin (another port of the same host included) or with `null` is refused; a request other than GET or HEAD that carries the cookie, and a `POST /pair` that carries one, is refused with no `Origin`; a Bearer POST of `/v1/chat/completions` with no `Origin` and no cookie is answered; a navigation with `Sec-Fetch-Site: none` and no `Origin`, carrying the cookie, gets the chat page; a same-origin GET of `/v1/models` with no `Origin` passes; a GET carrying the cookie with `Sec-Fetch-Site: cross-site` that is not a navigation is refused; no permissive CORS header | (a) `door/`: the `Host` check removed; (b) `door/`: the `Origin` check removed; (c) `door/`: `Access-Control-Allow-Origin: *`; (d) `door/`: `Origin` required on GET; (e) `door/`: `Origin` required with Bearer |
 | No HSTS | No response on any listener carries `Strict-Transport-Security` | (a) `door/`: the header sent on HTTPS |
-| The trust listener | It serves `/`, `/start`, `/ping`, the profile and `/auster.crt` and nothing of the API; the profile holds the root and a Web Clip to `https://<name>.local:<https port>/` with `FullScreen` false; the trust code holds no pairing code, and no request to that listener ever carries one | (a) `door/`: the API reachable there; (b) `common/auster`: the code added to the trust link; (c) `door/`: the Web Clip's `FullScreen` true |
+| The trust listener | It serves `/`, `/start`, `/ping`, the profile and `/auster.crt` and nothing of the API; the profile holds the root and nothing else; the trust code holds no pairing code, and no request to that listener ever carries one | (a) `door/`: the API reachable there; (b) `common/auster`: the code added to the trust link; (c) `door/`: a Web Clip in the profile |
 | The cookie | `__Host-auster` with `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` and a `Max-Age` of 34560000, set again on a request when the device's `door/seen` is missing or its modification time is set back an hour, and not on the next request; `auster-local` on the loopback listener with `HttpOnly`, `SameSite=Lax` and `Path=/`, without `Secure` | (a) `door/`: no `Max-Age`; (b) `door/`: `Secure` on the loopback cookie; (c) `door/`: `SameSite=Strict`; (d) `door/`: the cookie set on every request |
 | The trust page's script | The scripts in the pages the program serves at `/start` and `/pair` are `door/trust.js` and `door/pair.js` byte for byte; the first, run under `osascript -l JavaScript` with stand-ins for `location`, `window`, `document`, `navigator`, `Image`, `setTimeout` and `setInterval`: loaded with session S it probes `/trusted?s=S`; with the hash changed to T and no `hashchange` fired, its next timed probe carries T, and with `hashchange` fired, a probe with T comes at once; while waiting it shows the time of its last check; with a user agent holding `FxiOS` or `CriOS` it shows the not-Safari words and makes no link to the profile; when trusted, it shows the link to the chat page; `door/pair.js`, under the same stand-ins and `fetch`, with `FxiOS` posts nothing and with Safari's user agent posts the code | (a) `door/`: the session cached at load; (b) `door/`: the not-Safari branch left out; (c) `door/`: the pairing page posting whatever the browser |
 | Labels | A `User-Agent` holding escape sequences gives a label from the fixed list and the time; an admin's label is kept; every label written or printed matches `AU_RE_LABEL` (section 8) | (a) `door/`: the `User-Agent` stored as the label |
@@ -978,8 +976,8 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
    app's own plan says (`phone-app.md`, section 12). v0.2.0 is not released before it. **No one is
    asked to add an iPhone or iPad through the browser as a check.** What that check was to find out about way A is
    settled so: its screens and words stand as built and as M2 recorded them; the Web Clip, which was to be opened on a
-   device and to come out of the profile if it was not already paired, has been opened on none, so it comes out before
-   the release, with "The trust listener" test's Web Clip assertions and the trust page's words for it. (d), two devices
+   device and to come out of the profile if it was not already paired, has been opened on none, so it came out
+   (2026-12-10), with "The trust listener" test's Web Clip assertions and the trust page's words for it. (d), two devices
    answering at once and one revoked leaving the other's answer to finish, moves to the app's check.
 6. The guide's Phones and iPads page rewritten for the two codes and the trust step, its pictures headed with the
    iOS version and date they were checked against; the obligations of `docs/plans/site.md`, section 9, and T148

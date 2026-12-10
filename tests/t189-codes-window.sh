@@ -48,7 +48,7 @@ win_gone() { # NAME WHEN -> the stub window of NAME had one program, and it has 
 AU_PAIR_CODE_SECS=3 pair_bg one
 S=$(session_in "$DW/win.one") || bad "the window was sent no trust code: $(cat "$DW/out.one")"
 grep -qxF "http://127.0.0.1:$LP/start#$S.$FP" "$DW/win.one" && ok "the window is sent the trust code's link" || bad "it was sent: $(cat "$DW/win.one")"
-grep -q "^Pairing a device for Household\. " "$DW/win.one" && grep -q "^On the device, open the Camera, " "$DW/win.one" && ok "with its words" ||
+grep -q "^Pairing a device for Household\. " "$DW/win.one" && grep -q "^On the device, point the Auster app at this code and hold it there\. No app? " "$DW/win.one" && ok "with its words" ||
   bad "its words: $(cat "$DW/win.one")"
 wait_in "$DW/out.one" "window of its own" > /dev/null
 same "$(cat "$DW/out.one")" "The code is in a window of its own on this Mac's screen. Keep both windows open until the device has paired." \
@@ -56,7 +56,7 @@ same "$(cat "$DW/out.one")" "The code is in a window of its own on this Mac's sc
 same "$(dc_trust "$S")" 200 "the device's probe of /trusted"
 C1=$(code_in "$DW/win.one") && ok "trusted, the window is sent the pairing code" || bad "no pairing code was sent"
 grep -qxF "https://$DNAME:$HP/pair#$C1.$FP" "$DW/win.one" && ok "its link" || bad "its link: $(grep 'pair#' "$DW/win.one")"
-grep -q "^The device trusts this Mac\. Now scan this code " "$DW/win.one" && ok "with its words" || bad "its words: $(cat "$DW/win.one")"
+grep -q "^The device trusts this Mac\. Now point the same device at this code\." "$DW/win.one" && ok "with its words" || bad "its words: $(cat "$DW/win.one")"
 C2=$(code_in "$DW/win.one" "$C1") && ok "and a fresh one when it expires" || bad "the expired code was not replaced"
 [ -n "$(cat "$DW/win.one.pids")" ] && kill -0 $(tail -n 1 "$DW/win.one.pids") 2> /dev/null && ok "the window stays open while it waits" || bad "the window ended early"
 same "$(find "$TMPDIR" "$DH" -type p 2> /dev/null)" "" "no pipe is left under a name"
