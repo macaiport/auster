@@ -2,9 +2,10 @@
 
 > **Status: a draft of 2026-12-11, reviewed the same day (four lenses) with the review's corrections folded in; section 3's
 > measurements were taken the same day (`docs/history.md`), with the measurement table checked beside them (owner,
-> 2026-12-11: "Yes, start now"), and their answers and that check's findings are folded in (second pass, below). Not yet
-> build-ready:** one fresh check of this second fold comes next, together with sections 5a and 5b, before the build; HD15
-> and HD16 are the owner's to decide, and two measurements wait for a real iPhone and a real model (section 3).
+> 2026-12-11: "Yes, start now"), and their answers and that check's findings are folded in (second pass, below). HD15 and
+> HD16 were then decided and HD16's measurement, HM6, taken and folded (third pass, below). **No decision is open. Not yet
+> build-ready:** one fresh check of the whole plan comes next, before the build; and measurements wait for a real iPhone and
+> a real model (section 3).
 > The Mac's side comes before the device's, which is chosen after the Mac's side is done (HD1). Tracking: `SPEC.md`,
 > Next, item 12. It is the first work after v0.2.0 (owner, 2026-12-10: "Right after v0.2.0"). Code is cited as it stands at
 > `cfeeade`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
@@ -76,6 +77,10 @@ such device (`mac-app.md`, MW14; section 6).
 - **The page tells of a new version itself.** It checks `sw.js` once a minute, and when it has changed it shows "Update
   available", "A new version is available. Reload to update." and a **Reload** button. Reload loads the new page at once,
   and text being typed is lost (HM2).
+- **The page's worker can be taken away without that prompt** (HM6). A `sw.js` whose `install` deletes every cache, calls
+  `unregister` and then fails, shows no prompt, loads nothing again and keeps typed text, in Safari and in macOS's web view.
+  WebKit keeps the old worker's record, with no copies, until the page is once loaded again in place; until then it passes
+  every request to the Mac.
 - **The engine serves `/` only gzipped.** Asked without `Accept-Encoding: gzip`, it answers 415. It sends no
   Content-Security-Policy.
 - **Kept answers are each device's own** (`docs/api.md`, section 6; `door/routes.go:227`): an answer still being written when a
@@ -110,13 +115,18 @@ The table below is the measurements as they were run, after the check of 2026-12
 **Still open, and when:** HM4's times, longest block and memory on the owner's iPhone over the home Wi-Fi, and HM3's two
 seconds there, in the devices' session before step 6 of section 9; HM5's comparison with a real model's rows, with `phone/test
 --page`, before step 5; and how often iOS ends the page's web process in the background, which only use will tell.
+**HM6 left three things unmeasured:** a real iPhone's Safari, and how long the old worker's record lingers there in ordinary
+use, which goes with the devices' session; Safari on the Mac, where the owner's own is not used, and macOS's web view stands
+for it; and an engine update that renames the page's files, which the next engine build's real-page tests are to cover
+(section 8, "The page's worker taken away").
 
 | | Measured | Where | Decides |
 |---|---|---|---|
 | HM1 | **Whether watching sees exactly what the page does.** For each action below, the three tables are copied before and after. The watcher runs in the page's own world, loaded by a `<script src>` straight after `<head>`. Its log of (table, id, write or delete) must equal the difference: none missed and none extra. An extra delete is the dangerous result. Actions: the page's start with its twelve migrations, and its start from the old database; merely opening a conversation; a new conversation; an answer as it is written, where "often enough" is a write of its row at least every 3 seconds; an edit; a new try; a rename; a pin; a group; one conversation deleted; all deleted; an import, and one of 80 messages; and as guards, which the page's own code does not do: an aborted transaction, a delete by key range, a cursor's update and delete, `clear`, `deleteDatabase`. The video of issue 27627 is tried once at each of two sizes. Three ways are measured side by side: watching IndexedDB's own calls; comparing sums of rows; and Dexie's `BroadcastChannel` named `x-storagemutated-1` with the window event of the same name, which pass when their key sets, resolved by one read after the commit, cover the difference. Also: the signal that the page's own start has finished. **Answer: watching the calls passed every action in both WebKits; the channel missed every guard; the start's signal is `LlamaUi.migration-state`; the page does not save an answer while it is written; the video did not empty the store** | macOS's WebKit and the simulator's; both passed | How the script learns what changed, and when it may first write (section 5) |
-| HM2 | **A device that already holds the page's service worker and its copy of `/`.** First: whether each kind of web view has a worker at all. The Mac's change is the one section 5 plans, `/` with the script's line and `sw.js` with the one revision beside `./` replaced, served together to a device holding `b12359`'s unchanged worker. Openings are counted until the device runs the new page: cold launches, where a pass is at most two; and, told separately, the app brought back to the front with its web process alive, and after that process was ended. The page's own "new version" prompt is recorded: its words, and what its button does while text is being typed. And: the worker keeps no copy of `/auster/v1/history.js` or of any answer under `/auster/v1/history/`, by reading `sw.js` and by one request. **Answer: the phone app's web view has no worker and runs the new page at its first cold launch; Safari and the Mac's web view at the second; none when only brought to the front with the page alive; the page's prompt shows within about a minute where there is a worker, and its Reload loses typed text; the worker keeps nothing under `/auster/`** | The app's web view in the simulator; the simulator's Safari, counted from the server's requests; a macOS `WKWebView` with a store of its own, which is what Auster's app on the Mac will hold (`mac-app.md`, MW14). The owner's own Safari is not used | How the script reaches devices paired before this release; what Auster does about the page's prompt (HD16) |
+| HM2 | **A device that already holds the page's service worker and its copy of `/`.** First: whether each kind of web view has a worker at all. The Mac's change is the one section 5 planned when this was measured (HD16 has since replaced it), `/` with the script's line and `sw.js` with the one revision beside `./` replaced, served together to a device holding `b12359`'s unchanged worker. Openings are counted until the device runs the new page: cold launches, where a pass is at most two; and, told separately, the app brought back to the front with its web process alive, and after that process was ended. The page's own "new version" prompt is recorded: its words, and what its button does while text is being typed. And: the worker keeps no copy of `/auster/v1/history.js` or of any answer under `/auster/v1/history/`, by reading `sw.js` and by one request. **Answer: the phone app's web view has no worker and runs the new page at its first cold launch; Safari and the Mac's web view at the second; none when only brought to the front with the page alive; the page's prompt shows within about a minute where there is a worker, and its Reload loses typed text; the worker keeps nothing under `/auster/`** | The app's web view in the simulator; the simulator's Safari, counted from the server's requests; a macOS `WKWebView` with a store of its own, which is what Auster's app on the Mac will hold (`mac-app.md`, MW14). The owner's own Safari is not used | How the script reaches devices paired before this release; what Auster does about the page's prompt (HD16) |
 | HM3 | **Rows written by the script, then the page loaded again.** Each kind shows whole, opens, and takes a new message: a plain conversation; one with an attachment; one with a branch whose `currNode` is off the default leaf; a group; a pin. Then: pull into the conversation that is open, do not reload, and edit a message (the page's edit and delete paths build `children` from memory). Then: a device that has never opened the page, where the script must make no database. All of it with `Content-Security-Policy: connect-src 'self'` on the page, and the page's own features tried once each under it. And the time from opening to the list showing, since a pull with news means a second load; in the simulator a fail is decisive and a pass provisional. **B is dropped** if a written row does not show whole or cannot take a message, if the unreloaded edit damages a conversation and no rule of the script's can prevent it, or if the script cannot avoid making the database. A slow second load, or a page feature that needs a wider policy, changes the design and does not drop B. **Answer: B stands. Every kind showed whole and took a message; a new message and an edit after an unreloaded pull kept both branches; the page's delete of a message also deleted what the pull had written under it, which one rule prevents (section 5, "Applying a pulled document"); no database before the page; no violation of the policy; the list in 140 to 210 ms** | macOS's WebKit and the simulator's | Whether the design stands at all (section 14) |
 | HM4 | **Size and time.** A conversation with a photo of about 10 MB (the door takes no chat request over 16 MiB, `door/engine.go:23`, its history included, so a second such photo on the same branch cannot be sent, nor a 20 MB video at all); two branches with such a photo each, about 27 MB, then ten short messages on one branch, since each save sends everything again; and three branches, about 40 MB, which the limit must refuse. First: whether anything makes a photo smaller before it is kept. "Fits" means that the page's web process makes the document and sends it to a throwaway path without being ended, and the page still answers a tap. Also the longest block of the page's main thread. **Answer: nothing makes the photo smaller; every case fitted, in both WebKits, with a longest block of 55 ms; each of the ten later saves sent 26.9 MB again; 32 MiB takes two photos and refuses three. The times over Wi-Fi, the block and the memory on a real iPhone are open** | macOS's WebKit and the simulator's, where a fail is decisive and a pass provisional: they have the Mac's processor and memory. The owner's iPhone, in the devices' session, for the pass | Section 5's size limit, and whether rows travel apart |
+| HM6 | **Whether a worker of Auster's own, answered for `sw.js`, takes the page's worker and its copies away without showing the page's prompt or loading the page again** (HD16). From a device holding `b12359`'s worker, with the page open and text typed: 135 s watched, past two of the page's checks; the open page used; four cold openings and one reload in place; `/` changed again; the Mac out of reach. Four workers: A, `skipWaiting` then unregister on `activate`; B, `install` deletes the caches, unregisters without waiting for it, and fails; Bw, B waiting for the unregister; C, an empty worker that stays. **Answer: B passes in both places. A loads the open page again and loses the text; C shows the prompt and keeps the copies; Bw stays "installing" for good. The phone app's web view asked for no `sw.js` and was not touched** | The simulator's Safari and a macOS `WKWebView` with a store of its own; the app's web view checked | What the door answers for `sw.js` (section 5) |
 | HM5 | **Whether `phone/test` can drive the real page with no model.** The suite's stub engine serves only `/` from a file today (`tests/stub-engine.pl:218-222`) and streams only `delta.content` (`:114`, `:211`). So: what it must serve (the page's folder: `/_app/immutable/*`, `sw.js`, `workbox-b3c04f83.js`, `manifest.webmanifest`, each gzipped with its ETag); which fields its stream must gain; then whether the page starts and takes a stubbed answer, a tool can type into the real page, press its button and read its list, and the rows match a real model's. **Answer: yes to serving and driving, through the front door, in both WebKits; the rows have `b12359`'s fields once the stream carries `id`, `model`, `timings` and `reasoning_content`. The comparison with a real model's rows is open: no model small enough is on the development Mac** | macOS's WebKit and the simulator's | Whether the real-page tests run at every `phone/test`, or only with a real model |
 
 ## 4. How history gets to the Mac and back: the choice
@@ -293,14 +303,15 @@ additions to version 1 of the API (`docs/api.md`, section 7), and `docs/api.md` 
 ### How the front door serves `/` and `sw.js`
 
 - **It asks the engine with `Accept-Encoding: gzip`,** since the engine serves `/` no other way, and it drops the device's
-  `If-None-Match` and `If-Modified-Since`, so that it always has the body to judge. It unpacks under a cap (32 MiB for `/`,
-  1 MiB for `sw.js`). `rewrite()` refuses a compressed answer today (`door/engine.go:231`); these two paths get their own
-  handling beside it.
+  `If-None-Match` and `If-Modified-Since`, so that it always has the body to judge. It unpacks under a cap of 32 MiB.
+  `rewrite()` refuses a compressed answer today (`door/engine.go:231`); `/` gets its own handling beside it. The engine is
+  never asked for `sw.js` on the HTTPS listener (below).
 - **The page's sha256 is of the unpacked `/` as the engine sent it,** not of what the door sends on.
 - **A listed page** gets one line straight after `<head>`: `<script src="/auster/v1/history.js?p=<that sha256>"></script>`. So
   the script runs before any of the page's own code, and names the page it came with. The door sends the page with its own
   `ETag`, `Content-Length` and `Content-Encoding` (gzipped again for a device that takes it), and adds
-  `Content-Security-Policy: connect-src 'self'`. `HEAD /` gets the same headers and no body. A conditional `GET /` is never
+  `Content-Security-Policy: connect-src 'self'` and `Cache-Control: no-cache`, so that with no worker every load asks the
+  Mac. `HEAD /` gets the same headers and no body. A conditional `GET /` is never
   answered 304 on the strength of the engine's page without the script.
 - **Why the policy.** A hostile answer that got past the page's own sanitizer and ran as script could otherwise send an
   account's whole history anywhere. With `connect-src 'self'` its requests reach only the Mac. It closes `fetch`, `XHR` and
@@ -308,46 +319,69 @@ additions to version 1 of the API (`docs/api.md`, section 7), and `docs/api.md` 
   section 6). HM3 found no violation in the page's own use and in nine of its features. What it shuts: an MCP server on
   another origin, reached from the page directly. Through the front door that does not work today either, since the door
   forwards no `/cors-proxy`.
-- **A page not listed** is sent on as the engine sent it, byte for byte, and so is its `sw.js`.
-- **`sw.js`.** For a listed page, the door replaces the one revision beside `./` with a hash of three things: the page's
-  sha256, the sha256 of `history.js`, and whether history is on or off. So a new script, or `auster history off` or `on`, makes
-  each device's browser install a new worker, which fetches `/` again. The door changes only an `sw.js` whose sha256 is the
-  one listed for that page.
-- **When the new page is the one a device runs** (HM2). The new worker waits until nothing uses the old one, or until the
-  person presses Reload on the page's own "Update available" prompt.
-  - **The app for iPhone and iPad** has no worker: it runs the new page at its next cold launch, or when iOS has ended its
-    web process. Brought back to the front with its page alive, it goes on with the page it has, and shows no prompt.
-  - **Safari, and Auster's app on the Mac,** have the worker: the new page at the second cold opening, or at once on the
-    prompt's Reload.
+- **A page not listed** is sent on as the engine sent it, byte for byte.
+- **`sw.js` is Auster's own, and takes the page's worker away** (HD16, decided 2026-12-11; HM6). On the HTTPS listener the
+  door answers `GET /sw.js` itself, with these bytes and no others, whatever page the engine serves, listed or not, and
+  whether history is on or off. They are embedded in the program as `door/sw.js`, sent as `application/javascript` with
+  `Cache-Control: no-cache`:
+
+  ```js
+  self.addEventListener("install", e => e.waitUntil((async () => {
+    for (const k of await caches.keys()) await caches.delete(k);
+    self.registration.unregister();
+    throw new Error("no worker");
+  })()));
+  ```
+
+  - **What it does.** The page registers `sw.js` at every load. This worker's `install` deletes every copy the page's
+    worker kept, unregisters, and then fails, so it never installs, never waits and never takes over. The page sees no new
+    version: no "Update available" prompt, no reload, and text being typed is kept.
+  - **The `unregister` is not awaited, and must not be.** Awaited, it waits for the install, which waits for it, and the
+    worker stays half-installed for good (HM6, Bw). A test holds the bytes (T200).
+  - **Why not another.** A worker that takes over at once (`skipWaiting`) makes the page load itself again, and the typed
+    text is lost. A worker that stays and does nothing waits behind the old one like any new worker, so the page shows its
+    prompt, and the old copies stay. Leaving the engine's worker alone leaves the prompt, whose Reload loses typed text, at
+    every engine update (HM2, HM6).
+  - **It never changes.** Since it never installs, nothing depends on its bytes changing: not a new script, not `auster
+    history off` or `on`, not an engine update.
+  - **The loopback listener passes the engine's own `sw.js`,** byte for byte, as it passes the engine's page: the Mac's own
+    browser is not changed (T200).
+- **When the new page is the one a device runs** (HM2, HM6): at its next load, since nothing on the device keeps a copy
+  of `/`.
+  - **The app for iPhone and iPad** never had a worker, and asks for no `sw.js`: the new page at its next cold launch, or
+    when iOS has ended its web process. Brought back to the front with its page alive, it goes on with the page it has.
+  - **Safari, and Auster's app on the Mac:** a device that still holds the engine's worker shows that worker's copy once
+    more, at its first opening after this release; the copies are deleted during that opening, and every load after it is
+    the Mac's page. A page left open goes on as it is until it is loaded again.
   - Until then the device runs the old page with the script that page names, which works as long as that page is still
     listed (below). `auster history off` does not wait for any of this: the script asks the state first.
-- **The page's prompt is a screen of the engine's that Auster's changes bring up,** about a minute after a new script or
-  `auster history off` or `on`, on every device with a worker; and its Reload loses text being typed (HM2). **What Auster
-  does about it is the owner's to decide (HD16).** Recommended there: the door answers `sw.js` with a worker of Auster's own,
-  which takes the page's worker and its copies away and keeps nothing. If HD16 is decided so, the bullet "`sw.js`" above
-  is replaced by that, the list's second field goes, and T200's clause on `sw.js` changes with it (section 8).
+- **What is left on such a device** (HM6). WebKit keeps the old worker's record, emptied, until the page is once loaded
+  again in place; ending the app or the browser does not clear it. It has no copies, so it passes every request to the Mac,
+  and Auster's worker unregisters it again at each load. One thing shows: with the Mac out of reach, Safari names a fetch
+  error ("FetchEvent.respondWith received an error") in place of its usual "couldn't connect to the server".
+- **The cost, as the owner accepted it:** in Safari and in Auster's app on the Mac the page no longer opens from a stored
+  copy when the Mac is out of reach. It could do nothing there but show the conversations the device holds.
 
 ### Only a page it knows
 
-The device must run only the page the script was tested with. Where there is a service worker (Safari, and Auster's app on
-the Mac; not the app for iPhone and iPad, HM2) it serves `./` from its own copy, so after an engine update a device can run
-the old page with whatever script the Mac serves now. Without a worker, a page left open over an update is the same case.
+The device must run only the page the script was tested with. A page left open over an engine update is an old page with
+whatever script the Mac serves now; so is the one opening at which a device still shows the engine's worker's copy (above).
 Hence:
 
-- **`door/history-pages`** is the list. Each line: `<sha256 of the unpacked />  <sha256 of sw.js>  <sha256 of
-  door/history.js>`. It is in `door/` because `//go:embed` cannot reach outside it, and because `common/frontdoor.src` is the
+- **`door/history-pages`** is the list. Each line: `<sha256 of the unpacked />  <sha256 of
+  door/history.js>`. The engine's `sw.js` is not on it, since the door never serves it where the script runs. It is in `door/` because `//go:embed` cannot reach outside it, and because `common/frontdoor.src` is the
   hash of `door/` alone (`tools/build-frontdoor:21`). The program embeds it. Bash reads `$AU_TREE/door/history-pages`.
 - **A line is made by a green run.** `phone/test`, green against the real page, prints the line for that page and the script
   as it stands. A person adds it to the file; a test writes no tracked file.
 - **The script is served only for a page it was tested with.** `GET /auster/v1/history.js?p=P` gives the working script only
-  when the list has a line whose first field is `P` and whose third is the sha256 of the script the program holds. For any
+  when the list has a line whose first field is `P` and whose second is the sha256 of the script the program holds. For any
   other `P`, or none, it gives a script that touches nothing and tells the Mac `unfit` with the code `page`.
 - **When the engine's own page is not listed,** no line is put in, the state is `off` with `page`, and `auster status` says:
   "Conversations are not being carried between devices: this engine's chat page is not one Auster has been tested with (page)."
   The release gate and a household's update both refuse an engine whose page is not listed (section 7), so this sentence should
   be seen only by someone who changed the engine by hand.
 - **Editing the script turns the suite red** until the real-page tests pass again: T205 requires, for every page a recipe pins
-  and every page a household may still run (a kept build, a rollback target), a line whose third field is the current script's
+  and every page a household may still run (a kept build, a rollback target), a line whose second field is the current script's
   sha256.
 
 ### On the device: the script
@@ -515,9 +549,9 @@ The owner's decisions are HD12, HD13 and HD14.
   - `auster pair NAME` asks only for the number, and makes the account when there is none, after a yes.
   - What it costs, from the App Store: a shared device is ten actions, the ninth pairing and the tenth Return at the
     question. A person's device is ten with the name typed on the command line, and eleven with it chosen after: the
-    person's number and Return, then the device's number and Return. **Eleven is over HD2's bar; whether that is accepted
-    for the unnamed way is the owner's to decide (HD15).** Recommended there: yes, with the guide and the update's words
-    teaching `auster pair NAME`, which stays at ten.
+    person's number and Return, then the device's number and Return. **Eleven is over HD2's bar, and is accepted for the
+    unnamed way** (HD15; owner, 2026-12-11: "Yes to both"). The guide and the update's words teach `auster pair NAME`,
+    which stays at ten.
   - It changes FD7's default (`front-door.md`, section 8) only in that the question is asked. A device nobody claims is the
     household's, as today.
 - **When `auster pair` is a button** (owner, 2026-12-11: "ultimately auster pair will be a button in the app interface on the
@@ -667,7 +701,8 @@ room noticed. It answers nothing else.
 - **What it costs, counted.** Adding a device from the App Store was nine actions (`phone-app.md`, section 4) under a bar of
   fewer than ten. Pairing itself stays nine, since the device chats without the number. A device that is to carry history adds
   one at the Mac, the number and Return, which makes ten. That is at the bar, not under it. HD2 is whether that is accepted.
-  With no name given, the question of whose device adds one more, eleven; HD15 is whether that is accepted for that way.
+  With no name given, the question of whose device adds one more: eleven, accepted for that way (HD15, decided
+  2026-12-11).
 - **What it does not stop:** someone in the room who pairs their own device and reads its number out to whoever is at the Mac,
   while the device that was meant says the code was used. The prompt's words name that sign.
 
@@ -722,8 +757,9 @@ conversation on the device, as the page's own code can.
 
 ## 7. What changes on the Mac
 
-1. **`door/`:** the store and the paths; `history.js` and `history-pages`, both embedded; the handling of `/` and `sw.js`
-   (unpacking, the script's line, the policy, the revision); `pin` made by `newDevice` (`door/records.go:256`) and for an old
+1. **`door/`:** the store and the paths; `history.js` and `history-pages`, both embedded; the handling of `/`
+   (unpacking, the script's line, the policy, `no-cache`); `door/sw.js`, embedded, answered for `/sw.js` on the HTTPS
+   listener in place of the engine's; `pin` made by `newDevice` (`door/records.go:256`) and for an old
    device at its first state; no `pin` for a `self` code, when the Mac's app is built (section 6); the check of
    `door/confirmed/` and `door/declined/` on every history request, and of `door/moves/` when a device asks its state, with
    the record written again for the move; the watch of the page's chat request, the start's marker and the open
@@ -793,10 +829,9 @@ A test that checks that something does **not** happen waits until it could have,
 counts, the disk's floor and the 30 days, as `AU_PAIR_SECS` does for bash's wait. T199 checks that no launchd file and no
 command of Auster's passes it.
 
-**If HD16 is decided as recommended,** T200's clause on `sw.js` becomes: "`sw.js` on the HTTPS listener is Auster's own
-worker, the same bytes whatever the engine serves, and on the loopback listener the engine's, byte for byte", with the
-mutant "the engine's `sw.js` passed on"; and `phone/test`'s table gains a row in the Mac's web view or Safari: a device
-holding `b12359`'s worker has none after one opening, shows no prompt, and loses no typed text.
+**Where the worker's row runs.** The app's web view has no worker, so `phone/test`'s row "The page's worker taken away"
+runs in a macOS web view with a store of its own, as `scripts/history/hm6.py` did with its harness. That harness is built
+by `phone/test` for this row alone and is no app of Auster's; when the Mac's app has its tests, the row moves there.
 
 | Test | Passes when | Mutants |
 |---|---|---|
@@ -807,13 +842,13 @@ holding `b12359`'s worker has none after one opening, shows no prompt, and loses
 | T197 Deleted, kept and back | A delete moves the file to `k/` and leaves a mark that holds kind, sha256 and number and no id. The change list gives `deleted` with a `name` and no `id`. A GET and a later PUT of that id get 410 with the mark's number. `auster history restore NAME` asks its yes, and then the document is listed again with a higher number and its mark is gone. A kept document past its days is removed and its mark stays | the file left in `c/`; no mark; the mark holding the id; a kept document served; never removed |
 | T198 With its account | `auster account add` makes the account's folders; `auster account remove` deletes that account's folder and no other, and its question tells it; the household's is refused. A PUT for an account whose folder is gone fails and makes no folder | the folder left; every account's deleted; the program making the folder |
 | T199 Names, sizes and identity | An id with a slash, dots, a percent escape or 65 characters is refused; a file's name is the id's sha256. Each gets its own refusal: no `Content-Type`; a body that is not JSON; a conversation row with another id; a message with another `convId`; a body over the limit; an account over each of its limits; the disk under its floor. The test flag is in no launchd file | the id as the file's name; no limit; identity not checked |
-| T200 How `/` is served | A listed page comes back with the script's line once, naming its sha256, with `connect-src 'self'`, the right `Content-Length`, and still unpacks; `HEAD /` has the same headers; a conditional `GET /` gets 200, never 304. `sw.js` has its one value changed, and the value differs after `auster history off` and after a changed script. `history.js?p=` gives the working script for a listed page and the idle one for any other. A page not listed, and the page on the loopback listener, come back byte for byte, with state `off` (`page`) and `auster status`'s sentence | the line always put in; `sw.js` untouched; the list not read; the script served for any `p`; a 304 passed on |
+| T200 How `/` is served | A listed page comes back with the script's line once, naming its sha256, with `connect-src 'self'`, the right `Content-Length`, and still unpacks; `HEAD /` has the same headers; a conditional `GET /` gets 200, never 304. **`sw.js` on the HTTPS listener is Auster's own worker,** byte for byte the file `door/sw.js`: the same for a listed page and one not listed, with history on and off, and after a changed script, and the stub engine is never asked for it; it is sent with `no-cache`. Its text is held to its three steps in order: every cache deleted, `self.registration.unregister()` called with no `await` and no `waitUntil` of its own, then the throw; and it has no `skipWaiting`, no `clients.claim` and no `fetch` handler. On the loopback listener `sw.js` is the engine's, byte for byte. `/` carries `no-cache`. `history.js?p=` gives the working script for a listed page and the idle one for any other. A page not listed, and the page on the loopback listener, come back byte for byte, with state `off` (`page`) and `auster status`'s sentence | the line always put in; the engine's `sw.js` passed on; `await` put before the unregister; `skipWaiting` added; Auster's worker served on loopback; the list not read; the script served for any `p`; a 304 passed on |
 | T201 An engine with another page | An update whose candidate serves a page not listed fails its test, exit 3, with the old build serving; the release gate refuses a registry whose recorded page has no line. **And the two halves together** (the gotcha of 2026-12-09, "Two halves tested against stand-ins"): the update's check and the front door judge the same bytes, both listed, and both not listed after one byte of the page changes | the check left out of the test; out of the gate; the driver hashing the gzipped bytes |
 | T202 The data root | `au_root_check` refuses a `history`, and a `door/moves`, that is not a folder of this account's; `auster remove` lists it and its question tells of everyone's history; `auster report` and `logs/door.log` hold no id, name or text of a conversation; an `unfit` with a code not on the list, or free text, is refused and written nowhere; Time Machine as HD5 decides; a file of format 2 is answered `newer` and left as it is | `history` left out of the list's message; an id logged; any `unfit` text kept; a newer file written over |
 | T203 Off and on | `auster history off`: the state is `off` (`switched-off`), the paths are refused, `/` comes without the line, the files are untouched; `on` puts it back | off deleting the files; off leaving the paths open |
 | T204 What the update does | It says section 5a's words, makes `history/`, its id and a folder for each person's account, and confirms no device | a device confirmed by the update; no folder made |
-| T205 The list | Every page a recipe pins, and every page a household may still run, has a line whose third field is the sha256 of the current `door/history.js`. The list the program holds is the file bash reads, line for line | the third field not compared; one line dropped from one copy |
-| T206 The store, in Go | Runs `go test` on `door/` with the Go that `tools/build-frontdoor` names: the file's name from an id; the second line; the number's comparison; **the race,** with a hook that pauses between reading the number and the rename, so that of two writes at once one is refused; the counter rebuilt; the script's line put in once, and not at all with no `<head>`; `sw.js` changed only when its sha256 is listed | no lock for an account; the line put in twice |
+| T205 The list | Every page a recipe pins, and every page a household may still run, has a line whose second field is the sha256 of the current `door/history.js`. The list the program holds is the file bash reads, line for line | the second field not compared; one line dropped from one copy |
+| T206 The store, in Go | Runs `go test` on `door/` with the Go that `tools/build-frontdoor` names: the file's name from an id; the second line; the number's comparison; **the race,** with a hook that pauses between reading the number and the rename, so that of two writes at once one is refused; the counter rebuilt; the script's line put in once, and not at all with no `<head>`; `/sw.js` answered from the embedded file without the engine asked | no lock for an account; the line put in twice |
 | T207 The script's pure parts | Under JavaScript for Automation with `tests/door-js.js`'s stand-ins, as T176 runs the pairing page's script. **The joining rule,** one case for each clause of section 5. **The store check,** with near misses: another name, another version, a table missing, a key changed; the start's marker with eleven of its twelve ids, with an id it does not know, and in another form; an address of another form. **The watcher's reduction:** a completed transaction's calls reported and an aborted one's not; a key range and a `clear` turned into the keys read; `clear` and `deleteDatabase` never a person's delete | one for each clause of the join (children not joined; the Mac's message always taken; a message deleted here brought back; the row's rule; `currNode` taken from the Mac); one for each clause of the check; an aborted transaction's calls counted; `clear` taken for deletes |
 
 Three existing mutant runners need to see these red. `tests/run.sh --mutants` already copies `door/` and builds it for a mutant
@@ -837,6 +872,7 @@ page's store itself, since the page's own writing is what is under test. Mutants
 |---|---|---|
 | Carried, whole | A conversation made on the first shows on the second at its next opening, with every message's text in order, opens, and takes a message that then shows on the first. A photo, a group, a pin and an edited message each show on the second | nothing pulled at the start; nothing sent; the attachment's field dropped; `currNode` not written; `g/` not pulled |
 | While open | The second is open: unused, it loads again by itself and shows the conversation; used, it shows the line, and the tap shows it; text being typed is never lost. While a slow answer is being written on it (the stub's 20 seconds, with no save between its start and its end), it does not load again until the answer ends | loaded again whenever; the line never shown; loaded again mid-answer; the chat request not watched |
+| The page's worker taken away | In a macOS web view that holds the engine's own worker and its copies (the stub serving the engine's `sw.js` first, then the front door in front), with the page open and text typed: for 135 seconds no "Update available", no load, the text kept, and a message sent meanwhile is answered. The next opening runs the Mac's page, with the script's line, and the worker's caches are gone. After one load in place no worker controls the page. With `await` before the unregister, the worker is still "installing" at the end, which is how T200's mutant is known to matter. With an engine build whose page's files have other names, when there is one: an open old page goes on, and the next load is the new page | the engine's `sw.js` passed on; `skipWaiting` added (the page loads again and the text is lost) |
 | The open conversation | The second has a conversation open, and the first adds a message to it: the second's store has none of it while that conversation is open, and the line shows. The second then deletes its own last message with the page's button: nothing the first wrote is deleted, on the device or on the Mac. Leaving the conversation, or the tap, shows the first's message whole. The same when both wrote and the join's result waits | a pull written into the open conversation; a held pull never written |
 | Before the page's start | On a device whose page has never started, and on one given the old database `LlamacppWebui`: the script writes nothing until the marker names all twelve, the page's own copy from the old database is whole, and it is then sent. A marker of another form: `start` is at the Mac within 40 seconds | written before the marker was complete |
 | A household device | The line shows at the top and stays after a tap; the tap shows the message with its steps, drawn over the page, and the page's store has no row of it; at the first new conversation of a day it opens by itself, once, and folds when typing starts; nothing is sent for 40 seconds. The page on the loopback listener has no line. Moved to a person at the Mac (T195's way, with the page left in front): the number shows within 40 seconds with nothing done on the device, and once confirmed the line is gone and its conversations are on the Mac | the line on a person's device; the message written into the store; opened at every new conversation; the state asked only at the page's start |
@@ -863,7 +899,8 @@ One piece of work after v0.2.0, ahead of the coding recipe (`SPEC.md`, the list 
 
 1. HM1 to HM5, with section 3 and section 12 checked beside them: **done, 2026-12-11** (`docs/history.md`).
 2. The answers and that check's findings folded: **done, 2026-12-11** (second pass, below). Then one fresh check of that
-   fold, the review's fold, sections 5a and 5b and the Mac app's decisions together; and HD15 and HD16 decided.
+   fold, the review's fold, sections 5a and 5b and the Mac app's decisions together. HD15 and HD16: **decided, 2026-12-11,**
+   and HD16's measurement, HM6, taken and folded (third pass, below). So the check that comes next is of the whole plan.
 3. The store and its paths: T192, T193, T197 to T199, T202, T206.
 4. Whose device, the move and the number: T194, T195.
 5. `phone/test`'s three test ways and its mutant runner; the stub engine serving the page's folder and the engine's stream.
@@ -881,8 +918,8 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 1. HM1 to HM5 measured and written into `docs/history.md`, and section 12's answers folded into this plan (done,
    2026-12-11; HM3 passed). The two that are open, HM4 on a real iPhone and HM5's real model, are taken before the steps of
    section 9 that wait for them, and their answers folded.
-2. This plan checked (`check it`), its fixes folded and the last fold checked, and HD15 and HD16 decided, before anything is
-   built.
+2. This plan checked whole once more (`check it`), its fixes folded and the last fold checked, before anything is built.
+   No decision is open.
 3. Section 8's tests pass, each mutant seen red, and the whole suite, `phone/test` and `phone/test --ipad` are green.
 4. The page of every engine build a recipe pins has its line in `door/history-pages`, printed by `phone/test` passing against
    it with the script as released, and the registry records each page's sha256 (T205).
@@ -893,12 +930,15 @@ The store alone changes nothing a household sees, so it can go to `main` first.
    - **Adding the second device,** at the Mac, from the screens' words, with `auster pair NAME` as the update's words and
      the guide teach it: at most ten actions, and the number typed right the first time. The count is written down beside
      `phone-app.md`'s nine.
-   - **The same with `auster pair` alone,** the person chosen at the question: at most eleven, if HD15 accepts eleven; the
+   - **The same with `auster pair` alone,** the person chosen at the question: at most eleven (HD15); the
      question of whose device is answered with no help, and the number shows on the device with nothing done on it.
    - **A household device.** Someone reads the shared line and its message and says, unprompted or asked once, what the
      device does not do. They are then moved to an account of their own by the message's steps.
-   - **The page's own "Update available" prompt,** if HD16 leaves it: it is met once during the check, and nobody loses
-     what they were typing or asks what it is.
+   - **No "Update available" prompt is met** on any device during the check, one in Safari among them that held the
+     engine's worker from before; a prompt seen is a fail (HD16).
+   - **The Mac out of reach, once,** in Safari on that device: what the screen then says is written down, since it may be
+     the fetch error of the old worker's lingering record and not Safari's usual words (section 5). The person is not
+     asked to make sense of it; if they ask what it means, the guide is to gain a sentence for it.
    - **The wrong number,** once, on purpose asked of them: they get from the Mac's words to the right one with no help.
    - **Carrying over.** They ask something on the first device and put it down as soon as the answer ends. On the second, from
      what its screen says alone: they find that conversation and ask the next thing in it. **At most three actions on the
@@ -920,7 +960,8 @@ The store alone changes nothing a household sees, so it can go to `main` first.
   `history/` is left as it is. `auster history on` picks up where it stopped.
 - **The update itself:** as any update, `auster rollback` until its check has passed (`front-door.md`, section 13). The release
   before this one passes over a `history/` folder it does not know, as long as only the Mac's user can write in it
-  (`common/auster:491`), and its page has no script; each device goes on with its own copy.
+  (`common/auster:491`), and its page has no script; each device goes on with its own copy. Its front door passes the
+  engine's own `sw.js` again, so in Safari the engine's worker and its prompt come back with it.
 - **A fault in the script found after release:** off at the Mac by the command above, then fixed by the next release.
 - **A device confirmed by mistake:** `auster device revoke`. It keeps what it already pulled (section 6).
 - **Conversations deleted by mistake, or by a fault:** `auster history restore NAME`, for 30 days.
@@ -944,7 +985,7 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 | HD13 | How a household device says it keeps nothing (section 5b) | **Decided: a thin line at the top of the chat page that stays** (owner, 2026-12-11). Its tap shows a fixed message from Auster over the chat, explaining accounts and offering the move |
 | HD14 | How a person moves from the household account to their own, and when the offer interrupts (section 5b) | **Decided (owner, 2026-12-11). The smaller way:** the message gives the steps (whoever runs the Mac types `auster pair` and the name; the person scans), and the device's conversations follow by themselves. The larger way, a request from the device and one yes at the Mac, only if the smaller proves fiddly. **The interrupt, both ways:** the line opens itself into the message once a day, at the first new conversation; and a note under each new conversation's first answer, which the model never reads. **The note is moved to a later build, after the ease check** (owner, 2026-12-11: "Moved"); this build has the line alone |
 | HD15 | **Decided (owner, 2026-12-11: "Yes to both"): as recommended.** `auster pair` with no name, and the person chosen at the question, is eleven actions from the App Store: one over the ten HD2 accepted | **Accept eleven for that way.** `auster pair NAME` stays at ten, and the update's words and the guide teach that one. The other ways: `auster pair` with no name never asks, which undoes HD12; or the question comes before the code, which makes every pairing wait on it |
-| HD16 | **Decided (owner, 2026-12-11: "Yes to both"): as recommended, once its measurement passes (HM6).** The engine's page shows its own "Update available" prompt on devices with a service worker (Safari, and Auster's app on the Mac; not the app for iPhone and iPad), about a minute after Auster changes the script or history is switched off or on, and after an engine update. Its Reload loses text being typed (HM2) | **The front door answers `sw.js` with a small worker of Auster's own that takes the page's worker and its copies away and keeps nothing.** Then no device shows the prompt, every device runs the page the Mac serves at its next load, as the phone app already does, and section 5's change to `sw.js` and the list's second field are not needed. The cost: in Safari the page no longer opens from its stored copy when the Mac is out of reach, where it could do nothing but show old conversations. One small measurement comes first: that taking the worker away does not itself show the prompt or load the page again. The other ways: leave the prompt, and tell of it in the guide; or have the script hide the prompt, which leans on one more thing of the page's |
+| HD16 | **Decided (owner, 2026-12-11: "Yes to both"): as recommended; its measurement, HM6, passed the same day, and section 5 has the worker's text.** The engine's page shows its own "Update available" prompt on devices with a service worker (Safari, and Auster's app on the Mac; not the app for iPhone and iPad), about a minute after Auster changes the script or history is switched off or on, and after an engine update. Its Reload loses text being typed (HM2) | **The front door answers `sw.js` with a small worker of Auster's own that takes the page's worker and its copies away and keeps nothing.** Then no device shows the prompt, every device runs the page the Mac serves at its next load, as the phone app already does, and section 5's change to `sw.js` and the list's second field are not needed. The cost: in Safari the page no longer opens from its stored copy when the Mac is out of reach, where it could do nothing but show old conversations. The measurement that came first, HM6, found the one worker of four that does it without the prompt or a reload, and what it leaves: the old worker's emptied record, until one load in place. The other ways: leave the prompt, and tell of it in the guide; or have the script hide the prompt, which leans on one more thing of the page's |
 
 **Decided (owner, 2026-12-11):**
 - HD1 and HD4 to HD10 as recommended ("accept the rest as noted"). With them T206, which puts `go test` into every run of
@@ -958,11 +999,11 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 - HD13: yes.
 - HD14: the smaller way to move; the line opening by itself once a day ("Yes, once a day"); and the note under each new
   conversation's first answer as well ("i also like 2 though"), then moved to a later build, after the ease check ("Moved").
+- HD15 and HD16, both raised by the second pass: as recommended ("Yes to both").
 
-**Two decisions are open: HD15 and HD16,** both raised by the second pass. What stands between this plan and its build:
-HM1 to HM5, which ran while v0.2.0 waited; then one check of this fold, the measurements' answers and sections 5a and 5b
-together, and those two decisions; then v0.2.0; then the build, with HM4's iPhone times and HM5's real model taken before
-the steps that wait for them (section 9).
+**No decision is open.** What stands between this plan and its build: one fresh check of the whole plan, with its three
+folds; then v0.2.0; then the build, with HM4's iPhone times and HM5's real model taken before the steps that wait for them
+(section 9).
 
 ## 12. What only a measurement can answer
 
@@ -974,8 +1015,9 @@ still has to say.
 | HM1: watching IndexedDB's calls gives exactly the difference, in both WebKits. **Yes** | **Holds.** The script as section 5 has it, with the watcher's four points there | If the `BroadcastChannel` way passes, that one. If neither: the script compares instead. At each round it works out a short sum of each conversation's rows and sends those whose sum changed. Then a conversation is taken for deleted when it is missing, so one more rule is built: when every conversation is missing at once, nothing is deleted on the Mac and all are pulled back, and the page's own "delete all" is then not carried |
 | HM1: the page saves an answer as it is written, at least every three seconds. **No:** once at its start and once at its end | "An answer is being written" is a message's row written in the last few seconds | **Holds.** The script watches the page's chat request instead, to know when an answer ends (section 5) |
 | HM1: the watcher can see the page's start finish, by a named signal. **Yes:** localStorage `LlamaUi.migration-state` | **Holds.** The script waits for that signal, and is `unfit` (`start`) when it has another form | The script waits for the database's version and a quiet store, or B is weighed again |
-| HM2: a device with the old worker runs the new page within two cold openings. **Yes:** two in Safari and the Mac's web view; the phone app has no worker, and one. Brought to the front with the page alive: never, in any | **Holds, unless HD16 chooses the other column for the prompt's sake.** `sw.js` with its one value changed; the old page runs with its own script until then (section 5) | The front door answers `sw.js` with a worker of its own that removes the old one and its copies. What that costs: the page no longer opens away from home from its stored copy. **Recommended under HD16,** not for the count but because the page's own prompt loses typed text |
-| HM2: the worker keeps no copy of the script or of a history answer. **Yes** | **Holds.** As written | The door's `sw.js` change also takes those paths out of what the worker keeps, or the worker is replaced as above |
+| HM2: a device with the old worker runs the new page within two cold openings. **Yes:** two in Safari and the Mac's web view; the phone app has no worker, and one. Brought to the front with the page alive: never, in any | `sw.js` with its one value changed. Not chosen, though the count passed: the page's own prompt would come with every change, and its Reload loses typed text (HD16) | **Holds, by HD16.** The front door answers `sw.js` with a worker of its own that removes the old one and its copies (section 5). What that costs: the page no longer opens away from home from its stored copy |
+| HM6: a worker of Auster's own takes the page's worker and its copies away with no prompt and no load. **Yes, with one of four,** in Safari and the Mac's web view; a real iPhone's Safari is open | **Holds.** The door answers `sw.js` with that worker's text, the unregister not awaited, and it never changes (section 5) | The prompt is left, and the guide is to tell of it; or the script hides it |
+| HM2: the worker keeps no copy of the script or of a history answer. **Yes** | **Holds,** and with HD16 no worker is left to keep anything | The worker is replaced as above |
 | HM3: rows the script wrote show whole, the unreloaded edit is safe, and the page starts clean on a new device. **Yes,** with one rule | **Holds.** B stands, with the rule that no pull is written into the conversation the page has open (section 5) | **B is dropped.** Section 14 |
 | HM3: the page works whole with `connect-src 'self'`. **Yes,** for all that was tried | **Holds.** The policy as written | The policy names what the page needs and no more; if that is "anything", it is left out and section 6 loses that protection, which the owner is told |
 | HM3: the list shows within about two seconds of opening, the second load counted. **Yes** on the Mac's processor (0.31 and 0.41 s for two loads); a real iPhone is open | **Holds, provisionally.** As written | The script pulls before the page's first read where it can, or shows the line in place of loading again |
@@ -1019,13 +1061,13 @@ What the review changed, and why. Each is folded into the sections above.
 **The page and the script**
 - The script's line names the page (`?p=`), and the door serves the working script only for a listed page: a device's worker
   can run an old page with a new script.
-- The list moved to `door/history-pages`, three fields a line, with T205: `//go:embed` and `frontdoor.src` see `door/` alone,
+- The list moved to `door/history-pages`, three fields a line (two since the third pass), with T205: `//go:embed` and `frontdoor.src` see `door/` alone,
   and an edit of the script must turn the suite red.
 - The release gate checks page hashes recorded in the registry, since it runs no engine. The update's check and the door's
   are tested on the same bytes (T201).
 - The door asks the engine for `/` gzipped, drops conditionals, and sends its own headers: the engine serves `/` no other way.
 - The `sw.js` revision is a hash of page, script and on or off, and the script does nothing when the state is `off`: so off is
-  immediate.
+  immediate. (The revision went in the third pass: the door answers `sw.js` itself.)
 - `connect-src 'self'` on a listed page, and three headers on history answers.
 - The script waits for the page's start, never makes or blocks the database, sends on leaving, and counts only a keyed,
   committed delete.
@@ -1084,7 +1126,7 @@ check before the build.
   twice. New `unfit` codes: `start`, `address`.
 - HM2: the app for iPhone and iPad has no worker; where one is, the new page comes at the second cold opening or on the
   page's own prompt, whose Reload loses typed text. Section 5 says when a device runs the new page. What Auster does about
-  the prompt is HD16, open. "Safari on the Mac" went: the owner's Safari is not measured.
+  the prompt was HD16, raised here and decided since. "Safari on the Mac" went: the owner's Safari is not measured.
 - HM3: B stands, with one rule, never a pull into the open conversation; it has its row in `phone/test`'s table. The policy
   holds; what it shuts is said.
 - HM4: the case of three photos on one branch could not be made (the door's 16 MiB) and became branches. 32 MiB stands.
@@ -1101,7 +1143,7 @@ check before the build.
   start"; T207 gains the marker, the address and the watcher's reduction; the ease check gains the unnamed way, a household
   device and the prompt.
 - The shared line is the script's, so it is not in the page `auster open` opens.
-- Eleven actions for the unnamed way is over HD2's bar: HD15, open. A shared device is counted as ten with its Return,
+- Eleven actions for the unnamed way is over HD2's bar: HD15, raised here and decided since. A shared device is counted as ten with its Return,
   where the draft said nine.
 - The update's words teach `auster pair NAME` alone, which makes the account.
 
@@ -1117,12 +1159,30 @@ check before the build.
 - `au_qr_leave` is called at `common/auster:2556`; the press by id is at `TestWays.swift:65`; the worker was seen in
   macOS's web view.
 
+### Third pass (2026-12-11): HD15, HD16 and HM6
+
+The owner decided HD15 and HD16 ("Yes to both"), and HD16's measurement, HM6, ran (`docs/history.md`, "HM6"). Folded:
+- **HD16 is the design.** Section 5: on the HTTPS listener the door answers `/sw.js` itself with Auster's own worker, whose
+  text is given, with its unregister not awaited, and why the three other workers were not chosen. The change to the
+  engine's `sw.js` revision is gone, and with it the list's field for `sw.js`: a line of `door/history-pages` has two
+  fields, and T205 compares the second. `/` is sent with `no-cache`. What is left on a device, and the cost, are said.
+- **Tests.** T200 holds the served bytes and the worker's three steps, with mutants for the engine's `sw.js` passed on, an
+  awaited unregister, `skipWaiting`, and Auster's worker on loopback. T206's clause follows. `phone/test`'s table gains
+  "The page's worker taken away", in a macOS web view.
+- **Sections 3 and 12** have HM6: its row, its answer, the column that holds for HM2, and what it left unmeasured (a real
+  iPhone's Safari, Safari on the Mac, an engine update that renames the page's files), each with where it is covered.
+- **The ease check** fails on any "Update available" prompt, and writes down what Safari says with the Mac out of reach.
+- **HD15's eleven** is accepted in section 5b, section 6's cost and criterion 6.
+- **The header, sections 9, 10 and 11** say that no decision is open and that one fresh check of the whole plan comes next.
+- **Rollback** says the engine's worker comes back with the release before.
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Model | Verified against | Verdict |
 |---|---|---|---|---|---|---|
 | 2026-12-11 | 1, full review | Design and facts; safety, privacy and ease; the tests; a builder's simulation | Four agents; blockers checked inline | Fable (three lenses), Opus (the builder's simulation) | `cfeeade` | The lenses': needs-rework twice, build-ready-with-fixes twice. Folded the same day; the fold is not yet checked |
-| 2026-12-11 | 2, the fold, the measurement table and the Mac app's decisions; then the measurements' answers folded | One: the fold both ways, code claims, section 3 and section 12, `mac-app.md` | One agent, read-only; the page's claims checked in `b12359`'s own files; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable | `7e2ff49` (no key path of code moved since `cfeeade`) | Before the measurements: build-ready-with-fixes for measuring, needs-rework for the build. This fold is not yet checked; HD15 and HD16 are open |
+| 2026-12-11 | 2, the fold, the measurement table and the Mac app's decisions; then the measurements' answers folded | One: the fold both ways, code claims, section 3 and section 12, `mac-app.md` | One agent, read-only; the page's claims checked in `b12359`'s own files; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable | `7e2ff49` (no key path of code moved since `cfeeade`) | Before the measurements: build-ready-with-fixes for measuring, needs-rework for the build. This fold is not yet checked; HD15 and HD16 were then open |
+| 2026-12-11 | 3, a fold only: HD15 and HD16 decided, HM6's answer | None: no lens; the fold's own two-sided grep and `tests/run.sh 148` | One agent | Fable | `4254a02` (no key path of code moved since `cfeeade`) | Not checked. One fresh check of the whole plan comes next, before the build |
 
 Key paths: `door/` (`routes.go`, `records.go`, `engine.go`, `main.go`, `pair.js`, `door_test.go`), `common/auster`
 (`au_cmd_pair`, `au_qr_leave`, `au_cmd_account_remove`, `au_device_forget`, `au_root_check`, `au_own_tree`, `au_cmd_open`,
