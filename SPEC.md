@@ -311,6 +311,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    is for people's own accounts; the household's devices carry nothing. The Mac's side comes first. The device's side is chosen
    after two measurements and a fresh look at llama.cpp's own draft of server storage. Its HD1 weighs this item's sentence on a
    script against a script used only in pages it was tested with. The owner's decisions are in its section 11.
+   **Its check and its measurements (HM1 to HM5) started on 2026-12-11, while v0.2.0 waits on the developer account**
+   (owner: "Yes, start now"); the build itself still comes after v0.2.0. The results go in `docs/history.md`, the throwaway
+   scripts in `scripts/history/`.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

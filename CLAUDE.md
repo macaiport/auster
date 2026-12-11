@@ -64,8 +64,8 @@ what is under way.
   apart from `tests/run.sh`. Run them when `phone/`, `door/` or `auster pair` changes.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
-- **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/` and `scripts/phase-4/` (see `docs/phase-1.md`,
-  `docs/phase-2.md`, `docs/phase-4.md`); `scripts/phase-4/devices.sh` runs the session with the devices, and `scripts/phase-4/m9.sh` the
+- **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/` and `scripts/history/` (see
+  `docs/phase-1.md`, `docs/phase-2.md`, `docs/phase-4.md`, `docs/history.md`); `scripts/phase-4/devices.sh` runs the session with the devices, and `scripts/phase-4/m9.sh` the
   throwaway app's (M9). `scripts/phase-4/codes.sh` shows `auster pair`'s codes on the real screen, with made-up links, and
   reads them back: run it, at an unlocked Mac, when `AU_WIN_JS` or `AU_QR_JS` changes, since no test opens a window.
 
@@ -95,7 +95,8 @@ what is under way.
   model files, keys made for tests, and run logs. Outside the repo because model files are 14 to 44 GB
   and the repo is public. It is not the data root; section B of the v0.1 plan decides that. Phase 2's
   first step uses it too (`runs/p2-first-step/`), and so do phase 3's measurements (`store/` for the coding
-  candidates, `runs/p3-*`, from 2026-12-02). Remove it when phases 2 and 3 no longer measure by hand.
+  candidates, `runs/p3-*`, from 2026-12-02), and so do the history plan's (`runs/hm-*`, from 2026-12-11: the engine's
+  page unpacked, and the browsers' stores). Remove it when phases 2 and 3 and the history plan no longer measure by hand.
 - **`~/Library/Developer/Auster/go/`**, Go on the development Mac (since 2026-12-04, the owner's yes): the
   toolchain in `go1.27.4/` (from go.dev, its sha256 checked), with `path/` and `cache/` beside it. Needed to
   build the front door (`docs/plans/front-door.md`, section 13a); households never get it. Outside the repo
