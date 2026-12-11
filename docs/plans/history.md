@@ -378,7 +378,9 @@ conversation goes on.
 - **A device shows one account.** When a device is paired again for another account on the same Mac, the conversations it had
   from the old account are taken off the device (they are on the Mac, under the old account). Whatever it had not yet sent
   stays on the device as its own and is never sent to the new account. The pairing page's words for that case (`door/pair.js:29`) gain: "This
-  device will then show that person's conversations in place of the ones it shows now."
+  device will then show that person's conversations in place of the ones it shows now." **From the household account it is
+  the other way:** it sent nothing, so every conversation on the device goes to the person's account once the device is
+  confirmed. That is how a person moves to an account of their own (section 5b).
 - **Another Mac, or Auster installed again,** is another store, with another `history/id`: nothing is taken off the device, and
   what it holds is sent to the new store as at a first confirmation (section 5a).
 - **A Mac restored from a backup** keeps its `history/id` and has a lower counter. When `state` gives a counter below the last
@@ -421,7 +423,7 @@ keep for now, but the plan should be for this to be a rarely used option". The o
 user profile - click here for more info", shown at the top all the time, or again with each new session.
 
 So a device on the household account keeps nothing beyond itself, and both ends say so: when it is paired, and while it is used.
-Ideas, being walked through with the owner (HD12, HD13):
+Ideas, being walked through with the owner (HD12, HD13, HD14):
 
 - **At the Mac, a person by default.** `auster pair` with no name asks whose device it is. It lists the accounts by number and
   adds two choices: a new person, by name, and "shared: nothing is remembered or carried to other devices". `auster pair NAME`
@@ -430,10 +432,28 @@ Ideas, being walked through with the owner (HD12, HD13):
   from the App Store eleven actions, or ten with the name typed on the command line. This changes FD7's default
   (`front-door.md`, section 8), which pairs for the household when no account is named.
 - **On the device, a line that stays.** On every household device the chat page has one thin line at its top, not closed by a
-  tap, with words such as "Shared device: Auster won't remember anything said here. Why?". The tap opens a short page from the
-  Mac: what an account of one's own gives (history on every device now, memory later), and how to get one (ask whoever runs the
-  Mac). The front door puts it in the page, so it shows in a browser as in the app, and changes with the Mac, not with an App
-  Store release. Its words get the guide's word pass before they are built.
+  tap, with words such as "Shared device: Auster won't remember anything said here. Why?". The front door puts it in the page,
+  so it shows in a browser as in the app, and changes with the Mac, not with an App Store release. Its words get the guide's
+  word pass before they are built.
+- **The tap explains it in the chat, and offers the move** (owner, 2026-12-11: "clicking the banner would cause an explanation
+  of how personalized accounts work directly in the chat and offer to help a user migrate maybe?").
+  - The explanation shows over the chat, as a message from Auster: what an account of one's own gives (history on every
+    device now, memory later), and that whoever runs the Mac can read what is kept there.
+  - It is fixed text from the Mac, not the model's answer. A local model can't be relied on to say true things about
+    Auster, and a fixed text costs no model run.
+  - It is drawn over the page and not written into the page's store, so it is not left in the device's conversations and
+    needs nothing of the page beyond a place to show.
+- **The offer to move, the smaller way first.** The message ends with the steps and one button:
+  - "If this is your own device: ask whoever runs the Mac to type `auster pair` and your name, then scan the code it shows."
+  - The device's conversations then go to the new account by themselves (section 5). Replacing a pairing on the same Mac is
+    already built: the pairing page asks first (`door/pair.js:29-30`).
+  - In the app, the button opens the scanner, as "Scan a code" on the app's icon does today. In a browser, it says to point
+    the Camera at the code.
+  - On a shared iPad it says not to, since every conversation on it would go to that one person.
+  - What it costs: nothing new on the Mac; the app's button needs an app release.
+- **The move, the larger way, for later if the smaller one proves fiddly.** The device sends a request with the person's name.
+  `auster status` and the next `auster pair` show it, and one yes at the Mac moves the device to that account, with the number
+  still typed. It saves the scan, and adds a path from the device to the Mac and a command that changes a device's account.
 - **A line that stays, rather than a box at each new conversation:** a box is closed unread after the second time, and stands
   between the person and the question each time. The line is there whenever someone wonders why Auster did not remember.
 - **A v0.2.0 household meets it at the update:** every one of its devices is on the household account, so every one shows the
@@ -723,7 +743,8 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 | HD10 | The limits: 32 MiB a conversation; 2 GB, 20,000 conversations and 100,000 marks an account; 2 GB free on the disk | **As written,** until HM4 and a household's use say otherwise |
 | HD11 | Whether a device is asked before it sends what it already holds | **Decided: not asked** (owner, 2026-12-11: "edge, low yield only likely during early version testing"). Section 5a says what that gives up. The fold had recommended one question, one tap |
 | HD12 | Whether `auster pair` with no name asks whose device it is, so that a person is the default and the household is chosen on purpose (section 5b) | **Yes.** It changes FD7's default. The cost: one more answer at the Mac when no name was typed |
-| HD13 | How a household device says it keeps nothing (section 5b) | **A thin line at the top of the chat page that stays,** with a tap to a short page from the Mac, rather than a box at each new conversation |
+| HD13 | How a household device says it keeps nothing (section 5b) | **A thin line at the top of the chat page that stays,** rather than a box at each new conversation. Its tap shows a fixed message from Auster over the chat, explaining accounts and offering the move |
+| HD14 | How a person moves from the household account to their own (section 5b) | **The smaller way:** the message gives the steps (whoever runs the Mac types `auster pair` and the name; the person scans), and the device's conversations follow by themselves. The larger way, a request from the device and one yes at the Mac, only if the smaller proves fiddly |
 
 **Decided (owner, 2026-12-11):**
 - HD1 and HD4 to HD10 as recommended ("accept the rest as noted"). With them T206, which puts `go test` into every run of
@@ -734,8 +755,8 @@ The store alone changes nothing a household sees, so it can go to `main` first.
   account was explained as an account like any other, not an admin's: the admin is whoever runs commands at the Mac.
 - HD11 as above.
 
-**Still open:** HD12 and HD13, from the owner's request that the household account be a rarely used option, said plainly when a
-device is paired and while it is used (section 5b).
+**Still open:** HD12, HD13 and HD14, from the owner's request that the household account be a rarely used option, said plainly
+when a device is paired and while it is used, with the tap explaining accounts in the chat and offering the move (section 5b).
 
 ## 12. What only a measurement can answer
 
