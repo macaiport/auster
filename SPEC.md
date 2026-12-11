@@ -311,7 +311,7 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    account; and moving each device's existing conversations in. The memory plan's night work already assumes conversations on the
    Mac (`docs/plans/local-layer.md`, M4b). **When: right after v0.2.0, ahead of the coding recipe** (owner, 2026-12-10: "Right
    after v0.2.0"). **Its plan is [`docs/plans/history.md`](docs/plans/history.md),** checked whole on 2026-12-11 and
-   build-ready-with-fixes, with one fitted re-check of the last fold to come and one decision open (HD17). History is for
+   build-ready-with-fixes after a fitted re-check (pass 5), its corrections folded; one decision is open (HD17). History is for
    people's own accounts; the household's devices carry nothing. The Mac's side comes first. Its HD1 weighs this item's
    sentence on a script against a script used only in pages it was tested with; the measurements (HM1 to HM6, in
    `docs/history.md`, scripts in `scripts/history/`) found the script's way sound. The owner's decisions are in its section 11.
