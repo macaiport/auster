@@ -24,7 +24,8 @@ and commands the front door answers in the chat, such as `/me` (both in `docs/pl
 under "Next" is the record of each. **Planned while v0.2.0 waits, built later:** the link to a provider's model, MCP and
 routing, rewritten onto the front door in [`docs/plans/agents-and-escalation.md`](docs/plans/agents-and-escalation.md)
 (owner, 2026-12-11: "Yes, plan it"); planning only, checked just before it is built, which is after the two above unless the
-owner reorders.
+owner reorders. And the window on the Mac, phase 7's launcher window, with pairing as its first button, in
+[`docs/plans/mac-app.md`](docs/plans/mac-app.md) (owner, the same day: "Yes, plan it"), on the same terms.
 
 ## Build Status
 
