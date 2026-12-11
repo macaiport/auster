@@ -110,7 +110,7 @@ How Auster speaks to a person, in Terminal, in a notification, in an alert or in
 
 The mark, the app icon and their colors, light and dark, are in [`docs/brand/`](brand/README.md). Its copy is
 taken from the website's, which is the original; the lettered logos stay with the website. The mark and the
-icon come under this repository's MIT license.
+icon come under this repository's MIT license. How the apps look is in [`docs/design-system.md`](design-system.md).
 
 **The guide's parts** (`site/`, `docs/plans/site.md` section 6), in the website's colors and system fonts, light
 and dark by the system's setting with no switch:

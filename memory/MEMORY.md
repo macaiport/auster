@@ -19,6 +19,7 @@ local memory for this project, which is never committed.
 ## Reference index
 - [../docs/concept.md](../docs/concept.md) — concept, recipe roster, capability matrix, roadmap, open questions
 - [gotchas.md](gotchas.md) — patterns and root causes; read the `##` headings, not the whole file
+- [../docs/design-system.md](../docs/design-system.md) — how the apps look: the pearl as the one accent, the mark, states, layout
 - [../docs/plans/](../docs/plans/) — v0.1 (the release), app, backup, site (the guide), withdrawn (U8), report,
   home-network, terminal, front-door, phone-app, history, mac-app, coders-companion, local-layer, agents-and-escalation; each carries its check
   verdict and, once built, an as-built header

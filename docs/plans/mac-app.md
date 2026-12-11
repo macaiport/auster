@@ -197,8 +197,9 @@ input, never as an argument (its T213). That screen is designed and checked with
 **Not shown:** a meter of memory in use. `auster status` and `auster report` hold the Mac's memory, the GPU limit and the
 people at a time, and nothing live; a meter would need something new on the server, and nothing in section 1 needs it.
 
-The look: the system's own fonts, colors and controls, light and dark, at every text size, read by VoiceOver, every button
-reachable from the keyboard; the icon from `docs/brand/app-icon/`.
+The look is [`docs/design-system.md`](../design-system.md)'s: the system's own fonts and controls with the pearl as the one
+accent, the mark in its named places, light and dark, at every text size, read by VoiceOver, every button reachable from the
+keyboard; the icon from `docs/brand/app-icon/`.
 
 ## 6. Where it runs, and how it talks to Auster
 
