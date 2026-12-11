@@ -71,6 +71,7 @@ for k, (raw, gz) in enumerate(found):  # the bundle's two files, which the list 
 missing = [n for n in names if n is None]
 if missing or len(set(names)) != len(names):
     sys.exit('unpack-page: %d files without a name, or a name twice' % len(missing))
+os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, 'files.tsv'), 'w') as t:
     for n, (raw, gz) in sorted(zip(names, found)):
         for kind, b in (('raw', raw), ('gz', gz)):

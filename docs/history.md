@@ -1,10 +1,10 @@
 # History: what the page does, measured before the build
 
 Findings for `docs/plans/history.md`, section 3, which are measured before the build's first commit (HM1 to HM5), and
-the answers they give to section 12. Measured 2026-12-11, by tool, on the development Mac, against build `b12359`'s
-own page. The scripts are in `scripts/history/`. The runs' folders are in `~/Library/Developer/Auster/phase-1/runs/`,
-named `hm*`, outside the repo. Nothing of the installed Auster was touched: not its engine, its front door, its data
-root or its apps.
+the answers they give to section 12; and HM6, the measurement its decision HD16 waits on. Measured 2026-12-11, by
+tool, on the development Mac, against build `b12359`'s own page. The scripts are in `scripts/history/`. The runs'
+folders are in `~/Library/Developer/Auster/phase-1/runs/`, named `hm*`, outside the repo. Nothing of the installed
+Auster was touched: not its engine, its front door, its data root or its apps.
 
 | | Status |
 |---|---|
@@ -13,6 +13,7 @@ root or its apps.
 | HM3 | **Measured** in macOS's WebKit and the simulator's. B stands, with one rule for the conversation that is open |
 | HM4 | **Measured for fit and responsiveness** in macOS's WebKit and the simulator's. Times over Wi-Fi, the longest block and memory on a real iPhone are open |
 | HM5 | **Measured in part.** The stub serves the real page and a tool drives it; the rows match once the stub's stream carries what `b12359`'s does. The comparison with a real model's rows is open: no model small enough is on this Mac |
+| HM6 | **Measured** in the simulator's Safari and macOS's WebKit, and the phone app checked. Of three workers tried, one passes: B, which deletes the page's copies and never installs. The other two lose typed text or show the prompt |
 
 ## Section 12's rows, answered
 
@@ -27,6 +28,7 @@ root or its apps.
 | HM3: the list shows within about two seconds of opening, the second load counted | **Yes:** two loads took 0.31 s on the Mac and 0.41 s in the simulator (the simulator's pass is provisional) | As written |
 | HM4: a 10 MB photo's conversation fits, is sent without blocking the page for more than about a tenth of a second, and three photos with ten messages after them do not make every save slow | **Fits and does not block, in both WebKits; the times over Wi-Fi are open.** The longest block was 55 ms; each save of a two-photo conversation is 27 MB again | Whole documents, as written, for now. A limit of 32 MiB takes two such photos and refuses three. Whether every save is slow needs the iPhone's times |
 | HM5: the stub engine can serve the real page, a tool can drive it, and its rows match a real model's | **Yes for the first two; the third is open.** Rows match `b12359`'s fields when the stub's stream carries `id`, `model`, `timings` and `reasoning_content` | Provisionally the first column: the real-page tests run at every `phone/test`, with a stub that sends those fields. It stands once a real model's rows have been compared, which is still to do |
+| HM6 (HD16): a worker of Auster's own takes the page's worker and its copies away without showing the prompt or loading the page again | **Yes, with B,** in Safari and the Mac's web view: no prompt in two of the page's checks, no reload, the typed text kept, and `/` from the Mac at every load after. A reloads the open page at the page's first check; C shows the prompt | The door answers `sw.js` with B's text (HM6 below), for every page, and it need never change. What is left on a device: WebKit keeps `b12359`'s registration, with no copies, until the page is once loaded again in place. Until then every request still goes to the Mac, and away from home Safari names a fetch error instead of its usual message |
 
 ## How it was measured
 
@@ -355,6 +357,133 @@ and the root.
   answer. **That is the comparison still open:** a real model's rows beside the stub's. No model small enough to run
   beside the household's engine is on this Mac, and none was downloaded.
 
+## HM6: taking the page's worker away (2026-12-11)
+
+**Answers** the measurement HD16 waits on (`docs/plans/history.md`, HD16, decided 2026-12-11 "once its measurement
+passes"): whether a worker of Auster's own, answered by the front door for `sw.js`, itself shows the page's prompt or
+loads the page again. Either would lose text being typed.
+- **The starting state:** a device holding `b12359`'s unmodified worker and its copies, with the page open, two
+  conversations (one with a picture), and text typed in the message box but not sent.
+- **Places:** the simulator's Safari (an iPad), and a macOS `WKWebView` with a store of its own. The phone app's web
+  view, which has no worker (HM2), is only checked.
+- **Workers tried,** each served as `sw.js` in place of the page's own:
+  - **A:** `install` calls `skipWaiting`; `activate` deletes every cache and unregisters. No `clients.claim`.
+  - **B:** `install` deletes every cache, unregisters, and then fails, so it never installs.
+  - **C:** no handler but an empty `install`: no fetch handler, no caching, never taking control. It stays registered.
+  - **Bw:** B with its unregister awaited. It was added to see whether that matters.
+
+**How** (`hm6.py`, runs `hm6-safari-A`, `-B`, `-C` and `hm6-mac-A`, `-B`, `-C`; `hm6-app-B`; and the short runs
+`hm6-safari-B-short`, `hm6-mac-B-short` and `hm6-mac-Bw-short`). No tool here reads Safari's page, so the page reports
+on itself:
+- `/` carries a probe's line, `<script src="/_app/hm/probe.js?g=1">`, from the very first load. So the worker's copy
+  of `/` carries it too.
+- Whenever `/` is meant to change, `g` changes. So the page's `g` tells which `/` it runs: the worker's copy (1) or the
+  Mac's (2, then 3).
+- Every 3 s the probe reports the page's state by a GET under `/_app/hm/`, which the front door forwards and the
+  stub logs:
+  - whether a worker controls it, and what `getRegistrations()` and `caches.keys()` list;
+  - whether the prompt's words are on the page;
+  - what is in the message box.
+- The probe also runs what the driver puts in `/_app/hm/cmd.js`. That is how text is typed, a message sent and
+  conversations opened, in Safari as in the harness.
+- Safari is opened with `xcrun simctl openurl` and photographed with `xcrun simctl io screenshot`. WebKit's own
+  record of registrations (`ServiceWorkerRegistrations*.sqlite3` and the scripts beside it) is read in the harness's
+  store and in the simulator device's data.
+
+The steps, for each worker, on an origin or a store of its own:
+1. The starting state, as above.
+2. The worker served, and `/` changed (g=2). Watched for 135 s, past two of the page's checks: the page asks for
+   `sw.js` at about 25 s and 85 s.
+3. The open page used: a message sent, the other conversation opened, the picture opened.
+4. Three cold openings.
+5. The page loaded again in place (`location.reload()`, its process kept), then a fourth cold opening.
+6. An engine update: `/` changed again (g=3) with the page open, watched for 70 s, then a cold opening.
+7. The front door stopped (the Mac out of reach), then a cold opening.
+
+| | A | B | C |
+|---|---|---|---|
+| The page's prompt, in 135 s (Safari / the Mac) | not seen; see the next row | **none** / **none** | shown at 28.6 s / 28.2 s, and still at 135 s |
+| The page loaded again by itself | **yes**, at the page's first check: 26.0 s / 25.5 s | **no** / **no** | no / no |
+| The typed text at 135 s | **lost** / **lost** | **kept** / **kept** | kept, under the prompt |
+| The page's copies after the check | deleted | deleted | kept: 67 entries, after every opening |
+| Worker and registration after three cold openings | none | none listed, but WebKit keeps `b12359`'s record (below) | C, active, kept |
+| `/` at each cold opening | from the Mac | from the Mac | from the Mac (C has no fetch handler) |
+| The Mac out of reach | Safari's usual "couldn't connect to the server" | the same, once the record is gone; before that, a fetch error (below) | the same as A: C has no fetch handler, so its kept copies are never used |
+
+**A loads the open page again.** At the page's first check, its worker took over the open page (`skipWaiting`).
+The page then loaded itself again, from the Mac, and the typed text was gone. In the bundle, the page listens for that
+takeover only once it has raised its own prompt (`onNeedRefresh`). So the prompt was raised too, for an instant that no
+3-second report caught. After that, A leaves nothing: no registration, no copies, no record in WebKit's store, and no
+worker at the next cold opening.
+
+**C shows the prompt.** C waits behind the old worker as any new worker does, and the page shows "Update available"
+for it; the screenshot shows the prompt beside the typed text. It also keeps the old copies, 67 entries, for good.
+
+**B passes.** Its text, as the front door would answer `sw.js`:
+
+```js
+self.addEventListener("install", e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) await caches.delete(k);
+  self.registration.unregister();
+  throw new Error("no worker");
+})()));
+```
+
+What B did, point by point, the same in Safari and the Mac's web view unless said:
+1. **No prompt** in 135 s, past two of the page's checks, nor in the 70 s of step 6. In Safari, the screenshot at
+   135 s shows the typed text and no prompt.
+2. **No reload.** One page from the change to the end of the wait, with the typed text still there.
+3. **The open page works without its copies.** At its first check the copies were deleted, and `getRegistrations()`
+   listed nothing. The old worker still controlled the page. With the typed text still there:
+   - a message was sent, and its chat request reached the engine;
+   - the other conversation opened;
+   - the picture showed, 64 pixels wide, and opened in its own view.
+   Nothing under `/_app/` was asked of the Mac.
+4. **The next cold opening ran the Mac's page:** `GET /` in the stub's log and g=2 in the page, at all four cold
+   openings. At the cold openings the bundle was not asked of the Mac. With the worker's caches empty, it can only
+   have come from WebKit's own HTTP cache, which the engine's `immutable` Cache-Control allows. The reload in place
+   (step 5) asked the Mac for it again.
+5. **What is left.**
+   - After one cold opening and after three: no registration listed, no cache, no prompt, and no words about working
+     offline.
+   - Each load asked for `sw.js` once (the page's own `register`), and B failed again. There was no loop: one page per
+     opening.
+   - **But the old worker lingers.** Each page was still controlled, and its navigation went through a worker.
+     WebKit's store still held one registration, with `b12359`'s two scripts beside it (6,829 and 21,669 bytes: `sw.js`
+     and its Workbox file).
+   - Why, as these runs show: unregistering hides a registration at once, but WebKit removes its record only when no
+     page uses it. Here every page was ended with its process, not closed.
+   - The lingering worker has no copies, so its fetch handler asks the Mac for everything. `/` came from the Mac every
+     time. The page's `register` meets it at each load, and B unregisters it again.
+   - **Loaded again in place once** (step 5), the page was no longer controlled. At the next cold opening, WebKit's
+     store held no record and no worker answered.
+   - **B's unregister must not be awaited.** Bw, which awaits it, stayed "installing" through 135 s and a cold opening:
+     the unregister waits behind the install, which waits for the unregister. The page asked for `sw.js` at its first
+     check and not at its second. Bw showed no prompt and deleted the copies, but it leaves a worker stuck
+     half-installed.
+6. **An engine update** changed `/` with the page open. In 70 s there was no prompt and no reload, and the next cold
+   opening ran the new `/` (g=3). B's text stayed the same throughout, as the door's would: since B never installs,
+   nothing depends on its text changing.
+7. **The Mac out of reach, which is the stated cost.**
+   - In Safari, after the lingering record was gone: "Safari can't open the page because it couldn't connect to the
+     server."
+   - While the record still stood (`hm6-safari-B-short`, after one cold opening): "Safari can't open the page", with
+     the error "FetchEvent.respondWith received an error: TypeError: Load failed". The Mac's web view failed the same
+     two ways: `NSURLErrorDomain -1005`, and `WebKitServiceWorker 0` while the record stood.
+   - Either way, the page does not open from a stored copy. With `b12359`'s worker it would have opened from that
+     copy (HM2).
+
+**The phone app's web view** (`hm6-app-B`, iPad) has no worker, and B did not touch it:
+- not one request for `sw.js`;
+- no prompt, and no reload;
+- the typed text kept;
+- every launch ran the Mac's `/` (g=2, then 3 after the update).
+
+**Not measured:**
+- A real iPhone's Safari, and Safari on the Mac.
+- How often a person's own reload, or a closed tab, clears the lingering record.
+- An engine update with new file names: there is one build here, so only `/` changed.
+
 ## What only a real device or the owner can answer
 
 - **HM4's times:** a 27 MB save over the home Wi-Fi from the owner's iPhone, the longest block there, and the web
@@ -362,6 +491,7 @@ and the root.
 - **HM3's two seconds on a real iPhone.** The simulator's pass is provisional.
 - **How often iOS ends the page's web process** in the background, which decides how often a device runs into HM2's
   last column and HM3's second load.
+- **HM6 in a real iPhone's Safari,** and how long the emptied registration lingers there in ordinary use.
 
 ## Removals
 
@@ -372,10 +502,13 @@ and the root.
   ended, and HM1's video requests afterwards.
 - **Servers.** Every stub, front door and proxy a run started was stopped at its end. None is running.
 - **The simulator's devices,** the iPhone and the iPad made for these measurements, were deleted with everything on
-  them, Safari's data among it (`hmsim.py delete`).
+  them, Safari's data among it (`hmsim.py delete`). HM6 made an iPad again and deleted it at its end.
 - **The Mac's harness:** its app (`runs/hm-build`) and its web data stores (`~/Library/WebKit/local.auster.hm.mac`,
-  825 MB) were deleted.
-- **The unpacked page** (`runs/hm-page`) was deleted; `unpack-page.py` makes it again.
+  825 MB after HM1 to HM5, 109 MB after HM6) were deleted, each time.
+- **The unpacked page** (`runs/hm-page`) was deleted, after HM5 and again after HM6; `unpack-page.py` makes it again.
+- **HM6's runs** keep their logs, the probe's reports in the stub's folder, the results (`hm6.json`) and Safari's
+  screenshots. A first run of B on the Mac, before the reload in place and WebKit's record were added, was deleted;
+  `hm6-mac-B-short` measures what it showed.
 - **Earlier tries** of HM1 and HM3 on the Mac, before their drivers were fixed, were deleted. The runs named above are
   kept, under `~/Library/Developer/Auster/phase-1/runs/`. They go with that folder, when phases 2 and 3 no longer
   measure by hand (`CLAUDE.md`).
