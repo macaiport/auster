@@ -377,11 +377,10 @@ conversation goes on.
   the Mac is out of reach.
 - **A device shows one account.** When a device is paired again for another account on the same Mac, the conversations it had
   from the old account are taken off the device (they are on the Mac, under the old account). Whatever it had not yet sent
-  stays on the device and is asked about (section 5a). The pairing page's words for that case (`door/pair.js:29`) gain: "This
+  stays on the device as its own and is never sent to the new account. The pairing page's words for that case (`door/pair.js:29`) gain: "This
   device will then show that person's conversations in place of the ones it shows now."
 - **Another Mac, or Auster installed again,** is another store, with another `history/id`: nothing is taken off the device, and
-  nothing leaves it until the person says yes on the device (section 5a). That also protects against a false Mac of the same
-  name (`phone-app.md`, line 219).
+  what it holds is sent to the new store as at a first confirmation (section 5a).
 - **A Mac restored from a backup** keeps its `history/id` and has a lower counter. When `state` gives a counter below the last
   one the device saw, the script starts again from nothing: it forgets its numbers, pulls everything, and sends everything it
   holds that was carried before. So the Mac is filled again from the devices. What is lost: marks made after the backup. A
@@ -394,15 +393,14 @@ conversation goes on.
 
 ## 5a. What a device already holds
 
-- **One rule.** The script sends, with nothing asked, only a conversation made on this device while it was confirmed for this
-  account on this store. Every other conversation it finds in the page's store is asked about once, over the page, before any
-  of them is sent: "This iPhone holds 12 conversations that are not on the Mac. Carry them over for Sam, to show on Sam's
-  other devices?" with **Carry them over** and **Not these**. Not these marks them as kept on this device; they stay on it and
-  are never sent. New conversations are carried either way.
-- **That one question covers four cases:** a device that made conversations before this release, or while it was on the
-  household account; a device that meets another store; a device paired again for another account with conversations it had
-  not sent; and a device whose notes were lost while the page's rows remain. In the last, the script cannot know what was
-  marked as kept on this device, so it asks again rather than sending.
+- **Sent with nothing asked** (HD11, owner, 2026-12-11: "edge, low yield only likely during early version testing"). When a
+  device of a person's account is first confirmed, the script sends every conversation in the page's store, then each new one.
+  Pairing that device to that person was the choice. Not sent: a conversation over the limit, and those a device kept from
+  another account (section 5).
+- **What that gives up, knowingly:** conversations made on a device before it had an account of its own go to that account; a
+  device that meets another store (another Mac, Auster installed again, or a false Mac of the same name, `phone-app.md`, line
+  219) sends what it holds to that store, as the app already accepts for the conversations on the device; and a device whose
+  notes were lost sends what it holds again, those it kept from another account among them.
 - **A device of the household account** carries nothing and is asked nothing (HD3). Its state is `off` with `household`.
 - **Every device of v0.2.0 is in the household account** unless someone made accounts: `auster pair` pairs for the household
   when no account is named (`common/auster:2490`). So the update that brings history says, once, at the Mac: "Conversations
@@ -613,8 +611,8 @@ page's store itself, since the page's own writing is what is under test. Mutants
 | The store emptied | With the app ended, the database's folder is removed, in two forms: both databases gone; and `LlamaUi` alone gone with `AusterHistory` kept. Each time the Mac keeps everything and the device gets it back | missing taken for deleted |
 | Both write | Both write in one conversation before either pulls: both messages are in both, as two branches | the second write dropped; the first written over |
 | A device that never opened the page | The script makes no database; after the page's first start the account's conversations arrive. With the database never appearing, `db-missing` is at the Mac within 40 seconds | the database made by the script; written before the page's start finished |
-| The question | A device with conversations from before: asked once, with the count; nothing is on the Mac after 40 seconds unanswered; Not these keeps them off the Mac and still carries a new one. The same question for another store (another `history/id`), and again when `AusterHistory` alone is removed. A household device is asked nothing and sends nothing | sent before the answer; another store taken for this one; kept-here ones sent after the notes were lost |
-| Another account | Paired again for another: the old account's conversations leave the device, an unsent one stays and is asked about, the new account's show | the old ones sent to the new account; the old account's conversations left on the device |
+| Moving in | A device with conversations from before, first confirmed: every one is on the Mac within 40 seconds, with nothing asked. The same for another store (another `history/id`). A household device sends nothing after 40 seconds | only those made since confirmation sent; another store taken for this one; a household device's sent |
+| Another account | Paired again for another: the old account's conversations leave the device, an unsent one stays on the device and is not sent to the new account, the new account's show | the old ones sent to the new account; the old account's conversations left on the device |
 | Not confirmed | The number shows on the pairing page and over the chat page, with the line's words; a conversation made while waiting arrives once the Mac confirms. Declined: the line goes | what was refused while waiting counted as sent |
 | A page it does not know | The store's version changed by the test: the script touches nothing, shows its line, and `auster status` says why. And an old cached page with a new script: the device runs the idle script, and the Mac has `unfit` (`page`) | the check left out; `p` not sent |
 | Too large | A conversation over the limit stays on its device with its line; the others carry | the others stopped too |
@@ -694,7 +692,12 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 | HD8 | What the admin can read | **Everything, told plainly** by the guide, by `auster account add` and on the person's own device; no encryption beyond FileVault, so that night work can read (`local-layer.md`, M4a) |
 | HD9 | Devices paired before this release | **No special path.** One on a person's account shows the number's line like a new device and is confirmed with `auster device confirm`. The probe device is never confirmed. The other way: one yes at the Mac for a list of them, which confirms whatever is on the list |
 | HD10 | The limits: 32 MiB a conversation; 2 GB, 20,000 conversations and 100,000 marks an account; 2 GB free on the disk | **As written,** until HM4 and a household's use say otherwise |
-| HD11 | **New.** What a device already holds is asked about once before it is sent (section 5a), on a person's device too | **Yes: one question, one tap.** It is the same question that guards another Mac, a false Mac and lost notes, so it costs no second mechanism. The other way: a person's device sends what it holds with nothing asked, and the question is kept for another store alone; then a device whose notes were lost sends what the person had chosen to keep on it |
+| HD11 | Whether a device is asked before it sends what it already holds | **Decided: not asked** (owner, 2026-12-11: "edge, low yield only likely during early version testing"). Section 5a says what that gives up. The fold had recommended one question, one tap |
+
+**Decided (owner, 2026-12-11):** HD1 and HD4 to HD10 as recommended ("accept the rest as noted"), and with them T206, which
+puts `go test` into every run of `tests/run.sh`, so the development Mac's Go is needed for every run. HD11 as above. **Still
+open:** HD2 (the owner asked why ten, given that pairing is the app and the code) and HD3 (the owner asked whether the
+household account is an admin's).
 
 ## 12. What only a measurement can answer
 
