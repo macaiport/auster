@@ -20,7 +20,7 @@ local memory for this project, which is never committed.
 - [../docs/concept.md](../docs/concept.md) — concept, recipe roster, capability matrix, roadmap, open questions
 - [gotchas.md](gotchas.md) — patterns and root causes; read the `##` headings, not the whole file
 - [../docs/plans/](../docs/plans/) — v0.1 (the release), app, backup, site (the guide), withdrawn (U8), report,
-  home-network, terminal, front-door, phone-app, history, coders-companion, local-layer, agents-and-escalation; each carries its check
+  home-network, terminal, front-door, phone-app, history, mac-app, coders-companion, local-layer, agents-and-escalation; each carries its check
   verdict and, once built, an as-built header
 - [../docs/conventions.md](../docs/conventions.md) — where things go on the Mac, the words, the look
 - [../docs/release.md](../docs/release.md) — the rulesets and each release's steps
