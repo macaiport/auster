@@ -21,7 +21,9 @@ Beside it, for its date: the README by 2026-12-16 (Next, 8).
 the app's buttons, and the link on the trust page; the pairing page following the device's text size; what to borrow from
 Hermes Agent; the power cut; Spotlight in a fresh account; U8's criterion 8; pairing from a button in Auster's app on the Mac,
 and commands the front door answers in the chat, such as `/me`, and the note under a household conversation's first answer
-(owner, 2026-12-11: "Moved", after history's ease check) (all three in `docs/plans/history.md`, section 5b). The long list
+(owner, 2026-12-11: "Moved", after history's ease check) (all three in `docs/plans/history.md`, section 5b); voice (owner,
+2026-12-11, asking how feasible): the device's own dictation and reading aloud first, a hands-free voice mode in the app later,
+both on the device so nothing spoken leaves it; video beyond a photo or a short clip waits for local models that can watch. The long list
 under "Next" is the record of each. **Planned while v0.2.0 waits, built later:** the link to a provider's model, MCP and
 routing, rewritten onto the front door in [`docs/plans/agents-and-escalation.md`](docs/plans/agents-and-escalation.md)
 (owner, 2026-12-11: "Yes, plan it"); planning only, checked just before it is built, which is after the two above unless the
