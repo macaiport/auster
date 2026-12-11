@@ -413,6 +413,35 @@ conversation goes on.
   household would have to be walked through, for conversations made with an alpha. The release's notes say where they are. The
   smaller thing, if the owner wants their own: a button on the trust page that saves them as a file the chat page can import.
 
+## 5b. The household account, made rare
+
+Owner, 2026-12-11: "if a person sets up a userless account, it needs to be clear in the process that no context will develop,
+no memories form, none of the useful things the system is designed to do. it's like having an AI with dementia. it's fine to
+keep for now, but the plan should be for this to be a rarely used option". The owner also suggested a banner in the app, "No
+user profile - click here for more info", shown at the top all the time, or again with each new session.
+
+So a device on the household account keeps nothing beyond itself, and both ends say so: when it is paired, and while it is used.
+Ideas, being walked through with the owner (HD12, HD13):
+
+- **At the Mac, a person by default.** `auster pair` with no name asks whose device it is. It lists the accounts by number and
+  adds two choices: a new person, by name, and "shared: nothing is remembered or carried to other devices". `auster pair NAME`
+  asks nothing more, and makes the account when there is none, after a yes. So the household account is chosen on purpose, with
+  its cost said at that moment. What it costs: one more answer at the Mac when no name was typed, which makes adding a device
+  from the App Store eleven actions, or ten with the name typed on the command line. This changes FD7's default
+  (`front-door.md`, section 8), which pairs for the household when no account is named.
+- **On the device, a line that stays.** On every household device the chat page has one thin line at its top, not closed by a
+  tap, with words such as "Shared device: Auster won't remember anything said here. Why?". The tap opens a short page from the
+  Mac: what an account of one's own gives (history on every device now, memory later), and how to get one (ask whoever runs the
+  Mac). The front door puts it in the page, so it shows in a browser as in the app, and changes with the Mac, not with an App
+  Store release. Its words get the guide's word pass before they are built.
+- **A line that stays, rather than a box at each new conversation:** a box is closed unread after the second time, and stands
+  between the person and the question each time. The line is there whenever someone wonders why Auster did not remember.
+- **A v0.2.0 household meets it at the update:** every one of its devices is on the household account, so every one shows the
+  line, which is the point. The update's words at the Mac (section 5a) say how to give each person an account.
+- **For the memory plan, not decided here:** FD6 says that when memory comes, a shared device "sees only what the household
+  shares", and `local-layer.md` imagines plans shared with everyone. The owner's words above say that on the household account
+  no memories form. Whether it may still read what the household shares is for the memory plan to settle.
+
 ## 6. What it protects, and what it does not
 
 **The number at pairing** (HD2). Today the first device to post a pairing code gets it (`door/routes.go:385`); the device that
@@ -693,11 +722,20 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 | HD9 | Devices paired before this release | **No special path.** One on a person's account shows the number's line like a new device and is confirmed with `auster device confirm`. The probe device is never confirmed. The other way: one yes at the Mac for a list of them, which confirms whatever is on the list |
 | HD10 | The limits: 32 MiB a conversation; 2 GB, 20,000 conversations and 100,000 marks an account; 2 GB free on the disk | **As written,** until HM4 and a household's use say otherwise |
 | HD11 | Whether a device is asked before it sends what it already holds | **Decided: not asked** (owner, 2026-12-11: "edge, low yield only likely during early version testing"). Section 5a says what that gives up. The fold had recommended one question, one tap |
+| HD12 | Whether `auster pair` with no name asks whose device it is, so that a person is the default and the household is chosen on purpose (section 5b) | **Yes.** It changes FD7's default. The cost: one more answer at the Mac when no name was typed |
+| HD13 | How a household device says it keeps nothing (section 5b) | **A thin line at the top of the chat page that stays,** with a tap to a short page from the Mac, rather than a box at each new conversation |
 
-**Decided (owner, 2026-12-11):** HD1 and HD4 to HD10 as recommended ("accept the rest as noted"), and with them T206, which
-puts `go test` into every run of `tests/run.sh`, so the development Mac's Go is needed for every run. HD11 as above. **Still
-open:** HD2 (the owner asked why ten, given that pairing is the app and the code) and HD3 (the owner asked whether the
-household account is an admin's).
+**Decided (owner, 2026-12-11):**
+- HD1 and HD4 to HD10 as recommended ("accept the rest as noted"). With them T206, which puts `go test` into every run of
+  `tests/run.sh`, so the development Mac's Go is needed for every run.
+- HD2 as recommended: ten actions from the App Store, at the bar and not under it ("yes", after it was explained that the tenth
+  is the number typed at the Mac, and that a device with the app already takes four).
+- HD3 as recommended for now: devices of the household account carry nothing ("it's fine to keep for now"). The household
+  account was explained as an account like any other, not an admin's: the admin is whoever runs commands at the Mac.
+- HD11 as above.
+
+**Still open:** HD12 and HD13, from the owner's request that the household account be a rarely used option, said plainly when a
+device is paired and while it is used (section 5b).
 
 ## 12. What only a measurement can answer
 
