@@ -19,7 +19,9 @@ Beside it, for its date: the README by 2026-12-16 (Next, 8).
 
 **After v0.2.0, not before:** first, a person's history kept on the Mac (Next, 12); then the coding recipe (phase 3); the App Store, and with it Apple's accessibility audit, the tests that press
 the app's buttons, and the link on the trust page; the pairing page following the device's text size; what to borrow from
-Hermes Agent; the power cut; Spotlight in a fresh account; U8's criterion 8. The long list under "Next" is the record of each.
+Hermes Agent; the power cut; Spotlight in a fresh account; U8's criterion 8; pairing from a button in Auster's app on the Mac,
+and commands the front door answers in the chat, such as `/me` (both in `docs/plans/history.md`, section 5b). The long list
+under "Next" is the record of each.
 
 ## Build Status
 
