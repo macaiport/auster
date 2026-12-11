@@ -124,6 +124,9 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Root cause:** none; the gate worked. Every "the guide says, asks, never" line in a plan needs a row in
   `docs/plans/site.md` section 9, with a phrase on one line and a word the page's marked element holds.
 - **Prevention:** run `tests/run.sh 148` after writing any plan; add the row in the same commit.
+- **Again 2026-12-11:** the first draft of `docs/plans/history.md` held two such lines. A review agent's run caught them before
+  any commit. T148 reads `docs/plans/*.md` whether tracked or not, so a brief for an agent that drafts or folds a plan allows,
+  and asks for, `tests/run.sh 148`.
 
 ### A grader that checks only the start of an answer passes the wrong ones (2026-11-26)
 - **Symptom:** carrying `quiz.py` over to JavaScript "exactly" carried over its `yesno` rule,
