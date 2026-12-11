@@ -481,7 +481,9 @@ Ideas, being walked through with the owner (HD12, HD13, HD14):
      earlier conversation. It costs nothing to build, but a local model says it at the wrong times or wrongly.
 
   **Decided: the first and the second, both** (owner, 2026-12-11: "Yes, once a day", then "i also like 2 though"). Not the
-  third. What the second takes:
+  third. **The second is moved to a later build, after the ease check** (owner, 2026-12-11: "Moved"): the check of that day
+  found it needs the front door to edit a streamed answer and strip it from every later request, which nothing does or tests
+  yet. This build has the first alone. What the second takes, kept for that build:
   - The front door knows a new conversation by its request: one person's message and no answer before it.
   - It adds the note at the end of the model's streamed answer, before the stream ends. It is fixed text, given the guide's
     word pass like the line.
@@ -792,7 +794,7 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 | HD11 | Whether a device is asked before it sends what it already holds | **Decided: not asked** (owner, 2026-12-11: "edge, low yield only likely during early version testing"). Section 5a says what that gives up. The fold had recommended one question, one tap |
 | HD12 | Whether `auster pair` with no name asks whose device it is, so that a person is the default and the household is chosen on purpose (section 5b) | **Decided: yes, asked once the code is taken, and not answering keeps the device on the household account** (owner, 2026-12-11) |
 | HD13 | How a household device says it keeps nothing (section 5b) | **Decided: a thin line at the top of the chat page that stays** (owner, 2026-12-11). Its tap shows a fixed message from Auster over the chat, explaining accounts and offering the move |
-| HD14 | How a person moves from the household account to their own, and when the offer interrupts (section 5b) | **Decided (owner, 2026-12-11). The smaller way:** the message gives the steps (whoever runs the Mac types `auster pair` and the name; the person scans), and the device's conversations follow by themselves. The larger way, a request from the device and one yes at the Mac, only if the smaller proves fiddly. **The interrupt, both ways:** the line opens itself into the message once a day, at the first new conversation; and a note under each new conversation's first answer, which the model never reads |
+| HD14 | How a person moves from the household account to their own, and when the offer interrupts (section 5b) | **Decided (owner, 2026-12-11). The smaller way:** the message gives the steps (whoever runs the Mac types `auster pair` and the name; the person scans), and the device's conversations follow by themselves. The larger way, a request from the device and one yes at the Mac, only if the smaller proves fiddly. **The interrupt, both ways:** the line opens itself into the message once a day, at the first new conversation; and a note under each new conversation's first answer, which the model never reads. **The note is moved to a later build, after the ease check** (owner, 2026-12-11: "Moved"); this build has the line alone |
 
 **Decided (owner, 2026-12-11):**
 - HD1 and HD4 to HD10 as recommended ("accept the rest as noted"). With them T206, which puts `go test` into every run of
@@ -805,7 +807,7 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 - HD12: yes, with not answering allowed ("yes, but they are allowed to not answer and keep an anon account").
 - HD13: yes.
 - HD14: the smaller way to move; the line opening by itself once a day ("Yes, once a day"); and the note under each new
-  conversation's first answer as well ("i also like 2 though").
+  conversation's first answer as well ("i also like 2 though"), then moved to a later build, after the ease check ("Moved").
 
 **Every decision is now made.** What stands between this plan and its build: v0.2.0, then HM1 to HM5, then one check of this
 fold, the measurements' answers and sections 5a and 5b together.
