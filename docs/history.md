@@ -13,7 +13,7 @@ Auster was touched: not its engine, its front door, its data root or its apps.
 | HM3 | **Measured** in macOS's WebKit and the simulator's. B stands, with one rule for the conversation that is open |
 | HM4 | **Measured for fit and responsiveness** in macOS's WebKit and the simulator's. Times over Wi-Fi, the longest block and memory on a real iPhone are open |
 | HM5 | **Measured in part.** The stub serves the real page and a tool drives it; the rows match once the stub's stream carries what `b12359`'s does. The comparison with a real model's rows is open: no model small enough is on this Mac |
-| HM6 | **Measured** in the simulator's Safari and macOS's WebKit, and the phone app checked. Of three workers tried, one passes: B, which deletes the page's copies and never installs. The other two lose typed text or show the prompt |
+| HM6 | **Measured** in the simulator's Safari and macOS's WebKit, and the phone app checked. Of four workers tried, one passes: B, which deletes the page's copies and never installs. Of the other three, one loses typed text, one shows the prompt, and one stays "installing" for good |
 
 ## Section 12's rows, answered
 
@@ -21,7 +21,8 @@ Auster was touched: not its engine, its front door, its data root or its apps.
 |---|---|---|
 | HM1: watching IndexedDB's calls gives exactly the difference, in both WebKits | **Yes.** 26 actions, an 80-message conversation imported and deleted, and the start from the old database, in both, none missed and none extra (HM1 below) | The script as section 5 has it, with the four points under "What the watcher must do" |
 | HM1: the page saves an answer as it is written, often enough to tell | **No.** The answer's row is written when it is added and once more at the end: 19.6 s apart for a 20-second answer, in both | The script watches the page's chat request instead, to know when an answer ends |
-| HM2: a device with the old worker runs the new page within two openings, of either kind | **Yes for cold openings: two in Safari and the Mac's web view.** The phone app's web view has no worker, and runs the new page at its first cold launch. **Bringing back to the front with the page still alive never loads it, in any of the three** | `sw.js` with its one value changed. For the front: where a worker is, the page shows its own "Update available" prompt within a minute, and a tap on Reload loses what was being typed. In the phone app nothing does, until iOS ends its web process or it is launched again |
+| HM2: a device with the old worker runs the new page within two openings, of either kind | **Yes for cold openings: two in Safari and the Mac's web view.** The phone app's web view has no worker, and runs the new page at its first cold launch. **Bringing back to the front with the page still alive never loads it, in any of the three** | `sw.js` with its one value changed. For the front: where a worker is, the page shows its own "Update available" prompt within a minute, and a tap on Reload loses what was being typed. In the phone app nothing does, until iOS ends its web process or it is launched again. **HD16 has since replaced this outcome:** the front door answers `sw.js` with a worker of its own (HM6, below) |
+| HM1: the watcher can see the page's start finish, by a named signal | **Yes:** localStorage `LlamaUi.migration-state` (HM1 below, "The start's signal") | The script waits for that signal, and is `unfit` (`start`) when it has another form |
 | HM2: the worker keeps no copy of the script or of a history answer | **Yes**, by reading and by one request | As written |
 | HM3: rows the script wrote show whole, the unreloaded edit is safe, and the page starts clean on a new device | **Yes**, with one rule: the page's delete of a message also deletes what a pull wrote under it unseen | B stands. The rule: a pull does not write into the conversation the page has open (its id is in `location.hash`) until the page has left it or been loaded again |
 | HM3: the page works whole with `connect-src 'self'` | **Yes** for every feature tried; MCP servers on another origin were not tried | The policy as written. What it costs is under HM3 |
@@ -359,8 +360,7 @@ and the root.
 
 ## HM6: taking the page's worker away (2026-12-11)
 
-**Answers** the measurement HD16 waits on (`docs/plans/history.md`, HD16, decided 2026-12-11 "once its measurement
-passes"): whether a worker of Auster's own, answered by the front door for `sw.js`, itself shows the page's prompt or
+**Answers** the measurement HD16 called for (`docs/plans/history.md`, HD16, decided 2026-12-11, "Yes to both"): whether a worker of Auster's own, answered by the front door for `sw.js`, itself shows the page's prompt or
 loads the page again. Either would lose text being typed.
 - **The starting state:** a device holding `b12359`'s unmodified worker and its copies, with the page open, two
   conversations (one with a picture), and text typed in the message box but not sent.

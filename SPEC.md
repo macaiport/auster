@@ -310,13 +310,13 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    someone else would read that person's history); whether the history goes into the Mac's backups; that it is deleted with its
    account; and moving each device's existing conversations in. The memory plan's night work already assumes conversations on the
    Mac (`docs/plans/local-layer.md`, M4b). **When: right after v0.2.0, ahead of the coding recipe** (owner, 2026-12-10: "Right
-   after v0.2.0"). **Its plan is [`docs/plans/history.md`](docs/plans/history.md),** a draft reviewed on 2026-12-11. History
-   is for people's own accounts; the household's devices carry nothing. The Mac's side comes first. The device's side is chosen
-   after two measurements and a fresh look at llama.cpp's own draft of server storage. Its HD1 weighs this item's sentence on a
-   script against a script used only in pages it was tested with. The owner's decisions are in its section 11.
-   **Its check and its measurements (HM1 to HM5) started on 2026-12-11, while v0.2.0 waits on the developer account**
-   (owner: "Yes, start now"); the build itself still comes after v0.2.0. The results go in `docs/history.md`, the throwaway
-   scripts in `scripts/history/`.
+   after v0.2.0"). **Its plan is [`docs/plans/history.md`](docs/plans/history.md),** checked whole on 2026-12-11 and
+   build-ready-with-fixes, with one fitted re-check of the last fold to come and one decision open (HD17). History is for
+   people's own accounts; the household's devices carry nothing. The Mac's side comes first. Its HD1 weighs this item's
+   sentence on a script against a script used only in pages it was tested with; the measurements (HM1 to HM6, in
+   `docs/history.md`, scripts in `scripts/history/`) found the script's way sound. The owner's decisions are in its section 11.
+   The check and the measurements were done on 2026-12-11 while v0.2.0 waits on the developer account (owner: "Yes, start
+   now"); the build itself still comes after v0.2.0. Two measurements wait for a real iPhone and a real model.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
