@@ -10,7 +10,7 @@ The first version to share with another household. **Work comes from this list**
 | | What | Whose | State |
 |---|---|---|---|
 | 1 | The iPhone and iPad app finished in Apple's simulator ([`phone-app.md`](docs/plans/phone-app.md)) | Claude | Done 2026-12-10 |
-| 2 | Photos in the chat: the model's vision part fetched and checked like the model, and the engine started with it ([`photos.md`](docs/plans/photos.md); owner, 2026-12-12: "Before v0.2.0") | Claude | Checked 2026-12-12, build-ready with its fixes folded; waits on the owner's decisions VD2, VD3, VD4, VD6 and VD7 (the plan, section 13) |
+| 2 | Photos in the chat: the model's vision part fetched and checked like the model, and the engine started with it ([`photos.md`](docs/plans/photos.md); owner, 2026-12-12: "Before v0.2.0") | Claude | Checked 2026-12-12, build-ready with its fixes folded; VD2, VD4 and VD6 said yes 2026-12-12; waits on the owner's VD3 (when the household's engine stops for PH1) and VD7 (the plan, section 13) |
 | 3 | The Apple Developer account | Owner | Waiting on the D-U-N-S number |
 | 4 | One session with the devices: the owner's iPhone and iPad, a child's iPad, and a second Mac installed from nothing. Someone else in the household adds a device without help (the ease check) | Both | After 1, 2 and 3 |
 | 5 | The guide's Phones and iPads page, for the app | Claude | After 4, which may change the words |

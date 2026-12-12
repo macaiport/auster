@@ -2,7 +2,7 @@
 
 > **Status: Triple-checked 2026-12-12 — build-ready-with-fixes, corrections folded.** `check it` ran that day with five
 > lenses, and a fitted re-check of the fold followed; both sets of corrections are folded in below ("Review
-> corrections"). Building waits on the owner's open decisions in section 13 (VD2, VD3, VD4, VD6, VD7).
+> corrections"). Building waits on the owner's open decisions in section 13 (VD3, VD7).
 > The owner put it ahead of v0.2.0 on 2026-12-12, answering "Should the household's model see photos before v0.2.0?" with
 > "Before v0.2.0". Tracking: `SPEC.md`, "The way to v0.2.0", item 2. Code is cited as it stands at `43232a9`.
 
@@ -609,11 +609,11 @@ both people get their own answer.
 | | Question | Decided |
 |---|---|---|
 | VD1 | Photos before v0.2.0, or after | **Before** (2026-12-12: "Before v0.2.0") |
-| VD2 | Order 2's part comes from unsloth, linked from Mistral's card, while its model is Mistral's own file. The build then stands on `endorsed` for one of its two files | **Open. Recommended: yes.** Order 1 stands there whole, and the recipe allows the tier. The other way is order 2 without photos, so a smaller Mac gets none |
+| VD2 | Order 2's part comes from unsloth, linked from Mistral's card, while its model is Mistral's own file. The build then stands on `endorsed` for one of its two files | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Order 1 stands there whole, and the recipe allows the tier. The other way was order 2 without photos, so a smaller Mac would get none |
 | VD3 | The household's engine stopped for PH1, about a quarter of an hour, and when | **Open.** Order 1 with its part cannot be measured otherwise, and its build line cannot be written without it |
-| VD4 | The camera's sentence (section 8) | **Open. Recommended as written.** It is what iOS shows a household at pairing. The camera item also films, and the page refuses the film |
+| VD4 | The camera's sentence (section 8) | **As written** (owner, 2026-12-12: "Yes to 3 recs"). It is what iOS shows a household at pairing. The camera item also films, and the page refuses the film |
 | VD5 | The front door answers the chat page with a policy under which scripts load only from the Mac (section 7) | **Decided by this plan, for the owner to object to.** Without it a HEIC file in a paired browser runs a third party's code in the page that holds the conversations |
-| VD6 | The app deleted and installed again on the owner's iPhone and iPad before PH5 (section 7) | **Open. Recommended: yes.** Their pages keep the size setting off otherwise, and the new camera sentence is not shown |
+| VD6 | The app deleted and installed again on the owner's iPhone and iPad before PH5 (section 7) | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Their pages keep the size setting off otherwise, and the new camera sentence is not shown |
 | VD7 | The household's Mac takes the new builds from a pushed commit of `main` before v0.2.0, and is then told an update is waiting until the release (section 10). The second Mac, installed with a `tag` stamp, joins `release` after v0.2.0 only when the installer's line is pasted on it again | **Open,** with VD3: both are the owner's word |
 
 Decided by this plan, for the owner to object to: video said no at the front door; the front door refusing every chat
