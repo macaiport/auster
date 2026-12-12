@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# nothing done when the page's process ends
+s/func webViewWebContentProcessDidTerminate\(_ w: WKWebView\) \{ again\(\) \}/func webViewWebContentProcessDidTerminate(_ w: WKWebView) {}/

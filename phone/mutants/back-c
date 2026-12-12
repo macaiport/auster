@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# an answer still coming in taken for one cut short
+s/Date\.now\(\) - at > 15000/Date.now() - at >= 0/

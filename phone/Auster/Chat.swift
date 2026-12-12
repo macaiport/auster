@@ -62,16 +62,37 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
       guard let list else { return on(.failed(.unreachable)) }
       web.configuration.userContentController.removeAllContentRuleLists()
       web.configuration.userContentController.add(list)
-      load()
+      load(url)
     }
   }
 
-  func again() { if target != nil { load() } }
-
-  private func load() {
+  // The chat page is loaded again where it was, at the conversation that was open; anything else as it was first loaded.
+  func again() {
     guard let target else { return }
+    if target == mac?.home, let u = web.url, isMac(u), u.path() == "/" { load(u) } else { load(target) }
+  }
+
+  private func load(_ url: URL) {
     (keyRefused, committed) = (false, false)
-    web.load(URLRequest(url: target, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: loadSeconds))
+    web.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: loadSeconds))
+  }
+
+  // An answer cut short in the conversation that is open. The page keeps how far it got under this key until the answer
+  // is whole or stopped, writing it at most each 500 ms while bytes come (b12359). Back from a suspension it asks the Mac
+  // for the rest once, and gives up if that fails; loaded again at the conversation, it picks the answer up. Cut short:
+  // not written for 15 s, or not since just after the app came back (asked 4 s after). Never while something is typed,
+  // which the page keeps in memory only.
+  func cutShort(since back: Date) async -> Bool {
+    let js = #"""
+      const m = /^#\/chat\/([^/?#]+)/.exec(location.hash);
+      if (!m || [...document.querySelectorAll('textarea')].some((t) => t.value.trim())) return false;
+      try {
+        const at = JSON.parse(localStorage.getItem('LlamaUi.streamResume.' + decodeURIComponent(m[1]))).updatedAt;
+        return Date.now() - at > 15000 || at < back + 1500;
+      } catch (e) { return false; }
+      """#
+    let a: [String: Any] = ["back": back.timeIntervalSince1970 * 1000]
+    return (try? await web.callAsyncJavaScript(js, arguments: a, contentWorld: .defaultClient) as? Bool) ?? false
   }
 
   // Another Mac must never be sent the credential of the one before it. The cookie is the host's alone, for any port.

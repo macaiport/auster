@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# loaded again over what is typed
+s/ \|\| \[\.\.\.document\.querySelectorAll\('textarea'\)\]\.some\(\(t\) => t\.value\.trim\(\)\)//

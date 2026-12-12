@@ -197,6 +197,18 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** a test that something does not happen waits as long as the thing takes when it does (`phone/test`, `calls`, waits 20 s),
   and tries every form of it. Its mutant has to be the fault itself.
 
+### A locked simulator is not a locked phone (2026-12-12)
+- **Symptom:** on the owner's iPhone and iPad, an answer stopped at the lock and stayed stopped on unlocking, though the Mac wrote it
+  whole. In the simulator, locking it mid-answer changed nothing: the answer went on.
+- **Root cause:** the simulator keeps a locked app's processes and connections running. A device suspends them, and on its return
+  the engine's page (b12359) asks the Mac for the rest once, over the connection that is gone, then shows the answer as cancelled.
+- **Prevention:** a suspension is made by hand in the simulator: `kill -STOP` the app's `com.apple.WebKit.WebContent` and
+  `Networking` processes (children of the device's `launchd_sim`), cut the connection, `kill -CONT` them, then bring the app back.
+  What the page does on a device is not taken from the simulator's lock button. A look by hand waits out the app's own timer: the
+  first look at the fix came 1 s before the app's check ran and was read as a failure (the same trap as "Nothing happened" above). And
+  what the page does with its storage is measured, not read from its bundle: a script added at document start, in a test build only,
+  logged each write and delete of the record and each stream request, and settled in one run what reading had not.
+
 ## Deployment
 
 ### Wrangler's first upload chooses the production branch from the folder's git branch (2026-11-29)

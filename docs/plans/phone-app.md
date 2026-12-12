@@ -10,8 +10,8 @@
 > of a child's restrictions (PM1). Seen in the simulator with the engine's own page and a real model: pairing, a question answered, a
 > link, the menu for attachments, an export, dark mode. Each button pressed once.
 > Deviations: a button back to the chat and words for a second code from another Mac (section 5); "Open in new tab" opens in the app's own
-> page (section 6); the tests call what a button does, not the button (section 11, "Cut for v0.2.0"). `phone/test`'s 16 tests pass on an
-> iPhone 17 and a 9th-generation iPad, and each of its 38 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
+> page (section 6); the tests call what a button does, not the button (section 11, "Cut for v0.2.0"). `phone/test`'s 17 tests pass on an
+> iPhone 17 and a 9th-generation iPad, and each of its 45 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
 >
 > **On the owner's iPhone and iPad (2026-12-12, iOS 27.2.1 and 26.7.2),** a release build signed with the owner's own Apple
 > account (section 10, stage 1), paired with the household's Mac as installed, which is older than section 8's changes. The camera read
@@ -22,9 +22,10 @@
 > the Mac's `/`, a new chat, not the conversation that was open; (3) read by the Camera, the first code opened the trust page in a
 > default browser that was not Safari, whose words said Safari (the installed `auster pair` still names only the Camera); (4) `auster
 > pair NAME` with no such account refused, HD17's case (`history.md`); (5) a name told in a conversation on the iPad was unknown on the
-> iPhone, since each device keeps its own conversations (`history.md`). (1) and (2) are taken to the simulator, to be fixed and tested there (owner,
-> 2026-12-12: "automate any test that will produce reliable results"); a video from the camera and one look at the fixes wait for the
-> devices' session.
+> iPhone, since each device keeps its own conversations (`history.md`). (1) and (2) were taken to the simulator (owner,
+> 2026-12-12: "automate any test that will produce reliable results"), where (1) came back with the app's web processes stopped and
+> its connection cut: the page asks the Mac for the rest once, and gives up. Both are fixed there (section 6, "Coming back"; section
+> 11, Coming back). A video from the camera and one look at the fixes wait for the devices' session.
 
 ## 1. Why, and what decides
 
@@ -204,8 +205,19 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
   that records sound without saying why: the app carries the sentence for the microphone.
 - **One window,** on an iPad too: there is one page, and a web view can't be in two. A conversation's "Open in new tab" opens it in
   the app's own page.
-- **Coming back.** The page picks up an answer that went on without it (kept answers, `docs/api.md`, section 6). If iOS ended the
-  page's process meanwhile, the app loads it again.
+- **Coming back.** The Mac goes on with an answer when the device goes quiet (kept answers, `docs/api.md`, section 6), and the page
+  keeps in its storage how far it got. Back from a suspension, the page asks the Mac for the rest once; on a device that first
+  request fails, and the page shows the answer as cancelled (found 2026-12-12; the same in the simulator with the app's web
+  processes stopped and the connection cut). Loaded at the conversation, the page picks the answer up while the Mac still keeps it.
+  So 4 s after the app comes to the front, and every 10 s while the Mac answers, the app reads the page's record for the
+  conversation that is open (`LlamaUi.streamResume.<id>`, b12359) from its own script world. While bytes come the page writes it, at
+  most every 500 ms, and on coming back it may write it once more before it gives up (it did in the simulator). Not written since
+  1.5 s after the app came back, or not for 15 s, the answer was cut short, and the page is loaded again at the same address. The
+  engine's progress on a long question is bytes too; should a step of it be quieter than that, the page loaded again joins the
+  answer still under way. Measured with the engine's page and a model, the app's web processes stopped and the connection cut: an
+  answer still coming is picked up 4 s after the app comes back, and one the Mac finished meanwhile is shown whole 5 s after. Never
+  while the message box holds text, which the page keeps in memory only. If iOS ended the page's process meanwhile, the app loads it
+  again at the address it was on, which is the conversation that was open.
 
 **What is kept**
 - The Mac's address, name and fingerprint in the app's settings. The credential as the page's cookie, and the conversations as
@@ -322,6 +334,7 @@ saying that nothing is collected; the privacy manifest; and the developer's name
 | Scan a code by the icon | It opens the camera's screen, which the page loading behind it does not end, and a code for another person ends in that account | the page ending the scan; a scan under way begun again |
 | Kept to the Mac | The page's own blob pictures and workers load; a picture, `fetch`, WebSocket, beacon, form, frame and change of address to another server are never asked for | the rule left out; the blob line left out |
 | The page's calls | `alert` shown, and the page waiting for it; a link handed to the browser on a tap alone, not on a script's click, form or change of address; an export reaching the share sheet with the chat still there, and no copy of it left; a new tab opened in the app | each handler left out; a link opened without a tap; the copy kept |
+| Coming back | An answer coming in is left alone; one cut short is picked up at its conversation, once, and not while something is typed; quiet since the app came back, within 10 s; cut short with the app in front, once quiet for 15 s; with its process ended, the page is loaded again at the conversation that was open | not looked for; loaded over what is typed; an answer coming in taken for one cut short; loaded at the start, not where it was; nothing done when the process ends; quiet since coming back waits 15 s; cut short in front never picked up |
 | Backup | The store's folder is marked as left out, after a pairing and after opening again | the mark left out |
 | A release build | Takes no code but the camera's, no script, no proxy and no loopback address | the test ways left in |
 | The look | Each screen in light and dark, at the largest text, on both devices: the pictures looked at | |

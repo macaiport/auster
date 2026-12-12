@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# an answer cut short is not looked for
+s/if !Task\.isCancelled \{ await self\?\.mend\(back\) \}//

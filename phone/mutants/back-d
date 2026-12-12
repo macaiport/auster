@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# loaded again at the start, not where it was
+s/if target == mac\?\.home, let u = web\.url, isMac\(u\), u\.path\(\) == "\/" \{ load\(u\) \} else \{ load\(target\) \}/load(target)/

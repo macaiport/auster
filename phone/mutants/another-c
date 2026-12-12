@@ -1,3 +1,3 @@
 # file: Auster/Chat.swift
 # the first Mac's rule kept for the next one
-s/web\.configuration\.userContentController\.removeAllContentRuleLists\(\)/guard mine == 1 else { return load() }/
+s/web\.configuration\.userContentController\.removeAllContentRuleLists\(\)/guard mine == 1 else { return load(url) }/

@@ -24,7 +24,7 @@ SIM="Auster test $DEVICE" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another icon refused starting gone errors rule calls backup release"
+ALL="codes pairing silent first key again another icon refused starting gone back errors rule calls backup release"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -422,6 +422,76 @@ t_gone() {
   network ok; want "back by itself when the Mac is" 'chat(nil)' 30
   network refuse; hush; app_open; want "the same when the name leads nowhere" unreachable 30
   network ok; want "and back" 'chat(nil)' 30
+}
+
+t_back() { # coming back (section 6): an answer cut short is picked up, and the page is loaded again where it was
+  local n
+  told() { requests_to "/_app/tell/$1" | wc -l | tr -d ' '; }
+  until_told() { local i; for i in $(seq $(($2 * 5))); do [ "$(told "$1")" -gt 0 ] && return; sleep 0.2; done; return 1; }
+  # the page's own record of an answer under way, as b12359 keeps it; written fresh each 500 ms while bytes come
+  cat > "$ER/page" <<'P'
+<!doctype html><textarea id=box></textarea><script>
+const k = 'LlamaUi.streamResume.c1', fresh = () => localStorage.setItem(k, JSON.stringify({ bytesReceived: 9, model: null, updatedAt: Date.now() }));
+fetch('/_app/tell/live'); fresh(); setInterval(fresh, 500); location.hash = '#/chat/c1';
+</script>
+P
+  paired; sleep 16
+  same "$(told live)" 1 "an answer coming in is left alone"
+  # cut short: the page says how far it got and no more
+  cat > "$ER/page" <<'P'
+<!doctype html><textarea id=box></textarea><button id=clear onclick="box.value = ''">x</button><script>
+const k = 'LlamaUi.streamResume.c1';
+if (location.hash === '#/chat/c1' && localStorage.getItem(k)) { localStorage.removeItem(k); fetch('/_app/tell/picked'); }
+else {
+  localStorage.setItem(k, JSON.stringify({ bytesReceived: 9, model: null, updatedAt: Date.now() - 60000 }));
+  location.hash = '#/chat/c1'; fetch('/_app/tell/cut');
+  if (localStorage.getItem('typed') === null) { localStorage.setItem('typed', 1); box.value = 'half a question'; }
+}
+</script>
+P
+  hush; app_open; shows 'chat(nil)' 20; until_told cut 10; sleep 16
+  same "$(told picked)" 0 "not while something is typed"
+  do_ clear
+  until_told picked 16 && ok "cut short, the page is loaded again at the conversation, which picks it up" ||
+    bad "the answer was not picked up: [$(said)]"
+  sleep 12; same "$(told picked) $(told cut)" "1 1" "once"
+  # back from a suspension the page writes how far it got, then gives up: quiet since, for less than 15 s
+  cat > "$ER/page" <<'P'
+<!doctype html><script>
+const k = 'LlamaUi.streamResume.c1';
+if (location.hash === '#/chat/c1' && localStorage.getItem(k)) { localStorage.removeItem(k); fetch('/_app/tell/again'); }
+else { localStorage.setItem(k, JSON.stringify({ bytesReceived: 9, model: null, updatedAt: Date.now() - 5000 })); location.hash = '#/chat/c1'; }
+</script>
+P
+  hush; s=$(date +%s); app_open; shows 'chat(nil)' 20
+  until_told again 20 && [ $(($(date +%s) - s)) -le 10 ] && ok "quiet since the app came back, picked up within 10 s" ||
+    bad "quiet since the app came back: $(told again) after $(($(date +%s) - s)) s"
+  # cut short with the app in front: bytes come for 3 s, then none
+  cat > "$ER/page" <<'P'
+<!doctype html><script>
+const k = 'LlamaUi.streamResume.c1', fresh = () => localStorage.setItem(k, JSON.stringify({ bytesReceived: 9, model: null, updatedAt: Date.now() }));
+if (location.hash === '#/chat/c1' && localStorage.getItem(k)) { localStorage.removeItem(k); fetch('/_app/tell/later'); }
+else { fresh(); const t = setInterval(fresh, 500); setTimeout(() => clearInterval(t), 3000); location.hash = '#/chat/c1'; }
+</script>
+P
+  hush; app_open; shows 'chat(nil)' 20
+  until_told later 35 && ok "cut short with the app in front, picked up once quiet for 15 s" || bad "cut short with the app in front: not picked up"
+  # the page's process ended, as iOS does to save memory
+  cat > "$ER/page" <<'P'
+<!doctype html><script>fetch('/_app/tell/at' + location.hash.replace(/\W/g, '-')); if (!location.hash) location.hash = '#/chat/c1';</script>
+P
+  hush; app_open; shows 'chat(nil)' 20; until_told at 10; n=$(requests_to / | wc -l)
+  web_ended || bad "no web process to end"
+  until_told at--chat-c1 15 && ok "its process ended, the page is loaded again at the conversation" ||
+    bad "after its process ended: $(told at) loads with no conversation, [$(said)]"
+  [ "$(requests_to / | wc -l)" -gt "$n" ] && ok "from the Mac" || bad "the page was not asked again"
+  want "and the chat page is up" 'chat(nil)' 10
+}
+web_ended() { # the app's web processes in the simulator, ended as iOS ends them
+  local l p
+  l=$(pgrep -f "CoreSimulator/Devices/$UDID/data/var/run/launchd_bootstrap.plist") || return 1
+  p=$(ps -ax -o pid=,ppid=,command= | awk -v l="$l" '$2 == l && /com\.apple\.WebKit\.WebContent/ { print $1 }')
+  [ -n "$p" ] && kill -9 $p
 }
 
 t_errors() { # errors nothing here gives, made by the test

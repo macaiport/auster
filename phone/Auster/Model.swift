@@ -248,12 +248,21 @@ final class Model {
     asking?.cancel()
     guard now else { return }
     if screen == .unreachable || screen == .starting { chat.again() }
+    let back = Date()
     asking = Task { [weak self] in
       while !Task.isCancelled {
         await self?.ask()
-        try? await Task.sleep(for: .seconds(10))
+        try? await Task.sleep(for: .seconds(4))
+        if !Task.isCancelled { await self?.mend(back) }
+        try? await Task.sleep(for: .seconds(6))
       }
     }
+  }
+
+  // An answer cut short while the app was away: the page is loaded again where it was, and picks it up (section 6).
+  private func mend(_ back: Date) async {
+    guard screen == .chat(nil), await chat.cutShort(since: back), screen == .chat(nil) else { return }
+    chat.again()
   }
 
   private func ask() async {

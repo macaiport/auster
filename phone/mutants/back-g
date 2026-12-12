@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# an answer cut short with the app in front is never picked up
+s/Date\.now\(\) - at > 15000 \|\| //
