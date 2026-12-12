@@ -10,10 +10,11 @@ The first version to share with another household. **Work comes from this list**
 | | What | Whose | State |
 |---|---|---|---|
 | 1 | The iPhone and iPad app finished in Apple's simulator ([`phone-app.md`](docs/plans/phone-app.md)) | Claude | Done 2026-12-10 |
-| 2 | The Apple Developer account | Owner | Waiting on the D-U-N-S number |
-| 3 | One session with the devices: the owner's iPhone and iPad, a child's iPad, and a second Mac installed from nothing. Someone else in the household adds a device without help (the ease check) | Both | After 1 and 2 |
-| 4 | The guide's Phones and iPads page, for the app | Claude | After 3, which may change the words |
-| 5 | The release | Owner says "publish" | After 4 |
+| 2 | Photos in the chat: the model's vision part fetched and checked like the model, and the engine started with it ([`photos.md`](docs/plans/photos.md); owner, 2026-12-12: "Before v0.2.0") | Claude | Planned 2026-12-12; `check it` next |
+| 3 | The Apple Developer account | Owner | Waiting on the D-U-N-S number |
+| 4 | One session with the devices: the owner's iPhone and iPad, a child's iPad, and a second Mac installed from nothing. Someone else in the household adds a device without help (the ease check) | Both | After 1, 2 and 3 |
+| 5 | The guide's Phones and iPads page, for the app | Claude | After 4, which may change the words |
+| 6 | The release | Owner says "publish" | After 5 |
 
 Beside it, for its date: the README by 2026-12-16 (Next, 8).
 
@@ -21,8 +22,7 @@ Beside it, for its date: the README by 2026-12-16 (Next, 8).
 the app's buttons, and the link on the trust page, with a button beside it that opens the app at the same code by a scheme
 of the app's own, which needs no developer account (owner's question, 2026-12-12); the pairing page following the device's text size; what to borrow from
 Hermes Agent; the power cut; Stop on an answer picked up after coming back, which keeps only what came
-before it (the engine's page, b12359, found 2026-12-12); photos in the chat, which the app hands to the page and the page refuses,
-since the household's engine runs without the model's vision part (text files and PDFs go; found 2026-12-12); Spotlight in a fresh account; U8's criterion 8; pairing from a button in Auster's app on the Mac,
+before it (the engine's page, b12359, found 2026-12-12); Spotlight in a fresh account; U8's criterion 8; pairing from a button in Auster's app on the Mac,
 and commands the front door answers in the chat, such as `/me`, and the note under a household conversation's first answer
 (owner, 2026-12-11: "Moved", after history's ease check) (all three in `docs/plans/history.md`, section 5b); voice (owner,
 2026-12-11, asking how feasible): the device's own dictation and reading aloud first, a hands-free voice mode in the app later,

@@ -97,7 +97,8 @@ what is under way.
   and the repo is public. It is not the data root; section B of the v0.1 plan decides that. Phase 2's
   first step uses it too (`runs/p2-first-step/`), and so do phase 3's measurements (`store/` for the coding
   candidates, `runs/p3-*`, from 2026-12-02), and so do the history plan's (`runs/hm-*`, from 2026-12-11: the engine's
-  page unpacked, and the browsers' stores). Remove it when phases 2 and 3 and the history plan no longer measure by hand.
+  page unpacked, and the browsers' stores), and so do the photos plan's (`store/mmproj-F16-*.gguf`, the two builds' vision parts,
+  from 2026-12-12, the owner's yes). Remove it when phases 2 and 3 and the history and photos plans no longer measure by hand.
 - **`~/Library/Developer/Auster/go/`**, Go on the development Mac (since 2026-12-04, the owner's yes): the
   toolchain in `go1.27.4/` (from go.dev, its sha256 checked), with `path/` and `cache/` beside it. Needed to
   build the front door (`docs/plans/front-door.md`, section 13a); households never get it. Outside the repo
