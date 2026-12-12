@@ -12,6 +12,19 @@
 > Deviations: a button back to the chat and words for a second code from another Mac (section 5); "Open in new tab" opens in the app's own
 > page (section 6); the tests call what a button does, not the button (section 11, "Cut for v0.2.0"). `phone/test`'s 16 tests pass on an
 > iPhone 17 and a 9th-generation iPad, and each of its 38 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
+>
+> **On the owner's iPhone and iPad (2026-12-12, iOS 27.2.1 and 26.7.2),** a release build signed with the owner's own Apple
+> account (section 10, stage 1), paired with the household's Mac as installed, which is older than section 8's changes. The camera read
+> the Mac's real codes on both; the iPhone's whole pairing was done by VoiceOver, with everything read; iOS asked nothing about the local
+> network on the iPad. The iPad showed Developer Mode only after it was connected by cable. **Found:** (1) locked mid-answer, both
+> devices kept what had arrived (187 and 228 tokens, after 2.6 and 3.2 s) and did not pick up the rest when unlocked, so section 6's
+> "Coming back" does not hold as built; (2) after its web process was ended (by `devicectl`, as iOS does to save memory), the app loaded
+> the Mac's `/`, a new chat, not the conversation that was open; (3) read by the Camera, the first code opened the trust page in a
+> default browser that was not Safari, whose words said Safari (the installed `auster pair` still names only the Camera); (4) `auster
+> pair NAME` with no such account refused, HD17's case (`history.md`); (5) a name told in a conversation on the iPad was unknown on the
+> iPhone, since each device keeps its own conversations (`history.md`). (1) and (2) are taken to the simulator, to be fixed and tested there (owner,
+> 2026-12-12: "automate any test that will produce reliable results"); a video from the camera and one look at the fixes wait for the
+> devices' session.
 
 ## 1. Why, and what decides
 

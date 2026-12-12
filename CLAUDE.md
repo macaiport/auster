@@ -47,7 +47,8 @@ what is under way.
 ## How to run things
 - **A tool tests whatever a tool can reach** (owner, 2026-12-05: "any testing can be done with an automated tool,
   should be done with an automated tool"). The owner's hands are only for what no tool reaches, such as a real
-  device's camera or a phone on the home network.
+  device's camera or a phone on the home network. Owner, 2026-12-12, after a device session: "let's, in general, automate
+  any test that will produce reliable results"; a person's timing is less reliable and slower.
 - **Which model for which work** (owner, 2026-12-05, agreeing to the split): **Fable** where only judgment can check
   the work: writing a plan, `check it`'s review lenses and its synthesis, checking a fold, and words a person or a
   model will act on (the guide, release notes, an agent's brief). **Opus or Sonnet** where a test, a mutant or a gate
