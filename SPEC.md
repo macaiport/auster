@@ -18,7 +18,8 @@ The first version to share with another household. **Work comes from this list**
 Beside it, for its date: the README by 2026-12-16 (Next, 8).
 
 **After v0.2.0, not before:** first, a person's history kept on the Mac (Next, 12); then the coding recipe (phase 3); the App Store, and with it Apple's accessibility audit, the tests that press
-the app's buttons, and the link on the trust page; the pairing page following the device's text size; what to borrow from
+the app's buttons, and the link on the trust page, with a button beside it that opens the app at the same code by a scheme
+of the app's own, which needs no developer account (owner's question, 2026-12-12); the pairing page following the device's text size; what to borrow from
 Hermes Agent; the power cut; Spotlight in a fresh account; U8's criterion 8; pairing from a button in Auster's app on the Mac,
 and commands the front door answers in the chat, such as `/me`, and the note under a household conversation's first answer
 (owner, 2026-12-11: "Moved", after history's ease check) (all three in `docs/plans/history.md`, section 5b); voice (owner,
