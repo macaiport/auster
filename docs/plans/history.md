@@ -5,8 +5,10 @@
 > 2026-12-11: "Yes, start now"), and their answers and that check's findings are folded in (second pass, below). HD15 and
 > HD16 were then decided and HD16's measurement, HM6, taken and folded (third pass, below). The whole plan was then checked
 > by three lenses, and what survived is folded (fourth pass, below).
-> **Triple-checked 2026-12-11 — build-ready-with-fixes (pass 5), corrections folded; HD17 open.** One fitted re-check
-> then read that fold, and its corrections are folded too (fifth pass, below). One decision is open, the owner's (HD17); and measurements wait for a real iPhone and a real model (section 3).
+> **Triple-checked 2026-12-11 — build-ready-with-fixes (pass 5), corrections folded.** One fitted re-check
+> then read that fold, and its corrections are folded too (fifth pass, below). HD17 was then decided (owner, 2026-12-11: "Yes", the yes is kept) and folded; no decision is open, and measurements wait for a real iPhone and a real model (section 3).
+> No pass has read HD17's fold (sections 5a, 5b, 6 and 7, T195 and its mutants, criterion 6): the check before the build,
+> which `main` moving under this plan until after v0.2.0 calls for anyway, reads it.
 > The Mac's side comes before the device's, which is chosen after the Mac's side is done (HD1). Tracking: `SPEC.md`,
 > Next, item 12. It is the first work after v0.2.0 (owner, 2026-12-10: "Right after v0.2.0"). Code is cited as it stands at
 > `cfeeade`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
@@ -620,8 +622,8 @@ conversation goes on.
   when no account is named (`common/auster:2490`). So the update that brings history says, once, at the Mac: "Conversations
   now carry between a person's devices. Devices paired for the household stay as they are: each keeps its own. To give someone
   their own, type `auster pair` and their name here, once for each of their devices. Each shared device now says so in a
-  line at its top." `auster pair NAME` makes the account when there is none, with `auster account add`'s sentence on who
-  can read (section 6) and no yes of its own (section 5b; HD17, recommended and open). Pairing a device that has the app
+  line at its top." `auster pair NAME` makes the account when there is none, after a yes (section 5b; HD17), with
+  `auster account add`'s sentence on who can read (section 6). Pairing a device that has the app
   for another account is three actions (`phone-app.md`, section 4), and then the number (section 6).
 - **The conversations still at v0.1's old `http://` address** (`front-door.md`, section 13) are in each device's browser, under
   an address that now serves the trust page and no chat page. They are not moved (HD7). Moving them needs a page at the old,
@@ -652,22 +654,28 @@ The owner's decisions are HD12, HD13 and HD14.
   - `auster pair` with no name shows the code at once, as today. Once a device has paired, it asks whose device it is. It
     lists the accounts by number, takes a new person's name, and says what leaving it shared means: "Return alone leaves it
     shared: nothing said on it is remembered or carried to other devices." A reply of digits alone is always a number on
-    the list, never a name. A new name makes the account, and `auster account add`'s sentence on who can read is said
-    for it.
+    the list, never a name. A new name makes the account, after a yes (HD17), and `auster account add`'s sentence on who
+    can read is said for it. A no makes no account and leaves the device shared, with no move written.
   - **Not answering is allowed:** Return alone, or closing the window, keeps the device on the household account.
   - A person chosen: the device moves to that account (section 6, "Moving a device to a person's account"), shows its
     number, and the number is asked next. Its conversations go with it (section 5).
-  - `auster pair NAME` asks only for the number, and makes the account when there is none, telling who can read.
-  - **Making the account asks no yes** (HD17, recommended; open, the owner's), by name or at the question. The name was
-    typed on purpose, the sentence on who can read is still said, and a mistyped name is undone with one `auster account
-    remove`.
+  - `auster pair NAME` asks only for the number. When there is no account by that name it asks a yes first, before the
+    code is shown, then makes the account and tells who can read. A no pairs nothing: no account is made and no code is
+    shown.
+  - **Making the account asks a yes** (HD17; owner, 2026-12-11: "Yes", to keeping it), by name or at the question.
+    Without it, a device's label typed where the person's name goes (`auster pair "Sam's iPad"`) would make an account
+    by that name, unasked; the iPad's conversations would be kept apart from Sam's; and removing the stray account
+    later would delete its history on the Mac. The question says the name that was typed, and is asked through
+    `au_yes`: only yes is a yes; anything but yes or no, Return alone among them, is asked again, at most five times;
+    and the end of input is a no.
   - What it costs, from the App Store: a shared device is ten actions, the ninth pairing and the tenth Return at the
-    question. A person's device is ten with the name typed on the command line, whether the account was there or is made
-    then; and eleven with the person chosen or named at the question: the person's number or name and Return, then the
-    device's number and Return. **Eleven is over HD2's bar, and is accepted for the
-    unnamed way** (HD15; owner, 2026-12-11: "Yes to both"). The guide and the update's words teach `auster pair NAME`,
-    which is ten. **If the owner keeps the yes** (HD17's other way), a person's first device is eleven by name and
-    twelve at the question, and only a later device is ten and eleven.
+    question. A person's device, the account already made, is ten with the name typed on the command line, and eleven
+    with the person chosen at the question: the person's number and Return, then the device's number and Return.
+    **Eleven is over HD2's bar, and is accepted for the unnamed way** (HD15; owner, 2026-12-11: "Yes to both").
+    **A person's first device costs one more, the yes** (HD17): eleven by name, and twelve with a new name given at
+    the question. Eleven by name is over HD2's bar too, and is accepted for a person's first device (owner, 2026-12-11:
+    "Yes"); each later device is ten and eleven. The guide and the update's words teach `auster pair NAME`, which is
+    ten once the account is made.
   - **While history is off** (`switched-off`, or the engine's page not listed) no device runs the working script, so
     none shows a number. `auster pair` then pairs as above, asks no number, and says: "Conversations are not being
     carried now, so no number is asked. Once they are, type `auster device confirm`." A move is still written, and
@@ -861,8 +869,8 @@ room noticed. It answers nothing else.
   way is ten, with its Return at the question (section 5b). A device that is to carry history adds
   one at the Mac, the number and Return, which makes ten. That is at the bar, not under it. HD2 accepted that.
   With no name given, the question of whose device adds one more: eleven, accepted for that way (HD15, decided
-  2026-12-11). A person's first device costs what a later one does, as long as making the account asks no yes (HD17,
-  open).
+  2026-12-11). A person's first device costs one more than a later one, the yes at making the account: eleven by name and
+  twelve with a new name given at the question, accepted for a first device (HD17, decided 2026-12-11).
 - **What it does not stop:** someone in the room who pairs their own device and reads its number out to whoever is at the Mac,
   while the device that was meant says the code was used. The prompt's words name that sign.
 
@@ -940,8 +948,8 @@ conversation on the device, as the page's own code can.
 2. **`door/pair.js` and the pairing page:** the number shown for two seconds, and section 5's three texts for a device
    paired again, chosen by the answer's `from` and `to`. No wait.
 3. **`auster pair`** with no name asks whose device it is once a device has paired, writes the move, and asks for the
-   number; with a name it asks for the number alone, and makes the account when there is none, with no yes (section 5b,
-   section 6; HD17, open); **`auster device confirm`** is new; **`auster account add`** makes the account's history folders and gains its
+   number; with a name it asks for the number alone; either way it makes the account when there is none, after a yes,
+   which `auster pair NAME` asks before it shows the code (section 5b, section 6; HD17); **`auster device confirm`** is new; **`auster account add`** makes the account's history folders and gains its
    sentence; **`auster account remove`** deletes them and gains its words, and forgets the devices that a `moved` file gives the account, with those whose record names it; it and **`auster device revoke`** gain their
    sentences on what a device keeps (section 6). Every new question goes through `au_ask` or
    `au_yes` (section 5b).
@@ -1050,7 +1058,7 @@ taken with `git show`), at the same name, port and authority; phase two runs thi
 | T192 By account | Two devices of one account and one of another: a document one puts, the second lists and gets byte for byte. The third lists nothing, and its GET, PUT, DELETE and `changes` for that id are refused, for `c/` and for `g/`. A PUT with the cookie and no `Origin` is refused. A household device gets `off` (`household`) and every path refused. On the loopback listener no history path answers | the store keyed by device; the account taken from the request; the paths on both listeners; a household device served |
 | T193 A stale write | A write based on an old number gets 409 and changes nothing; on the right number it is taken. Three writes, the front door restarted, and the fourth gets number 4 | the number not compared; the counter only in memory and not rebuilt |
 | T194 Not confirmed, and moved | A device paired for a person: state `waiting` with its `pin`, which is in `door/pins/<its id>` and in no record, every history path refused, a chat answered. Confirmed: `on`, the `pins` file gone and no `pin` in the state. A `confirmed` file that names another account confirms nothing. Declined: `off` (`declined`), and so with both files there. Revoked: its `confirmed`, `declined`, `moves`, `moved` and `pins` files gone. A person's device with no `pins` file, as before this release, gets one at its first state. The probe device never gets one. **After each of these the device's record is byte for byte what pairing wrote.** **The race,** in Go, with T206's hook: a revoke between the program's read of the record and its write of a `pins` file, and the same at a move, leaves the device revoked and no file of its behind. **Moved:** a household device with `door/moves/<its id>` naming a person's account is, at its next state or `whoami`, of that account, `waiting` with a `pin`, and the file is in `moved/`; `whoami` names the new account; with the household's id, an unknown id, another device's file, a device already on a person's account or a file past its `end`, it stays as it was and the file is gone. The person's account then removed: the moved device is refused at its next request, `auster account remove` counted it, and its five files are gone. The `self` clauses are `mac-app.md`'s (T240), written when that app is built | the paths open before the number; the file left behind; a `pin` for the probe; a move with no `pin`; a move to an account that is gone; the record written a second time; a move acted on past its `end`; a `confirmed` file for another account honoured; a moved device falling back to the household account |
-| T195 Whose device, and the number, at the Mac | `auster pair NAME` asks after the code's window closed. The right number confirms; so does `4 7 1 9` for `4719`, and `0471` for `0471`. `471` and `47190` do not. Return alone, and the end of input on `AU_TTY`, record declined, and Terminal says the device is paired without the conversations. Three wrong ones end with the words on revoking. With two devices waiting, the other one's number is refused. A code used by a waiting device of that account asks for its number. `auster device confirm` does the same later, for a declined device too. `auster pair NAME` for a name with no account makes the account and its folders with no yes, and tells who can read (HD17 as recommended; if the owner keeps the yes, this clause is the yes, and a no pairs nothing). With `history/off`, `auster pair NAME` pairs, says that no number is asked, and asks none. **`auster pair` with no name** shows the code at once and asks nothing before a device has paired; then it asks whose device it is, with its sentence on leaving it shared. Return alone, and the end of input, leave the device on the household account with no `moves` file and no number asked. A person's number, or a new name, which makes the account and tells who can read, writes `door/moves/<device id>`, with its `end`, for the device this session paired and no other; a reply of digits is the list's number even when an account's label is those digits. The words on waiting for the number are said; once the test client has asked its state the number is asked, and the right one confirms. With the state never asked, the words on opening Auster on the device come after the wait (shortened by a test's variable, as `AU_PAIR_SECS` is), and the request stands until its `end`. Every question comes through `au_ask` or `au_yes`. A code from `auster pair NAME` is never confirmed without its number, whatever the session. The number is in no log, `status` or `report` | any number taken; a number matched in part; the number compared as a number; another waiting device's number taken; the number logged; the question asked before a device paired; Return alone taken as the first person; the move written for another device; any session's device confirmed unasked; the number asked while history is off |
+| T195 Whose device, and the number, at the Mac | `auster pair NAME` asks after the code's window closed. The right number confirms; so does `4 7 1 9` for `4719`, and `0471` for `0471`. `471` and `47190` do not. Return alone, and the end of input on `AU_TTY`, record declined, and Terminal says the device is paired without the conversations. Three wrong ones end with the words on revoking. With two devices waiting, the other one's number is refused. A code used by a waiting device of that account asks for its number. `auster device confirm` does the same later, for a declined device too. `auster pair NAME` for a name with no account asks its yes before any code is shown; on yes it makes the account and its folders, and tells who can read; a no, and the end of input on `AU_TTY`, make no account, show no code and pair nothing; Return alone is asked again (HD17). With `history/off`, `auster pair NAME` pairs, says that no number is asked, and asks none. **`auster pair` with no name** shows the code at once and asks nothing before a device has paired; then it asks whose device it is, with its sentence on leaving it shared. Return alone, and the end of input, leave the device on the household account with no `moves` file and no number asked. A person's number, or a new name after its yes, which makes the account and tells who can read, writes `door/moves/<device id>`, with its `end`, for the device this session paired and no other; a no to that yes, and the end of input at it, make no account, write no `moves` file and leave the device on the household account; a reply of digits is the list's number even when an account's label is those digits. The words on waiting for the number are said; once the test client has asked its state the number is asked, and the right one confirms. With the state never asked, the words on opening Auster on the device come after the wait (shortened by a test's variable, as `AU_PAIR_SECS` is), and the request stands until its `end`. Every question comes through `au_ask` or `au_yes`. A code from `auster pair NAME` is never confirmed without its number, whatever the session. The number is in no log, `status` or `report` | any number taken; a number matched in part; the number compared as a number; another waiting device's number taken; the number logged; the question asked before a device paired; Return alone taken as the first person; the move written for another device; any session's device confirmed unasked; the number asked while history is off; the account made without its yes; Return alone taken as the yes; a no that still makes the account; a no to `auster pair NAME` that still shows a code; a no at the question that still writes the move |
 | T197 Deleted, kept and back | A delete moves the file to `k/` and leaves a mark that holds kind, sha256, number and the time of the deletion, and no id. The change list gives `deleted` with a `name` and no `id`. A GET and a later PUT of that id get 410 with the mark's number. `auster history restore NAME` asks its yes, and then the document is listed again with a higher number and its mark is gone. A kept document past its days is removed and its mark stays. A document last written 40 days ago and deleted now is still kept, and comes back with `restore`. A group is deleted, kept and brought back the same way | the file left in `c/`; no mark; the mark holding the id; a kept document served; never removed; the age taken from the last write |
 | T198 With its account | `auster account add` makes the account's folders; `auster account remove` deletes that account's folder and no other, and its question tells it, and that its devices keep what they already showed; `auster device revoke` says the same of the one device; the household's is refused. A device moved to the account is counted and forgotten with it. A PUT for an account whose folder is gone fails and makes no folder | the folder left; every account's deleted; the program making the folder |
 | T199 Names, sizes and identity | An id with a slash, dots, a percent escape or 65 characters is refused; a file's name is the id's sha256. Each gets its own refusal: no `Content-Type`; a body that is not JSON; a conversation row with another id; a message with another `convId`; a body over the limit; a group over 64 KiB; an account over each of its limits, groups counted with conversations; the disk under its floor; `since`, a base or a database's version that is not digits (`invalid_request`); a page not on the list (`not_this_page`); a base of 3 for a document that is not there (404); an `unfit` body over 4,096 bytes. A document taken has, in its second line, the page and the version its headers gave. A waiting device's PUT is refused before its body is read: the test sends the headers and holds the body back. A delete is taken with the account at its limits and the disk under its floor; at the marks' limit the oldest mark with no kept document is dropped. The test flag is in no launchd file | the id as the file's name; no limit; identity not checked; the body read before the state; a delete refused for a limit; the page's header not checked |
@@ -1119,7 +1127,8 @@ One piece of work after v0.2.0, ahead of the coding recipe (`SPEC.md`, the list 
    fold, the review's fold, sections 5a and 5b and the Mac app's decisions together. HD15 and HD16: **decided, 2026-12-11,**
    and HD16's measurement, HM6, taken and folded (third pass, below). The check of the whole plan: **done, 2026-12-11,**
    by three lenses, and folded (fourth pass, below). The fitted re-check of that fold: **done, 2026-12-11,** and folded
-   (fifth pass, below). HD17's answer comes next.
+   (fifth pass, below). HD17: **decided, 2026-12-11,** the yes is kept, and folded into sections 5a, 5b, 6 and 7, T195
+   and criterion 6.
 3. The store and its paths: T192, T193, T197 to T199, T202, T206. Clauses that join later: T206's on the script's line
    and `/sw.js`, and T199's on the page's header, at step 6; T202's on `door/moves` and `door/pins`, and T206's revoke
    races, at step 4. The state's order and its reading of `door/confirmed/` and `door/declined/` are built here;
@@ -1145,7 +1154,7 @@ The store alone changes nothing a household sees, so it can go to `main` first.
    2026-12-11; HM3 passed). What is still open is listed in section 3 ("Still open"); each is taken before the step of
    section 9 that waits for it, and its answer folded.
 2. This plan checked whole once more (`check it`: done, 2026-12-11), its fixes folded (fourth pass) and that fold checked
-   by one fitted re-check (done, 2026-12-11; fifth pass), before anything is built. HD17 answered, and its answer folded into section 5b, T195 and
+   by one fitted re-check (done, 2026-12-11; fifth pass), before anything is built. HD17 answered (done, 2026-12-11: the yes is kept), and its answer folded into section 5b, T195 and
    criterion 6.
 3. Section 8's tests pass, each mutant seen red, and the whole suite, `phone/test` and `phone/test --ipad` are green.
 4. The page of every engine build a recipe pins has its line in `door/history-pages`, printed by `phone/test` passing against
@@ -1156,8 +1165,7 @@ The store alone changes nothing a household sees, so it can go to `main` first.
    on each device is the source of every count and time. A question from the person about what a screen means is a fail,
    but for the one screen named below.
    - **A person's first device,** `auster pair NAME` making the account, which is the way the update's words teach a
-     household where nobody has an account yet: at most ten actions as HD17 is recommended, eleven if the owner keeps
-     the yes.
+     household where nobody has an account yet: at most eleven actions, the yes at making the account among them (HD17).
    - **Adding a second device, the account already made,** at the Mac, from the screens' words, with `auster pair NAME` as the update's words and
      the guide teach it: at most ten actions, and the number typed right the first time. The count is written down beside
      `phone-app.md`'s nine.
@@ -1220,9 +1228,9 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 | HD12 | Whether `auster pair` with no name asks whose device it is, so that a person is the default and the household is chosen on purpose (section 5b) | **Decided: yes, asked once the code is taken, and not answering keeps the device on the household account** (owner, 2026-12-11). In this build, with the move of section 6 |
 | HD13 | How a household device says it keeps nothing (section 5b) | **Decided: a thin line at the top of the chat page that stays** (owner, 2026-12-11). Its tap shows a fixed message from Auster over the chat, explaining accounts and offering the move |
 | HD14 | How a person moves from the household account to their own, and when the offer interrupts (section 5b) | **Decided (owner, 2026-12-11). The smaller way:** the message gives the steps (whoever runs the Mac types `auster pair` and the name; the person scans), and the device's conversations follow by themselves. The larger way, a request from the device and one yes at the Mac, only if the smaller proves fiddly. **The interrupt, both ways:** the line opens itself into the message once a day, at the first new conversation; and a note under each new conversation's first answer, which the model never reads. **The note is moved to a later build, after the ease check** (owner, 2026-12-11: "Moved"); this build has the line alone |
-| HD15 | **Decided (owner, 2026-12-11: "Yes to both"): as recommended.** `auster pair` with no name, and the person chosen at the question, is eleven actions from the App Store: one over the ten HD2 accepted | **Accept eleven for that way.** `auster pair NAME` is ten, and the update's words and the guide teach that one. A shared device by the unnamed way is ten, with its Return at the question, which this row had not named. What a person's first device costs is HD17. The other ways: `auster pair` with no name never asks, which undoes HD12; or the question comes before the code, which makes every pairing wait on it |
+| HD15 | **Decided (owner, 2026-12-11: "Yes to both"): as recommended.** `auster pair` with no name, and the person chosen at the question, is eleven actions from the App Store: one over the ten HD2 accepted | **Accept eleven for that way.** `auster pair NAME` is ten, and the update's words and the guide teach that one. A shared device by the unnamed way is ten, with its Return at the question, which this row had not named. What a person's first device costs is HD17: one more, for the yes. The other ways: `auster pair` with no name never asks, which undoes HD12; or the question comes before the code, which makes every pairing wait on it |
 | HD16 | **Decided (owner, 2026-12-11: "Yes to both"): as recommended; its measurement, HM6, passed the same day, and section 5 has the worker's text.** The engine's page shows its own "Update available" prompt on devices with a service worker (Safari, and Auster's app on the Mac; not the app for iPhone and iPad), about a minute after Auster changes the script or history is switched off or on, and after an engine update. Its Reload loses text being typed (HM2) | **The front door answers `sw.js` with a small worker of Auster's own that takes the page's worker and its copies away and keeps nothing.** Then no device shows the prompt, every device runs the page the Mac serves at its next load, as the phone app already does, and section 5's change to `sw.js` and the list's field for `sw.js` are not needed (a line now has two fields: the page and the script). The cost: in Safari the page no longer opens from its stored copy when the Mac is out of reach, where it could do nothing but show old conversations. The measurement that came first, HM6, found the one worker of four that does it without the prompt or a reload, and what it leaves: the old worker's emptied record, until one load in place. The other ways: leave the prompt, and tell of it in the guide; or have the script hide the prompt, which leans on one more thing of the page's |
-| HD17 | **Open, the owner's.** Raised by the fourth pass. Whether making a person's account at pairing asks a yes. As the plan stood, `auster pair NAME` for a name with no account asked one, so a person's first device was eleven actions, and twelve with a new name given at the question. After the update nobody has an account, and the update's words teach exactly that way; HD15 was decided on ten and eleven | **No yes.** The name was typed on purpose, the sentence on who can read is still said, and a mistyped name is undone with one `auster account remove`. Then a first device is ten by name and eleven at the question, as HD15 has them. The cost: a label typed in the account's place makes an account by that name. Sections 5a, 5b, 6 and 7, T195 and criterion 6 are written this way. **The other way:** keep the yes, and accept eleven and twelve for each person's first device; then T195's clause is the yes again, and section 5b's counts and criterion 6's first row take the higher numbers. At the question, a no makes no account and leaves the device shared, with no move written |
+| HD17 | **Decided (owner, 2026-12-11: "Yes", answering "Keep the yes when pairing makes a person's account?"): the yes is kept.** Raised by the fourth pass. Whether making a person's account at pairing asks a yes. With the yes, a person's first device is eleven actions by name, and twelve with a new name given at the question. After the update nobody has an account, and the update's words teach exactly that way; HD15 was decided on ten and eleven | **Keep the yes, and accept eleven and twelve for each person's first device;** later devices stay ten and eleven. Eleven by name is over HD2's bar, and is accepted for a first device. Without the yes, a device's label typed where the person's name goes (`auster pair "Sam's iPad"`) makes an account by that name, unasked; the iPad's conversations are kept apart from Sam's; and removing the stray account later deletes its history on the Mac. With `auster pair NAME` the yes comes before the code, and a no pairs nothing. At the question, a no makes no account and leaves the device shared, with no move written. Sections 5a, 5b, 6 and 7, T195 and criterion 6 are written this way. **The other way,** which the fourth pass recommended and the plan was first written to: no yes, the name having been typed on purpose and a mistyped one undone with one `auster account remove`; then a first device would be ten and eleven |
 
 **Decided (owner, 2026-12-11):**
 - HD1 and HD4 to HD10 as recommended ("accept the rest as noted"). With them T206, which puts `go test` into every run of
@@ -1237,9 +1245,12 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 - HD14: the smaller way to move; the line opening by itself once a day ("Yes, once a day"); and the note under each new
   conversation's first answer as well ("i also like 2 though"), then moved to a later build, after the ease check ("Moved").
 - HD15 and HD16, both raised by the second pass: as recommended ("Yes to both").
+- HD17, raised by the fourth pass: the yes is kept ("Yes", to "Keep the yes when pairing makes a person's account?"). It
+  was explained that without the yes a device's label typed where the name goes makes an account by that name, keeps
+  that device's conversations apart from the person's, and that removing the stray account deletes its history; and that
+  a person's first device is then eleven actions by name, over HD2's bar, and twelve with a new name at the question.
 
-**One decision is open: HD17,** raised by the fourth pass. What stands between this plan and its build: HD17's answer;
-then v0.2.0; then the build, with what section 3 lists as still open
+**No decision is open.** What stands between this plan and its build: v0.2.0; then the build, with what section 3 lists as still open
 taken before the steps that wait for it (section 9).
 
 ## 12. What only a measurement can answer
@@ -1442,7 +1453,7 @@ new material, and one fitted re-check of it comes before the build.
 - **The `self` code against HD9** (design 5, safety 6). `self 1` is in the record, written once at pairing. One rule
   gives a number to old devices and new: a person's device with no `pins`, `confirmed` or `declined` file and no `self`.
 - **A person's first device** (design 6, safety 11). It was eleven and twelve actions, not ten and eleven. Written as
-  recommended, with no yes at making the account, and put to the owner as **HD17**, which is open. HD15's row names the
+  recommended then, without a yes at making the account, and put to the owner as **HD17**, which was open then (since decided: the yes is kept, and the plan is written that way). HD15's row names the
   shared device's ten.
 - **Device records written once** (build 5, safety 4). The number is in `door/pins/`, the move in `door/moved/`, and no
   record is read, changed and renamed back, so a revoke cannot be undone by a race. T194 holds the record byte for byte,
@@ -1497,7 +1508,7 @@ new material, and one fitted re-check of it comes before the build.
   the real stream. `phone-app.md`'s sentence is at line 220. The runner's lines are `tests/run.sh:53-62`. HD2 was
   accepted. HD16's row named the wrong field. Sections 10 and 11 point at section 3's list of what is still open.
 - `docs/history.md`: four workers were tried; its table gains the start's signal and HD16's outcome; HD16's quote.
-- `SPEC.md`, item 12: the measurements are done, HM6 taken, HD17 open.
+- `SPEC.md`, item 12: the measurements are done, HM6 taken, HD17 then open.
 
 **Declined, each for a stated reason**
 - **Offering a restored folder back at `auster account add`, a kept label for it, and `auster history forget-restored`**
@@ -1519,7 +1530,7 @@ new material, and one fitted re-check of it comes before the build.
 ### Fifth pass (2026-12-11): the fitted re-check
 
 One agent read the fourth fold against `0610e80`: every accepted finding had landed, and the fold had made one new
-fault. Its corrections are folded here; HD17 stays open.
+fault. Its corrections are folded here; HD17 stayed open then (since decided: the yes is kept).
 
 - **A moved device and its account** (the one blocker, made by the fourth pass's own cure for the record race). A
   device with a `moved` file is of the account that file names and of no other, and is refused when that account is
@@ -1550,7 +1561,7 @@ fault. Its corrections are folded here; HD17 stays open.
 | 2026-12-11 | 2, the fold, the measurement table and the Mac app's decisions; then the measurements' answers folded | One: the fold both ways, code claims, section 3 and section 12, `mac-app.md` | One agent, read-only; the page's claims checked in `b12359`'s own files; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable | `7e2ff49` (no key path of code moved since `cfeeade`) | Before the measurements: build-ready-with-fixes for measuring, needs-rework for the build. This fold is not yet checked; HD15 and HD16 were then open |
 | 2026-12-11 | 3, a fold only: HD15 and HD16 decided, HM6's answer | None: no lens; the fold's own two-sided grep and `tests/run.sh 148` | One agent | Fable | `4254a02` (no key path of code moved since `cfeeade`) | Not checked. One fresh check of the whole plan comes next, before the build |
 | 2026-12-11 | 4, the whole plan, then its fold | Design and facts; safety, privacy and ease; a simulated build with the test plan's audit | Three agents, read-only, the builder's running `tests/run.sh`, `go test` and `tests/run.sh --mutants 176`; three of the five blockers checked inline against `common/driver.sh` and the plan; then the fold, by one agent, with a two-sided grep and `tests/run.sh 148` | Fable (two lenses), Opus (the build); the fold by Fable | `70f993b` (no key path of code moved since `cfeeade`) | Each lens: build-ready-with-fixes, five blockers between them. Folded the same day. **Triple-checked 2026-12-11 — build-ready-with-fixes, one fitted re-check of this fold to come.** HD17 is open |
-| 2026-12-11 | 5, the fitted re-check of the fourth fold, then its own fold | One: every accepted finding landed, new contradictions, the declines, the `blocked` claim, the fixture's licence, HD17 both ways | One agent, read-only for the check, against `common/driver.sh`, `common/auster`, `door/records.go`, `door/routes.go` and `tests/`; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable | `0610e80` (no key path of code moved since `cfeeade`) | build-ready-with-fixes, one blocker; corrections folded. **Triple-checked 2026-12-11 — build-ready-with-fixes (pass 5), corrections folded; HD17 open** |
+| 2026-12-11 | 5, the fitted re-check of the fourth fold, then its own fold | One: every accepted finding landed, new contradictions, the declines, the `blocked` claim, the fixture's licence, HD17 both ways | One agent, read-only for the check, against `common/driver.sh`, `common/auster`, `door/records.go`, `door/routes.go` and `tests/`; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable | `0610e80` (no key path of code moved since `cfeeade`) | build-ready-with-fixes, one blocker; corrections folded. **Triple-checked 2026-12-11 — build-ready-with-fixes (pass 5), corrections folded; HD17 then open (decided since: the yes is kept)** |
 
 Key paths: `door/` (`routes.go`, `records.go`, `engine.go`, `main.go`, `pair.js`, `door_test.go`), `common/auster`
 (`au_cmd_pair`, `au_qr_leave`, `au_cmd_account_remove`, `au_cmd_device_revoke`, `au_device_forget`, `au_root_check`,
