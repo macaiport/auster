@@ -1028,6 +1028,11 @@ it reads only the app's screen names, never the page. So `TestWays` gains:
 and Auster's own commands, as `front-door.md`, section 15, has them. Mutants in `tests/mutants/`, each seen red. Numbers from
 T192. T196 is not used: its two points went into T192 and T200.
 
+**Accounts on the development Mac's own install** (owner, 2026-12-12: "it is ok if you need to set up a user or two to check
+memory and cross memory privacy functions, this install is more or less a throw away"). Where a check needs a real device and a
+real model, such as two people's devices kept apart, a test account or two may be made there with `auster account add`, and is
+removed with `auster account remove` when the check is done. Everything a tool can reach stays in the suite and the simulator.
+
 A test that checks that something does **not** happen waits until it could have, and then reads the Mac's files (the gotcha of
 2026-12-10, "'Nothing happened' was checked before it could have", `memory/gotchas.md`).
 
