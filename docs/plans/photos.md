@@ -2,7 +2,7 @@
 
 > **Status: Triple-checked 2026-12-12 — build-ready-with-fixes, corrections folded.** `check it` ran that day with five
 > lenses, and a fitted re-check of the fold followed; both sets of corrections are folded in below ("Review
-> corrections"). Building waits on the owner's open decisions in section 13 (VD3, VD7).
+> corrections"). Building waits on the owner's open decisions in section 13 (VD7, VD8).
 > The owner put it ahead of v0.2.0 on 2026-12-12, answering "Should the household's model see photos before v0.2.0?" with
 > "Before v0.2.0". Tracking: `SPEC.md`, "The way to v0.2.0", item 2. Code is cited as it stands at `43232a9`.
 
@@ -98,11 +98,30 @@ Files. On a device a camera item is expected too. The library's picker is iOS's 
 picker converts HEIC:** the simulator's library holds a HEIC (4032×3024, the pink flowers), and picked through the app's
 page it arrived as `IMG_0111.jpeg`.
 
+**PH1, measured 2026-12-12** on the development Mac, b12359, at four people and 32,768, each part named by its sha256,
+with the household's engine stopped for about five minutes:
+
+| Order | Weights on the GPU | Working buffers | Outside the GPU | GPU need |
+|---|---|---|---|---|
+| 1 | 41,502.86 + 420.02 + 817.36 = 42,740 | 333.42 + 62.55 = 396 | 420 + 64.01 + 2.30 = 486 | 42,740 + 396 + 2,880 = 46,016 MiB |
+| 2 | 12,777.34 + 525.02 + 837.36 = 14,140 | 665.11 + 62.62 = 728 | 360 + 72.02 + 2.30 = 434 | 14,140 + 728 + 20,480 = 35,348 MiB |
+
+- Each loads in under ten seconds from a warm file cache. `/props` for each: `vision` true, `video` true, `audio` false;
+  no path anywhere; `model_path` is the sha256 alone.
+- **Photos** at 1 megapixel, with the household's system prompt, about 2 s an answer. Order 2 answered the three it was
+  asked rightly: "a flowing stream of water over moss-covered rocks", "a plant with green leaves, one of which is turning
+  yellow", and a beach "with a single yellow flower in the foreground". Order 1, asked five: two waterfalls rightly; the
+  plant nearly ("a small, developing yellow fruit" for the yellowing leaf); the beach vaguely ("a green plant with long,
+  slender leaves", no flower, no beach); and the close-up of water over mossy rocks wrongly, as "a white dog" or "a white
+  polar bear's face", four times out of four, whole or shrunk, with or without the system prompt. Order 1's model is a
+  3-bit build of a larger model, order 2's a 4-bit build of a smaller one. This is VD8.
+- **The recipe's test with the part:** order 2 passed twice, 12 of 12. Order 1 passed six runs of seven. The one that
+  failed was the first after nine photo requests: mandatory Q01 and Q03, an answer whose last line was not "No" and an
+  empty one. The same nine requests replayed, then the test, passed twice; without the part it passed twice. Not
+  reproduced; written here so that a later failure is recognised.
+
 **Not known yet:**
 
-- Order 1 with its part has never run. Its model does not fit beside the household's running engine, and stopping that
-  engine is the owner's step (PH1).
-- The working buffers with the part at the recipe's largest setting, four people at 32,768 (PH1).
 - What the page does with a HEIC file from Files, and whether it works under the policy of section 7 (PH3a).
 
 ## 3. Does it ship? What was made smaller
@@ -218,16 +237,16 @@ this is measured and not argued.
 
 **Memory.** Fields 8 to 10 of a new line (weights, buffers, outside the GPU) are measured with the part loaded, at four
 people and 32,768, as A6 measures every figure. Section C's arithmetic then needs no change (`v0.1.md`, C2 and C3). The
-figures expected, from today's lines and section 2:
+figures, measured in PH1 (section 2) and rounded to the nearest MiB as today's lines are, are the new build lines' fields
+8 to 10:
 
 | Order | Weights | Buffers | Outside | GPU need, four at 32,768 |
 |---|---|---|---|---|
-| 1 | 41,923 + 818 = 42,741 | 333 + 63 = 396 | 484 + 3 = 487 | 42,741 + 396 + 2,880 = 46,017 MiB |
-| 2 | 13,302 + 838 = 14,140 | 665 + 63 = 728 | 432 + 3 = 435 | 14,140 + 728 + 20,480 = 35,348 MiB |
+| 1 | 42,740 | 396 | 486 | 42,740 + 396 + 2,880 = 46,016 MiB |
+| 2 | 14,140 | 728 | 434 | 14,140 + 728 + 20,480 = 35,348 MiB |
 
-On the development Mac order 1 still fits: 46,017 + 1,024 is 47,041, under the limit of 53,084; in all 46,504 MiB, which
-leaves 18.6 GiB for the rest of the Mac, over C3's 12. Order 1's 818 is its file's size and is not measured. **The lines
-are written from PH1's figures, not from this table.** A photo's tokens come out of the person's context, so the cache per
+On the development Mac order 1 still fits: 46,016 + 1,024 is 47,040, under the limit of 53,084; in all 46,502 MiB, which
+leaves 18.6 GiB for the rest of the Mac, over C3's 12. A photo's tokens come out of the person's context, so the cache per
 token does not change.
 
 ## 5. Fetch, check and store; the question; update, repair, verify, cleanup
@@ -459,7 +478,7 @@ that holds the engine's key can still ask the engine anything on 127.0.0.1, as i
 
 1. `check it` on this plan, its fixes folded and the fold checked.
 2. **PH2: done 2026-12-12** (section 2). **PH3a,** by tool, with order 2 beside the household's engine (section 11).
-3. **PH1,** on the owner's word: the household's engine stopped for about a quarter of an hour.
+3. **PH1: done 2026-12-12** (section 2). Order 1's photos fell short of its pass condition: VD8.
 4. The registry's reader, the gate (`uses vision` too) and the report, with T246. T55's three tests, T48, T49, T53 and
    T39 amended. The fixture `tests/fixtures/v0.1.4/` and the stubs' `/props`. `registry.tsv` not yet changed.
 5. The driver, the capability rules, the command, the engine job and the check job, with T247 to T251, T255 and T256;
@@ -560,7 +579,7 @@ is read once on a device (PH5).
 
 | | What | When, and what passes |
 |---|---|---|
-| PH1 | **The owner's.** With the household's engine stopped, on the owner's word: order 1 with its part, named by its sha256, loads; the engine's memory report for each order at four people and 32,768; two photos answered by order 1; the recipe's test passed by each with its part; `/props` read for its `audio` value and for any path | Before step 7. Passes when order 1 loads, both photos are answered rightly, the test passes for both, `/props` holds no path, and order 1 with the measured figures still fits the development Mac at four people and 32,768 under section C. The figures become the build lines' fields 8 to 10 |
+| PH1 | **Done 2026-12-12** (section 2): passed but for order 1's photos, one of the first two answered wrongly (VD8). With the household's engine stopped: order 1 with its part, named by its sha256, loads; the engine's memory report for each order at four people and 32,768; two photos answered by order 1; the recipe's test passed by each with its part; `/props` read for its `audio` value and for any path | Before step 7. Passes when order 1 loads, both photos are answered rightly, the test passes for both, `/props` holds no path, and order 1 with the measured figures still fits the development Mac at four people and 32,768 under section C. The figures become the build lines' fields 8 to 10 |
 | PH2 | **Done 2026-12-12** (section 2): photos of five shapes, whole and shrunk; the part named by its sha256; the engine's log; malformed images | Passed: `maxImageMPixels` is 1, a request holds about twenty photos, and the door needs no size check |
 | PH3a | The page opened fresh in a headless browser, against a test engine with order 2, its part and the three-key UI config, under the policy of section 7. The door's header is not built until step 6, so the tool adds it itself: a proxy of a few lines in `scripts/photos/`, between the browser and the test engine, that sets the header on the page's files. A 12-megapixel JPEG set on the page's file input. A HEIC set on the input | Before step 5. Passes when the stored setting reads 1, the image sent is 1 megapixel or less, the page loads, sends and shows an answer under the policy, and the CDN import is refused. If the page needs a wider policy, the smallest that works is written into section 7 before step 6. What is sent for the HEIC is written down |
 | PH3b | Through the built front door, by tool: a video set on the page's input; a chat request with an `https` image address | After step 6. Passes when the page refuses the video and no `input_video` is sent, and the door refuses the address with the engine seeing nothing |
@@ -610,7 +629,8 @@ both people get their own answer.
 |---|---|---|
 | VD1 | Photos before v0.2.0, or after | **Before** (2026-12-12: "Before v0.2.0") |
 | VD2 | Order 2's part comes from unsloth, linked from Mistral's card, while its model is Mistral's own file. The build then stands on `endorsed` for one of its two files | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Order 1 stands there whole, and the recipe allows the tier. The other way was order 2 without photos, so a smaller Mac would get none |
-| VD3 | The household's engine stopped for PH1, about a quarter of an hour, and when | **Open.** Order 1 with its part cannot be measured otherwise, and its build line cannot be written without it |
+| VD3 | The household's engine stopped for PH1, about a quarter of an hour, and when | **Done 2026-12-12,** about five minutes (owner: "No one in the house can use it since they can't install the app so the rule is predicated on a constraint that doesn't exist yet") |
+| VD8 | Order 1 sees less well than order 2 (section 2, PH1). Photos on order 1 as they are, or first a fair comparison of both orders on photos of the kind a household asks about: a plant's leaf, a label, a receipt, a dish, a note, a room | **Open. Recommended: the comparison first,** with one more stop of the household's engine of about ten minutes. It decides whether the new order 1 is built at all. If order 1 reads household photos poorly, the registry gains only the new order 2, and a Mac serving order 1 gets photos once a model that sees well fits it |
 | VD4 | The camera's sentence (section 8) | **As written** (owner, 2026-12-12: "Yes to 3 recs"). It is what iOS shows a household at pairing. The camera item also films, and the page refuses the film |
 | VD5 | The front door answers the chat page with a policy under which scripts load only from the Mac (section 7) | **Decided by this plan, for the owner to object to.** Without it a HEIC file in a paired browser runs a third party's code in the page that holds the conversations |
 | VD6 | The app deleted and installed again on the owner's iPhone and iPad before PH5 (section 7) | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Their pages keep the size setting off otherwise, and the new camera sentence is not shown |
