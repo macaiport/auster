@@ -10,7 +10,7 @@ The first version to share with another household. **Work comes from this list**
 | | What | Whose | State |
 |---|---|---|---|
 | 1 | The iPhone and iPad app finished in Apple's simulator ([`phone-app.md`](docs/plans/phone-app.md)) | Claude | Done 2026-12-10 |
-| 2 | Photos in the chat: the model's vision part fetched and checked like the model, and the engine started with it ([`photos.md`](docs/plans/photos.md); owner, 2026-12-12: "Before v0.2.0") | Claude | Planned 2026-12-12; `check it` next |
+| 2 | Photos in the chat: the model's vision part fetched and checked like the model, and the engine started with it ([`photos.md`](docs/plans/photos.md); owner, 2026-12-12: "Before v0.2.0") | Claude | Checked 2026-12-12, build-ready with its fixes folded; waits on the owner's decisions VD2, VD3, VD4, VD6 and VD7 (the plan, section 13) |
 | 3 | The Apple Developer account | Owner | Waiting on the D-U-N-S number |
 | 4 | One session with the devices: the owner's iPhone and iPad, a child's iPad, and a second Mac installed from nothing. Someone else in the household adds a device without help (the ease check) | Both | After 1, 2 and 3 |
 | 5 | The guide's Phones and iPads page, for the app | Claude | After 4, which may change the words |
@@ -26,7 +26,7 @@ before it (the engine's page, b12359, found 2026-12-12); Spotlight in a fresh ac
 and commands the front door answers in the chat, such as `/me`, and the note under a household conversation's first answer
 (owner, 2026-12-11: "Moved", after history's ease check) (all three in `docs/plans/history.md`, section 5b); voice (owner,
 2026-12-11, asking how feasible): the device's own dictation and reading aloud first, a hands-free voice mode in the app later,
-both on the device so nothing spoken leaves it; video beyond a photo or a short clip waits for local models that can watch. The long list
+both on the device so nothing spoken leaves it; video, a short clip included, waits for local models that can watch (photos come before v0.2.0, `docs/plans/photos.md`). The long list
 under "Next" is the record of each. **Planned while v0.2.0 waits, built later:** the link to a provider's model, MCP and
 routing, rewritten onto the front door in [`docs/plans/agents-and-escalation.md`](docs/plans/agents-and-escalation.md)
 (owner, 2026-12-11: "Yes, plan it"); planning only, checked just before it is built, which is after the two above unless the
