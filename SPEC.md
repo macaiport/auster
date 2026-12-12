@@ -239,7 +239,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    2026-12-01; their records, the website's issue 7); the launch after v0.1.0 (`docs/plans/site.md` section 10).
 8. The README by 2026-12-16 (above). Its status line is dated 2026-12-09 and says alpha. Which of "What it is
    meant to do" v0.1 does is in (2026-12-04, the owner's approval), and so is the count: in daily use
-   in one household (the owner, 2026-12-04). Left: the links once the two sites are live.
+   in one household (the owner, 2026-12-04). Left: the links once the two sites are live. The GitHub About's
+   description stands; its website and topics wait for the same links (owner, 2026-12-11: "Leave for later").
 9. **Terminal finding `auster` after an install** (owner, 2026-12-03: "we need a similar process in the
    install"). On the development Mac, Terminal did not find `auster`, so its key could not be copied: the first
    install's answers came from a file, which said no to the line in `~/.zprofile`, and nothing offers that line again
