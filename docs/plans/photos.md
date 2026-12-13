@@ -120,6 +120,38 @@ with the household's engine stopped for about five minutes:
   empty one. The same nine requests replayed, then the test, passed twice; without the part it passed twice. Not
   reproduced; written here so that a later failure is recognised.
 
+**VD8's comparison, measured 2026-12-13,** with the household's engine stopped for two minutes, the questions sent four
+at a time to the engine's four slots. Sixteen photos, each sent as the page sends it (HEIC to JPEG, turned upright,
+shrunk to 1 megapixel), with the household's system prompt and one question a household would ask. Three were made for
+it: a receipt, a children's medicine label and a note in a handwriting font. Thirteen are the owner's iPhone photos;
+only their kind is kept here. Order 1 was asked once, since its temperature is 0; order 2 was asked twice, at 0.7. An
+answer took 1.5 to 25 s. Graded by Claude, which looked at each photo as sent: "near" is the right kind of thing with
+a detail wrong.
+
+| Photo | Asked | Order 1 | Order 2, run 1 | Order 2, run 2 |
+|---|---|---|---|---|
+| A receipt | the total; one item's price | right | right | right |
+| A medicine label | the dose for a child of 4, 40 lb | right (7.5 mL) | right | right |
+| A note in a handwriting font | a pickup time; the plumber's | wrong, both times made up | wrong, made up | wrong, made up |
+| A child's handwritten school notes | two facts from them | right | right | right |
+| A skin-care bottle | what it is and is for | right | right | right |
+| A monitor and a keyboard | their brands | right | right | right |
+| A wine bottle | name, vintage, what to serve | near: the year wrong | right | near: the year wrong |
+| A garden orb-weaver on a wall | what kind; is it dangerous | wrong ("a wolf spider"), harmless rightly | right | right |
+| Two pork roasts, skin scored | what they are; crisp skin | wrong ("chestnuts") | right ("pork belly") | wrong ("leg of lamb") |
+| A curly-coated dog | the breed | wrong ("a Wire Fox Terrier", white with black and tan) | right (a poodle) | right |
+| A vent's duct under a cabinet, wrapped in foil | what it is; is the foil a fix | wrong ("a power transformer") | near ("a dishwasher's exhaust pipe") | wrong ("plumbing", "a leak") |
+| An orb-weaver eating a katydid | the spider; its prey | wrong ("a green lynx spider", "a moth") | near (orb-weaver; "a leaf") | near (the same) |
+| An apple galette and a chocolate pear tart | what they are | wrong ("cheesecake", "chocolate cake") | near ("apple pie", "chocolate peach cobbler") | near ("apple pie", "pecan pie") |
+| Paper puppets in Elizabethan dress | the period | wrong ("Victorian", with top hats that are not there) | right | right |
+| A carved pumpkin at night, a dragon | what is carved | wrong ("a face") | wrong ("a jack-o'-lantern") | wrong ("a bat") |
+| A woodpecker held in gloves | the bird; what to do | wrong ("a fledgling starling"), the advice sound | wrong ("an American robin"), the advice sound | wrong (the same) |
+| **Right / near / wrong** | | **5 / 1 / 10** | **10 / 3 / 3** | **8 / 3 / 5** |
+
+- Both read printed words and a child's handwriting alike. Order 1 misnames most things it has to recognise, and says
+  a wrong name as plainly as a right one.
+- Neither read the note in a handwriting font, and both made up times for it.
+
 **Not known yet:**
 
 - What the page does with a HEIC file from Files, and whether it works under the policy of section 7 (PH3a).
@@ -630,7 +662,7 @@ both people get their own answer.
 | VD1 | Photos before v0.2.0, or after | **Before** (2026-12-12: "Before v0.2.0") |
 | VD2 | Order 2's part comes from unsloth, linked from Mistral's card, while its model is Mistral's own file. The build then stands on `endorsed` for one of its two files | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Order 1 stands there whole, and the recipe allows the tier. The other way was order 2 without photos, so a smaller Mac would get none |
 | VD3 | The household's engine stopped for PH1, about a quarter of an hour, and when | **Done 2026-12-12,** about five minutes (owner: "No one in the house can use it since they can't install the app so the rule is predicated on a constraint that doesn't exist yet") |
-| VD8 | Order 1 sees less well than order 2 (section 2, PH1). Photos on order 1 as they are, or first a fair comparison of both orders on photos of the kind a household asks about: a plant's leaf, a label, a receipt, a dish, a note, a room | **Open. Recommended: the comparison first,** with one more stop of the household's engine of about ten minutes. It decides whether the new order 1 is built at all. If order 1 reads household photos poorly, the registry gains only the new order 2, and a Mac serving order 1 gets photos once a model that sees well fits it |
+| VD8 | Order 1 sees less well than order 2 (section 2, PH1). Photos on order 1 as they are, or first a fair comparison of both orders on photos of the kind a household asks about: a plant's leaf, a label, a receipt, a dish, a note, a room | **The comparison first** (owner, 2026-12-12: "Yes, compare first"), with one more stop of the household's engine of about ten minutes. It decides whether the new order 1 is built at all. If order 1 reads household photos poorly, the registry gains only the new order 2, and a Mac serving order 1 gets photos once a model that sees well fits it. **Measured 2026-12-13** (section 2), a two-minute stop: of sixteen photos, order 1 answered 5 right and 10 wrong, and order 2 answered 10 and 8 right. **Open again, for the owner:** (a) the new order 1 as planned, with photos that are wrong more often than right; (b) only the new order 2, so that a Mac where order 1 fits, the household's among them, stays without photos; (c) the new order 2 placed before order 1, so that such a Mac serves order 2's smaller model for chat too; (d) photos after v0.2.0 |
 | VD4 | The camera's sentence (section 8) | **As written** (owner, 2026-12-12: "Yes to 3 recs"). It is what iOS shows a household at pairing. The camera item also films, and the page refuses the film |
 | VD5 | The front door answers the chat page with a policy under which scripts load only from the Mac (section 7) | **Decided by this plan, for the owner to object to.** Without it a HEIC file in a paired browser runs a third party's code in the page that holds the conversations |
 | VD6 | The app deleted and installed again on the owner's iPhone and iPad before PH5 (section 7) | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Their pages keep the size setting off otherwise, and the new camera sentence is not shown |

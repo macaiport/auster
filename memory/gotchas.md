@@ -29,6 +29,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** pass `-sha256` to every signing; write `req -new -x509`; test with the key type that ships, and
   read the result with `openssl x509 -noout -text | grep 'Signature Algorithm'`.
 
+### `sips` does not report an iPhone photo's orientation, and `sips -r` leaves it set (2026-12-13)
+- **Symptom:** nine of thirteen iPhone HEIC photos, converted with `sips -s format jpeg`, carried EXIF orientation 6
+  (turn 90°), while `sips -g orientation` printed `<nil>` for the HEIC and for the JPEG alike. A script that trusted it
+  would have sent a model the photos on their side, while a viewer showed them upright.
+- **Root cause:** `sips` keeps the HEIC's rotation as the JPEG's EXIF tag and does not report it; `sips -r 90` then
+  turns the pixels and leaves the tag at 6, so a viewer that honours it turns the photo twice.
+- **Prevention:** read the tag from the JPEG's EXIF itself (tag 0x0112), turn the pixels with `sips -r`, then write
+  the tag back to 1. Look at the prepared file, not the original, before judging what a model was shown.
+
 ## Environment & config
 
 ### The Bash tool's shell is zsh: no word splitting, and `:` after a name is a modifier (2026-11-28/30)
