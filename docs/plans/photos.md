@@ -1,8 +1,11 @@
 # Photos in the chat
 
-> **Status: Triple-checked 2026-12-12 — build-ready-with-fixes, corrections folded.** `check it` ran that day with five
+> **Status: check-it'd 2026-12-13 — build-ready-with-fixes (fold of VD8, re-checked, corrections folded).** Before
+> that: Triple-checked 2026-12-12 — build-ready-with-fixes, corrections folded. `check it` ran that day with five
 > lenses, and a fitted re-check of the fold followed; both sets of corrections are folded in below ("Review
-> corrections"). VD8 was answered 2026-12-13: only the new order 2 gains photos. Building waits on that answer folded into sections 4 and 10 to 12, the fold checked, and VD7.
+> corrections"). VD8 was answered 2026-12-13: only the new order 2 gains photos. That answer was folded in the same
+> day ("Fold of VD8's answer", below), the fold was re-checked by one lens, and its corrections are folded too.
+> Steps 4 to 7 can be built now. Only step 8, the second Mac's install and the devices' session, waits on VD7.
 > The owner put it ahead of v0.2.0 on 2026-12-12, answering "Should the household's model see photos before v0.2.0?" with
 > "Before v0.2.0". Tracking: `SPEC.md`, "The way to v0.2.0", item 2. Code is cited as it stands at `43232a9`.
 
@@ -12,10 +15,12 @@ A photo picked in the phone app reaches the engine's own chat page today, and th
 vision-capable model. This model supports: text files, PDFs". Both of the recipe's models can see. The engine is started
 without the model's vision part (llama.cpp's `--mmproj`), so it says it cannot.
 
-This plan adds that part to both builds of `household-assistant`: named in the registry, fetched and checked like the model,
-and given to the engine at its start. In code and in records the part is called **vision**, never "part" (section 5).
-**What decides** is section 12's criterion 5: on a real iPhone, paired with a Mac
-installed or updated by the driver from a pushed commit of `main` (section 10), a photo taken with the camera is answered, with nothing set by hand.
+This plan adds that part to order 2 of `household-assistant`, as one new build: named in the registry, fetched and checked
+like the model, and given to the engine at its start. Order 1 gets no part: on household photos it was wrong more often
+than right (section 2; VD8). So a Mac where order 1 fits, the household's 64 GB Mac among them, stays without photos, and a
+smaller Mac gets them. In code and in records the part is called **vision**, never "part" (section 5).
+**What decides** is section 12's criterion 5: on a real iPhone, paired with the second Mac, of 32 GB,
+installed by the driver from a pushed commit of `main` (section 10), a photo taken with the camera is answered, with nothing set by hand.
 
 ## 2. What is known
 
@@ -31,7 +36,8 @@ Measured on 2026-12-12, on the development Mac (M5 Max, 64 GB; the GPU reports 5
 Order 2's model comes from `mistralai/Magistral-Small-2509-GGUF`, which has no vision part. Mistral's own card for
 `mistralai/Magistral-Small-2509` (revision `a31cc96a…`) links to unsloth's files. That is the footing order 1's model
 already stands on, the tier `endorsed` (`v0.1.md`, A3). Order 1's repository also holds the part as BF16 and F32; F16 is
-the smallest, and the one measured for order 2.
+the smallest, and the one measured for order 2. Only order 2's part goes into the registry (VD8); order 1's row stays
+here as measured.
 
 **The engine,** run with order 2's model, unsloth's part and the repo's template, `-c 16384 -np 2`:
 
@@ -162,7 +168,11 @@ Asked of this plan as `CLAUDE.md` asks it.
 
 | Considered | Taken? | Why |
 |---|---|---|
-| Photos for order 1 only | No | v0.2.0 is for another household, and a smaller Mac gets order 2. Order 2 costs one registry line and one measurement |
+| Photos for order 1 | No | Order 1 gets none (VD8, the next row) |
+| A new order 1 with its part, beside the new order 2 | No (VD8, 2026-12-13) | On sixteen household photos order 1 answered 5 right and 10 wrong (section 2). A Mac where order 1 fits keeps today's order 1, without photos |
+| The household's own install updated from a pushed commit before the release | No (cut 2026-12-13) | It serves today's order 1 under the new order line too, so no photo would be answered there. It gets the new programs with v0.2.0 (section 10) |
+| A reinstall of the app on the owner's devices before PH5 | No (2026-12-13) | The devices' session puts another app on each device, signed by the owner's LLC, which starts empty. Only a device that got that app before step 7's `Info.plist` needs one (section 7) |
+| The time to a first photo's answer, taken by hand in PH5 | No (cut 2026-12-13) | No pass condition used it and nothing would be built differently for any answer. PH1 measured an answer by tool |
 | The part's name written into the engine job, with no registry change | No | A file the engine loads would then have no pinned size and sha256 (A3, A4) |
 | A new kind of registry line, or a sixth line in the descriptor | No | Seven fields at the end of the build line need no change in the four programs that read a descriptor (section 4) |
 | A picture question in the recipe's test | No, after v0.2.0 | A build that cannot load its part does not start, so the test fails already. The install test asks `/props` instead (section 5) |
@@ -186,27 +196,54 @@ Asked of this plan as `CLAUDE.md` asks it.
 | 20 | license | license |
 | 21 | trust tier | one tier |
 
-Two new `build` lines, each with a new id from `tools/mint-id`, name the same engine, model, template, system prompt and
-test as today's two. Today's lines stay as they are: a released fact line is never edited (A3). They are not withdrawn.
+One new `build` line, with a new id from `tools/mint-id`, names the same engine, model, template, system prompt and
+test as today's order 2, and its vision part. Order 1 gets no new line (VD8). Today's two lines stay as they are: a
+released fact line is never edited (A3). They are not withdrawn.
 
-**The new `order` line names four builds: the new order 1, today's order 1, the new order 2, today's order 2**
-(`new1 old1 new2 old2`). Today's builds stay in the order, each behind the build that replaces it. Why:
+**The new `order` line names three builds: today's order 1, the new order 2, today's order 2** (`old1 new2 old2`). Each
+Mac serves the first build in the order that fits it, and the driver has no way to choose another. Why this order:
 
+- **Where order 1 fits, nothing changes.** Today's order 1 is first, so such a Mac is picked the build it serves and
+  the check says `same`. It has no photos until a model that sees well fits it (section 14).
+- **Where order 1 does not fit, the new order 2 comes before today's.** A first install there takes it, and a Mac that
+  serves today's order 2 is offered it. The other two places for it are wrong. `new2 old1 old2` is VD8's (c), which the
+  owner did not choose: a Mac where order 1 fits would serve the smaller model for chat too. `old1 old2 new2` never
+  picks the new build where today's fits, which is everywhere the new one fits.
 - **Going back has to hold.** A build counts as served and ahead of the pick only when the order line names it
-  (`auRegRecipeLine`, `common/registry-lib.js:400`). With today's builds out of the order, a household that ran
-  `auster rollback` from the new order 1 (now held) would be offered the new order 2, the smaller model, at every check.
-  Measured with the released reader: with `new1 old1 new2 old2` the check says `same` for today's order 1 after a
-  rollback, and `waiting` for the new order 1 on a Mac that serves today's and has not updated. `new1 new2 old1 old2`
-  does not fix it: the pick, new order 2, is still ahead of the build served.
-- **A hold does not carry to a new build id.** A hold names a build. A Mac that went back from today's order 1 to
-  today's order 2 holds today's order 1, and will be offered the new order 1, which is the same model. That is right: a
-  new id is a new build, and the household is asked before anything changes.
-- **A smaller Mac.** A photo's part takes room. Measured at 32 GB with a GPU limit of 26,000 MiB, with the figures
-  expected below: today's order 2 gives 9,216 tokens a person, and the new one 8,192, the recipe's minimum, with 57 MiB
-  to spare over C3. Where a new build does not fit at the minimum, the Mac keeps today's build, which comes next in the
-  order, without photos.
+  (`auRegRecipeLine`, `common/registry-lib.js:400`). Today's order 2 stays in the order, behind the new one. A household
+  that ran `auster rollback` from the new order 2 (now held) is picked today's order 2, the build it serves, and the
+  check says `same`.
+- **A hold does not carry to a new build id.** A hold names a build. A Mac where order 1 fits that went back from
+  today's order 1 to today's order 2 holds today's order 1, and is offered the new order 2: the model it serves, with
+  its part. That is right: a new id is a new build, and the household is asked before anything changes.
+- **A smaller Mac.** A photo's part takes room. At 32 GB with a GPU limit of 26,000 MiB, today's order 2 gives 9,216
+  tokens a person, and the new one 8,192, the recipe's minimum: 19,988 MiB on the GPU and 20,422 in all, with 58 MiB to
+  spare over C3. Where the new build does not fit at the minimum, the Mac keeps today's order 2, which comes next in
+  the order, without photos: at 32 GB that is a GPU limit of 21,011 MiB or less.
 - **The update's question says when context per person drops.** Its Now and After lines each give the context a
   person has (`common/driver.sh:1743` and 1750), so nothing is added. On that 32 GB Mac they read 9,216 and 8,192.
+
+**Measured 2026-12-13, with the released reader.** `common/capability.js` and the two libraries it loads are v0.1.4's
+byte for byte (`git diff --stat v0.1.4 HEAD` names neither them nor `common/registry.js`). They were run on a copy of
+`registry.tsv` with one more build line, today's order 2 with a made-up id, the figures 14,140, 728 and 434 (below) and
+seven fields for its part, and the order line `old1 new2 old2`. The Mac was given by the test variables (C1), and what
+it serves and holds by `--serving` and `--held`. That reader took the line of 21 fields as a build.
+
+| The Mac | Serves | Holds | The reader says |
+|---|---|---|---|
+| 64 GB, GPU limit 53,084 MiB | nothing yet | | today's order 1, 32,768 a person |
+| the same | today's order 1 | | `same` |
+| the same | today's order 2 | today's order 1 | `waiting`, for the new order 2 |
+| the same | the new order 2 | today's order 1 | `same` |
+| 32 GB, GPU limit 26,000 MiB, and the same at 24,576 | nothing yet | | order 1 does not fit; the new order 2, 8,192 a person |
+| 32 GB, 26,000 MiB | today's order 2 | | `waiting`, for the new order 2 |
+| the same | the new order 2 | | `same` |
+| the same | today's order 2, after a rollback | the new order 2 | `same` |
+| 32 GB, 21,011 MiB | today's order 2 | | `same`: the new one does not fit. At 21,012 it is `waiting` |
+| 32 GB, 26,000 MiB, with a later line `old1 old2 new2` | the new order 2 | | `waiting`, for today's order 2 (section 12, the release's way back) |
+
+This is the reader's line for the recipe, not a whole update check through `common/updates.sh`. T246, T250 and T56
+hold the whole check in the suite (section 11).
 
 **The part's tier is a restriction carried in a trailing field.** A v0.1 reader does not see it, which is harmless:
 that reader also starts the build without the part, so it never loads a file whose tier it did not judge.
@@ -243,7 +280,7 @@ rule for a build line:**
   also counts the report's fields for a build line (line 16), which become 40 for each line where they were 33.
 - The repo's gate takes 14 or 21 exactly (`tools/check-registry.js:59-62` fails any other count today).
 - **Tiers.** A build is allowed when the recipe allows its model's tier and its vision part's (`auRegBuildsFor`,
-  `common/registry-lib.js:349`). The recipe allows `publisher,endorsed`, and both parts are `endorsed`.
+  `common/registry-lib.js:349`). The recipe allows `publisher,endorsed`, and the part is `endorsed`.
 - **The report** (`common/registry.js`'s header). The seven are a spec list of their own, apart from the build's
   thirteen, and are printed after the model's fields as a `build` line's fields 34 to 40, or `-` each for a build with
   no part. So the report spells "no part" one way, whether the line had 14 fields or seven `-`. Its contract lets a
@@ -253,10 +290,11 @@ rule for a build line:**
   record is added (the build's id first, as for `uses model`, then repository, commit, file, size, sha256), with its case in step 7, so no release names a part its
   publisher does not serve at that size and sha256. T39 is amended.
 
-**What an older Auster does with the new lines.** An installed v0.1 fetches the release's `registry.tsv` at every update
+**What an older Auster does with the new line.** An installed v0.1 fetches the release's `registry.tsv` at every update
 check and reads it with its own reader (`common/updates.sh:170`, 584 and 610). That reader accepts a build line with more
-fields and counts them in `ln.extra` (`common/registry-lib.js:225`). So it reads each new line as a build with no vision
-part, sees that the order now puts a build ahead of the one the Mac serves, and says an update is waiting. That is right.
+fields and counts them in `ln.extra` (`common/registry-lib.js:225`). So it reads the new line as a build with no vision
+part. On a Mac that serves today's order 1 it says `same`. On a Mac that serves today's order 2 because order 1 does not
+fit, it sees that the order now puts a build ahead of the one served, and says an update is waiting. That is right.
 Two things follow:
 
 - Its figure for the download leaves the part out, since it knows only the model and the engine. The question is asked by
@@ -267,19 +305,16 @@ Two things follow:
 T246 runs the released reader against the new registry, and T256 the released programs against a new descriptor, so
 this is measured and not argued.
 
-**Memory.** Fields 8 to 10 of a new line (weights, buffers, outside the GPU) are measured with the part loaded, at four
-people and 32,768, as A6 measures every figure. Section C's arithmetic then needs no change (`v0.1.md`, C2 and C3). The
-figures, measured in PH1 (section 2) and rounded to the nearest MiB as today's lines are, are the new build lines' fields
-8 to 10:
+**Memory.** Fields 8 to 10 of the new line (weights, buffers, outside the GPU) are measured with the part loaded, at
+four people and 32,768, as A6 measures every figure. Section C's arithmetic then needs no change (`v0.1.md`, C2 and C3).
+The figures, measured in PH1 (section 2) and rounded to the nearest MiB as today's lines are:
 
 | Order | Weights | Buffers | Outside | GPU need, four at 32,768 |
 |---|---|---|---|---|
-| 1 | 42,740 | 396 | 486 | 42,740 + 396 + 2,880 = 46,016 MiB |
 | 2 | 14,140 | 728 | 434 | 14,140 + 728 + 20,480 = 35,348 MiB |
 
-On the development Mac order 1 still fits: 46,016 + 1,024 is 47,040, under the limit of 53,084; in all 46,502 MiB, which
-leaves 18.6 GiB for the rest of the Mac, over C3's 12. A photo's tokens come out of the person's context, so the cache per
-token does not change.
+Order 1's figures with its part are in section 2 (PH1). They are measured facts and become no line. A photo's tokens
+come out of the person's context, so the cache per token does not change.
 
 ## 5. Fetch, check and store; the question; update, repair, verify, cleanup
 
@@ -291,9 +326,16 @@ model's vision part":
 
 | Where | The words |
 |---|---|
-| `au_step7_model`, fetching | "Fetching the model's vision part, mmproj-F16.gguf (857 MB)...", and for one held: "The model's vision part is already on this Mac, and still the file the registry names." Its failures are the model's sentences with "The model's vision part" for "The model" |
+| `au_step7_model`, fetching | "Fetching the model's vision part, mmproj-F16.gguf (878 MB)...", and for one held: "The model's vision part is already on this Mac, and still the file the registry names." Its failures are the model's sentences with "The model's vision part" for "The model" |
 | `au_update_files`, the word | `vision` |
-| `au_repair_lines` | "the model's vision part mmproj-F16.gguf, which is missing: 857 MB from Hugging Face (unsloth/…)", in the form of the model's line |
+| `au_facts`, the install's Download line (`common/driver.sh:613`), which names the model's repository alone today | "  Download    Magistral-Small-2509-Q4_K_M.gguf from Hugging Face (mistralai/Magistral-Small-2509-GGUF), and its vision part mmproj-F16.gguf (unsloth/Magistral-Small-2509-GGUF): 15.2 GB in all." For a build without a part, today's line |
+| The update's Download line (`common/driver.sh:1772-1774`), whose list names the model and the engine today | the part joins the list when `store/` does not hold it: "  Download    878 MB: the model's vision part mmproj-F16.gguf from Hugging Face (unsloth/Magistral-Small-2509-GGUF)." With the model too: "…, and its vision part mmproj-F16.gguf (unsloth/…)" after the model's words |
+| `au_facts`, the Backups line (`common/driver.sh:643`), whose figure is the model's size and the engine archive's | the words stay, and the figure adds the part's size. Time Machine is told to leave out `store/` whole (`common/driver.sh:317`), and the part is kept there |
+| `au_repair_lines` | "the model's vision part mmproj-F16.gguf, which is missing: 878 MB from Hugging Face (unsloth/…)", in the form of the model's line |
+
+The sizes are shown as `au_bytes` writes them. The file's name is the publisher's, `mmproj-F16.gguf`, as field 17 carries it: on 2026-12-13 Hugging Face answered for
+that name in `unsloth/Magistral-Small-2509-GGUF` with the commit, the size and the sha256 of section 2, and 404 for the
+longer name under which the development workspace keeps the file. That name is no publisher's.
 
 **The same step as the model's, run a second time.** `au_step7_model` (`common/driver.sh:794-831`) is made to take which
 file it fetches. For the part it does what it does for the model: the publisher asked first with no login, the file fetched
@@ -302,7 +344,7 @@ kept read-only in `store/` under its sha256 (`au_store_put`, line 757). A file `
 
 | Where | Today | With a vision part |
 |---|---|---|
-| The question's download (`au_download_bytes`, `driver.sh:588-597`) | the model, and the engine when not held | the part too, when not held. A first install of order 1 says 45.3 GB (45,264,718,240 bytes), of order 2 15.2 GB (15,212,486,464). An update from today's build fetches the part alone, 857 or 878 MB |
+| The question's download (`au_download_bytes`, `driver.sh:588-597`) | the model, and the engine when not held | the part too, when not held. A first install of the new order 2 says 15.2 GB (15,212,486,464 bytes); one of order 1 says what it says today, since order 1 has no part. An update from today's order 2 fetches the part alone, 878 MB |
 | Before an update's question (`au_update_ask`, line 1442) | the publisher asked about the model | and about the part |
 | Room on disk (`auCapDownload`, `common/capability-lib.js:367`) | the model and the engine's archive | the part too |
 | What a descriptor names (`auCapFilesOf`, `capability-lib.js:359`; the `desc` lines written at `common/auster:1794` and `common/updates.sh:546`, and read at `capability-lib.js:350` and by the awk of `common/auster:1831`, its fields `$6` to `$10`; and the list of `common/auster:1824`) | five files and the engine's folder | the part too. A `desc` line has ten fields, and an eleventh only for a build with a part. Both writers and both readers change in the same tree, and so does the list at line 1824, the second bash copy of what a descriptor names. Without this `auster cleanup` would delete the part of the build in use, as a file no descriptor names |
@@ -343,11 +385,11 @@ part that cannot be loaded stops the engine before `/health` answers, and the te
 
 It is the key the page decides by (section 2), so a build that claims photos and would refuse them never serves.
 
-**The recipe's test file does not change:** `assets/household-test.json` keeps its sha256, and the new build lines name it.
+**The recipe's test file does not change:** `assets/household-test.json` keeps its sha256, and the new build line names it.
 
-**An update on a Mac that cannot hold both builds** tests in turn, not side by side (C5). The development Mac serving
-order 1 is one: two copies of that model do not fit. The chat stops for the length of the test, as for any new build of
-that size. The question says so already, in its Switch
+**An update on a Mac that cannot hold both builds** tests in turn, not side by side (C5). A 32 GB Mac going from
+today's order 2 to the new one is one: the two need 20,159 and 20,422 MiB in all (section 4). The chat stops for the
+length of the test, as for any new build of that size. The question says so already, in its Switch
 line: "the server does not answer while the new build is tested, up to about 3 minutes" (`common/driver.sh:1798-1799`).
 
 ## 6. The engine's start
@@ -429,13 +471,26 @@ Today that route's body goes to the engine unread. With a part loaded that is no
   not new in kind, and the malformed images of section 2 were refused with the engine up. A fault in the decoder itself
   is the engine's, and is met by updating the engine.
 
-**Devices set up before this keep the page's own default, off.** The page takes the UI config's defaults on a first
-visit only.
+**The page takes the UI config's defaults on a device's first visit only,** and keeps its settings by origin: the
+Mac's name and its HTTPS port.
 
-- **The owner's iPhone and iPad** are already paired with the app, so their pages hold `maxImageMPixels` 0. Before PH5
-  the app is deleted and installed again on each. That also resets iOS's camera question, so the new sentence of
-  section 8 is seen. A device that first gets the app with v0.2.0 needs nothing.
-- **A paired browser** keeps 0. The release notes say where the setting is, in one line.
+- **The devices' session puts another app on each device** (`phone/install`): `local.auster.mobile`, signed by the
+  owner's LLC, where the owner's iPhone and iPad have had the test build, `local.auster.phonetest`. It is a new app to
+  iOS. Its page store is empty, it is paired with no Mac, and iOS has never asked it for the camera.
+- **So each device shows the camera's new sentence at its first scan,** when the app is built from a commit that holds
+  step 7's `Info.plist`. A device that got the LLC-signed app from an earlier commit has it deleted and installed again
+  before PH5.
+- **Each device's first visit to the second Mac's page takes 1 from the UI config.** That holds for a device paired
+  first with the household's Mac and then moved, since the second Mac's page is another origin. The household's Mac
+  writes two keys until v0.2.0, so a device's page for it keeps the size off; that Mac takes no photos (section 4), so
+  the setting does nothing there. This is the web's rule, not yet seen in the app, and PH5 reads the setting once on
+  each device.
+- **The two Macs must differ in name.** Each front door takes the next free port above the old one for HTTPS
+  (`front-door.md`, "Ports"), so the port is usually the same number on both, and the name is what tells the origins
+  apart. If the two went by one name, the devices would pair with the second Mac first.
+- **No browser keeps the size off against a Mac that takes photos.** With v0.2.0 every device's page is at a new
+  address, the front door's (`front-door.md`: its conversations "stay at the old address"), and is first visited
+  under the three-key UI config.
 
 **HEIC.** A photo from the library arrives as JPEG (section 2). A HEIC file picked from Files does not: the page then
 runs `import("https://cdn.jsdelivr.net/npm/heic-to@1.5.2/dist/heic-to.js")` (read from b12359's bundle by a lens).
@@ -484,8 +539,7 @@ that holds the engine's key can still ask the engine anything on 127.0.0.1, as i
 - **A shared iPad.** Everyone who uses it sees the same conversations, now with their photos.
 - **On the way.** The page sends the photo, shrunk, inside the chat request to the Mac's front door, over HTTPS on the
   home network, like every question. It is sent again with each later question of that conversation.
-- **Where a photo was taken.** A photo the page shrinks is sent without its location. One at or under 1 megapixel, and
-  any upright photo from a browser set up before this version, is sent as it is, location included. The copy kept on the
+- **Where a photo was taken.** A photo the page shrinks is sent without its location. One at or under 1 megapixel is sent as it is, location included. The copy kept on the
   device always holds it. The model is not shown it, and it stays in the home. (The page draws a photo again only when it
   is over the limit, or when it is a JPEG whose orientation is above 1.)
 - **The front door** passes the request to the engine on 127.0.0.1. Its records are devices, accounts and sessions
@@ -510,39 +564,50 @@ that holds the engine's key can still ask the engine anything on 127.0.0.1, as i
 
 1. `check it` on this plan, its fixes folded and the fold checked.
 2. **PH2: done 2026-12-12** (section 2). **PH3a,** by tool, with order 2 beside the household's engine (section 11).
-3. **PH1: done 2026-12-12** (section 2). Order 1's photos fell short of its pass condition: VD8.
+3. **PH1: done 2026-12-12** (section 2). Order 1's photos fell short of its pass condition: VD8, answered 2026-12-13.
+   No new order 1 is built.
 4. The registry's reader, the gate (`uses vision` too) and the report, with T246. T55's three tests, T48, T49, T53 and
    T39 amended. The fixture `tests/fixtures/v0.1.4/` and the stubs' `/props`. `registry.tsv` not yet changed.
 5. The driver, the capability rules, the command, the engine job and the check job, with T247 to T251, T255 and T256;
    T28 and T70 amended.
 6. The front door: the guard, the policy and `/props`, with T252 to T254, and `common/frontdoor` rebuilt. **Then PH3b.**
-7. `registry.tsv`: the two build lines from PH1's figures, and the order line of four. T56, with its new cases and its
-   two mutants of `registry.tsv` (section 11), and
-   `tests/fixtures/capability/household.tsv` amended with it. `phone/Info.plist`. The recipe's README and findings (each
-   part's source, commit and licence), `README.md`, `CHANGELOG.md`, `docs/api.md`, the notes in `v0.1.md`, and
+7. `registry.tsv`: the new order 2's build line from PH1's figures, and the order line of three, `old1 new2 old2`
+   (section 4). T56, with its new cases and its three mutants of `registry.tsv` (section 11), and
+   `tests/fixtures/capability/household.tsv` left as it is: A6's two builds, section C's fixture, which T88 to T93 and
+   T102 stand on. The new build line goes below today's two, and the new `order` line below the old one, which stays:
+   a judgement is changed by a later line, never edited in (`v0.1.md`, D3.9, lines 1845 to 1846). `registry.tsv` is
+   then twelve lines: the version line, two comments and nine records. `phone/Info.plist`. Order 1's part is deleted
+   from the development workspace, where nothing needs it now, and `CLAUDE.md`'s "Places outside the repo" says so
+   then. The recipe's README and findings (the part's source, commit and licence), `README.md`, `CHANGELOG.md`, `docs/api.md`, the notes in `v0.1.md`, and
    `scripts/photos/` named in `CLAUDE.md`.
-8. The household's own install takes the new builds, on the owner's word, from a pushed commit of `main` (below).
-9. The devices' session (`SPEC.md`, item 4), with PH5 in it; the second Mac installed from the same commit.
+8. The devices' session (`SPEC.md`, item 4), with PH5 in it; the second Mac, of 32 GB, installed from a pushed commit
+   of `main` (below). It is the Mac on which photos are tried on a real install.
+
+**Steps 4 to 7 do not wait on VD7.** Only step 8 does: VD7 is about how the second Mac is installed.
+
+**The household's own install is not updated before the release** (cut 2026-12-13, with VD8's answer). It is a 64 GB Mac
+and serves today's order 1 under the new order line too (section 4), so an update would answer no photo there. It gets
+the new programs with v0.2.0, as every household does.
 
 **Where the new registry comes from before the release.** An installed Mac reads `registry.tsv` from the branch
 `release`, and `install.sh update` follows `release` only (`v0.1.md`, line 1604). `release` holds v0.1.4 until v0.2.0 is
-published, so neither Mac would see the new builds that way. There are three ways, and **decided: the first, which
+published, so the second Mac would not see the new build that way. There are three ways, and **decided: the first, which
 needs no publication.**
 
 - **The driver run from a clean copy of a pushed commit of `main`.** It is how `docs/release.md`, step 5, runs a tag's
   driver before `release` moves, and how the development Mac's install took the front door (`front-door.md`, "The trial,
   before the release"). No tag is made and `release` does not move.
-  - The household's Mac: `driver.sh update --commit <that commit> --line release --version v0.1.4`, the version `main`
-    still names. An update takes `--line release` only (`common/driver.sh:2543`).
   - The second Mac, from nothing: `driver.sh install <recipe id> --commit <that commit> --line tag --version v0.1.4`,
     from a copy of the tree made with `git archive` and carried over. The stamp then says `tag`, and that Mac makes no
     update checks of its own (D3.2), which is right for a Mac ahead of the release. **After v0.2.0 it stays there:**
     with a `tag` stamp `auster update` never moves it, and it joins `release` only when the installer's line is
-    pasted on it again.
-  - **Its cost, on the household's Mac:** the daily check still reads v0.1.4's registry, which does not name the new
-    build. It will say an update is waiting, back to today's build (`auRegRecipeLine`, `common/registry-lib.js:387-402`:
-    a build the order does not name is not counted as served). `auster update` is not run on that Mac until v0.2.0 is
-    published. Step 8 reads what `auster status` says once, and that is written here.
+    pasted on it again (VD7).
+  - **The install's question is read first.** It gives the download and the context a person gets, and not the
+    build's id (`au_facts`, `common/driver.sh:600`); both orders 2 have one model file. For the new order 2 on a 32 GB
+    Mac they are 15.2 GB, the model with its part, and 8,192 tokens (sections 4 and 5). For today's order 2 they are
+    14.3 GB and 9,216. The fit there was measured with a GPU limit of 26,000 and of 24,576 MiB, not with that Mac's own
+    figure, and in all it has 58 MiB to spare. If the question gives today's order 2's figures, the new build did not
+    fit, no photo can be tried on a real install, and this plan is changed before PH5 goes on.
 - A test release through the test variables (`v0.1.md`, D7, UL2): more to set up, and it proves nothing the first way
   does not.
 - A published release before v0.2.0: a publication, with its gate and its tag that can never move, for a version no
@@ -560,7 +625,10 @@ T245 (`mac-app.md`); this plan takes T246 to T256.
   otherwise, as the engine does.
 - The same stub's `/props` can also be set to answer 401, 500, or a body that is not JSON, for T249.
 - `tests/stub-engine.pl` gains a way to answer a given `/props`, for the front door's tests.
-- `install_registry` (`tests/install-helpers.sh:99`) takes a vision part for each order.
+- `install_registry` (`tests/install-helpers.sh:99`) takes a build with a vision part: order 2's stand-in model with a
+  stand-in part, under a third build id. Its order line is already the caller's to give. The tests that must serve
+  that build set a Mac where order 1 does not fit, by the test variables: 36 GB and 27,648 MiB, as
+  `tests/t52-update-same-files.sh:21` does.
 - **`tests/fixtures/v0.1.4/`** holds the released reader and its siblings, from `git show v0.1.4:`:
   `common/registry-lib.js`, `registry.js`, `capability-lib.js`, `capability.js`, `updates.sh`, and `common/auster` for
   T256. Its README lists each file's sha256, and T00 checks them, since the suite has no `git`. The precedent is
@@ -570,11 +638,11 @@ T245 (`mac-app.md`); this plan takes T246 to T256.
 
 | Test | Passes when | Mutants |
 |---|---|---|
-| T246 The registry | A build line of 21 fields is read with its part, and one of 14 as today. One of 21 whose seven are all `-` is read as a build with no part, and a field 22 after them is kept and not read. A line of 15 to 20 fields, with `-` in some of the seven and not all, or with a part's field that fails its pattern (a repository with `..`, a size with a letter), is passed over with its reason. The report's fields 34 to 40, `-` each for a build with no part however its line spelled it. A part whose tier the recipe does not allow rules the build out as `tier`. The gate fails 15 and 22 fields, and writes a `uses vision` record. **With v0.1.4's files** (the fixture): both new builds accepted, seven fields kept, each `raw` line byte for byte; and, with a fixture order of four, an update check on a Mac serving today's order 1 says `waiting` for the new order 1 with a download of 0, since that reader counts the model and the engine only and both are held (the true figure is the part's 857 MB, which the new driver's question gives) | the part's fields not matched; 17 fields read as a build with no part; seven `-` passed over; the part's tier not judged; the gate taking any count |
+| T246 The registry | A build line of 21 fields is read with its part, and one of 14 as today. One of 21 whose seven are all `-` is read as a build with no part, and a field 22 after them is kept and not read. A line of 15 to 20 fields, with `-` in some of the seven and not all, or with a part's field that fails its pattern (a repository with `..`, a size with a letter), is passed over with its reason. The report's fields 34 to 40, `-` each for a build with no part however its line spelled it. A part whose tier the recipe does not allow rules the build out as `tier`. The gate fails 15 and 22 fields, and writes a `uses vision` record. **With v0.1.4's files** (the fixture): the new build accepted, seven fields kept, its `raw` line byte for byte; and, with the fixture's order of three (`old1 new2 old2`), an update check on a Mac serving today's order 1 says `same`, and one on a Mac where order 1 does not fit, serving today's order 2, says `waiting` for the new order 2 with a download of 0, since that reader counts the model and the engine only and both are held (the true figure is the part's 878 MB, which the new driver's question gives). In both the fixture keeps the old order line above the new one | the part's fields not matched; 17 fields read as a build with no part; seven `-` passed over; the part's tier not judged; the gate taking any count |
 | T247 An install with a part | The question's download is the model's and the part's together. The publisher is asked about the part; it is fetched from the address that names its commit; a wrong sha256 is deleted and the install stops with exit 5; one cut short resumes. It is read-only in `store/` under its sha256. The candidate's arguments hold `--mmproj` and that sha256. `serving` is five lines, its build line the registry's byte for byte | the part left out of the download's size; its sha256 not checked; the candidate started without it; the part fetched from the branch's address; the part left writable |
 | T248 The engine's arguments | For a build with a part: T70's list with `--mmproj <sha256>` after `-m`, and nothing else new. For one without: T70's list. Neither holds `--media-allow-private-urls`, `--mmproj-url`, `--video-ffmpeg-dir` or `--media-path`. A `serving` whose build line has 17 fields, or a part's sha256 of 63 characters, of `../x`, or holding a space: no start, `engine-hash`. A part missing from `store/`, and a model missing: no start, `engine-hash`, each with its sentence. The UI config is exactly three keys, `maxImageMPixels` the number 1 last, for a build with a part and for one without | `--mmproj` passed to every build; passed to none; the file's name passed in place of its sha256; the setting left out; the setting written as `"1"`; written only for builds with a part; the missing file not checked |
 | T249 The install test asks `/props` | A candidate whose `/props` says `vision: true` passes, and the driver says its Photos line. One that takes the option and says false, gives no `modalities`, answers 401 or 500, or answers what is not JSON, fails: `test.out` holds `vision fail` with its reason and `result fail`, the descriptor goes to `failed/`, the recipe's test is not run and nothing serves. The key is in no argument of any `curl` the run made. A build without a part is not asked | the question left out; any answer taken; no `modalities` taken as a pass; every build asked; the key on the command line |
-| T250 An update to a build that sees | From today's build: the question names the part alone as the download, the model is not fetched again, the new build serves and the old one is in `kept/`. Then `auster rollback`: back with no download, the engine's arguments without `--mmproj`, and the hold written. **After the rollback the update check says `same`,** with the fixture's order of four, and `auster status` offers no smaller model | the model fetched again; the part's bytes left out of the question; the old arguments kept after going back; a build behind the pick in the order not counted as served |
+| T250 An update to a build that sees | On a Mac where order 1 does not fit, from today's order 2: the question names the part alone as the download, the model is not fetched again, the new build serves and the old one is in `kept/`. Then `auster rollback`: back with no download, the engine's arguments without `--mmproj`, and the hold written. **After the rollback the update check says `same`,** with the fixture's order of three, and `auster status` offers no update | the model fetched again; the part's bytes left out of the question; the old arguments kept after going back; the hold not given to the check (`common/updates.sh:572`), so the new build is offered again |
 | T251 Repair, verify, cleanup | The part changed on disk: `auster update` names it, fetches it alone, from the address in `serving`'s own line with the tree's registry naming another, and runs no test. A part missing is fetched alone the same way. `auster verify` names it. `auster cleanup` leaves a part a descriptor names and removes one that none names. After T250's update, cleanup leaves the part and the model the two builds share; after the rollback, with the new build's entry removed, cleanup lists the part. With both builds on the Mac, the `desc` line of the one with a part has eleven fields and the other's ten | the part left out of the files checked; the address taken from the tree; `auCapFilesOf` without the part, so cleanup deletes it; a ten-field `desc` line read for a build that writes eleven; the awk of `common/auster:1831` without the part; the writer giving eleven fields to a build without a part |
 | T252 `/props` and the page through the door | Through the committed front door, a `/props` with `video: true` reaches the device with `video` false, `vision` true and no `model_path`, and the same when the device sent `Accept-Encoding: gzip`. No absolute path is anywhere in the `/props` a device gets. One with no `modalities` comes through as today, and one that is not JSON is answered as today. The chat page's files carry the Content-Security-Policy; `/props` and the API's answers are as before | the rewrite left out; `vision` set false too; the policy left out; the policy naming another host |
 | T253 The 16 MiB | A chat request of 16 MiB less one byte, holding an image, reaches the stub engine with the image's string unchanged (its sha256) and the body equal as JSON. A request within the limit sent chunked, with no Content-Length, arrives whole, with a Content-Length and no transfer encoding. One of 16 MiB and one byte is refused 413 `too_large`, with a Content-Length and without one, and the engine sees nothing | the limit not applied; applied only to a declared length |
@@ -595,64 +663,89 @@ T245 (`mac-app.md`); this plan takes T246 to T256.
 - **T53:** the vision part's tier, judged with the model's.
 - **T48 and T49:** the counts a build line may have, and one value inside and one outside for each of the seven patterns.
 - **T39:** the `uses vision` record and the publisher asked about it.
-- **T56 and `tests/fixtures/capability/household.tsv`,** at step 7: the repo's own registry and the fixture that
-  follows it byte for byte. **T56 is the test that holds the rollback on the shipped file.** The repo's `registry.tsv`,
-  read with the reader of `tests/fixtures/v0.1.4/`: both new build lines are accepted; the order names four builds,
-  each new one ahead of the build it replaces; and a Mac back on today's order 1 with the new order 1 held says `same`.
-  Its two mutants are of the registry itself (`# file: registry.tsv`): today's builds left out of the order line, and
-  a new build line given a field that fails one of v0.1.4's patterns. T246 and T250 cannot hold these, since they run
+- **T92, T91 and T135,** for the question's words (section 5). T92 (`tests/t92-install-question.sh:17`): the install's
+  Download line for a build with a part names the part's file and its repository, and for one without is today's.
+  T91 (`tests/t91-update-question.sh:27`): the update's Download line names the part alone when the model is held.
+  T135 (`tests/t135-time-machine.sh:51`): the Backups figure counts the part. Mutants: the part's repository left out
+  of the install's line; the part left out of the update's list; the part left out of the Backups figure.
+- **T56,** at step 7: the repo's own registry. **`tests/fixtures/capability/household.tsv` does not change:** it stays
+  A6's two builds with the order `B1 B2`, and T88 to T93 and T102 stand on it (`tests/t88-capability-macs.sh:22` and
+  29 to 30 expect two builds, and order 2 at 15,360 on 36 GB). T56's three assertions on the file move
+  (`tests/t56-registry-real.sh:48-59`): the records are A6's seven, then the new build line, then the later order
+  line; the count is "12 2", twelve lines with two comments and nine records; and the fixture is compared with
+  `registry.tsv` less the new build line and the later order line. **T56 is the test that holds the rollback on the
+  shipped file.** The repo's `registry.tsv`,
+  read with the reader of `tests/fixtures/v0.1.4/`: the new build line is accepted; the later order line is the one
+  read, and names three builds,
+  today's order 1 first and the new order 2 ahead of today's; a 64 GB Mac serving today's order 1 says `same`; and a
+  32 GB Mac back on today's order 2 with the new order 2 held says `same`. Its three mutants are of the registry itself
+  (`# file: registry.tsv`): today's order 2 left out of the later order line; the new order 2 placed first, which is VD8's
+  (c) and turns the 64 GB Mac's `same` to `waiting`; and the new build line given a field that fails one of v0.1.4's
+  patterns. T246 and T250 cannot hold these, since they run
   on `install_registry`'s fixtures, before `registry.tsv` changes.
 
 **No test for the camera's sentence:** a test that compares a constant with itself would not fail for the wrong words. It
 is read once on a device (PH5).
 
-**Measured by tool on the development Mac, with real models** (`scripts/photos/`, run by hand, not part of the suite).
+**Measured by tool on the development Mac, with real models,** run by hand, not part of the suite. PH1, PH2 and VD8's
+comparison were run from a scratch folder that is deleted. PH3a makes `scripts/photos/`, with its proxy, and PH3b is
+added to it.
 **A PH that fails stops the build until this plan is changed.**
 
 | | What | When, and what passes |
 |---|---|---|
-| PH1 | **Done 2026-12-12** (section 2): passed but for order 1's photos, one of the first two answered wrongly (VD8). With the household's engine stopped: order 1 with its part, named by its sha256, loads; the engine's memory report for each order at four people and 32,768; two photos answered by order 1; the recipe's test passed by each with its part; `/props` read for its `audio` value and for any path | Before step 7. Passes when order 1 loads, both photos are answered rightly, the test passes for both, `/props` holds no path, and order 1 with the measured figures still fits the development Mac at four people and 32,768 under section C. The figures become the build lines' fields 8 to 10 |
+| PH1 | **Done 2026-12-12** (section 2): passed but for order 1's photos, one of the first two answered wrongly (VD8). With the household's engine stopped: order 1 with its part, named by its sha256, loads; the engine's memory report for each order at four people and 32,768; two photos answered by order 1; the recipe's test passed by each with its part; `/props` read for its `audio` value and for any path | Before step 7. What order 2 needs of it passed: it loads with its part, the recipe's test passes, `/props` holds no path, and its figures are taken, the new build line's fields 8 to 10. Order 1's photos fell short, and VD8 answered that: order 1 gets no line |
 | PH2 | **Done 2026-12-12** (section 2): photos of five shapes, whole and shrunk; the part named by its sha256; the engine's log; malformed images | Passed: `maxImageMPixels` is 1, a request holds about twenty photos, and the door needs no size check |
 | PH3a | The page opened fresh in a headless browser, against a test engine with order 2, its part and the three-key UI config, under the policy of section 7. The door's header is not built until step 6, so the tool adds it itself: a proxy of a few lines in `scripts/photos/`, between the browser and the test engine, that sets the header on the page's files. A 12-megapixel JPEG set on the page's file input. A HEIC set on the input | Before step 5. Passes when the stored setting reads 1, the image sent is 1 megapixel or less, the page loads, sends and shows an answer under the policy, and the CDN import is refused. If the page needs a wider policy, the smallest that works is written into section 7 before step 6. What is sent for the HEIC is written down |
 | PH3b | Through the built front door, by tool: a video set on the page's input; a chat request with an `https` image address | After step 6. Passes when the page refuses the video and no `input_video` is sent, and the door refuses the address with the engine seeing nothing |
 
-**In the devices' session** (PH5; `SPEC.md`, item 4), what no tool reaches. First the app is deleted and installed again
-on the owner's iPhone and iPad (section 7). Then: the camera item in WebKit's menu on a real iPhone and iPad; a photo
-taken and answered; iOS's question with the new sentence; the real picker with a HEIC and with a 48-megapixel photo; the
-same on a child's iPad; two people sending photos at once; and the time to a first photo's answer from the household's
-Mac with order 1. PH5 passes when each photo is answered with nothing set by hand, the 48-megapixel one included, and
-both people get their own answer.
+**In the devices' session** (PH5; `SPEC.md`, item 4), what no tool reaches. **Photos are tried against the second Mac,**
+of 32 GB, installed from nothing (section 10). The household's Mac serves today's order 1 and takes none.
+
+- **First the install's question on the second Mac is read** (section 10). PH5 goes on only when it gave the new
+  order 2's download and context.
+- **The LLC-signed app is on each device** (`phone/install`; section 7). The devices are paired with the household's
+  Mac first, as `phone-app.md`'s exit criterion 3 has it, and then **moved by the second Mac's code:** `auster pair`
+  on that Mac, the code scanned from the app (a long press on its icon, Scan a code), and Go on at "This code is from
+  a different Mac" (`phone-app.md`, sections 5 and 6). That move is that plan's exit criterion 4. Conversations are
+  not deleted. Where the second Mac comes first in the session, a device pairs with it from nothing.
+- **The camera's sentence is read on the first device to scan a code,** whichever Mac's.
+- **On each device the page's size setting is read once:** it is 1, with nothing set by hand (section 7).
+- **Then:** the camera item in WebKit's menu on a real iPhone and iPad; a photo taken and answered; the real picker
+  with a HEIC and with a 48-megapixel photo; the same on the child's iPad, if `phone-app.md`'s PM1 found a way through for it; and two people sending photos at
+  once.
+- **Afterwards** each device goes back to the household's Mac by that Mac's code, the same way.
+
+PH5 passes when each photo is answered with nothing set by hand, the 48-megapixel one included, and both people get
+their own answer. PM1 is not measured yet: if it fails, PH5 passes without the child's iPad.
 
 ## 12. Exit criteria
 
 1. This plan checked (`check it`), its fixes folded and the fold checked, before anything is built.
-2. PH1, PH2, PH3a and PH3b each passed as section 11 says, and their figures written here. A PH that fails stops the
+2. PH1 done, its shortfall on order 1's photos answered by VD8. PH2, PH3a and PH3b each passed as section 11 says,
+   and their figures written here. A PH that fails stops the
    build until this plan is changed.
-3. T246 to T256 pass and the amended tests with them, T56 with its two mutants of `registry.tsv` among them. The commands: `tests/run.sh` ends with `test files failed: 0`;
+3. T246 to T256 pass and the amended tests with them, T56 with its three mutants of `registry.tsv` among them. The commands: `tests/run.sh` ends with `test files failed: 0`;
    `tests/run.sh --mutants` for each of T246 to T256 shows every mutant red; `phone/test` is green.
-4. `registry.tsv` passes its gate with the two new builds and the order line of four. The household's own install,
-   updated by the driver from a pushed commit of `main` on the owner's word (section 10), serves the new order 1, and a
-   photo is answered there.
-5. **In the devices' session:** on an iPhone and an iPad, the app installed again, a photo taken with the camera and one
-   from the library are each answered, with nothing set by hand; and on the second Mac, installed from nothing by the
-   driver from the same commit, the question named the part's size and a photo is answered.
+4. `registry.tsv` passes its gate with the new order 2's build and the order line of three, `old1 new2 old2`.
+5. **In the devices' session:** the second Mac, of 32 GB, installed from nothing by the driver from a pushed commit of
+   `main` (section 10), serves the new order 2, and its question gave the download with the part, 15.2 GB. On an iPhone and an iPad paired
+   with that Mac, a photo taken with the camera and one from the library are each answered, with nothing set by hand.
 6. The recipe's README, the findings and the changelog say what was built, and the guide's Phones and iPads page
-   (`SPEC.md`, item 5) has the words for photos: the camera, the library, where the size setting is on a browser paired
-   before, and that a film is refused.
+   (`SPEC.md`, item 5) has the words for photos: the camera, the library, and that a film is refused.
 7. This plan's header turned as-built.
 
 **Rollback.**
 
 - **A household:** `auster rollback` goes back to the build it served before, which has no vision part, with no download
   and no test, and holds it there until `auster unhold` (`au_cmd_rollback`, `common/auster:1637`). The page refuses
-  photos again. **It stays there:** today's builds are in the order line behind the new ones, so the update check says
-  `same` and offers no smaller model (section 4; T250). The part stays in `store/` until `auster cleanup`: 0.86 GB for
-  order 1, 0.88 GB for order 2.
-- **The release:** a later `order` line that names today's builds first (`old1 new1 old2 new2`) offers every Mac the
-  way back at its next check. Its cost: each household runs `auster update` and answers its question. Nothing is
+  photos again. **It stays there:** today's order 2 is in the order line behind the new one, so the update check says
+  `same` (section 4; T250). The part stays in `store/` until `auster cleanup`: 0.88 GB.
+- **The release:** a later `order` line that names today's order 2 ahead of the new one (`old1 old2 new2`) offers
+  every Mac that serves the new build the way back at its next check (measured, section 4). Its cost: each household runs `auster update` and answers its question. Nothing is
   fetched, since the model and the engine are the ones held, but the build is tested, and on a Mac that cannot hold
   both builds the chat does not answer while it is. A part found to be wrong is a `withdraw` of its build.
-- **Auster's own programs** go back as always (`jobs/previous/`). Older programs read the new lines and start the build
+- **Auster's own programs** go back as always (`jobs/previous/`). Older programs read the new line and start the build
   without its part; their cleanup may delete the part, and the next update fetches it again (section 5; T256).
 
 ## 13. The owner's decisions
@@ -662,16 +755,18 @@ both people get their own answer.
 | VD1 | Photos before v0.2.0, or after | **Before** (2026-12-12: "Before v0.2.0") |
 | VD2 | Order 2's part comes from unsloth, linked from Mistral's card, while its model is Mistral's own file. The build then stands on `endorsed` for one of its two files | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Order 1 stands there whole, and the recipe allows the tier. The other way was order 2 without photos, so a smaller Mac would get none |
 | VD3 | The household's engine stopped for PH1, about a quarter of an hour, and when | **Done 2026-12-12,** about five minutes (owner: "No one in the house can use it since they can't install the app so the rule is predicated on a constraint that doesn't exist yet") |
-| VD8 | Order 1 sees less well than order 2 (section 2, PH1). Photos on order 1 as they are, or first a fair comparison of both orders on photos of the kind a household asks about: a plant's leaf, a label, a receipt, a dish, a note, a room | **The comparison first** (owner, 2026-12-12: "Yes, compare first"), with one more stop of the household's engine of about ten minutes. It decides whether the new order 1 is built at all. If order 1 reads household photos poorly, the registry gains only the new order 2, and a Mac serving order 1 gets photos once a model that sees well fits it. **Measured 2026-12-13** (section 2), a two-minute stop: of sixteen photos, order 1 answered 5 right and 10 wrong, and order 2 answered 10 and 8 right. Then four ways: (a) the new order 1 as planned, with photos that are wrong more often than right; (b) only the new order 2, so that a Mac where order 1 fits, the household's among them, stays without photos; (c) the new order 2 placed before order 1, so that such a Mac serves order 2's smaller model for chat too; (d) photos after v0.2.0. **(b)** (owner, 2026-12-13: "B"). Each Mac serves the first build in the order that fits it, and the driver has no way to choose another, so the household's Mac keeps today's order 1 and a smaller Mac gets photos. Sections 4 and 10 to 12 still describe the new order 1, and are changed to match before anything is built |
+| VD8 | Order 1 sees less well than order 2 (section 2, PH1). Photos on order 1 as they are, or first a fair comparison of both orders on photos of the kind a household asks about: a plant's leaf, a label, a receipt, a dish, a note, a room | **The comparison first** (owner, 2026-12-12: "Yes, compare first"), with one more stop of the household's engine of about ten minutes. It decides whether the new order 1 is built at all. If order 1 reads household photos poorly, the registry gains only the new order 2, and a Mac serving order 1 gets photos once a model that sees well fits it. **Measured 2026-12-13** (section 2), a two-minute stop: of sixteen photos, order 1 answered 5 right and 10 wrong, and order 2 answered 10 and 8 right. Then four ways: (a) the new order 1 as planned, with photos that are wrong more often than right; (b) only the new order 2, so that a Mac where order 1 fits, the household's among them, stays without photos; (c) the new order 2 placed before order 1, so that such a Mac serves order 2's smaller model for chat too; (d) photos after v0.2.0. **(b)** (owner, 2026-12-13: "B"). Each Mac serves the first build in the order that fits it, and the driver has no way to choose another, so the household's Mac keeps today's order 1 and a smaller Mac gets photos. Folded 2026-12-13 into sections 1, 3 to 5, 7 and 10 to 14 ("Fold of VD8's answer", below) |
 | VD4 | The camera's sentence (section 8) | **As written** (owner, 2026-12-12: "Yes to 3 recs"). It is what iOS shows a household at pairing. The camera item also films, and the page refuses the film |
 | VD5 | The front door answers the chat page with a policy under which scripts load only from the Mac (section 7) | **Decided by this plan, for the owner to object to.** Without it a HEIC file in a paired browser runs a third party's code in the page that holds the conversations |
-| VD6 | The app deleted and installed again on the owner's iPhone and iPad before PH5 (section 7) | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Their pages keep the size setting off otherwise, and the new camera sentence is not shown |
-| VD7 | The household's Mac takes the new builds from a pushed commit of `main` before v0.2.0, and is then told an update is waiting until the release (section 10). The second Mac, installed with a `tag` stamp, joins `release` after v0.2.0 only when the installer's line is pasted on it again | **Open,** with VD3: both are the owner's word |
+| VD6 | The app deleted and installed again on the owner's iPhone and iPad before PH5 (section 7) | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Their pages keep the size setting off otherwise, and the new camera sentence is not shown. **Since 2026-12-13 none is needed:** the devices' session puts another app on each device, signed by the owner's LLC, which starts with an empty page store and has never asked for the camera. The yes covers the one case left, a device that got that app before step 7's `Info.plist` (section 7) |
+| VD7 | The second Mac is installed before v0.2.0 from a pushed commit of `main`, with a `tag` stamp (section 10). It then makes no update checks of its own, and joins `release` after v0.2.0 only when the installer's line is pasted on it again | **Open:** the owner's word. The question's first half, the household's Mac taking the new builds before the release, fell away with VD8's answer: that Mac serves today's order 1 either way, and is not updated before v0.2.0 (section 10) |
 
 Decided by this plan, for the owner to object to: video said no at the front door; the front door refusing every chat
 part but text and a picture inside the request, and sending the engine a body it rebuilt; no picture question in the
 recipe's test; the 16 MiB kept; `maxImageMPixels` 1; today's builds left in the registry, not withdrawn, and kept in the
-order line behind the new ones, so that a Mac where a new build does not fit keeps today's without photos; the model
+order line, today's order 1 first and today's order 2 behind the new one, so that a Mac where the new build does not
+fit keeps today's without photos; the household's own install not updated before the release; no device's app
+reinstalled before PH5, unless the LLC-signed app reached it before step 7; no time taken by hand in PH5; the model
 checked for at the engine's start, with the part.
 
 ## 14. Not in this plan
@@ -688,6 +783,8 @@ checked for at the engine's start, with the part.
 - A photo taken out of the model's context once it is old.
 - The page's setting changed on devices that were set up before.
 - A vision part for any other recipe.
+- Photos on a Mac that serves order 1, the household's 64 GB Mac among them: they wait for a model that sees well and
+  fits such a Mac (VD8).
 
 Each is a line for "After v0.2.0" in `SPEC.md` if it is wanted, and nowhere else.
 
@@ -765,12 +862,69 @@ Gaps closed, a line each: a hold does not carry to a new build id (4); the secon
 gets the policy before the door has it (7, 11); a chunked request (7; T253); bytes after the JSON object (7; T254);
 the chat down after older programs' cleanup until a repair (5; T256); who can still ask the engine to fetch (9).
 
+### Fold of VD8's answer (2026-12-13)
+
+The owner chose (b): only the new order 2 is built (section 13). Not a review pass; the fold was re-checked the same day (the second pass, below).
+
+1. One new build line, order 2's, and none for order 1. Sections 1, 3, 4 and 5; step 7.
+2. The order line is three builds, `old1 new2 old2`, in place of pass 1's four, with the reasons for that order.
+   Section 4; T246, T250, T56; exit criterion 4.
+3. The three-build line measured with the released reader, for a 64 GB and a 32 GB Mac, with a hold, after a rollback
+   and with the release's line back. Section 4.
+4. The 32 GB Mac's spare over C3 is 58 MiB, not 57; the GPU limit at which the new build stops fitting, 21,011 MiB.
+   Section 4.
+5. Section 4's memory table holds order 2 alone; order 1's figures stay in section 2 as measured.
+6. Section 5's examples name order 2's part, 878 MB, under the publisher's file name, which was checked. Sizes for a
+   first install and an update.
+7. The Mac that tests in turn is a 32 GB one going from today's order 2 to the new one. Section 5.
+8. Photos are tried on a real install on the second Mac, of 32 GB. Sections 1, 10, 11 (PH5) and 12 (criterion 5).
+9. PH5: the devices are moved to the second Mac by its code and back afterwards; the install's question is read
+   first, and stops PH5 if the new build did not fit. Sections 10 and 11.
+10. T56 gains a third mutant, the new order 2 placed first, which holds the owner's choice of (b) over (c) on the
+    shipped file. Sections 10, 11 and 12.
+11. The fixtures: one build with a part, and a test Mac where order 1 does not fit. Section 11.
+12. The release's way back is `old1 old2 new2`. Section 12.
+13. VD6 and VD7 reworded for what is still needed and still open. Sections 7 and 13.
+14. Photos on a Mac that serves order 1 are named in section 14.
+
+**Cut, asked as `CLAUDE.md` asks ("Does it ship?"):**
+
+- Step 8 of pass 1, the household's own install updated from a pushed commit before the release, with exit criterion
+  4's second half and the cost it carried (a daily check that said an update was waiting). That Mac serves today's
+  order 1 either way. Sections 3, 10, 12 and 13.
+- The app installed again on the owner's devices: none, unless the LLC-signed app reached a device before step 7
+  (changed by the second pass, below). Sections 3, 7, 11 and 13.
+- The time to a first photo's answer, taken by hand in PH5. Sections 3 and 11.
+
+### Second-pass re-check (2026-12-13)
+
+A fitted re-check of the fold, one lens. No blockers. It reproduced the ten rows of section 4's table and the 58 MiB.
+
+1. The devices' session puts another app on each device, the LLC-signed one from `phone/install`, which starts empty:
+   no reinstall, and the camera's sentence is read on the first device to scan. Sections 3, 7, 11 (PH5) and 13 (VD6).
+2. PH1's pass condition is what order 2 needs; exit criterion 2 says PH1 is done and VD8 answered its shortfall.
+   Sections 11 and 12.
+3. `tests/fixtures/capability/household.tsv` does not change, and T56's three assertions on `registry.tsv` move: twelve
+   lines, nine records, the fixture compared less the new build line and the later order line. The new `order` line
+   goes below the old one, which stays; measured, the reader takes the later one. Sections 10 and 11.
+4. No browser keeps the size setting off against a Mac that takes photos: the release notes' line, the guide's words
+   and privacy's clause for it are cut. Sections 7, 9 and 12 (criterion 6). Section 14's line stays.
+5. The question's Download lines name the part and its repository, and the Backups figure counts it; T92, T91 and
+   T135 amended, a mutant each. Sections 5 and 11.
+6. Small: "the part's" and "the new line" (10, 12); section 3's row for order 1; an origin is the name and the HTTPS
+   port, which is usually the same number on both Macs (7); T250's fourth mutant is the hold not given to the check
+   (11); `scripts/photos/` is made by PH3a (11); order 1's part deleted from the workspace at step 7 (10); PH5 passes
+   without the child's iPad if PM1 fails (11).
+7. Steps 4 to 7 do not wait on VD7; only step 8 does. The status line and section 10.
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Model | Verified against | Verdict |
 |---|---|---|---|---|---|---|
 | 2026-12-12 | 1, full | architecture and rollout; security and privacy; correctness and third-party facts; test plan; builder simulation | agents, with measurements inline | Fable for the first four lenses; Opus for the builder simulation and the measurements | `43232a9` | build-ready-with-fixes, fixes folded, re-check pending |
 | 2026-12-12 | fitted re-check of the fold | one lens | agent | Fable | `43232a9` | build-ready-with-fixes |
+| 2026-12-13 | fold of an owner's decision (VD8, (b)) | none: not a review | one agent, with the order line measured inline | Fable | `fa7a59e` | folded, check pending |
+| 2026-12-13 | fitted re-check of the fold, then its corrections folded | one lens | agent | Fable | `fa7a59e` | build-ready-with-fixes, corrections folded |
 
 Key paths: `registry.tsv`, `common/registry-lib.js`, `common/registry.js`, `tools/check-registry.js`, `tools/release-gate`,
 `common/capability-lib.js`, `common/driver.sh` (`au_step7_model`, `au_download_bytes`, `au_candidate_test`,
