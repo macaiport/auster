@@ -6,7 +6,8 @@
 #                                 which registers it with the team, then installed on it
 #
 # Only a paid team signs it, never a personal one: an identifier once registered to a personal team could not then be
-# used by the paid account (the plan, section 9). With more than one paid team, TEAM=<its id> picks one. The build lists
+# used by the paid account (the plan, section 9). TEAM=<its id> names the team: Xcode may not list a team in its saved
+# settings for a while after its account is added, and a personal team's id is refused even then. The build lists
 # the device's identifier, so it is made in a folder of its own and deleted once installed: nothing about the team or
 # the devices is written into the repo. Each device needs Developer Mode on (Settings, Privacy & Security).
 set -u
@@ -24,30 +25,37 @@ for d in json.load(open(sys.argv[1]))["result"]["devices"]:
         print(d["identifier"], h["udid"], h["deviceType"], d["deviceProperties"]["name"], sep="\t")' "$W/devices.json"
 }
 
-teams() { # -> one line a paid team Xcode is signed in to: id, name
+teams() { # -> one line a team Xcode has saved: id, name, 1 for a personal team or 0
   defaults export com.apple.dt.Xcode - 2> /dev/null | /usr/bin/python3 -I -c 'import plistlib, sys
 seen = set()
 for l in plistlib.loads(sys.stdin.buffer.read()).get("IDEProvisioningTeamByIdentifier", {}).values():
     for t in l:
-        if not t.get("isFreeProvisioningTeam") and t.get("teamType") != "Personal Team" and t["teamID"] not in seen:
-            seen.add(t["teamID"]); print(t["teamID"], t.get("teamName", ""), sep="\t")'
+        if t["teamID"] not in seen:
+            free = t.get("isFreeProvisioningTeam") or t.get("teamType") == "Personal Team"
+            seen.add(t["teamID"]); print(t["teamID"], t.get("teamName", ""), 1 if free else 0, sep="\t")'
 }
 
 devices > "$W/devices" || { echo "devicectl could not list the devices: is Xcode installed?" >&2; exit 1; }
-teams > "$W/teams"
+teams > "$W/all"
+awk -F'\t' '$3 == 0' "$W/all" > "$W/teams"
 if [ $# = 0 ]; then
   echo "Paired with this Mac:"; awk -F'\t' '{print "  " $4 " (" $3 "), " $1}' "$W/devices"
   [ -s "$W/devices" ] || echo "  none: connect one by cable once, and trust this Mac on it"
   echo "Paid teams in Xcode:"; awk -F'\t' '{print "  " $2 ", " $1}' "$W/teams"
-  [ -s "$W/teams" ] || echo "  none: Xcode, Settings, Accounts, and sign in with the Apple ID in the LLC's team"
+  [ -s "$W/teams" ] || echo "  none saved: sign in at Xcode, Settings, Accounts; if it is there, give TEAM=<its id>"
   exit 0
 fi
 
 if [ -n "${TEAM:-}" ]; then
-  grep -q "^$TEAM	" "$W/teams" || { echo "TEAM=$TEAM is not a paid team Xcode is signed in to (phone/install, alone, lists them)" >&2; exit 1; }
+  case $TEAM in
+  [A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]) ;;
+  *) echo "TEAM=$TEAM is not a team id: ten capital letters and digits" >&2; exit 1 ;;
+  esac
+  awk -F'\t' -v t="$TEAM" '$1 == t && $3 == 1 {f = 1} END {exit !f}' "$W/all" &&
+    { echo "TEAM=$TEAM is a personal team, which never signs this app" >&2; exit 1; }
 else
   case $(wc -l < "$W/teams" | tr -d ' ') in
-  0) echo "Xcode is signed in to no paid team: Xcode, Settings, Accounts. A personal team never signs this app." >&2; exit 1 ;;
+  0) echo "Xcode has saved no paid team: give TEAM=<its id>. A personal team never signs this app." >&2; exit 1 ;;
   1) TEAM=$(cut -f1 "$W/teams") ;;
   *) echo "more than one paid team: give TEAM=<id> (phone/install, alone, lists them)" >&2; exit 1 ;;
   esac

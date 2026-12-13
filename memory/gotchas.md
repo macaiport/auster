@@ -38,6 +38,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Prevention:** read the tag from the JPEG's EXIF itself (tag 0x0112), turn the pixels with `sips -r`, then write
   the tag back to 1. Look at the prepared file, not the original, before judging what a model was shown.
 
+### Xcode shows a newly added team in Accounts before it saves it where a script can read it (2026-12-13)
+- **Symptom:** just after a paid team's account was added, Xcode's Settings, Accounts listed it beside the personal
+  team, while `IDEProvisioningTeamByIdentifier` in `com.apple.dt.Xcode`'s settings still held the personal team alone.
+  `phone/install`, which took its team from there, said Xcode had no paid team.
+- **Root cause:** that setting is Xcode's own saved copy of the teams, and it is not written when the window shows the
+  team. Nothing else on disk named the new team either.
+- **Prevention:** a script that signs reads its team from the command line (`TEAM=<id>`), and uses Xcode's saved teams
+  only to refuse a personal team's id and to list what it knows, never as proof a team is absent.
+
 ## Environment & config
 
 ### The Bash tool's shell is zsh: no word splitting, and `:` after a name is a modifier (2026-11-28/30)
