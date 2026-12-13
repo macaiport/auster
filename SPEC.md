@@ -290,7 +290,7 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    section 13 the same evening: no TestFlight, registered devices first. **It is built
    (2026-12-10), in Apple's simulator only.** Next: the Apple Developer account. Real devices, a
    child's iPad among them, are tried in one session once the Apple Developer account is there, and before anyone else gets the app
-   (owner, 2026-12-10; the plan, section 3). A second Mac, expected within days, tries it before v0.2.0;
+   (owner, 2026-12-10; the plan, section 3). A second Mac, of 32 GB and expected 2026-12-14 (owner, 2026-12-13: "32 I think. It will be here Monday"), tries it before v0.2.0, and is where photos are tried, since order 1 does not fit it (`docs/plans/photos.md`, VD8);
    another household comes after the release. Giving the app to anyone but the owner needs the Apple Developer account, expected within
    days of 2026-12-09 (the D-U-N-S number first).
    **M9 measured 2026-12-09** on the owner's iPhone: a throwaway app paired by the two codes alone, 1.7 s from the first
