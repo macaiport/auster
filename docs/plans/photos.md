@@ -475,11 +475,12 @@ Today that route's body goes to the engine unread. With a part loaded that is no
 Mac's name and its HTTPS port.
 
 - **The devices' session puts another app on each device** (`phone/install`): `local.auster.mobile`, signed by the
-  owner's LLC, where the owner's iPhone and iPad have had the test build, `local.auster.phonetest`. It is a new app to
+  owner's LLC, where the owner's iPhone and iPad had a build signed by the owner's personal team, `local.auster.mobile.personal`
+  (the same app under another identifier, so that `local.auster.mobile` was never registered to the personal team). It is a new app to
   iOS. Its page store is empty, it is paired with no Mac, and iOS has never asked it for the camera.
 - **So each device shows the camera's new sentence at its first scan,** when the app is built from a commit that holds
   step 7's `Info.plist`. A device that got the LLC-signed app from an earlier commit has it deleted and installed again
-  before PH5.
+  before PH5: the owner's iPhone and iPad did, on 2026-12-13.
 - **Each device's first visit to the second Mac's page takes 1 from the UI config.** That holds for a device paired
   first with the household's Mac and then moved, since the second Mac's page is another origin. The household's Mac
   writes two keys until v0.2.0, so a device's page for it keeps the size off; that Mac takes no photos (section 4), so

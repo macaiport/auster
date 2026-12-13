@@ -11,7 +11,7 @@ The first version to share with another household. **Work comes from this list**
 |---|---|---|---|
 | 1 | The iPhone and iPad app finished in Apple's simulator ([`phone-app.md`](docs/plans/phone-app.md)) | Claude | Done 2026-12-10 |
 | 2 | Photos in the chat: the model's vision part fetched and checked like the model, and the engine started with it ([`photos.md`](docs/plans/photos.md); owner, 2026-12-12: "Before v0.2.0") | Claude | Checked 2026-12-12, build-ready with its fixes folded; VD2, VD4 and VD6 said yes 2026-12-12; PH1 measured 2026-12-12; VD8's comparison measured 2026-12-13 (16 photos: order 1 right on 5, order 2 on 10 and 8); VD8 answered 2026-12-13, only the new order 2 gains photos (owner: "B"), folded and re-checked the same day: build-ready with its fixes folded. Steps 4 to 7 can be built; step 8, the second Mac and the devices' session, waits on VD7 |
-| 3 | The Apple Developer account | Owner | Approved 2026-12-13 (owner: "Apple has approved my developer application"). Next: the LLC's team added to Xcode on the development Mac, and the app signed with it (`phone-app.md`, section 10, stage 2) |
+| 3 | The Apple Developer account | Owner | Done 2026-12-13: approved (owner: "Apple has approved my developer application"), the LLC's team in Xcode on the development Mac, and the app signed by it on the owner's iPhone and iPad (`phone/install`; `phone-app.md`, section 10, stage 2) |
 | 4 | One session with the devices: the owner's iPhone and iPad, a child's iPad, and a second Mac installed from nothing. Someone else in the household adds a device without help (the ease check) | Both | After 1, 2 and 3 |
 | 5 | The guide's Phones and iPads page, for the app | Claude | After 4, which may change the words |
 | 6 | The release | Owner says "publish" | After 5 |
@@ -288,11 +288,10 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    app store? i feel like this could be a rabbit hole", then "Yes, go to the app"). The app's plan
    (`docs/plans/phone-app.md`) is checked (2026-12-09, build-ready-with-fixes, folded). The owner decided its
    section 13 the same evening: no TestFlight, registered devices first. **It is built
-   (2026-12-10), in Apple's simulator only.** Next: the Apple Developer account. Real devices, a
-   child's iPad among them, are tried in one session once the Apple Developer account is there, and before anyone else gets the app
+   (2026-12-10), in Apple's simulator; signed by the LLC's team and on the owner's iPhone and iPad since 2026-12-13.** Real devices, a
+   child's iPad among them, are tried in one session, and before anyone else gets the app
    (owner, 2026-12-10; the plan, section 3). A second Mac, of 32 GB and expected 2026-12-14 (owner, 2026-12-13: "32 I think. It will be here Monday"), tries it before v0.2.0, and is where photos are tried, since order 1 does not fit it (`docs/plans/photos.md`, VD8);
-   another household comes after the release. Giving the app to anyone but the owner needs the Apple Developer account, expected within
-   days of 2026-12-09 (the D-U-N-S number first).
+   another household comes after the release. The Apple Developer account, the owner's LLC's, was approved 2026-12-13; each device is registered with it by `phone/install`.
    **M9 measured 2026-12-09** on the owner's iPhone: a throwaway app paired by the two codes alone, 1.7 s from the first
    to the chat page, with one question from iOS, for the camera, where Safari took fifteen actions of iOS's own. So the
    app's plan (section 6a) has its measurement. **Found and fixed the same day:** a narrow window or a Terminal line
