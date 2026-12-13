@@ -62,7 +62,9 @@ what is under way.
 - **The phone app's tests:** `phone/test` runs them in Apple's simulator, on an iPhone it makes for itself; `phone/test
   --mutants` proves each can fail; `phone/test --look DIR` takes a picture of every screen; `phone/test --page MODEL` pairs the app
   with the engine's own page, to be looked at. `--ipad` before any of them does it on an iPad. They need Xcode, so they are
-  apart from `tests/run.sh`. Run them when `phone/`, `door/` or `auster pair` changes.
+  apart from `tests/run.sh`. Run them when `phone/`, `door/` or `auster pair` changes. `phone/install DEVICE` puts the
+  app, signed by the LLC's team, on a real iPhone or iPad paired with the Mac, which registers it; alone, it lists the
+  devices and the team. It never signs with a personal team, and putting the app on a real device is the owner's yes.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
 - **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/` and `scripts/history/` (see

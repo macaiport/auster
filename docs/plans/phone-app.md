@@ -291,7 +291,7 @@ app to install and a page to accept, no one under 13 may use it, its builds stop
 given outside the team. It stays possible if people the owner doesn't know are to try the app before the App Store has it.
 
 **A stage 2 build is a private file:** it lists the identifiers of the devices it is made for. It is in no release, no repository
-and on no public page, and goes onto a device by cable, from a Mac.
+and on no public page, and goes onto a device by cable, from a Mac. **As built (2026-12-13):** `phone/install` makes it for a device paired with the Mac, over the network once the device has trusted the Mac by cable, registers the device with the LLC's team as it builds, installs it, and deletes the build. It refuses a personal team.
 
 **Apple's review stands before 3,** and its guidelines are in the way. The reviewer must be able to use the app
 (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way

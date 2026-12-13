@@ -1,0 +1,75 @@
+#!/bin/bash
+# Puts the app on a real iPhone or iPad, signed by the LLC's team (docs/plans/phone-app.md, section 10, stage 2).
+#
+#   phone/install                 the iPhones and iPads paired with this Mac, and the paid team Xcode is signed in to
+#   phone/install DEVICE...       for each (its name or identifier, as the list gives it): the app built for that device,
+#                                 which registers it with the team, then installed on it
+#
+# Only a paid team signs it, never a personal one: an identifier once registered to a personal team could not then be
+# used by the paid account (the plan, section 9). With more than one paid team, TEAM=<its id> picks one. The build lists
+# the device's identifier, so it is made in a folder of its own and deleted once installed: nothing about the team or
+# the devices is written into the repo. Each device needs Developer Mode on (Settings, Privacy & Security).
+set -u
+PHONE=$(cd "$(dirname "$0")" && pwd -P)
+ID=local.auster.mobile
+W=$(mktemp -d "${TMPDIR:-/tmp}/auster-install.XXXXXX") || exit 1
+trap 'rm -rf "$W"' EXIT
+
+devices() { # -> one line a device: identifier, udid, kind, name
+  xcrun devicectl list devices --json-output "$W/devices.json" > /dev/null 2>&1 || return 1
+  /usr/bin/python3 -I -c 'import json, sys
+for d in json.load(open(sys.argv[1]))["result"]["devices"]:
+    h, c = d["hardwareProperties"], d["connectionProperties"]
+    if h.get("reality") == "physical" and h.get("deviceType") in ("iPhone", "iPad") and c.get("pairingState") == "paired":
+        print(d["identifier"], h["udid"], h["deviceType"], d["deviceProperties"]["name"], sep="\t")' "$W/devices.json"
+}
+
+teams() { # -> one line a paid team Xcode is signed in to: id, name
+  defaults export com.apple.dt.Xcode - 2> /dev/null | /usr/bin/python3 -I -c 'import plistlib, sys
+seen = set()
+for l in plistlib.loads(sys.stdin.buffer.read()).get("IDEProvisioningTeamByIdentifier", {}).values():
+    for t in l:
+        if not t.get("isFreeProvisioningTeam") and t.get("teamType") != "Personal Team" and t["teamID"] not in seen:
+            seen.add(t["teamID"]); print(t["teamID"], t.get("teamName", ""), sep="\t")'
+}
+
+devices > "$W/devices" || { echo "devicectl could not list the devices: is Xcode installed?" >&2; exit 1; }
+teams > "$W/teams"
+if [ $# = 0 ]; then
+  echo "Paired with this Mac:"; awk -F'\t' '{print "  " $4 " (" $3 "), " $1}' "$W/devices"
+  [ -s "$W/devices" ] || echo "  none: connect one by cable once, and trust this Mac on it"
+  echo "Paid teams in Xcode:"; awk -F'\t' '{print "  " $2 ", " $1}' "$W/teams"
+  [ -s "$W/teams" ] || echo "  none: Xcode, Settings, Accounts, and sign in with the Apple ID in the LLC's team"
+  exit 0
+fi
+
+if [ -n "${TEAM:-}" ]; then
+  grep -q "^$TEAM	" "$W/teams" || { echo "TEAM=$TEAM is not a paid team Xcode is signed in to (phone/install, alone, lists them)" >&2; exit 1; }
+else
+  case $(wc -l < "$W/teams" | tr -d ' ') in
+  0) echo "Xcode is signed in to no paid team: Xcode, Settings, Accounts. A personal team never signs this app." >&2; exit 1 ;;
+  1) TEAM=$(cut -f1 "$W/teams") ;;
+  *) echo "more than one paid team: give TEAM=<id> (phone/install, alone, lists them)" >&2; exit 1 ;;
+  esac
+fi
+
+rc=0
+for want in "$@"; do
+  line=$(awk -F'\t' -v w="$want" '$1 == w || $2 == w || $4 == w' "$W/devices")
+  [ -n "$line" ] && [ "$(printf '%s\n' "$line" | wc -l | tr -d ' ')" = 1 ] ||
+    { echo "$want: not one paired iPhone or iPad (phone/install, alone, lists them)" >&2; rc=1; continue; }
+  dev=$(printf '%s' "$line" | cut -f1) udid=$(printf '%s' "$line" | cut -f2) name=$(printf '%s' "$line" | cut -f4)
+  echo "Building for $name..."
+  # built for this device by its identifier, which is what registers it with the team
+  xcodebuild -project "$PHONE/Auster.xcodeproj" -scheme Auster -configuration Release \
+    -destination "platform=iOS,id=$udid" -derivedDataPath "$W/build" -allowProvisioningUpdates \
+    -allowProvisioningDeviceRegistration DEVELOPMENT_TEAM="$TEAM" build > "$W/build.log" 2>&1 ||
+    { grep 'error:' "$W/build.log" | sort -u >&2; echo "$name: the build failed" >&2; rc=1; continue; }
+  app="$W/build/Build/Products/Release-iphoneos/Auster.app"
+  [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist" 2> /dev/null)" = $ID ] ||
+    { echo "$name: the build is not $ID" >&2; rc=1; continue; }
+  xcrun devicectl device install app --device "$dev" "$app" > "$W/install.log" 2>&1 ||
+    { grep -i error "$W/install.log" >&2; echo "$name: the install failed" >&2; rc=1; continue; }
+  echo "Auster is on $name."
+done
+exit $rc
