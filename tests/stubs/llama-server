@@ -30,6 +30,11 @@
 #                 "Loading model"; 0 if unset
 #   list-devices  which tests/fixtures/list-devices/<NAME>.txt --list-devices prints (or a path);
 #                 required for --list-devices
+#   vision        true, false or none: what /props says of images (docs/plans/photos.md, section 11). true and
+#                 false give `modalities` with vision and video both that, and audio false; none gives no
+#                 `modalities`. Unset, true when it was started with --mmproj and none otherwise, as the engine does
+#   props         401, 500 or not-json: /props answers that instead (with the key checked first); unset, /props
+#                 answers as above
 #
 # What it records, under STUB_ENGINE_DIR:
 #   starts/NNNN/  one folder per start: args (one argument a line, escaped as in tests/stub-lib.sh),
@@ -37,7 +42,7 @@
 #                 pid, started (epoch), behaviour, keyfile (absolute), keys (the keys it read: it reads
 #                 the file once, at start, as the real engine does), stopped (epoch and signal, at exit)
 #   ports/PORT    while it runs: pid, start, port, hosts, model, alias, ctx, np, behaviour, open, rate,
-#                 answers, secs, load, started, keys; one key=value a line. The stub curl reads it.
+#                 answers, secs, load, started, keys, vision, props; one key=value a line. The stub curl reads it.
 #                 tests/helpers.sh engine_live changes a value while it runs.
 #   pids/PID      the start folder of each engine still running, for tests/helpers.sh stub_cleanup
 #
@@ -103,7 +108,14 @@ answer() { # port file, method, path, request folder, out folder
       reply_ 200 "{\"object\":\"list\",\"data\":[{\"id\":$(json_str "${p_alias:-$p_model}"),\"object\":\"model\",\"owned_by\":\"llamacpp\"}]}"
       return 0 ;;
     /props)
-      reply_ 200 "{\"model_path\":$(json_str "$p_model"),\"model_alias\":$(json_str "$p_alias"),\"total_slots\":${p_np:-1},\"default_generation_settings\":{\"n_ctx\":$(( ${p_ctx:-4096} / ${p_np:-1} ))}}"
+      case "${p_props:-}" in
+        401) err_ 401 "Invalid API Key" authentication_error; return 0 ;;
+        500) err_ 500 "Internal Server Error" server_error; return 0 ;;
+        not-json) reply_ 200 '<!doctype html><title>llama.cpp</title>' 'text/html; charset=utf-8'; return 0 ;;
+      esac
+      local mod=
+      case "${p_vision:-none}" in true|false) mod=",\"modalities\":{\"vision\":$p_vision,\"video\":$p_vision,\"audio\":false}" ;; esac
+      reply_ 200 "{\"model_path\":$(json_str "$p_model"),\"model_alias\":$(json_str "$p_alias"),\"total_slots\":${p_np:-1},\"default_generation_settings\":{\"n_ctx\":$(( ${p_ctx:-4096} / ${p_np:-1} ))}$mod}"
       return 0 ;;
     /slots) err_ 501 "This server does not support slots endpoint." not_supported_error; return 0 ;;
     *) err_ 404 "File Not Found" not_found_error; return 0 ;;
@@ -167,7 +179,7 @@ if [ "${1:-}" = --stub-answer ]; then shift; answer "$@"; exit $?; fi
 stub_log "$@"
 [ -n "$E" ] || stub_untold "STUB_ENGINE_DIR is not set and no --stub-dir was given"
 
-model= alias= ctx=4096 np=1 hosts=127.0.0.1 port=8080 keyfile= list=0 apikeys=()
+model= alias= ctx=4096 np=1 hosts=127.0.0.1 port=8080 keyfile= list=0 apikeys=() mmproj=
 args=("$@")
 while [ $# -gt 0 ]; do
   o=$1; shift
@@ -185,6 +197,7 @@ while [ $# -gt 0 ]; do
       case "$o" in
         -m|--model) model=$v ;; -a|--alias) alias=$v ;; -c|--ctx-size) ctx=$v ;; -np|--parallel) np=$v ;;
         --host) hosts=$v ;; --port) port=$v ;; --api-key-file) keyfile=$v ;; --api-key) apikeys+=("$v") ;;
+        --mmproj) mmproj=$v ;;
       esac ;;
     *) echo "error: invalid argument: $o" >&2; exit 1 ;;
   esac
@@ -207,7 +220,7 @@ stopped() { # signal name -> written once, when the engine ends
 }
 
 # settings: the last matching line of the config wins
-behaviour= rate=10.0 answers= secs=0 load=0 listdev=
+behaviour= rate=10.0 answers= secs=0 load=0 listdev= vision= props=
 mbase=${model##*/}
 if [ -f "$E/config" ]; then
   while IFS= read -r line || [ -n "$line" ]; do
@@ -234,6 +247,8 @@ if [ -f "$E/config" ]; then
       behaviour) behaviour=${F[2]} ;; rate) rate=${F[2]} ;; secs) secs=${F[2]} ;; load) load=${F[2]} ;;
       answers) case "${F[2]}" in /*) answers=${F[2]} ;; *) answers="$E/${F[2]}" ;; esac ;;
       list-devices) listdev=${F[2]} ;;
+      vision) case "${F[2]}" in true|false|none) vision=${F[2]} ;; *) stub_untold "vision ${F[2]} is not understood" ;; esac ;;
+      props) case "${F[2]}" in 401|500|not-json) props=${F[2]} ;; *) stub_untold "props ${F[2]} is not understood" ;; esac ;;
       *) stub_untold "setting ${F[1]} is not understood" ;;
     esac
   done < "$E/config"
@@ -245,6 +260,8 @@ if [ "$list" = 1 ]; then
   [ -f "$f" ] || { stopped untold; stub_untold "no list-devices fixture $f"; }
   cat "$f"; stopped exit; exit 0
 fi
+
+[ -n "$vision" ] || { [ -n "$mmproj" ] && vision=true || vision=none; }
 
 [ -n "$behaviour" ] || { stopped untold; stub_untold "no behaviour set in $E/config"; }
 echo "$behaviour" > "$start/behaviour"
@@ -297,7 +314,7 @@ if [ "$behaviour" != nolisten ]; then
     echo "pid=$$"; echo "start=$start"; echo "port=$port"; echo "hosts=$hosts"; echo "model=$model"
     echo "alias=$alias"; echo "ctx=$ctx"; echo "np=$np"; echo "behaviour=$behaviour"; echo "open=$open"
     echo "rate=$rate"; echo "answers=$answers"; echo "secs=$secs"; echo "load=$load"
-    echo "started=$(cat "$start/started")"; echo "keys=$start/keys"
+    echo "started=$(cat "$start/started")"; echo "keys=$start/keys"; echo "vision=$vision"; echo "props=$props"
   } > "$E/ports/.new-$port"
   mv "$E/ports/.new-$port" "$E/ports/$port"
   rmdir "$lock"

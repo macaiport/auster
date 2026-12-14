@@ -1,0 +1,15 @@
+The reader of the v0.1.4 release and its siblings, and its command (docs/plans/photos.md, section 11: T246 and
+T256), each byte for byte as the tag v0.1.4 holds it. With these, a test runs what a Mac on v0.1.4 runs against a
+registry or a Mac of this tree: v0.1.4's common/updates.sh reads its readers from its own folder first.
+
+  sha256                                                            file
+  3a625833169ca0720953bb834de6bac744c34e326e093bc4564aec2a3ea05a7d  common/registry-lib.js
+  6d75a8912b8d18eb0c237899b2543474e11d59bd823a3aec8a5f84b9ab088516  common/registry.js
+  1bdd5784bfb5b303774cf1e333b7f1123ce11a860a7e88f7425b5eaaf11e0c4e  common/capability-lib.js
+  9e15367ee05948b2a463979106f3162c3e6608ae19facb44b3056f32137a7004  common/capability.js
+  2af436f029e011fc90bfe56f9841b7258302bf461176149a2a69c1e0a53b2f1b  common/updates.sh
+  31c0f77296492f31a8e3b8c92a6829c1ae35db1ad80cc50d9fc558bd9850b01e  common/auster
+
+The suite runs without git, so tests/t00-fixtures.sh checks each file against its sha256 here; to see them against
+the tag, `git show v0.1.4:<file> | shasum -a 256`. v0.1.4's engine job is v0.1.3's byte for byte, so a test takes it
+from tests/fixtures/v0.1.3/.

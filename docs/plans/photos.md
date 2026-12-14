@@ -1,5 +1,15 @@
 # Photos in the chat
 
+> **🔧 As-built (2026-12-14): partial, step 4 of section 10 built** (the commit that adds this line). The registry reads a
+> build's vision part (fields 15 to 21, or seven `-`), the report prints it as fields 34 to 40, the part's tier is judged with
+> the model's, the repo's gate takes 14 or 21 fields and writes `uses vision`, and the release gate asks the publisher about
+> each part. T246 is new; T00, T39, T48, T49, T53 and T55's three are amended; `tests/fixtures/v0.1.4/` holds v0.1.4's
+> reader and its siblings. Deviations: a seven that is partly `-` is passed over naming its **first** `-` field; the
+> stand-in part V shares model B's repository; T246's waiting case uses the update helpers' 36 GB Mac. `registry.tsv` is
+> unchanged until step 7. Verify against: `common/registry-lib.js` (`auRegCheckLine`, `auRegFact`, `auRegBuildsFor`,
+> `auRegReport`), `tools/check-registry.js`, `tools/release-gate` (step 7), `tests/t246-registry-vision.sh`,
+> `tests/install-helpers.sh` (V, `install_registry`), `tests/stubs/llama-server` (`vision`, `props`).
+
 > **Status: check-it'd 2026-12-13 — build-ready-with-fixes (fold of VD8, re-checked, corrections folded).** Before
 > that: Triple-checked 2026-12-12 — build-ready-with-fixes, corrections folded. `check it` ran that day with five
 > lenses, and a fitted re-check of the fold followed; both sets of corrections are folded in below ("Review

@@ -18,6 +18,8 @@ Made for U3 (2026-11-27):
   bnvcxbtneqk7r  a build of mxxcb4456zr2v, the model line whose file is $(touch f).gguf (made at run time by
                  tests/t22-update-hostile.sh)
   bxiegclg6uhkw  recipe C's build waiting in records.tsv: engine b12400 and model B, with C's files
+Made for the photos plan (docs/plans/photos.md, section 4; 2026-12-14):
+  bfgebr6zlpqjq  order 2 with a vision part (vision.tsv)
 
 The household lines follow A6: real sizes, hashes and commits for the engine and both models, the
 system prompt c44bab6b...d02e49 and order 2's template 39f03c38...81fdcda. Two values are placeholders,
@@ -82,6 +84,11 @@ reasons.tsv          good-v0.1.0, `withdraw` order 1 `stolen` (not a known reaso
                      pattern: order 1 is withdrawn and shows only "withdrawn"), and two `withdraw` lines
                      for order 2 with the reasons `Security` and an escape sequence: both fail the
                      pattern and are passed over, so order 2 stays offered and is chosen (T21).
+vision.tsv           good-v0.1.0, a build of order 2's engine and model with a vision part (photos.md, section 4:
+                     its figures 14,140, 728 and 434 MiB, and the part's repository, file, size, license
+                     and tier as that section gives them; the part's commit and sha256 made up), and a
+                     later order line of three: order 1, the new build, order 2. Used whole; the new
+                     build is offered second, with its part, and the gate passes it (T246).
 records.tsv          The records of tests/fixtures/records/three named by a registry (U3): their engines,
                      models and builds (each line byte for byte as the descriptors hold it), a recipe line
                      for each of A, B and C (recipe-a, 4 people at 8,192 to 32,768; recipe-b, 2 at 8,192
@@ -111,6 +118,10 @@ boundary/            For every pattern of A2 and A3, and the recipe line's two r
                      themselves. With the only build or its order gone, the recipe shows
                      `passed over (cannot be read)`. The out-reason files are the exception: the
                      withdraw line is passed over, so the build stays offered.
+                     in-vision-upper.tsv and in-vision-lower.tsv are in-upper.tsv and in-lower.tsv with
+                     their build line given a vision part (docs/plans/photos.md, section 4) whose seven
+                     fields are the model line's, at its largest and its smallest; each out-vision-*.tsv
+                     is in-vision-upper.tsv with one of those seven changed in the build line alone.
 
 What A3 settled after these fixtures were made (2026-11-26), and the files corrected to it
 - The repository pattern refuses a part that begins with . or -, so hostile.tsv line 9 (../mistralai)
@@ -124,7 +135,8 @@ What A3 settled after these fixtures were made (2026-11-26), and the files corre
   is therefore kept on a Mac.
 - A file over 512 KiB is not read at all, and every recipe shows `passed over (cannot be read)`.
 - With the known fields alone, only comment lines and order lines can reach 1,000 bytes (every other
-  record is at most 593 bytes, an order line 19 + 14 bytes for each build); fields after the last
+  record is at most 593 bytes, a build line with a vision part 894 (in-vision-upper.tsv), an order line
+  19 + 14 bytes for each build); fields after the last
   known can make any line longer. The cap is tested with comment lines, and T48 adds an order line
   over it.
 - A recipe line has at least one person, and its minimum context is at most its maximum; a Mac passes

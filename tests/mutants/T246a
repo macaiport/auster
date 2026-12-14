@@ -1,0 +1,3 @@
+# file: common/registry-lib.js
+# the part's fields not matched
+s/ : auRegCheckField(spec, f\[i\]);$/ : i >= at ? null : auRegCheckField(spec, f[i]);/

@@ -179,6 +179,6 @@ named v0.1.4. Then `main`, the tag and `release` pushed, and the release page ma
 `tests/t39-release-gate.sh` (T39). In short: the tag names the commit; no tag is named `release`; every other
 `v` tag is older; the changelog's first heading is the tag's, in its one form, with every change opening with
 a bold sentence; `AUSTER_SELF_VERSION` is the tag; the registry gate (`tools/check-registry`) passes with the
-tag, the commit's assets and the release's registry; each model and engine a build uses is what its publisher
-offers; and no build uses an engine that no released build used, since the comparison of a new engine's
+tag, the commit's assets and the release's registry; each model, vision part and engine a build uses is what its
+publisher offers; and no build uses an engine that no released build used, since the comparison of a new engine's
 `--help` that D3.9 asks for is not part of the gate yet.

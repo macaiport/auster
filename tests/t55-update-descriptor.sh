@@ -1,6 +1,7 @@
 # T55, the update's half (U5; A5, D3.1, D3.6 step 5): after an update to a new build, serving holds `auster-descriptor
 # 1`, then the build, engine and model lines of the fixed commit's registry byte for byte -- with fields after the last
-# one this version knows, an empty one and one not in ASCII among them -- then the launch line, and nothing else; the
+# one this version knows, an empty one and one not in ASCII among them, the build line's after seven `-` for no vision
+# part (docs/plans/photos.md, section 4) -- then the launch line, and nothing else; the
 # kept copy is the descriptor served before, byte for byte; and the lines come from the tree's registry, never from
 # `_update/registry`, which an earlier check left with other figures. The engine job read it as it is, and the server
 # check wrote the speed it measured.
@@ -17,7 +18,7 @@ waiting_b1   # serving order 2, order 1 waiting
 R="$FX/registry-v0.2.0.tsv"
 install_registry "$W/plain.tsv" v0.2.0
 awk -v t="$T" -v b="$IB1" -v e="$IE" -v m="$IMA" '
-  $1 == "build" && $2 == b { $0 = $0 t "later=1" }
+  $1 == "build" && $2 == b { $0 = $0 t "-" t "-" t "-" t "-" t "-" t "-" t "-" t "later=1" }   # no vision part, then a field 22
   $1 == "engine" && $2 == e { $0 = $0 t t "more" }
   $1 == "model" && $2 == m { $0 = $0 t "future" t "caf\303\251" }
   { print }' "$W/plain.tsv" > "$R"

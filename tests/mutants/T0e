@@ -1,0 +1,3 @@
+# file: tests/stubs/llama-server
+# the stub engine deaf to --mmproj: /props never says it sees
+s/^        --mmproj) mmproj=\$v ;;$/        --mmproj) ;;/

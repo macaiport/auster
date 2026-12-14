@@ -1,0 +1,3 @@
+# file: common/registry-lib.js
+# the part's tier not judged
+s/^    e\.tierAllowed = recipe\.tiers\.indexOf(e\.tier) >= 0 \&\& (!b\.vision || recipe\.tiers\.indexOf(b\.vision\.tier) >= 0);$/    e.tierAllowed = recipe.tiers.indexOf(e.tier) >= 0;/

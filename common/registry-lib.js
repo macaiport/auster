@@ -39,7 +39,9 @@
 //   engines, models, builds         facts by id, from the lines that were read: each is
 //                                   { kind, id, line, raw, extra, <one property a field> }, with the
 //                                   fields named as AU_REG_KINDS names them; numbers and sizes are
-//                                   Numbers, read in base 10, and the rest strings
+//                                   Numbers, read in base 10, and the rest strings. A build also has
+//                                   vision: its vision part (below) as { repository, commit, file, size,
+//                                   sha256, license, tier }, or null for a build with none
 //   recipes, orders                 by recipe id, the latest `recipe` line read and the latest `order`
 //                                   line read: an order is { recipe, builds: [build ids], line, raw }
 //   withdrawn                       by build id: { build, reason, known, line, raw }; known says whether
@@ -57,12 +59,19 @@
 // this way, T55). A line that is read holds no control character and is UTF-8, so a field after the last
 // this version knows may hold any other text.
 //
+// A build line grows by A3's rule (docs/plans/photos.md, section 4). Of 14 fields, it is a build with no
+// vision part. Of 21 or more, fields 15 to 21 are its vision part (the model's `--mmproj` file: repository,
+// commit, file name, size, sha256, license and trust tier, each matched to the model line's pattern), or all
+// seven `-` for none; fields after the 21st are kept and not read, and extra counts them. A line of 15 to 20
+// fields, or one whose seven are neither, is passed over: a Mac never serves such a build without its part.
+//
 // A build list entry (auRegBuildsFor):
 //
 //   { id, position, build, engine, model, tier, tierAllowed, withdrawn, why, appropriate }
 //
 // position counts from 1 in the recipe's latest order line; build, engine and model are the facts; tier is
-// the model line's (T53); withdrawn is the withdrawal or null; why lists what rules the build out, as
+// the model line's (T53); tierAllowed is whether the recipe allows that tier and, for a build with a vision
+// part, the part's too; withdrawn is the withdrawal or null; why lists what rules the build out, as
 // codes, and appropriate is why being empty. The registry adds `withdrawn` and `tier`.
 //
 // The judge hook. auRegBuildsFor(reg, recipeId, judge) calls judge(entry) for each entry, after the
@@ -122,7 +131,7 @@ var AU_REG_CEILINGS = { people: 64, context: 1048576, mib: 1048576, cache: 41943
 var AU_REG_REASONS = ['security', 'egress', 'quality', 'license', 'publisher', 'superseded', 'corrected'];
 
 // The record kinds of A3: each field as [name, pattern, ceiling]. An order line is a recipe id and then
-// `each` build ids, from one to `most`
+// `each` build ids, from one to `most`; a build line may grow by its `vision` fields (above)
 var AU_REG_KINDS = {
   engine: { family: 'fact', fields: [
     ['id', 'engineId'], ['platform', 'platform'], ['numberedBuild', 'numberedBuild'], ['file', 'engineFile'],
@@ -135,7 +144,9 @@ var AU_REG_KINDS = {
     ['id', 'buildId'], ['engine', 'engineId'], ['model', 'modelId'], ['template', 'sha256'],
     ['systemPrompt', 'sha256'], ['test', 'sha256'], ['weightsMiB', 'number', 'mib'],
     ['buffersMiB', 'number', 'mib'], ['outsideMiB', 'number', 'mib'], ['cachePerToken', 'number', 'cache'],
-    ['temperature', 'fraction'], ['topP', 'fraction'], ['macLabel', 'label']] },
+    ['temperature', 'fraction'], ['topP', 'fraction'], ['macLabel', 'label']],
+    vision: [['repository', 'repository'], ['commit', 'commit'], ['file', 'modelFile'], ['size', 'size'],
+      ['sha256', 'sha256'], ['license', 'license'], ['tier', 'tier']] },
   recipe: { family: 'judgement', fields: [
     ['id', 'recipeId'], ['label', 'label'], ['tiers', 'tiers'], ['people', 'number', 'people'],
     ['contextMin', 'number', 'context'], ['contextMax', 'number', 'context']] },
@@ -147,10 +158,11 @@ function auRegNum(v) { // a field that matched `number` or `size`: base 10 alway
   return parseInt(v, 10);
 }
 
-function auRegCount(kind) { // -> [fewest, most] fields a line of this kind has, its kind among them
+function auRegCount(kind) { // -> [fewest, most] fields a line of this kind has, its kind among them; a
+  // build line has the fewest or the most, never a count between
   var k = AU_REG_KINDS[kind];
   if (k.each) return [k.fields.length + 2, k.fields.length + 1 + k.most];
-  return [k.fields.length + 1, k.fields.length + 1];
+  return [k.fields.length + 1, k.fields.length + 1 + (k.vision ? k.vision.length : 0)];
 }
 
 function auRegCheckField(spec, v) { // -> null when the value is good, else what is wrong with it
@@ -196,6 +208,12 @@ function auRegFact(ln) { // a line that was read -> its fact or judgement, with 
     for (i = k.fields.length + 1; i < f.length && i <= k.fields.length + k.most; i++)
       if (o.builds.indexOf(f[i]) < 0) o.builds.push(f[i]);
   }
+  if (k.vision) {   // fields 15 to 21: the part, or seven - for none (a line that was read holds one or the other)
+    var at = k.fields.length + 1;
+    o.vision = f.length >= at + k.vision.length && f[at] !== '-' ? {} : null;
+    for (i = 0; o.vision && i < k.vision.length; i++)
+      o.vision[k.vision[i][0]] = k.vision[i][1] === 'size' ? auRegNum(f[at + i]) : f[at + i];
+  }
   if (ln.kind === 'recipe') o.tiers = o.tiers.split(',');
   if (ln.kind === 'withdraw') o.known = AU_REG_REASONS.indexOf(o.reason) >= 0;
   return o;
@@ -213,10 +231,15 @@ function auRegCheckLine(ln, last) { // the checks a line takes on its own; sets 
   if (!k) return auRegPass(ln, 'a kind this version does not know');
   var count = auRegCount(ln.kind), f = ln.fields, i, bad;
   if (f.length < count[0]) return auRegPass(ln, 'too few fields (' + f.length + ' of ' + count[0] + ')');
+  if (k.vision && f.length > count[0] && f.length < count[1])
+    return auRegPass(ln, 'a vision part cut short (' + f.length + ' fields, of ' + count[0] + ' or ' + count[1] + ')');
+  var at = k.vision ? count[0] : count[1];   // where the vision part begins, for a build line
+  var none = f.slice(at, count[1]).every(function (v) { return v === '-'; });
   for (i = 1; i < f.length && i < count[1]; i++) {
-    var spec = i <= k.fields.length ? k.fields[i - 1] : k.each;
-    bad = auRegCheckField(spec, f[i]);
-    if (bad) return auRegPass(ln, 'field ' + (i + 1) + ' (' + spec[0] + ') ' + bad);
+    if (i >= at && none) break;
+    var spec = i < at ? (i <= k.fields.length ? k.fields[i - 1] : k.each) : k.vision[i - at];
+    bad = i >= at && f[i] === '-' ? 'is -, and fields ' + (at + 1) + ' to ' + count[1] + ' are not all -' : auRegCheckField(spec, f[i]);
+    if (bad) return auRegPass(ln, 'field ' + (i + 1) + ' (' + (i < at ? '' : 'vision ') + spec[0] + ') ' + bad);
   }
   if (ln.kind === 'recipe') {   // A3, settled at V2: at least one person, and the minimum context at most the maximum
     if (auRegNum(f[4]) < 1) return auRegPass(ln, 'field 5 (people) is 0: a recipe has at least one person');
@@ -356,7 +379,7 @@ function auRegBuildsFor(reg, recipeId, judge) {
     var b = reg.builds[ids[i]];
     var e = { id: b.id, position: out.length + 1, build: b, engine: reg.engines[b.engine], model: reg.models[b.model] };
     e.tier = e.model.tier;
-    e.tierAllowed = recipe.tiers.indexOf(e.tier) >= 0;
+    e.tierAllowed = recipe.tiers.indexOf(e.tier) >= 0 && (!b.vision || recipe.tiers.indexOf(b.vision.tier) >= 0);
     e.withdrawn = reg.withdrawn[b.id] || null;
     e.why = [];
     if (e.withdrawn) e.why.push('withdrawn');
@@ -418,6 +441,7 @@ function auRegReport(reg, recipeId) {
   }
   var K = AU_REG_KINDS;
   function fieldsOf(kind, o) { return K[kind].fields.map(function (s) { return String(o[s[0]]); }); }
+  function visionOf(b) { return K.build.vision.map(function (s) { return b.vision ? String(b.vision[s[0]]) : '-'; }); }
   if (!recipeId) {
     reg.recipeIds.forEach(function (r) { out.push(recipeLine(r)); });
     reg.passed.forEach(function (p) { out.push(['passed', p.line, p.recipes.join(',') || '-', p.reason].join(T)); });
@@ -428,7 +452,7 @@ function auRegReport(reg, recipeId) {
   list.forEach(function (e) {
     var w = e.withdrawn ? (e.withdrawn.known ? e.withdrawn.reason : 'other') : '-';
     out.push(['build', e.position, e.appropriate ? 'ok' : e.why.join(','), w]
-      .concat(fieldsOf('build', e.build), fieldsOf('engine', e.engine), fieldsOf('model', e.model)).join(T));
+      .concat(fieldsOf('build', e.build), fieldsOf('engine', e.engine), fieldsOf('model', e.model), visionOf(e.build)).join(T));
   });
   list.forEach(function (e) {
     out.push(['raw', e.id, 'build', e.build.raw].join(T));

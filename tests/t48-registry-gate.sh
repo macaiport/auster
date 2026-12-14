@@ -4,8 +4,9 @@
 # too many is kept and not read, and a file over 512 KiB is not read at all (A3, D3.9). Also D3.9's
 # --tag and --release questions, which U9's release gate (T39) asks through tools/check-registry, and a
 # recipe line with no people or a minimum context over its maximum (A3, settled at V2), which a Mac passes
-# over and the gate fails. Mutants: tests/mutants/T48a to T48c (the plan's), T48d and T48e (the --tag and
-# --release questions), T48f and T48g (the recipe line's two rules).
+# over and the gate fails. The counts a build line may have: 14, or 21 with a vision part (docs/plans/photos.md,
+# section 4). Mutants: tests/mutants/T48a to T48c (the plan's), T48d and T48e (the --tag and --release questions),
+# T48f and T48g (the recipe line's two rules); T246b and T246e hold the counts of a build line.
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/registry-helpers.sh"
@@ -62,6 +63,25 @@ same "$(kind "$o" build | cut -f2-5 | head -1)" "1${T}withdrawn${T}security${T}$
 same "$(taken "$o")" "$B2" "so order 2 is taken"
 extend "$REG/good-v0.1.0.tsv" "$W/order65.tsv" "$(rec order $HH $(for i in $(seq 32); do printf '%s %s ' $B2 $B1; done) $B2)"
 g=$(gate "$W/order65.tsv"); has "$g" "line 9: too many fields (67 of at most 66)" "an order of 65 builds: the gate fails it"
+
+# --- the counts a build line may have (docs/plans/photos.md, section 4): 14, or 21 with its vision part. A Mac passes
+# over one of 15 to 20, and keeps the fields after the 21st unread; the gate takes 14 or 21 alone. vision.tsv's line 9
+# is a build of 21 fields, ordered on line 10
+BN=bfgebr6zlpqjq
+for n in 14 15 16 17 18 19 20 21 22; do
+  if [ "$n" = 22 ]; then l="$(sed -n 9p "$REG/vision.tsv")${T}later=1"; else l=$(sed -n 9p "$REG/vision.tsv" | cut -f1-$n); fi
+  extend "$REG/good-v0.1.0.tsv" "$W/count-$n.tsv" "$l" "$(sed -n 10p "$REG/vision.tsv")"
+  g=$(gate "$W/count-$n.tsv"); rc=$?; o=$(reader "$W/count-$n.tsv" "$HH")
+  case "$n" in
+    14|21) same "$rc:$g:$(passed_lines "$o"):$(kind "$o" build | cut -f5 | paste -sd, -)" "0:::$B1,$BN,$B2" \
+      "a build line of $n fields: the gate passes it, and a Mac reads it" ;;
+    22) same "$rc:$g" "1:line 9: too many fields (22 of 14 or 21)" "a build line of 22 fields: the gate fails it, naming the counts it takes"
+      same "$(passed_lines "$o"):$(kind "$o" build | cut -f5 | paste -sd, -)" ":$B1,$BN,$B2" "  ...and a Mac keeps it, the field after the 21st not read" ;;
+    *) has "$g" "line 9: a vision part cut short ($n fields, of 14 or 21)" "a build line of $n fields: the gate fails it"
+      same "$rc:$(passed_lines "$o"):$(kind "$o" passed | head -1 | cut -f4)" "1:9,10:a vision part cut short ($n fields, of 14 or 21)" \
+        "  ...and a Mac passes it over, and the order that names it" ;;
+  esac
+done
 
 # --- a recipe line with no people, or a minimum context over its maximum (A3, settled at V2)
 extend "$REG/good-v0.1.0.tsv" "$W/recipe-rules.tsv" "$(rec recipe $HH family-helper publisher 0 8192 16384)" \

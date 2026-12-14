@@ -14,6 +14,11 @@
 //   uses<TAB>model<TAB><id><TAB><repository><TAB><commit><TAB><file><TAB><size><TAB><sha256>
 //       once each, for every engine and model that a build not withdrawn uses (the publisher's answer);
 //   engine-of<TAB><build id><TAB><engine id>   for every build, withdrawn or not (an engine no released build used).
+// A vision part (docs/plans/photos.md, section 4): a third kind of `uses`, which tools/release-gate's step 7 asks
+// the publisher about as it asks about a model:
+//   uses<TAB>vision<TAB><build id><TAB><repository><TAB><commit><TAB><file><TAB><size><TAB><sha256>
+//       for every build not withdrawn that has a vision part (a build line of 21 fields).
+// A build line has 14 fields or 21, and the gate fails any other count, though a Mac reads one of more than 21.
 ObjC.import('Foundation');
 ObjC.import('stdlib');
 
@@ -58,7 +63,8 @@ function run(argv) {
     if (ln.reason && ln.reason.indexOf('id defined twice') !== 0) fail('line ' + ln.n + ': ' + ln.reason);
     else if (ln.accepted && ln.extra > 0) {
       var c = auRegCount(ln.kind);
-      fail('line ' + ln.n + ': too many fields (' + ln.fields.length + ' of ' + (c[0] === c[1] ? '' : 'at most ') + c[1] + ')');
+      fail('line ' + ln.n + ': too many fields (' + ln.fields.length + ' of ' +
+        (c[0] === c[1] ? '' : AU_REG_KINDS[ln.kind].vision ? c[0] + ' or ' : 'at most ') + c[1] + ')');
     }
   }
 
@@ -149,6 +155,8 @@ function run(argv) {
     if (reg.withdrawn.hasOwnProperty(b)) return;
     if (!told[e.id]) { told[e.id] = true; out.push(['uses', 'engine', e.id, e.numberedBuild, e.file, e.size, e.sha256].join('\t')); }
     if (!told[m.id]) { told[m.id] = true; out.push(['uses', 'model', m.id, m.repository, m.commit, m.file, m.size, m.sha256].join('\t')); }
+    var v = bl.vision;
+    if (v) out.push(['uses', 'vision', b, v.repository, v.commit, v.file, v.size, v.sha256].join('\t'));
   });
   finish();
 }

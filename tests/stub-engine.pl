@@ -12,7 +12,8 @@
 # DIR/running/<id in hex> while it runs, and a DELETE /v1/stream removes it, which stops it.
 # Settings, read at each request: DIR/chunks (chunks in a streamed answer, 5 by default), DIR/gap (milliseconds
 # between them, 200), DIR/page (when present, what `/` answers), DIR/extra (when present, the lookup answers an extra entry whose id is `X`, carrying no
-# device's prefix). Every request but /health must carry `Authorization: Bearer <KEYFILE's first line>`.
+# device's prefix), DIR/props (when present, what `/props` answers, byte for byte, as JSON: docs/plans/photos.md,
+# section 11). Every request but /health must carry `Authorization: Bearer <KEYFILE's first line>`.
 #
 # Routes: GET /health; GET /props, with a model_path; GET /v1/models, naming the model by the build; POST
 # /v1/chat/completions, streamed or not; POST /v1/streams/lookup, an entry for each running answer whose id equals
@@ -174,7 +175,9 @@ sub serve {
     return;
   }
   my %q = map { my ($k, $v) = split /=/, $_, 2; (udecode($k) => udecode($v // '')) } grep { length } split /&/, $query;
-  if ($method eq 'GET' && $path eq '/props') {
+  if ($method eq 'GET' && $path eq '/props' && defined(my $props = slurp("$dir/props"))) {
+    answer($c, 200, 'application/json; charset=utf-8', $props);
+  } elsif ($method eq 'GET' && $path eq '/props') {
     json_answer($c, 200, {model_path => '/Users/someone/Library/Application Support/Auster/store/stub.gguf',
       model_alias => $alias, total_slots => 1, default_generation_settings => {n_ctx => 4096}});
   } elsif ($method eq 'GET' && $path eq '/v1/models') {

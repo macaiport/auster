@@ -10,8 +10,9 @@ Fails, naming each failure on its own line, when:
   - the file is over 512 KiB, or is not a registry of format 1 with a version line;
   - a line is over 1,000 bytes, ends without a newline, holds a CR or another control character, is not
     UTF-8, is empty, or is of a kind format 1 does not have;
-  - a line has a field too few or too many for its kind (an order: a recipe and 1 to 64 builds), an empty
-    field, or a field that fails its pattern or is over its ceiling;
+  - a line has a field too few or too many for its kind (an order: a recipe and 1 to 64 builds; a build: 14
+    fields, or 21 with its vision part), an empty field, or a field that fails its pattern or is over its
+    ceiling;
   - a recipe line has no people, or a minimum context over its maximum;
   - an id is defined twice, by lines of the same kind or of two kinds;
   - a build, order or withdraw names an id no line defines, or one whose own line fails (so every order
@@ -27,8 +28,9 @@ Fails, naming each failure on its own line, when:
 
 Exit 0 when nothing fails, 1 when something does, 2 for usage. Not asked here, because they need the
 network or the engine, and asked by tools/release-gate instead (D3.9, U9), which runs this with --tag,
---release and --assets: that every model and engine a build uses answers at its publisher with the
-registry's size and hash, and that a new engine's --help has been compared with the last released one's.
+--release and --assets: that every model, vision part and engine a build uses answers at its publisher
+with the registry's size and hash, and that a new engine's --help has been compared with the last
+released one's.
 EOF
   exit 2
 }

@@ -2,6 +2,8 @@ file	compared with	passed over	what it tests
 in-upper.tsv	-	-	every field at its largest or longest value: all used
 in-lower.tsv	-	-	every field at its smallest or shortest value, and 1 person: all used
 in-withdraw.tsv	in-upper.tsv	-	a reason of 20 letters, not a known one: the build is withdrawn
+in-vision-upper.tsv	-	-	a build with a vision part (docs/plans/photos.md, section 4), its seven at their largest or longest: all used
+in-vision-lower.tsv	-	-	a build with a vision part, its seven at their smallest or shortest: all used
 out-recipe-id-short.tsv	in-upper.tsv	5,6	recipe id of 11 characters
 out-recipe-id-long.tsv	in-upper.tsv	5,6	recipe id of 13 characters
 out-recipe-id-digit-1.tsv	in-upper.tsv	5,6	recipe id holding 1, not base32
@@ -61,3 +63,10 @@ out-top-p-trailing-dot.tsv	in-upper.tsv	4	top-p 1.
 out-reason-21.tsv	in-withdraw.tsv	7	a reason of 21 letters: the build stays offered
 out-reason-upper.tsv	in-withdraw.tsv	7	a reason with a capital letter
 out-reason-escape.tsv	in-withdraw.tsv	7	a reason holding an escape sequence
+out-vision-repository-owner-97.tsv	in-vision-upper.tsv	4	the vision part's repository owner of 97 characters
+out-vision-commit-41.tsv	in-vision-upper.tsv	4	the vision part's commit of 41 hex digits
+out-vision-file-upper-ext.tsv	in-vision-upper.tsv	4	the vision part's file name ending .GGUF
+out-vision-size-16-digits.tsv	in-vision-upper.tsv	4	the vision part's size of 16 digits
+out-vision-sha256-65.tsv	in-vision-upper.tsv	4	the vision part's sha256 of 65 hex digits
+out-vision-licence-31.tsv	in-vision-upper.tsv	4	the vision part's license of 31 characters
+out-vision-tier-unknown.tsv	in-vision-upper.tsv	4	the vision part's tier not in the list (third_party)

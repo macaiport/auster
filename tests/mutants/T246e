@@ -1,0 +1,3 @@
+# file: tools/check-registry.js
+# the gate taking any count: a field a Mac keeps and does not read passes
+s/^    else if (ln\.accepted \&\& ln\.extra > 0) {$/    else if (false) {/

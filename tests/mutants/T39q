@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# a build's vision part not asked of its publisher
+/^    vision) \[ -z "\$MH" \]/d

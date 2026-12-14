@@ -22,11 +22,16 @@
 //             line's fields, or - each when no recipe line of it was read. With exit 3 and a recipe id,
 //             that recipe is printed as unreadable
 //   build     <position> <verdict> <withdrawal> <13 build fields> <7 engine fields> <9 model fields>
+//             <7 vision fields>
 //             position counts from 1 in the recipe's latest `order` line. verdict is ok, or what the
-//             registry rules out, comma-separated: withdrawn, tier. withdrawal is the reason when it is
-//             one A3 lists, `other` for any other reason, and - when the build is not withdrawn. Then
-//             the build line's fields 2 to 14 (fields 5 to 17 here), the engine line's 2 to 8 (18 to 24)
-//             and the model line's 2 to 10 (25 to 33), as the registry gives them, numbers in base 10
+//             registry rules out, comma-separated: withdrawn, tier (the model's tier, or its vision
+//             part's, not allowed). withdrawal is the reason when it is one A3 lists, `other` for any
+//             other reason, and - when the build is not withdrawn. Then the build line's fields 2 to 14
+//             (fields 5 to 17 here), the engine line's 2 to 8 (18 to 24) and the model line's 2 to 10
+//             (25 to 33), as the registry gives them, numbers in base 10. Then the build's vision part
+//             (docs/plans/photos.md, section 4), the build line's fields 15 to 21 (34 to 40): its
+//             repository, commit, file, size, sha256, license and tier; or - each for a build with no
+//             part, whether its line has 14 fields or seven -
 //   raw       <build id> <build|engine|model> <the line>
 //             the registry line of that build, its engine or its model, byte for byte, fields after the
 //             last this version knows included (T55). The line is everything after the third tab

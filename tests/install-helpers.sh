@@ -7,7 +7,8 @@
 #   - v0.1.3's tree, from that one and tests/fixtures/v0.1.3/ (tree_v013), for the move to the front door;
 #   - an engine archive holding the stub engine (tests/helpers.sh engine_program) as llama-stub/llama-server,
 #     beside a library file and a link to it;
-#   - the model stand-ins of tests/helpers.sh, at Hugging Face addresses that name their commits;
+#   - the model stand-ins of tests/helpers.sh, and a stand-in vision part (V), at Hugging Face addresses that name
+#     their commits;
 #   - a registry of the household recipe's form naming them, with A6's figures (install_registry);
 #   - release's CHANGELOG.md and registry.tsv answering 404, as they do while there is no release branch, for the
 #     deployed updates.sh that the check job runs (U1, U3); a test that wants an answer drops the route (route_drop).
@@ -21,6 +22,7 @@ IMB=mckwbcvvqyyoz    # model B: stand-in B, publisher (A6's Magistral Small)
 IB1=bl6w3otlblgri    # order 1: model A with A6's order-1 figures
 IB2=b4sufrdvajcgm    # order 2: model B with A6's order-2 figures
 IB3=byr7wfkewza3o    # the second recipe's build
+IBV=bsxf7yjzb6gty    # order 2 with a vision part: model B and the stand-in part V (docs/plans/photos.md, section 4)
 COMMIT=ba9862dbf058e4d3219a17b9f9e21780999d7a7a
 COMMIT2=0c1e3a5c7e9f1b3d5f7a9c1e3b5d7f9a1c3e5b7d
 API=https://api.github.com/repos/macaiport/auster/commits
@@ -31,10 +33,13 @@ ENGINE_URL=https://github.com/ggml-org/llama.cpp/releases/download/b12359/llama-
 ENGINE_CDN=https://objects.example.test/llama-engine
 REPO_A=unsloth/Mistral-Small-4-119B-2603-GGUF COMMIT_A=bd93c721735aa32c035c0f19e738cb3371fd56ff
 REPO_B=mistralai/Magistral-Small-2509-GGUF COMMIT_B=429b90d8a8f0037241db6fab46a20b0f90859b03
+REPO_V=unsloth/Magistral-Small-2509-GGUF COMMIT_V=e04337a40e08bca8a299d8885500b95b3e46a4ff   # the vision part (made up)
 URL_A=https://huggingface.co/$REPO_A/resolve/$COMMIT_A/standin-a.gguf
 URL_B=https://huggingface.co/$REPO_B/resolve/$COMMIT_B/standin-b.gguf
+URL_V=https://huggingface.co/$REPO_V/resolve/$COMMIT_V/standin-v.gguf
 SA=ab0f65eb5bf514fb809bbd19bffccfb65766c77e480d1651b6f35cc3c17135d7   # stand-in A (tests/helpers.sh)
 SB=e5cb32f318ff6f9b2ff9ae5762be574abe6c3bccfedfe76a15d51ecdfac86590   # stand-in B
+SV=66acba3bbffdfde9215ef3de45cd8dbb7b94d1ff57e63f6ed07d7c0a34764a29   # stand-in V, the vision part: 1,050 bytes (install_env)
 DATA_REL="Library/Application Support/Auster"
 # The install.sh the fixtures serve and run: $ROOT's (the mutant's copy under --mutants), its own version
 # (AUSTER_SELF_VERSION) set to v0.1.0, the fixtures' release. An install from a release of another version takes the tag
@@ -55,6 +60,9 @@ install_env() { # -> W, a work folder; H, a home from make_home (a space, an apo
   FX="$W/fx"
   mkdir -p "$FX/assets" "$FX/engine-src"
   model_standins "$FX/models" > /dev/null || return 1
+  seq -f 'Auster vision stand-in V, line %03g' 1 30 > "$FX/models/standin-v.gguf"
+  [ "$(stat -f %z "$FX/models/standin-v.gguf") $(shasum -a 256 < "$FX/models/standin-v.gguf" | cut -c1-64)" = "1050 $SV" ] ||
+    { echo "install_env: the vision stand-in came out otherwise" >&2; return 1; }
   engine_program "$FX/engine-src/llama-stub"
   printf 'a library the engine loads\n' > "$FX/engine-src/llama-stub/libstub.0.dylib"
   ln -s libstub.0.dylib "$FX/engine-src/llama-stub/libstub.dylib"
@@ -76,6 +84,9 @@ install_env() { # -> W, a work folder; H, a home from make_home (a space, an apo
   curl_route HEAD "$URL_B" 302 - "Location: https://cdn.example.test/b" "x-linked-size: 2040" "x-linked-etag: \"$SB\""
   curl_route GET "$URL_B" 302 - "Location: https://cdn.example.test/b"
   curl_route GET https://cdn.example.test/b 200 "$FX/models/standin-b.gguf"
+  curl_route HEAD "$URL_V" 302 - "Location: https://cdn.example.test/v" "x-linked-size: 1050" "x-linked-etag: \"$SV\""
+  curl_route GET "$URL_V" 302 - "Location: https://cdn.example.test/v"
+  curl_route GET https://cdn.example.test/v 200 "$FX/models/standin-v.gguf"
   awk -F'\t' '{ print $2 "\t" $3 "\t36.9\t0" }' "$TESTS/fixtures/recipe-test/answers.tsv" > "$FX/answers-good"
   printf 'Count from 1 to\t1\\n2\\n3\t36.9\t0\n' >> "$FX/answers-good"
   awk -F'\t' '{ print $2 "\t" $4 "\t36.9\t0" }' "$TESTS/fixtures/recipe-test/answers.tsv" > "$FX/answers-bad"
@@ -98,7 +109,8 @@ install_cleanup() { # the test's EXIT trap: stops the engine job launchd_hook st
 
 install_registry() { # OUT [VERSION [ORDER...]] -> a registry in format 1 of the household recipe's form,
   # naming the engine archive, the stand-ins and the assets made by install_env. ORDER, the builds of its
-  # order line, defaults to order 1 then order 2
+  # order line, defaults to order 1 then order 2. When ORDER names $IBV, its build line follows order 2's: order 2's
+  # model and assets with the vision part V (docs/plans/photos.md, section 4), the figures of section 4's new build
   local out=$1 version=${2:-v0.1.0} es ez t1 t2 ss st order
   shift; [ $# -eq 0 ] || shift
   if [ $# -gt 0 ]; then order=$(IFS=$'\t'; printf '%s' "$*"); else order="$IB1	$IB2"; fi
@@ -114,6 +126,10 @@ install_registry() { # OUT [VERSION [ORDER...]] -> a registry in format 1 of the
     printf 'model\t%s\t%s\t%s\tstandin-b.gguf\t2040\t%s\tapache-2.0\tpublisher\t131072\n' "$IMB" "$REPO_B" "$COMMIT_B" "$SB"
     printf 'build\t%s\t%s\t%s\t%s\t%s\t%s\t41923\t333\t484\t23040\t0\t0.95\tdev-mac-64gb\n' "$IB1" "$IE" "$IMA" "$t1" "$ss" "$st"
     printf 'build\t%s\t%s\t%s\t%s\t%s\t%s\t13302\t665\t432\t163840\t0.7\t0.95\tdev-mac-64gb\n' "$IB2" "$IE" "$IMB" "$t2" "$ss" "$st"
+    case "	$order	" in *"	$IBV	"*)
+      printf 'build\t%s\t%s\t%s\t%s\t%s\t%s\t14140\t728\t434\t163840\t0.7\t0.95\tdev-mac-64gb\t%s\t%s\tstandin-v.gguf\t1050\t%s\tapache-2.0\tendorsed\n' \
+        "$IBV" "$IE" "$IMB" "$t2" "$ss" "$st" "$REPO_V" "$COMMIT_V" "$SV" ;;
+    esac
     printf 'recipe\t%s\thousehold\tpublisher,endorsed\t4\t8192\t32768\n' "$IR"
     printf 'order\t%s\t%s\n' "$IR" "$order"
   } > "$out"

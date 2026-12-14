@@ -5,7 +5,8 @@
 # another form, out of order, or a section whose changes do not open with a bold sentence), a version that is not
 # newer than another v tag, a tag named `release` (here, on origin, or asked for), a registry version line that is
 # not the tag, a released line changed, no origin/release without --first-release (and --first-release with one), a
-# model whose publisher reports another size or hash or none, an engine archive whose bytes are not the registry's,
+# model whose publisher reports another size or hash or none (and a build's vision part, docs/plans/photos.md, section 4,
+# whose publisher reports another hash or no longer offers it), an engine archive whose bytes are not the registry's,
 # install.sh's AUSTER_SELF_VERSION not the tag, an asset the commit does not hold though the working tree does, a
 # new engine after the first release, origin that cannot be fetched, a tag here that origin holds otherwise, and the
 # front door's program (docs/plans/front-door.md, section 13a): a committed binary that its sources do not build, door/
@@ -21,8 +22,8 @@
 # the commit), T39b (no tag `release`), T39c (other v tags older), T39d (the first heading is the tag), T39e (every
 # heading's form and order), T39f (the bold sentence), T39g (AUSTER_SELF_VERSION), T39h (the registry's version line,
 # --tag), T39i (released lines, --release), T39j (no origin/release without --first-release), T39k (a model's hash),
-# T39l (an engine's bytes), T39m and T39n (a new engine), T39o (a build stamp with the time) and T39p (the toolchain
-# not compared).
+# T39l (an engine's bytes), T39m and T39n (a new engine), T39o (a build stamp with the time), T39p (the toolchain
+# not compared) and T39q (a vision part not asked of its publisher).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -100,6 +101,7 @@ routes() { # the publishers as the registry names them, and go.dev naming go1.27
   route_drop "$URL_A"; route_drop "$URL_B"; route_drop "$ENGINE_URL"; route_drop "$ENGINE_CDN"; route_drop "$GODL"
   curl_route HEAD "$URL_A" 302 - "Location: https://cdn.example.test/a" "x-linked-size: 3400" "x-linked-etag: \"$SA\""
   curl_route HEAD "$URL_B" 302 - "Location: https://cdn.example.test/b" "x-linked-size: 2040" "x-linked-etag: \"$SB\""
+  route_drop "$URL_V"; curl_route HEAD "$URL_V" 302 - "Location: https://cdn.example.test/v" "x-linked-size: 1050" "x-linked-etag: \"$SV\""
   curl_route GET "$ENGINE_URL" 302 - "Location: $ENGINE_CDN"
   curl_route GET "$ENGINE_CDN" 200 "$FX/engine.tar.gz"
   godl go1.27.4 go1.26.11; curl_route GET "$GODL" 200 "$FX/godl.json"
@@ -223,6 +225,22 @@ route_drop "$ENGINE_CDN"; curl_route GET "$ENGINE_CDN" 404 -
 gate v0.1.0 --first-release
 gives "1:engine $IE (llama-b12359-bin-macos-arm64.tar.gz): its archive could not be fetched from its publisher (curl exit 0, answer 404)" "an archive gone: fails"
 routes
+
+# --- a build with a vision part (docs/plans/photos.md, section 4): the gate's `uses vision` record, and the part asked of
+# Hugging Face as a model is
+variant install_registry "$S/registry.tsv" v0.1.0 "$IB1" "$IBV" "$IB2"
+rm -rf "$STUB_CURL_DIR/requests"
+gate v0.1.0 --first-release; gives "0:$PASS v0.1.0 names $V, and release may move to it." "a build with a vision part, its publisher answering with the registry's figures: passes"
+same "$(requests huggingface.co)" "HEAD $URL_A
+HEAD $URL_B
+HEAD $URL_V" "  ...it asked Hugging Face about the part too, once, with a HEAD"
+route_drop "$URL_V"; curl_route HEAD "$URL_V" 302 - "x-linked-size: 1050" "x-linked-etag: \"$SA\""
+gate v0.1.0 --first-release
+gives "1:build $IBV's vision part (standin-v.gguf): Hugging Face reports the sha256 $SA, not the registry's $SV" \
+  "a part whose publisher reports another sha256: fails, naming the build and its part"
+route_drop "$URL_V"; curl_route HEAD "$URL_V" 404 -
+gate v0.1.0 --first-release; gives "1:build $IBV's vision part (standin-v.gguf): Hugging Face no longer offers it (404)" "a part gone from its publisher: fails"
+routes; g reset -q --hard "$BASE"; g tag -f -a v0.1.0 -m v0.1.0 > /dev/null
 
 # --- the front door's program (docs/plans/front-door.md, section 13a)
 variant eval 'printf "not what door/ builds\n" > "$S/common/frontdoor"'

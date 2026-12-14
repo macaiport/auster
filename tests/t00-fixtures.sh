@@ -1,5 +1,6 @@
 # T0: the fixtures and stubs of D6 behave as their headers say, so that a later test that fails is failing
-# on Auster and not on its stand-ins. Mutants: tests/mutants/T0a to T0c.
+# on Auster and not on its stand-ins. Mutants: tests/mutants/T0a to T0c, T0d (a file of tests/fixtures/v0.1.4/ changed) and
+# T0e (the stub engine deaf to --mmproj).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 stub_env
@@ -149,6 +150,7 @@ nc -z 127.0.0.1 18484; same $? 0 "nc: the engine's port answers"
 nc -z 127.0.0.1 18485; same $? 1 "nc: another port does not"
 mp=$(curl -s -H @"$W/right" $U/props)
 case "$mp" in *'"model_path":"0123.gguf"'*) ok "engine /props: -m as given" ;; *) bad "engine /props: $mp" ;; esac
+case "$mp" in *modalities*) bad "engine /props without --mmproj: $mp" ;; *) ok "engine /props without --mmproj: no modalities" ;; esac
 
 engine_start -m 0123.gguf --port 18484 --api-key-file "$W/engine.keys" > /dev/null
 grep -q "couldn't bind" "$E/output" && ok "engine: a second engine on a taken port fails" || bad "engine: two on one port"
@@ -176,6 +178,50 @@ engine_set 'port=18489' behaviour nolisten
 pnl=$(engine_start -m good.gguf --port 18489)
 kill -0 "$pnl" 2>/dev/null && ok "engine nolisten: alive" || bad "engine nolisten: not running"
 curl -s http://127.0.0.1:18489/health; same $? 7 "engine nolisten: refused"
+
+# /props and images (docs/plans/photos.md, section 11): with --mmproj it sees, unless a setting says otherwise
+pvis=$(engine_start -m good.gguf --mmproj part.gguf --port 18491 --api-key-file "$W/engine.keys")
+engine_set 'port=18492' vision false
+pfal=$(engine_start -m good.gguf --mmproj part.gguf --port 18492 --api-key-file "$W/engine.keys")
+engine_set 'port=18493' vision none
+pnon=$(engine_start -m good.gguf --mmproj part.gguf --port 18493 --api-key-file "$W/engine.keys")
+engine_set 'port=18494' vision true
+ptru=$(engine_start -m good.gguf --port 18494 --api-key-file "$W/engine.keys")
+for t in '18491 {"vision":true,"video":true,"audio":false} started with --mmproj' \
+  '18492 {"vision":false,"video":false,"audio":false} the setting false' '18493 - the setting none' \
+  '18494 {"vision":true,"video":true,"audio":false} the setting true, without --mmproj'; do
+  set -- $t; p=$1 want=$2; shift 2
+  mp=$(curl -s -H @"$W/right" "http://127.0.0.1:$p/props")
+  case "$want:$mp" in
+    -:*modalities*) bad "engine /props, $*: $mp" ;;
+    -:'{"model_path":"good.gguf",'*) ok "engine /props, $*: no modalities" ;;
+    *:'{"model_path":"good.gguf",'*",\"modalities\":$want}") ok "engine /props, $*: $want" ;;
+    *) bad "engine /props, $*: $mp" ;;
+  esac
+done
+engine_live 18491 props 401
+same "$(curl -s -o /dev/null -w '%{http_code}' -H @"$W/right" http://127.0.0.1:18491/props)" 401 "engine /props set to 401: 401 with the right key"
+engine_live 18491 props 500
+same "$(curl -s -o /dev/null -w '%{http_code}' -H @"$W/right" http://127.0.0.1:18491/props)" 500 "engine /props set to 500: 500"
+engine_live 18491 props not-json
+same "$(curl -s -w ' %{http_code}' -H @"$W/right" http://127.0.0.1:18491/props)" '<!doctype html><title>llama.cpp</title> 200' \
+  "engine /props set to not-json: 200 and a body that is not JSON"
+same "$(curl -s -H @"$W/right" -o /dev/null -w '%{http_code}' -d @"$W/q.json" http://127.0.0.1:18491/v1/chat/completions)" 200 \
+  "engine /props set: the other paths answer as before"
+kill "$pvis" "$pfal" "$pnon" "$ptru"
+
+# the stub engine that listens (tests/stub-engine.pl): DIR/props, when present, is what /props answers
+mkdir "$W/se"; printf 'k0k0k0k0\n' > "$W/se.keys"
+( /usr/bin/perl "$TESTS/stub-engine.pl" "$W/se" "$W/se.keys" > /dev/null 2>&1 & )
+for i in $(seq 100); do [ -s "$W/se/port" ] && break; sleep 0.05; done
+SE="http://127.0.0.1:$(cat "$W/se/port")/props"
+case "$(/usr/bin/curl -s -H 'Authorization: Bearer k0k0k0k0' "$SE")" in
+  '{"default_generation_settings":'*'"model_path":"/'*) ok "stub-engine.pl /props: its own answer, a model_path" ;; *) bad "stub-engine.pl /props" ;; esac
+printf '{"modalities":{"vision":true,"video":true}, "x":1}' > "$W/se/props"
+same "$(/usr/bin/curl -s -H 'Authorization: Bearer k0k0k0k0' "$SE")" '{"modalities":{"vision":true,"video":true}, "x":1}' \
+  "stub-engine.pl /props: DIR/props, byte for byte"
+same "$(/usr/bin/curl -s -o /dev/null -w '%{http_code}' "$SE")" 401 "stub-engine.pl /props: still 401 with no key"
+pkill -f "stub-engine.pl $W/se " 2> /dev/null
 
 kill "$p500"; for i in $(seq 100); do [ -f "$E/ports/18485" ] || break; sleep 0.05; done
 [ -f "$E/ports/18485" ] && bad "engine stop: still registered" || ok "engine stop: unregistered"
@@ -342,6 +388,20 @@ done > "$W/boundary.out"
 cat "$W/boundary.out"
 FAILS=$((FAILS + $(grep -c '^FAIL' "$W/boundary.out")))
 same "$(ls "$B" | grep -v MANIFEST | sort)" "$(tail -n +2 "$B/MANIFEST" | cut -f1 | sort)" "boundary: every file in MANIFEST and every MANIFEST line a file"
+
+# --- v0.1.4's reader and command (tests/fixtures/v0.1.4/README): each file the sha256 the README gives, since the suite has no git
+V4=$TESTS/fixtures/v0.1.4
+same "$(sed -n 's/^  \([0-9a-f]\{64\}\)  \(.*\)$/\1 \2/p' "$V4/README" | while read -r h f; do
+  [ "$(shasum -a 256 < "$V4/$f" | cut -c1-64)" = "$h" ] && echo "$f" || echo "$f differs"; done)" \
+  "common/registry-lib.js
+common/registry.js
+common/capability-lib.js
+common/capability.js
+common/updates.sh
+common/auster" "v0.1.4: each file the README names is the sha256 it gives"
+same "$(cd "$V4" && find . -type f ! -name README | sort | tr '\n' ' ')" \
+  "./common/auster ./common/capability-lib.js ./common/capability.js ./common/registry-lib.js ./common/registry.js ./common/updates.sh " \
+  "v0.1.4: no other file"
 
 P=$TESTS/fixtures/phase-1
 if [ -f "$ROOT/scripts/phase-1/questions.json" ]; then   # not in the copies tests/run.sh makes for mutants

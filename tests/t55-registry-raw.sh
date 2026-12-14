@@ -7,14 +7,17 @@
 . "$TESTS/registry-helpers.sh"
 W=$(mktemp -d "${TMPDIR%/}/t55.XXXXXX")
 
-# Order 2's build line with two fields this version does not know, one of them not ASCII; the engine line
-# with an empty field after its last; Magistral's model line with an empty field and then another
-awk -v t="$T" 'NR == 2 { $0 = $0 t } NR == 4 { $0 = $0 t t "later=1" } NR == 6 { $0 = $0 t "future" t "caf\303\251" } { print }' \
+# Order 2's build line with two fields this version does not know, one of them not ASCII, after the seven `-` that say
+# it has no vision part (fields 15 to 21, docs/plans/photos.md, section 4); the engine line with an empty field after
+# its last; Magistral's model line with an empty field and then another
+awk -v t="$T" 'NR == 2 { $0 = $0 t } NR == 4 { $0 = $0 t t "later=1" }
+  NR == 6 { $0 = $0 t "-" t "-" t "-" t "-" t "-" t "-" t "-" t "future" t "caf\303\251" } { print }' \
   "$REG/good-v0.1.0.tsv" > "$W/reg.tsv"
 o=$(reader "$W/reg.tsv" "$HH"); same $? 0 "read"
 same "$(passed_lines "$o")" "" "no line is passed over"
-same "$(kind "$o" build | awk -F'\t' '{ print NF }' | paste -sd, -)" 33,33 "the build lines carry the known fields only"
+same "$(kind "$o" build | awk -F'\t' '{ print NF }' | paste -sd, -)" 40,40 "the build lines carry the known fields only"
 same "$(kind "$o" build | awk -F'\t' '$5 == "'$B2'" { print $17, $33 }')" "dev-mac-64gb 131072" "the last known fields are read as they are"
+same "$(kind "$o" build | awk -F'\t' '$5 == "'$B2'" { print $34, $35, $36, $37, $38, $39, $40 }')" "- - - - - - -" "and the seven - as no vision part"
 for k in build:6 engine:2 model:4; do
   printf '%s\n' "$o" | awk -F'\t' -v b=$B2 -v k=${k%:*} '$1 == "raw" && $2 == b && $3 == k' | cut -f4- > "$W/got"
   sed -n "${k#*:}p" "$W/reg.tsv" > "$W/want"

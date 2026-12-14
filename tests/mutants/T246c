@@ -1,0 +1,3 @@
+# file: common/registry-lib.js
+# seven - passed over: never read as no part
+s/^  var none = f\.slice(at, count\[1\])\.every(function (v) { return v === '-'; });$/  var none = false;/

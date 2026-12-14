@@ -1,0 +1,3 @@
+# file: common/registry-lib.js
+# 17 fields read as a build with no part: a line of 15 to 20 not passed over as cut short
+s/^  if (k\.vision \&\& f\.length > count\[0\] \&\& f\.length < count\[1\])$/  if (false)/

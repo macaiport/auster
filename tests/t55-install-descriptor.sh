@@ -1,6 +1,7 @@
 # T55, the installer's half (U2; A5, D3.1): after an install, `serving` holds `auster-descriptor 1`, then the build,
 # engine and model lines of the fixed commit's registry byte for byte -- with the fields after the last one this
-# version knows, empty ones and one not in ASCII among them -- then the launch line, and nothing else; and they
+# version knows, empty ones and one not in ASCII among them, the build line's after seven `-` for no vision part
+# (docs/plans/photos.md, section 4) -- then the launch line, and nothing else; and they
 # come from the tree's registry, never from `_update/registry`, which an earlier check may have left with other
 # figures. The engine job and the server check read it as it is. The kept copy is the switch's (U5). Mutants:
 # tests/mutants/T55a (the reader's: rewrite only the known fields) and T55b (take the figures from _update/registry).
@@ -11,7 +12,7 @@ install_env
 T=$'\t'
 install_registry "$W/plain.tsv"
 awk -v t="$T" -v b="$IB1" -v e="$IE" -v m="$IMA" '
-  $1 == "build" && $2 == b { $0 = $0 t "later=1" }
+  $1 == "build" && $2 == b { $0 = $0 t "-" t "-" t "-" t "-" t "-" t "-" t "-" t "later=1" }   # no vision part, then a field 22
   $1 == "engine" && $2 == e { $0 = $0 t t "more" }
   $1 == "model" && $2 == m { $0 = $0 t "future" t "caf\303\251" }
   { print }' "$W/plain.tsv" > "$FX/registry.tsv"

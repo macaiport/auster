@@ -26,10 +26,11 @@ Asks every question of D3.9 of one commit, REV (HEAD by default), reading that c
                    line is missing, changed or moved; the version is newer than the release's; and every
                    question the registry gate asks of a line. With no origin/release it fails unless
                    --first-release says that this is the first release; with one, --first-release fails;
-  7. publishers    each model and engine that a build not withdrawn uses is what its publisher offers,
-                   at the addresses the commit's common/driver.sh fetches from. A model: a HEAD at Hugging
-                   Face, no redirect followed, whose x-linked-size and x-linked-etag are the registry's
-                   size and sha256; either missing fails here, though a Mac lets it pass. An engine: its
+  7. publishers    each model, vision part and engine that a build not withdrawn uses is what its
+                   publisher offers, at the addresses the commit's common/driver.sh fetches from. A model,
+                   or a build's vision part (docs/plans/photos.md, section 4): a HEAD at Hugging Face, no
+                   redirect followed, whose x-linked-size and x-linked-etag are the registry's size and
+                   sha256; either missing fails here, though a Mac lets it pass. An engine: its
                    archive fetched, at most its size, and measured, since GitHub's answer to a HEAD
                    carries no sha256;
   8. a new engine  a build not withdrawn names an engine that no build of origin/release's registry
@@ -215,23 +216,23 @@ host() { # NAME -> the https address the commit's common/driver.sh gives that co
   v=$(sed -n "s/^$1=//p" "$X/common/driver.sh" 2> /dev/null | head -n 1)
   [[ $v =~ $RE_HOST ]] && printf '%s' "$v"
 }
-model() { # HOST ID REPOSITORY COMMIT FILE SIZE SHA256
+model() { # HOST WHAT REPOSITORY COMMIT FILE SIZE SHA256: WHAT is `model <id>`, or `build <id>'s vision part`
   local out code rest hs et
   out=$(curl -q --proto =https --tlsv1.2 -sS -I --max-time 60 -o /dev/null \
     -w '%{http_code}\t%header{x-linked-size}\t%header{x-linked-etag}' "$1/$3/resolve/$4/$5" 2> /dev/null) ||
-    { fail "model $2 ($5): Hugging Face could not be reached"; return; }
+    { fail "$2 ($5): Hugging Face could not be reached"; return; }
   code=${out%%$'\t'*} rest=${out#*$'\t'}; hs=${rest%%$'\t'*} et=${rest#*$'\t'}
   case "$code" in
     200|301|302|303|307|308) ;;
-    404) fail "model $2 ($5): Hugging Face no longer offers it (404)"; return ;;
-    *) fail "model $2 ($5): Hugging Face answered ${code:-nothing}"; return ;;
+    404) fail "$2 ($5): Hugging Face no longer offers it (404)"; return ;;
+    *) fail "$2 ($5): Hugging Face answered ${code:-nothing}"; return ;;
   esac
-  if [ -z "$hs" ]; then fail "model $2 ($5): Hugging Face's answer carries no size (x-linked-size)"
-  elif ! [[ $hs =~ $RE_NUM ]]; then fail "model $2 ($5): Hugging Face reports a size that is not a number"
-  elif [ "$hs" != "$6" ]; then fail "model $2 ($5): Hugging Face reports the size $hs, not the registry's $6"; fi
+  if [ -z "$hs" ]; then fail "$2 ($5): Hugging Face's answer carries no size (x-linked-size)"
+  elif ! [[ $hs =~ $RE_NUM ]]; then fail "$2 ($5): Hugging Face reports a size that is not a number"
+  elif [ "$hs" != "$6" ]; then fail "$2 ($5): Hugging Face reports the size $hs, not the registry's $6"; fi
   et=${et#W/}; et=${et//\"/}; et=$(printf '%s' "$et" | tr 'A-F' 'a-f')
-  if ! [[ $et =~ $RE_SHA ]]; then fail "model $2 ($5): Hugging Face's answer carries no sha256 (x-linked-etag)"
-  elif [ "$et" != "$7" ]; then fail "model $2 ($5): Hugging Face reports the sha256 $et, not the registry's $7"; fi
+  if ! [[ $et =~ $RE_SHA ]]; then fail "$2 ($5): Hugging Face's answer carries no sha256 (x-linked-etag)"
+  elif [ "$et" != "$7" ]; then fail "$2 ($5): Hugging Face reports the sha256 $et, not the registry's $7"; fi
 }
 engine() { # HOST ID NUMBERED-BUILD FILE SIZE SHA256
   local a="$W/engine" code rc got
@@ -251,7 +252,8 @@ MH=$(host AU_MODEL_HOST) || fail "common/driver.sh: no AU_MODEL_HOST that is an 
 while IFS=$'\t' read -r -a F; do
   [ "${F[0]:-}" = uses ] || continue
   case "${F[1]}" in
-    model) [ -z "$MH" ] || model "$MH" "${F[@]:2}" ;;
+    model) [ -z "$MH" ] || model "$MH" "model ${F[2]}" "${F[@]:3}" ;;
+    vision) [ -z "$MH" ] || model "$MH" "build ${F[2]}'s vision part" "${F[@]:3}" ;;
     engine) [ -z "$EH" ] || engine "$EH" "${F[@]:2}" ;;
   esac
 done <<< "$USES"

@@ -4,8 +4,10 @@
 # (A3, settled at V2) too: 1 person inside, 0 outside; a minimum context equal to the maximum inside, one
 # over it outside. The files and what each tests: tests/fixtures/registry/boundary/MANIFEST, which names
 # the lines that fail a pattern or a rule themselves; the lines that name what they define are passed
-# over after them (A3). The first line's own fields (format, version) are here too. Mutants:
-# tests/mutants/T49a to T49c (the plan's), T49d to T49h (ranges widened at the end T49a does not test).
+# over after them (A3). The first line's own fields (format, version) are here too, and the seven of a build's vision
+# part (docs/plans/photos.md, section 4), one value inside at each end and one outside for each pattern. Mutants:
+# tests/mutants/T49a to T49c (the plan's), T49d to T49h (ranges widened at the end T49a does not test); T246a, the
+# vision part's fields not matched.
 . "$TESTS/lib.sh"
 . "$TESTS/registry-helpers.sh"
 W=$(mktemp -d "${TMPDIR%/}/t49.XXXXXX")
@@ -22,7 +24,7 @@ tail -n +2 "$B/MANIFEST" | while IFS=$'\t' read -r f with lines what; do
   same "$(own_passed "$(section "$whole" "$B/$f")")" "$lines" "$f: passed over for its own value: ${lines:-nothing} ($what)"
   st=$(state "$s")
   case "$f" in
-    in-upper.tsv|in-lower.tsv|out-reason-*) same "$st $(taken "$s")" "ok b7a2z7a2z7a2z" "$f: the recipe is read and takes its build" ;;
+    in-upper.tsv|in-lower.tsv|in-vision-*|out-reason-*) same "$st $(taken "$s")" "ok b7a2z7a2z7a2z" "$f: the recipe is read and takes its build" ;;
     in-withdraw.tsv) same "$st $(kind "$s" build | cut -f3,4 | tr '\t' ' ')" "none withdrawn other" \
       "$f: the build is withdrawn, its reason not one A3 lists" ;;
     out-recipe-id-*) same "$st" absent "$f: no line names the recipe by a good id: it cannot be read" ;;
@@ -42,6 +44,11 @@ same "$(kind "$s" recipe | cut -f5-9 | tr '\t' ' ')" "abcdefghijklmnopqrstuvwxyz
   "in-upper: the recipe's label, tiers, people and contexts"
 s=$(section "$out" "$B/in-lower.tsv")
 same "$(kind "$s" build | cut -f11-14,20,22,24,29,33 | tr '\t' ' ')" "0 0 0 0 b0000 0 0 0 0" "in-lower: the smallest numbers"
+# A build's vision part (docs/plans/photos.md, section 4): its seven read as its model's are, at both ends
+for e in upper lower; do
+  s=$(section "$out" "$B/in-vision-$e.tsv")
+  same "$(kind "$s" build | cut -f34-40)" "$(sed -n 3p "$B/in-$e.tsv" | cut -f3-9)" "in-vision-$e: the part's seven read as the model line's, at the $e end"
+done
 
 # The gate fails each outside file, naming the lines MANIFEST names, and passes the inside ones
 tail -n +2 "$B/MANIFEST" | while IFS=$'\t' read -r f with lines what; do
