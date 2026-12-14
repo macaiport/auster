@@ -226,6 +226,10 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   first look at the fix came 1 s before the app's check ran and was read as a failure (the same trap as "Nothing happened" above). And
   what the page does with its storage is measured, not read from its bundle: a script added at document start, in a test build only,
   logged each write and delete of the record and each stream request, and settled in one run what reading had not.
+- **A stub killed outright leaves its keep-alive `sleep` behind (2026-12-14).** The stub engine and the stub front door wait on a
+  background `/bin/sleep`, which their TERM, INT and HUP traps stop; a test that kills a stub with KILL, or a signal between `&`
+  and `sleeper=$!`, orphans it. A full suite left about twenty, each an hour long, which a later session took for another run's
+  processes. The sleep is now 60 s, so a leftover clears itself within a minute. Prevention: a keep-alive in a stub is short.
 
 ## Deployment
 

@@ -320,4 +320,4 @@ if [ "$behaviour" != nolisten ]; then
   rmdir "$lock"
 fi
 
-while :; do /bin/sleep 3600 & sleeper=$!; wait "$sleeper"; done
+while :; do /bin/sleep 60 & sleeper=$!; wait "$sleeper"; done

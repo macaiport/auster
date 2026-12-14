@@ -107,4 +107,4 @@ if [ "$behaviour" != nolisten ]; then
   ( umask 077; printf 'auster-record 1\nhttps\t%s\ntrust\t%s\nloopback\t%s\npid\t%s\n' "$hp" "$tp" "$lp" "$$" > "$bound.new" ) && mv -f "$bound.new" "$bound"
 fi
 
-while :; do /bin/sleep 3600 & sleeper=$!; wait "$sleeper"; done
+while :; do /bin/sleep 60 & sleeper=$!; wait "$sleeper"; done
