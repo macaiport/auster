@@ -233,12 +233,14 @@ Two kinds, and one place where the door chooses.
 
 1. no good credential: refused, as today;
 2. a message the door answers itself (a command, `history.md` section 5b): no model runs;
-3. the person asked for the provider (E2), their account may use it, and the cap allows: the provider, for that one answer;
+3. the person asked for the provider (E2), or a gate they turned on judged the question or the local answer short (AE5);
+   their account may use it, and the cap allows: the provider, for that one answer;
 4. otherwise the engine of the credential's recipe (CD1): today, the one engine.
 
 **Inside the house these rules choose for now;** a model may come to choose between local models or Macs, a classifier or
 a feedback cycle from the household's own answers, once it is measured, and each answer says where it came from. **Going
-out of the house, at 3, stays the person's asking,** since a wrong choice there sends private words out and spends money
+out of the house, at 3, stays the person's choice,** made each time or once for a gate they turned on (AE5), since a wrong
+choice there sends private words out and spends money
 (E2). The request's `model` field does not choose: it is the build's id and changes at every update (AE19). An agent's step that goes to the
 provider (A4) takes the same path at 3, with the run's owner as the account.
 
@@ -426,7 +428,7 @@ about MCP; B5's figures (one run). Not known, and measured before the part that 
 | AE2 | The tools of v1: memory and local sources only, or internet sources too where turned on | Memory and local sources only. Internet sources stay with LD11, later |
 | AE3 | Default budgets: per run and per person per day, in time, steps, tokens and energy; and the gate a build passes to be offered tools | Fix the shape now (a run's limits and a person's daily allowance); set every figure, and the gate, from AM4, not before |
 | AE4 | Whether agents' results are cold until accepted, or warm when the owner started the run | Cold until accepted, whoever started it |
-| AE5 | Whether automatic escalation ever exists, and if so with what limits | Not in the first version. A rule for a topic waits for memory's topics; escalating on a guess, never |
+| AE5 | Whether automatic escalation ever exists, and if so with what limits | Yes, after E's first version, for a person who turns it on (owner, 2026-12-13: "I wouldn't want to have to [be] explicit", wanting a question sent up "if the local model was giving low quality or inaccurate information"). A gate judges the local answer after it is written (a cascade, as AutoMix, arXiv 2310.12963) or the question before (a router, as Hybrid LLM, 2404.14618, and RouteLLM, 2406.18665); its threshold is set from the household's own ratings of answers, and its share of questions and its money are capped. Private topics are held back, and each question sent is listed afterwards. Off by default. A rule for a topic waits for memory's topics. Was "escalating on a guess, never", softened under `CLAUDE.md`'s rule on never |
 | AE6 | The first providers on the curated list, and the criteria | E4's criteria as written; the first list read from each provider's terms when E is built, with at least one that bills in US dollars from a US company |
 | AE7 | Monthly money caps: their defaults, and whether each person has one | A household cap is asked at setup and cannot be skipped, Return taking a small default (the figure is the owner's); a person's cap is optional; a warning at four fifths |
 | AE8 | Whether a household can add its own endpoint, and how it is marked | Yes, at the Mac only, shown as "not curated" wherever the provider is named |
@@ -440,7 +442,7 @@ about MCP; B5's figures (one run). Not known, and measured before the part that 
 | AE16 | Where tools come from | Auster's own first, inside the door. Outside servers later, from a pinned list: one-file programs checked by sha256, their tool lists pinned; a server elsewhere judged as a provider; none that needs OAuth at first |
 | AE17 | Who may use which tool | By account, set at the Mac: a person's own scope; no memory tools on the household account; an outside server off for each person until turned on |
 | AE18 | Whether a run that has read outside text may send anything out by itself | No: it waits for the person, who is shown what would go (B4, rule 4) |
-| AE19 | Where the door chooses a route, and by what | In R's order, by the credential and the person's asking. Between local models or Macs a model may come to choose, a classifier or a feedback cycle, once measured; to a provider, only the person's asking; not by the request's `model` field, which changes at every update (CD1). Softened the owner, 2026-12-13: "Decision A19 is coded too harsh. We may need a feedback cycle"; "we should be cautious when using never [in] development guidelines. Unless we're talking about something that explicitly leads to harm" |
+| AE19 | Where the door chooses a route, and by what | In R's order, by the credential and the person's asking. Between local models or Macs a model may come to choose, a classifier or a feedback cycle, once measured; to a provider, the person's choice, each time or once for a gate (AE5); not by the request's `model` field, which changes at every update (CD1). Softened the owner, 2026-12-13: "Decision A19 is coded too harsh. We may need a feedback cycle"; "we should be cautious when using never [in] development guidelines. Unless we're talking about something that explicitly leads to harm" |
 | AE20 | The order of building, once the history plan and phase 3 are done | Phase 5's limits; commands in the chat; then E. Agents and MCP after memory's first version, which their tools read |
 
 ## Tests to plan
