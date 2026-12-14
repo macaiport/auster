@@ -284,6 +284,13 @@ that, the sets can be expected to stay well curated. How much of the day is idle
   - Repeats the build's own measurements now and then: its speed against this Mac's baseline, its memory
     budget (M10), so curation goes on locally (C).
   - Later, the embeddings for documents.
+  - Judges the day's answers again, with more time than the first pass had (owner, 2026-12-13: "a first pass is sent through for a quick response and then later, off-line cycles are used to judge those responses", "so the users is not responsible for the whole thing"). Each answer gets a
+    score, never a changed answer; the scores set the threshold of the gate that sends a question up
+    (`agents-and-escalation.md`, AE5), count where the build falls short (its E2a), and are checked against
+    the few answers people rated, each person asked only about those the judge is least sure of. A model
+    judging its own answers favours them and corrects its own reasoning poorly (arXiv 2306.05685, 2310.01798),
+    so the judge is given what the first pass lacked: several answers to compare, a larger build on another
+    Mac, or the household's own records. Needs the answers kept (`history.md`).
 - **Derived things it may change; recorded things it may only propose.** Summaries, the index, keywords
   and heat are derived and can always be made again, so night work replaces them freely. Anything that
   would lose information (a merge, a deletion) goes into the review (M4) for a person to decide. A newer
