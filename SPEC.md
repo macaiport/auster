@@ -245,7 +245,7 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 7. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it; the website's issue 6);
    Help once the owner answers SD6 and mail works (Email Routing to receive, Resend to send replies: SD6 as amended
    2026-12-01; their records, the website's issue 7); the launch after v0.1.0 (`docs/plans/site.md` section 10).
-8. The README by 2026-12-16 (above). Its status line is dated 2026-12-09 and says alpha. Which of "What it is
+8. The README by 2026-12-16 (above). Its status line is dated 2026-12-14, says alpha, and names what `main` holds toward v0.2.0 and no release does yet. Which of "What it is
    meant to do" v0.1 does is in (2026-12-04, the owner's approval), and so is the count: in daily use
    in one household (the owner, 2026-12-04). auster.works is linked (2026-12-14, once live). Left: auster.build, still a redirect here. The GitHub About's
    description stands; its website and topics wait for the same links (owner, 2026-12-11: "Leave for later").
