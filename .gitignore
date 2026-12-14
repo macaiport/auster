@@ -3,6 +3,7 @@
 !.env.example
 *.key
 *.pem
+*.p8
 credentials*
 
 # personal / private (same as macgameport/1launcher)

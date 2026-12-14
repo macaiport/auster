@@ -1,10 +1,12 @@
 # The Auster app in Apple's App Store
 
-> **Status: drafted 2026-12-14, not yet checked.** `check it` comes before anything here is built, and the build comes after
-> v0.2.0 (owner, 2026-12-14: "Let's push toward the App Store then and avoid this madriguera de conejo"; asked to plan it now,
-> while v0.2.0 waits: "Yes please"). It is the addition that `phone-app.md`, section 10, names, as a document of its own.
-> Tracking: `SPEC.md`, "After v0.2.0, not before", first entry. Code is cited as it stands at `ad21d96`. Apple's pages were
-> read on 2026-12-14 and are listed under Sources; a claim marked **unverified** was not read there.
+> **Status: Checked 2026-12-14 with four lenses: needs-rework; reworked the same day, the rework not yet re-checked.** The
+> findings and where each landed are under "Review corrections", near the foot. Nothing here is built before the rework is
+> checked, and the build comes after v0.2.0 (owner, 2026-12-14: "Let's push toward the App Store then and avoid this
+> madriguera de conejo"; asked to plan it now, while v0.2.0 waits: "Yes please"). It is the addition that `phone-app.md`,
+> section 10, names, as a document of its own. Tracking: `SPEC.md`, "After v0.2.0, not before", first entry. Code is cited as
+> it stands at `ae3dade`. Apple's pages were read on 2026-12-14 and are listed under Sources; a claim marked **unverified**
+> was not read there.
 
 ## 1. Why, and what decides
 
@@ -17,8 +19,9 @@ Auster app", installs it from the store, and is in the chat, in the nine actions
 section 16's criterion 9.
 
 **Asked of this plan, as `CLAUDE.md` asks ("Does it ship?"):** every part below is in the released app or is something Apple
-requires before it. Two things were weighed and kept small: the tests that press buttons (section 14), and the
-demonstration for Apple's reviewer, which is designed only in outline and built only if Apple asks (section 4).
+requires before it. Three things were weighed and kept small: the tests that press buttons (section 14), the demonstration
+for Apple's reviewer, which is designed only in outline and built only if Apple asks (section 4), and the thinking level,
+which is left out of 1.0 because nothing on the Mac knows one yet (section 5).
 
 ## 2. What goes to the store
 
@@ -28,9 +31,10 @@ The app of `phone-app.md` as built, version 1.0, with these additions and nothin
    bit. Add a settings menu with a re-pair option, email support, view profile and separately friendly names for models and
    thinking levels"): section 5.
 2. **What Apple's rules need in the app:** a link to the privacy page inside it, words for someone who has no Mac yet, the
-   privacy manifest, the encryption answer and a truer sentence for the camera: sections 7, 8 and 12.
-3. **On the Mac:** the trust page's link to the store (`phone-app.md`, section 8, change 1), and what section 5 needs of the
-   front door.
+   privacy manifest, the encryption answer and truer sentences for the camera and the microphone: sections 7, 8 and 12.
+3. **On the Mac:** what section 5 needs of the front door and of `auster`, which reach households in a release of Auster
+   before the app is submitted; and, after Apple approves, the trust page's link to the store (`phone-app.md`, section 8,
+   change 1), in the release after that (section 13).
 4. **On auster.build:** a privacy page, and the store's link on Phones and iPads. Help and the site's launch are on v0.2.0's
    list already (`SPEC.md`, items 5 and 7).
 
@@ -44,16 +48,18 @@ It stays free, with no purchase, no account of the project's, no advertising and
 | "Before You Submit" | "provide either an active demo account or fully-featured demo mode, plus any other hardware or resources that might be needed to review your app (such as login credentials or a sample QR code)" | Section 4 |
 | 2.2 | "Demos, betas, and trial versions of your app don't belong on the App Store" | Section 6 |
 | 2.3.1(a) | New features described "with specificity" in the notes; nothing hidden | Sections 4 and 14 (a release build holds no test way) |
-| 2.3.3, 2.3.7 | Screenshots "show the app in use, and not merely the title art, login page, or splash screen"; a unique name of at most 30 characters; no unverifiable claims | Section 10 |
+| 2.3.3, 2.3.7 | Screenshots "show the app in use, and not merely the title art, login page, or splash screen"; a unique name of at most 30 characters; no unverifiable claims | Section 11 |
+| 2.3.6 | "Answer the age rating questions in App Store Connect honestly so that your app aligns properly with parental controls" | Section 8 |
 | 2.5.5 | "Apps must be fully functional on IPv6-only networks" | Section 6 |
-| 4.2 | "Your app should include features, content, and UI that elevate it beyond a repackaged website" | Section 5 |
+| 4.2 | "Your app should include features, content, and UI that elevate it beyond a repackaged website" | Section 5; the notes and the screenshots make the case (sections 4 and 11) |
 | 4.2.3(i) | "Your app should work on its own without requiring installation of another app to function" | Section 6 |
-| 4.7, 1.2 | Rules for "chatbots" and other software "not embedded in the binary", and for apps where users create and share content, "AI content creation apps" among them | Section 6 |
+| 4.7 (4.7.1 to 4.7.5), 1.2 | Rules for "chatbots" and other software "not embedded in the binary", and for apps where users create and share content, "AI content creation apps" among them | Section 6 |
 | 5.1.1(i) | A privacy policy linked in App Store Connect "and within the app in an easily accessible manner", saying what is collected, how long it is kept and how to have it deleted | Section 7 |
 | 5.1.1(ii), (iii) | Purpose strings that "clearly and completely describe your use of the data"; only the access the app needs | Section 12 |
 | 5.1.2(i) | Personal data shared with third parties, "including with third-party AI", only after clear disclosure and explicit permission | Section 7: nothing is shared |
 | 1.3, 5.1.4 | The Kids Category's rules; and an app outside it "cannot include any terms in app name, subtitle, icon, screenshots or description that imply the main audience for the app is children" | Section 8: the Kids Category is not chosen |
-| 1.5 | The app and its Support URL "include an easy way to contact you" | Sections 5 and 10 |
+| 1.5 | The app and its Support URL "include an easy way to contact you" | Sections 5 and 7 |
+| 5.6.2 | "Your representation of yourself, your business, and your offerings on the App Store or alternative distribution must be accurate" | Sections 10 and 11: the developer shown is the owner's LLC, and its contact details are real |
 
 ## 4. Apple's reviewer has no Mac running Auster
 
@@ -97,15 +103,38 @@ The reviewer must be able to use the app, and without a Mac running Auster the a
 they suffice for an app whose server is the household's own Mac. The demonstration is built only if Apple says it is needed,
 at the appointment or in a rejection; the plan is then amended and that part checked before it is built.
 
-**The notes for review** (at most 4,000 bytes) say: what Auster is and who it is for; that the app needs Auster running on a
-Mac on the same home network, which is hardware Apple's reviewer may not have, so a video is attached; how to install Auster
-on an Apple Silicon Mac with 32 GB of memory by the one line on auster.build, should the reviewer want to; the devices and
-iOS versions tested; that the app uses no external service, no account and no third-party AI, and sends nothing to the
-developer; that the model runs on the household's own Mac and is chosen and installed by the household; and what each
-permission is for. Their words are written when the app is final and kept in this plan's header once it is built.
+**The notes for review** (at most 4,000 bytes) say:
+- what Auster is and who it is for; that the app needs Auster running on a Mac on the same home network, which is hardware
+  Apple's reviewer may not have, so a video is provided; how to install Auster on an Apple Silicon Mac with 32 GB of memory
+  by the one line on auster.build, should the reviewer want to;
+- **that there is no account to give:** the app has no sign-in, so App Store Connect's sign-in information is left empty and
+  the notes say why;
+- **the native functions, by name, which is the answer to 4.2:** pairing by two codes read with the camera; the Mac's key
+  taken from the code and held to, with nothing installed in Settings; the screens that say why the Mac can't be reached;
+  the rule that keeps the page to the Mac; exports through the share sheet; Scan a code on the icon; and Settings, with
+  Profile, Scan a new code, Email support and the model's name;
+- the devices and iOS versions tested; that the app uses no external service, no account and no third-party AI, and sends
+  nothing to the developer; that the model runs on the household's own Mac and is chosen and installed by the household,
+  which is why the age rating's content questions are answered as they are (section 8);
+- **what each permission is for:** the camera reads the Mac's codes and takes a photo or video a person adds to a chat; the
+  microphone is for the sound of such a video; the local network is how the app reaches the Mac.
 
-**The video** is filmed in the short session of section 13, step 6, with a made-up question. The code on the Mac's screen
-holds that Mac's name and home address, so the video goes to Apple alone.
+Their words are written when the app is final. What is recorded of them in this plan's header, which is public, holds no
+address, no code and no name.
+
+**The video** is filmed in the short session of section 13 with a made-up question, and with these, since the code on the
+Mac's screen and the screens after it show what a household would not publish:
+- **A made-up account and a made-up device label,** made for the film (`auster pair <account> <label>`), never the
+  household's own; Profile, if filmed, then shows only those.
+- **The code filmed is spent before the film leaves the Mac.** A pairing code works once and lives 300 seconds
+  (`AU_CODE_LIFE`, `common/auster:215`; `door/routes.go`, `takeCode`). The film shows it being used, so it is spent; a film
+  whose code was never used is not sent.
+- **The filmed device is revoked afterwards** (`auster device revoke`) unless it is kept on purpose, and the made-up account
+  removed.
+- **The Mac's `.local` name and its address on the home network are in the first code, so the film discloses them** to
+  whoever sees it. They lead nowhere from outside the home; the owner sends the film knowing it.
+- **Where the film is kept for Apple is the owner's (AS14):** as an attachment in App Store Connect if it takes one of that
+  size, or behind a private link. What App Review accepts was not read (section 19).
 
 ## 5. More than a web page: the native parts
 
@@ -114,80 +143,200 @@ key accepted from the code with nothing installed in Settings, the screens that 
 keeps the page to the Mac, exports through the share sheet, and Scan a code on the icon. The owner added the rest on 2026-12-14
 (AS1). Each is kept to its smallest form.
 
-**A bar and a menu.** Over the chat page, a slim bar of the system's own: the model's friendly name and the thinking level in
-its middle, a Settings button at its right. Settings is a sheet with: Profile; Pair again; Email support; Help; Privacy; and,
-at its foot, what Auster is in two sentences and the app's version. On the Scan screen, before any Mac is paired, an "About
-Auster" button opens the same sheet without Profile and Pair again, with the words for someone who has no Mac yet: "Auster runs
-on a Mac in your home. Set it up at auster.build." Help and Privacy open auster.build's pages in the device's browser. The bar
-replaces `phone-app.md`, section 5's "edge to edge, with no bar around it"; whether a bar or one floating button sits better
-over the engine's own page is looked at in the simulator first (AS9).
+### Where each part shows
 
-**Pair again.** It opens the Scan screen, with Back to the chat, as Scan a code on the icon does today. What becomes of the
-old credential, as the front door and the app have it now (`docs/api.md`, section 4; `door/routes.go`; `phone/Auster/Model.swift`,
-`pair`):
+| Screen (`phone/Auster/App.swift`) | What is added | Not there |
+|---|---|---|
+| The chat, when the Mac's page shows | **The bar** (or one floating button, AS9): the model's name, and a Settings button | |
+| The pairing page, and the first code's page | Nothing | The bar: the page is the Mac's question, and nothing sits over it |
+| Can't reach, Starting, Blocked (the covers) | A **Settings** button at the top, trailing | The bar, since no page shows |
+| The scan, with a Mac kept | The same Settings button | |
+| The scan, with no Mac kept | An **About Auster** button in the scan's panel, a text button, opening the same sheet | |
 
-| The new code is | On the Mac | On the device | The person sees |
-|---|---|---|---|
-| The same Mac, the same account | Nothing is made: the answer is `{"paired": true, "already": true}`, and the code is spent | The same credential stays | The chat |
-| The same Mac, another account | The pairing page asks; on its yes the old device is removed (`"replace": true`) and a new one made | The new cookie replaces the old | The pairing page's question, then the chat |
-| Another Mac, or Auster installed again | Nothing: the old Mac is not told | The old cookie is deleted before anything loads, on Go on | The question of `phone-app.md`, section 5, then the chat |
+So Email support and Help are one tap away on the very screens where something has gone wrong, which the first draft left
+reachable only from a working chat. The notice the app shows over the chat (`App.swift:59-63`, a capsule at the top) is laid
+out under the bar, never over it; the Look pictures hold that (section 14).
 
-So no credential that still works is left anywhere. In the third case the old Mac keeps a record of a device whose credential
-no longer exists, until `auster device revoke` there. **The front door has no way for a device to remove itself;** adding one
-would be a change to the API (AS10). The sheet says, under Pair again: "For a new code, ask whoever runs the Mac to run
-`auster pair`."
+### The sheet
 
-**Email support.** It opens the device's own mail with a message to `support@auster.build` (`site.md`, SD6), subject "Auster
-on iPhone" or "iPad", and three lines at its foot that the person can see and delete: the app's version, the device's kind and
-its iOS version. Nothing of the Mac, the account, the device's name or any conversation is put in. Where no mail app answers,
-the sheet shows the address to copy. The app sends nothing itself.
+One sheet, the system's own: a `Form` in a navigation stack, titled Settings, with **Done** at the top. It does not load the
+page again and loses nothing typed. Its sections, in order:
 
-**Profile.** What the Mac tells this device about itself today, by `GET /auster/v1/whoami` (`door/routes.go`): the account's
+1. **Profile** (only with a Mac kept): the account's name, this device's name and kind, the Mac's name. Not a row to tap:
+   the values are there when the sheet opens.
+2. **Scan a new code** (only with a Mac kept), the app's existing words for it (`App.swift:92`), with a line under it: "For
+   a new code, ask whoever runs the Mac to run `auster pair`."
+3. **Email support,** with a line under it: "Opens your mail app."
+4. **Help** and **Privacy,** each opening auster.build's page in the device's browser.
+5. At the foot: what Auster is in two sentences, and the app's version. With no Mac kept, the words for someone who has no
+   Mac yet come first: "Auster runs on a Mac in your home. Set it up at auster.build."
+
+**Taps, counted from the chat** (the count is the criterion, section 16):
+
+| To | Taps | Which |
+|---|---|---|
+| See Profile | 1 | Settings |
+| Scan a new code | 2 | Settings, Scan a new code |
+| Write to support | 2, then Send in the mail app | Settings, Email support |
+| Help, or Privacy | 2 each | Settings, then the row |
+| Leave | 1 | Done; a swipe down does the same |
+
+From a cover screen the counts are the same, the first tap being that screen's Settings button. The nine actions of
+`phone-app.md`, section 4, from the Camera to the chat, are unchanged: nothing here is in that path.
+
+**Words the Mac supplies are shown as they are.** The account's, the device's and the model's names go to the screen with
+`Text(verbatim:)`. The app's helper for its own words makes Markdown (`App.swift:104`, `marked`), which would turn a label
+such as `[x](https://…)` into a link; it is not used for anything the Mac sends. A name is one line, cut with an ellipsis
+where it does not fit.
+
+**Accessibility of the new parts:**
+- The Settings button is an icon with the label "Settings"; About Auster is text. Each is at least 44 points.
+- The bar is one VoiceOver element for the model's name ("Model: <name>") and one for the button.
+- At the largest text sizes a cut name keeps its full value in the accessibility label, and the bar's items answer the
+  large content viewer (a long press shows them large).
+- On an iPad with a keyboard: ⌘, opens Settings and Esc closes it; focus goes to the bar first, then the page.
+- Light, dark and the largest text are looked at for the bar, the sheet and About (section 14).
+
+### Scan a new code
+
+It opens the scan, with Back to the chat, as Scan a code on the icon does today. What becomes of the old credential and of
+what the page has stored, as the front door and the app have it at `ae3dade` (`docs/api.md`, section 4; `door/routes.go`;
+`door/pages.go:130-133`; `phone/Auster/Model.swift`, `pair`) and as this plan changes it:
+
+| The new code is | On the Mac | On the device, today | Changed here | The person sees |
+|---|---|---|---|---|
+| The same Mac, the same account | Nothing is made: the answer is `{"paired": true, "already": true}`, and the code is spent | The same credential stays | Nothing | The chat |
+| The same Mac, another account | The pairing page asks; on its yes the old device is forgotten (`"replace": true`) and a new one made | The new cookie replaces the old. **The page's stored conversations stay:** the pairing page clears nothing, so the previous account's conversations would show under the new account's name | AS15, recommended: on its yes the pairing page clears what the page has stored, and its question says so | The pairing page's question, then the chat |
+| Another Mac, or Auster installed again | Nothing: the old Mac is not told, and **keeps the device's record, with a credential that still works, until `auster device revoke` there** | Only the new host's cookie is deleted (`forgetCredential(mac.host)`): **the old Mac's cookie stays in the store,** and so do its conversations | **Every `__Host-auster` cookie is deleted** when the new code's fingerprint differs from the kept Mac's. AS15, recommended: the store's other data is cleared too, and the question says so | The question of `phone-app.md`, section 5, then the chat |
+
+The cookie change is not a choice: a credential for a Mac the app no longer talks to has no reason to stay on the device.
+What is left after it, in the third case, is the old Mac's record of the device, which that Mac's owner removes with
+`auster device revoke`. **The front door has no way for a device to remove itself;** adding one would be a change to the API
+(AS10).
+
+**What becomes of the stored conversations is the owner's (AS15).** Until history is kept on the Mac, conversations live in
+the web view's store on the device, under the page's address. The two ways:
+- **Clear them, and say so in the question the person already answers** (recommended). After another Mac's code, the app
+  clears the chat's store on Go on, and its question gains "Conversations kept on this iPhone from the other Mac will be
+  removed." After a replace on the same Mac, the pairing page clears the page's own storage on "Pair it", and its question
+  gains the same in its own words. The pairing page's part also covers a browser, where the same thing happens today. Cost:
+  a person who scans a new code for another account loses the old conversations on that device, having been told.
+- **Keep them, and say so** on the privacy page and in the question: one person's words then show under another's name on a
+  shared device. Not recommended.
+
+### Email support
+
+It opens the person's own mail app with a message to `support@auster.build` (`site.md`, SD6), subject "Auster on iPhone" or
+"iPad", and three lines at its foot that the person can see and delete: the app's version, the device's kind and its iOS
+version. Nothing of the Mac, the account, the device's name or any conversation is put in. The app sends nothing itself: the
+person presses Send in their mail app, or doesn't. Where the system reports that nothing opened the address (`open`'s
+completion, so that no `LSApplicationQueriesSchemes` entry is needed), the sheet shows the address with a Copy button.
+
+### Profile
+
+What the Mac tells this device about itself today, by `GET /auster/v1/whoami` (`door/routes.go:229-233`): the account's
 name, and this device's name and kind. The profile shows those, and the Mac's name, which the app keeps. The answer names only
 the account and device of the credential that asked, so it cannot show another person's. It is asked through the page, as the
-app asks `whoami` already (`Chat.swift`, `ask`). **Not shown, since the front door does not tell a device:** the person's other
-devices, and when each was last used. That would be an addition to the API and is left for later (section 18).
+app asks `whoami` already (`Chat.swift`, `ask`), each time the sheet opens.
 
-**Friendly names.** Today the engine's page shows the model by the recipe's public id, which the front door puts in place of the
-file's name (`docs/api.md`, section 6). The owner wants names a person can read, for models and for thinking levels.
-- **A model's friendly name is a label on the Mac, keyed by the build's id.** The registry has no such field: a build's
-  `macLabel` is where it was measured, and a recipe's `label` is its public id (`common/registry-lib.js`). And the registry
-  reaches a Mac only with a release. So the name is kept where accounts' and devices' labels are, `door/names/<id>`, under the
-  build's minted id; written at install and at update from a default the recipe's folder carries, only where none is there;
-  and changed at the Mac by one command, as `auster device rename` changes a device's. Nothing is keyed on it: the API's
-  `model` stays the recipe's public id.
-- **Thinking levels are "Quick" and "Thorough"** (`docs/concepts/answer-quality.md`, section 2). Both builds answer Quick
-  today, and nothing else is measured. So the app shows the level in use, and a choice appears only when the Mac lists more
-  than one. Choosing a level is not built here (section 18).
-- **The front door tells the app,** by one new path under `/auster/v1/`, the build's id with its label, and the thinking
-  levels the build offers with theirs. It is an addition within version 1 (`docs/api.md`, section 7).
+- **Nothing of it is remembered.** The names live in the model for as long as the sheet shows them, and are dropped when a
+  new code is scanned, so a profile of the previous pairing is never shown after another.
+- **When the Mac isn't answering:** the Mac's name, and "The Mac isn't answering, so your name can't be shown just now."
+- **When the Mac refuses the device** (`whoami` answers 401) while the sheet is open: the sheet closes and the app shows its
+  screen for a refused device, as it does today without a sheet.
+- **Not shown, since the front door does not tell a device:** the person's other devices, and when each was last used
+  (section 18).
 
-**This part changes the Mac, not only the app:** the front door (one path), `docs/api.md`, `common/auster` (the default
-written, and the command that renames), the recipe's folder (the default names) and the Mac's tests. The registry does not
-change. The default names are the owner's words (AS11).
+### Friendly names
+
+Today the engine's page shows the model by the recipe's public id, which the front door puts in place of the engine's own
+name for it (`docs/api.md`, section 6; `door/engine.go:307`, `byRecipe`). The owner wants names a person can read.
+
+**What is built, the Mac's half:**
+
+1. **A label for the model, keyed on the model's id** (`m…`, minted, the registry's). Not on the build's id: a build is an
+   engine with a model, so an update that changes only the engine makes a new build, and a household's rename would be lost
+   with it. The registry has no field for such a name: a build's `macLabel` is where it was measured, and a recipe's `label`
+   is its public id (`common/registry-lib.js`).
+2. **One new path, `GET /auster/v1/model`,** for a paired device: `{"model": {"label": "<name>"}}`. It carries no id of the
+   build or the model, since the front door hides the build from a client; nothing of any account or device; and it refuses
+   any method but GET. It is an addition within version 1 (`docs/api.md`, section 7).
+3. **How the front door knows which model is served.** It is started with `--recipe` alone and is not restarted when the
+   build changes (`door/main.go:95`). On each request for the path it reads `builds/<recipe>/serving`, the descriptor the
+   update writes at a switch, whose model line is the registry's own (`common/auster`, `au_desc_read`): the model's id and
+   its publisher's repository. Where the descriptor does not read, the label is empty.
+4. **The label it answers:** the one in `door/names/<model id>` when that file holds a good label; else the default. **No
+   name is written at install or at update:** nothing on a household's Mac reads `recipes/` (only the programs of
+   `AU_PROGRAMS` are copied there, `common/driver.sh:286-290`), and a name written once would have to be kept right ever
+   after. A rename writes the file; removing it brings the default back; a changed default never overwrites a rename, since
+   a file that is there always wins.
+5. **The default's source (AS11, the owner's; recommended: computed, the smallest).** Three were weighed:
+
+   | Source | What it takes | Against it |
+   |---|---|---|
+   | **Computed when asked, from the descriptor's model line** (recommended): the publisher's repository name after its `/`, less a trailing `-GGUF`, hyphens shown as spaces, so "Magistral Small 2509" | A few lines in the front door; no file, no registry change, nothing stored. For display only: nothing is keyed on it | The name is the publisher's, not chosen; a name that fails the label's pattern shows as empty |
+   | A new kind of line in `registry.tsv`, a name per model | The owner's own words for each model | A released Auster passes over a kind it does not know (`registry-lib.js:231`), which is safe, but the line reaches the front door only if the update also copies it somewhere the door reads; `tools/check-registry` and `tools/release-gate` must learn the kind; a registry change for a display word |
+   | A file among `AU_PROGRAMS` | The owner's own words | It joins `jobs/previous/`, `au_programs_differ` and the rollback's tests, for a display word |
+
+6. **The command, `auster model rename <new name>`,** at the Mac: it renames the model now serving, takes no id from the
+   person, and writes `door/names/<model id>` as `auster device rename` writes a device's (`common/auster`,
+   `au_cmd_device_rename`). `auster model rename` with nothing after it removes the file. The name must match the label's
+   pattern (`AU_RE_LABEL`, and `reLabel` at `door/records.go:32`: 40 characters, letters, digits, spaces and `,:'.-`; no
+   parentheses or slashes), and the front door answers an empty label for a file that fails it. The command joins `au_usage`,
+   so Daily use on auster.build lists it, in the release that carries it.
+7. **Other readers of `door/names/*`,** each read at `ae3dade`: the newer-format check takes every file there
+   (`common/auster:582`) and needs no change; the accounts' and devices' readers look files up by an account's or a device's
+   id (`:2124`, `:2160`, `:2575`) and never list the folder; an account's label is checked for uniqueness against accounts
+   alone (`au_account_find`, near `:2253`). A model's id begins `m`, an account's `a`, a device's `d`, so the names cannot
+   meet. `auster report`'s use of the folder was not read: checked at build (section 19).
+8. **Two names on one screen.** The engine's page still shows the recipe's public id where a person picks a model, and the
+   bar shows the label. For 1.0 that is accepted: the `model` a client sends is a key (`docs/api.md`, section 6), and the
+   front door does not rewrite the page's words. If the look of AS9 finds the two names side by side confusing, the name
+   moves from the bar into Settings' top section, and the page's own stays the only one over the chat.
+
+**Thinking levels are left out of 1.0.** Nothing on the Mac knows a build's levels: both builds answer without thinking, and
+nothing else is measured (`docs/concepts/answer-quality.md`, section 2). So the path's answer carries no level and the bar
+shows none. When levels are measured and built, their words are "Quick" and "Thorough", as that document has them, and the
+answer gains a field, which is an addition within version 1. The owner's sentence asks for names for thinking levels; this
+is the part of it that waits, and why (AS16).
+
+**The app's half:** when the chat shows, and each time the app comes to the front, the app asks the path through the page
+and shows the label in the bar. **Any answer other than 200 with a body that parses and a non-empty label means "no name":**
+the bar then shows "Auster". In particular a front door from before this path answers 401 `not_paired` for any path it does
+not pass, in the very words it uses for a revoked device (`docs/api.md:172`). So the app judges revocation by `whoami`
+alone, as today, and never by this path.
+
+**This part changes the Mac, not only the app:** the front door (one path, and the pairing page if AS15 is taken),
+`docs/api.md`, `common/auster` (the command, `au_usage`) and the Mac's tests. The registry does not change. It reaches
+households only in a release of Auster, which therefore comes before the app is submitted (section 13).
 
 ## 6. The other rules
 
 - **2.2, and the two versions.** The app goes in as a finished 1.0 (`phone-app.md`, section 9): its own number, with no
   "alpha", "beta", "demo" or "test" in its name, screens or listing. Auster on the Mac numbers itself apart, and its home page
   states "an alpha" (`site.md`, T149). A reviewer who follows a link there reads that word. So the listing gives no Marketing
-  URL, which is optional, and its links lead to Help and Privacy; the notes say that the app is finished and that the Mac's
-  software has its own numbers (AS12).
+  URL, and its links lead to Help and Privacy; the notes say that the app is finished and that the Mac's software has its
+  own numbers (AS12).
 - **4.2.3(i).** Auster needs software on a Mac, not another app on the device, as the three comparable apps do.
 - **4.7 and 1.2.** The app offers no chatbot, mini app or content of its own or of other people: it shows the page of the
   household's own Mac, whose model the household installed, and nothing passes between one household and another. The notes
-  say so. If Apple applies 4.7.1 all the same, what it asks is a way to filter, a way to report and a timely answer: the
-  support address is the way to report, and the plan stops there to be amended before anything is built.
+  say so. **If Apple applies 4.7 all the same,** what it asks is more than the first draft listed: 4.7.1's privacy rules and
+  a way to filter and to report; 4.7.4, "an index of software and metadata available in your app", with universal links to
+  each; and 4.7.5, "a way for users to identify software that exceeds the app's age rating, and use an age restriction
+  mechanism based on verified or declared age". And 1.2 names "AI content creation apps" among those that must have "A
+  method for filtering objectionable material from being posted to the app", "A mechanism to report offensive content and
+  timely responses to concerns" and a way to block abusive users. Auster has one model per Mac, installed by the household,
+  and nobody posts to anybody: the support address is the way to report. Anything beyond that is not built on a guess: the
+  plan stops there and is amended.
 - **2.5.5.** The app reaches the Mac by its `.local` name, and the first code carries an IPv4 address of the home network.
   Apple's test network cannot reach a home's Mac in any case. Nothing is changed for it; it is a risk if a reviewer installs
   Auster on a network without IPv4.
-- **What Apple asks of apps that chat with a model:** besides 4.7 and 1.2, only 5.1.2(i)'s sentence on third-party AI was
-  found in the guidelines as published on 2026-12-14, and the age rating's questions have none about AI (section 8). The
-  guidelines' last 14,000 characters (after 5.2.5) were not read: **unverified** there.
+- **What Apple says of AI in ratings** is in section 8: the age rating is where it asks a developer to weigh "AI assistants
+  and chatbot functionality".
 
 ## 7. Privacy
 
-**What is true, read in the code at `ad21d96`:**
+**What is true, read in the code at `ae3dade`:**
 - The app has no network code of its own (`phone/Auster/`: SwiftUI, UIKit, WebKit, AVFoundation, CryptoKit, Security,
   Foundation, Observation; `Network` in test builds only). Everything goes through two web views.
 - The chat's view is kept to one address, the paired Mac's, by a content rule added before the first load (`Chat.swift`,
@@ -201,61 +350,111 @@ change. The default names are the owner's words (AS11).
   it is handed on. Deleting the app deletes all of it.
 - The camera reads codes and keeps no picture (`Camera.swift`). A photo or video is taken only from the page's attachment menu.
 
-**The store's privacy label:** "No, we do not collect data from this app". Apple's meaning of collect is "transmitting data off
-the device in a way that allows you and/or your third-party partners to access it"; the developer can reach nothing the app
-sends. An email to support is sent from the person's mail app, outside the app. Whether Apple counts that as the app's
-"Customer Support" data is **unverified**; if it does, that one type is declared, not linked to tracking.
+**The store's privacy label: "Data Not Collected".** Apple's meaning, in full: "'Collect' refers to transmitting data off the
+device in a way that allows you and/or your third-party partners to access it for a period longer than what is necessary to
+service the transmitted request in real time." The app transmits nothing to the developer or to any partner. An email to
+support is composed in the person's own mail app and sent by them, from their own account; the app transmits none of it, so
+the label holds. Apple's criteria for data that need not be disclosed (collected only "in infrequent cases that are not part
+of your app's primary functionality", optional, with the person's name on what is sent and their choice to send it) point
+the same way and are not leaned on. **The developer does keep the mail a person sends,** as any correspondent does; the
+privacy page states it.
 
 **The privacy manifest,** `PrivacyInfo.xcprivacy` at the root of the app: no tracking, no tracking domains, no collected data
 types, and one required-reason API, `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1` ("to read and write
 information that is only accessible to the app itself"). The app reads no file's dates, no disk space and no boot time; a test
-holds that to be so (section 14). Since 2024-05-01 App Store Connect refuses an upload that uses such an API without its reason.
+holds that to be so by Apple's own list of symbols (section 14). Since 2024-05-01 App Store Connect refuses an upload that
+uses such an API without its reason.
 
-**The privacy page,** `/privacy/` on auster.build, built from this repo like the other pages (`site.md`) and deployed from the
-website's repository. It states what the list above states, in plain words, and besides: that Apple, as for any app from its
-store, knows of the download, and gives the developer counts and, from people who agreed to share with developers, crash
-reports without names; that nothing is collected from anyone, children included; that there is nothing held to delete, and
-how to remove what is on the device (delete the app) and the device from the Mac (`auster device revoke`); what happens to
-an email to support (Help's own section); who the developer is and how to write to it; and a link to What leaves the Mac for
-the Mac's side. Its sentences join `site.md`'s section 9 as obligations, so T148 holds them.
+**The privacy page, `/privacy/` on auster.build.** It is a page of the guide like the others (`site.md`), built from this
+repo and uploaded by the owner from the commit `release` names (`site.md`, SD2), so it changes only with a release of
+Auster. Its parts, when it is built:
+- **`site/pages.tsv`:** one line of five fields, `/privacy/`, `Privacy`, `-` (no place in the header), `privacy.html`, and
+  the seven ids below, placed after `/measured/` and before `/404.html`. The footer then lists it, as it lists every page.
+  In the chain of "Next" links, which the build makes in `pages.tsv`'s order, Measured's leads to Privacy and Privacy is
+  the last.
+- **`site/pages/privacy.html`,** its body, each obligation's sentence in an element marked `data-obligation="<id>"`.
+- **`site.md`:** a row for Privacy in section 4's table of pages, the count of pages in section 2 one higher, and the
+  seven rows below in section 9's table. **These go in with the page, in one commit, not before:** T148 holds every row of
+  section 9 against a built page and against `pages.tsv`, so a row without its page turns the suite red. Until then
+  `site.md`, section 4, carries a note that the page is planned here.
+- **The app's Privacy row and the store's Privacy Policy URL** lead to it.
 
-**Support.** The store's Support URL must lead to real contact details (Apple's Platform version information page): `https://auster.build/help/`, which carries
-`support@auster.build` once SD6's addresses take mail (`SPEC.md`, item 5).
+**What the page must say.** Each line below is one obligation: its id, the sentence T148 will look for on exactly one line
+of this plan, and the word the page's marked element must hold.
+
+- `privacy-not-collected`: **The developer collects nothing from the app: no account, no analytics, no advertising and no tracking.** Word: "collects nothing".
+- `privacy-own-mac`: **What a person types and attaches goes to the household's own Mac, over the home network, and nowhere else.** Word: "own Mac".
+- `privacy-on-device`: **The Mac's name and key, the credential and the conversations stay on the device, outside its backup, and deleting the app deletes them.** Word: "deleting the app".
+- `privacy-apple`: **Apple, as for any app from its store, knows of the download and gives the developer counts, and crash reports without names from people who agreed to share them.** Word: "Apple".
+- `privacy-mail`: **An email to support is sent from the person's own mail app, and the developer keeps it to answer it.** Word: "keeps".
+- `privacy-children`: **Nothing is collected from anyone, children included.** Word: "children".
+- `privacy-remove`: **There is nothing held by the developer to delete; a device is removed from the Mac with auster device revoke.** Word: "device revoke".
+
+Besides those the page says who the developer is and how to write to it; links to What leaves the Mac for the Mac's side and
+to Help for what happens to a message; and, if AS15 is decided as recommended, that scanning a code for another Mac or
+another account removes the conversations kept on the device.
+
+**When it is written (AS17, the owner's).** The store asks for the address at submission, and the app links to it. Recommended:
+write `/privacy/` with v0.2.0's item 5 (`SPEC.md`), limited to what v0.2.0's app does, and amend it in the release before
+submission for what this plan adds (the mail to support, the store, the clearing of AS15). That widens v0.2.0's item 5 by
+one page, which is why it is asked and not assumed. The other way is to write it whole in the release before submission.
+
+**Support.** Apple's rule for the Support URL: it "must lead to actual contact information (legal address, email address,
+telephone number), as may be required by local law" (the Platform version information page). It is
+`https://auster.build/help/`, which carries `support@auster.build` once SD6's addresses take mail (`SPEC.md`, item 5).
 
 ## 8. The age rating
 
 Apple's questionnaire leads to 4+, 9+, 13+, 16+ or 18+ on iOS 26 and later, and to 4+, 9+, 12+ or 17+ on older systems.
-Children under 13 use the app in the owner's household (PD2), so a rating above 9+ would stand in their way.
+Children under 13 use the app in the owner's household (PD2). **9+ is the highest rating that keeps them in;** 13+ (12+ on
+an older system) puts the app behind a parent's exception.
 
-**Auster's answers, each as the app is:**
+**What Apple says of apps like this one.** Its news of 2025-07-24, on the new ratings: "you must consider how all app
+features, including AI assistants and chatbot functionality, impact the frequency of sensitive content appearing within your
+app to make sure it receives the appropriate rating". And guideline 2.3.6: "Answer the age rating questions in App Store
+Connect honestly so that your app aligns properly with parental controls. If your app is mis-rated, customers might be
+surprised by what they get, or it could trigger an inquiry from government regulators." So "the app contains no model" is an
+argument to put to Apple, not a fact to answer by.
+
+**The answers that do not turn on the model:**
 
 | Question | Answer | Why |
 |---|---|---|
 | Parental controls, age assurance | No | The app has neither; accounts are made at the Mac |
-| Unrestricted web access ("navigate to any webpage within the app") | No | The page is kept to the Mac; a link opens in the device's browser, under the device's own restrictions (section 7) |
+| Unrestricted web access ("Users can navigate to any webpage within the app or freely browse the web") | No | The page is kept to the Mac by the content rule; a link in an answer opens in the device's browser, under the device's own restrictions, and never in either web view. A test holds that (section 14), since a "yes" here costs 16+ (17+ on a system before 26) by itself |
 | User-generated content, social media, messaging and chat, shared location, advertising | No | Each is about people reaching one another, or paid promotion; no one reaches anyone through Auster |
-| Every content question (profanity, horror, alcohol, medical, sexual, violence, gambling, contests, loot boxes) | None | The app carries no content |
+| Gambling, contests, loot boxes, alcohol, weapons | None | The app carries no content of its own |
 | Made for Kids | Not applicable | The Kids Category's rules cannot be left once chosen; the listing does not say the app is for children |
+| Regulated medical device (a separate declaration in App Store Connect) | Not one | The app is not a medical device and makes no such claim |
 
-**That leads to 4+.** The one judgment in it: a model can write about medicine, violence or sex when asked, and the app shows
-what the household's own Mac answers. Read on the store on 2026-12-14: ChatGPT declares such content as infrequent and is
-rated 12+ on the older scale; Claude is 17+; of twelve clients for a person's own model server found by one search, nine are
-4+. The questionnaire asks what the app includes, and the app includes no model. The notes for review say this plainly. If Apple
-holds that the answers shown count, "infrequent" medical or mature content leads to 13+.
+**The answers that do turn on it, two ways (AS3, the owner's):**
+
+| | The content questions | Rating | For it | Against it |
+|---|---|---|---|---|
+| **4+, argued** | None for every content question | 4+ | The app carries no content; the model is on the household's Mac, chosen and installed there; nine of twelve clients for a person's own model server found by one search on 2026-12-14 are 4+ | Apple's sentence above. If Apple disagrees it is a rejection or a changed rating, and a mis-rating is the developer's to answer for |
+| **9+, declared** | Health or wellness topics: yes. Profanity or crude humor, and mature or suggestive themes: infrequent. Medical or treatment information: none. The rest: none | 9+ | It answers Apple's sentence as written: a model asked about diet or told a rude joke can answer. Under-13s still get the app | A higher number on the store's page than the app's own contents earn |
+
+**13+ follows only if medical or treatment information is declared** ("diagnoses or guidance around the management of
+medical conditions"), and 16+ from unrestricted web access. Read on the store on 2026-12-14: ChatGPT declares such content
+and is 12+ on the older scale; Claude is 17+.
+
+**Recommended:** ask at the App Review appointment first, with both tables in hand. If Apple gives no view, answer for 9+:
+it is the honest reading of Apple's sentence and costs the household's children nothing. 4+ is taken only if App Review says
+at the appointment that a client of a person's own server answers for its own contents.
 
 **If it ends above a child's limit:** with the new parental controls of iOS and iPadOS 27, a child asks, the request goes to a
 parent's Messages, and the parent approves an exception for that app (Apple's support article 125399, published 2026-10-26).
-On an older system no such way was read; a child's older iPad would then be without the app. The rating is the owner's to
-answer in App Store Connect (AS3).
+On an older system no such way was read; a child's older iPad would then be without the app.
 
 ## 9. Encryption
 
-The app's encryption is the system's: HTTPS in WebKit, and a SHA-256 of the Mac's key by CryptoKit. For an app that "uses
-encryption limited to that within the Apple operating system", Apple asks for "No documentation required in App Store Connect." So
-`ITSAppUsesNonExemptEncryption` is set to `NO` in `phone/Info.plist`, and App Store Connect does not ask at each upload.
-Apple's page adds that an app using exempt encryption "might alternatively be required to submit a year-end
-self-classification report to the U.S. government". Whether that applies is the owner's LLC's to settle with whoever advises
-it; nothing in this plan depends on it.
+The app's encryption is the system's: HTTPS in WebKit, and a SHA-256 of the Mac's key by CryptoKit. App Store Connect's help
+("Export compliance documentation for encryption") lists an app whose encryption is limited to what the operating system
+provides as needing no documentation there. So `ITSAppUsesNonExemptEncryption` is set to `NO` in `phone/Info.plist`, so that
+App Store Connect does not ask at each upload. **Unverified:** that key's name and effect, and the sentence about a year-end
+self-classification report to the U.S. government, were not read on Apple's documentation page ("Complying with Encryption
+Export Regulations") on the day; both are read there before the key is set. Whether a report applies is the owner's LLC's to
+settle with whoever advises it; nothing in this plan depends on it.
 
 ## 10. The EU's trader rule, and the countries
 
@@ -263,16 +462,18 @@ it; nothing in this plan depends on it.
   don't distribute apps in the EU". Apple does not decide it: "You must assess whether you're a trader", and "if you have a
   legal status associated with a business activity, that would suggest you may be a trader".
 - **A trader's details are public** on the app's page in the 27 EU countries: for an organization, "the address associated
-  with your D-U-N-S Number will automatically display", with a phone number and an email address, each verified. Since
-  2025-02-17 an app without a verified status is removed from the store in the EU.
+  with your D-U-N-S Number will automatically display", with a phone number and an email address. That Apple verifies the
+  phone number and the email address each was not read: **unverified**.
+- Since 2025-02-17 an app without a trader status is removed from the store in the EU (Apple's "Upcoming requirements").
 - A developer that offers no app in the EU's stores is "not acting as a trader on the App Store".
 - Countries are chosen before the first submission and can be changed "at any time", with effect within a day. A country
   taken away keeps the app updated for those who have it.
 
 **The owner's (AS4):** the status itself, and the countries. Recommended: the United States alone at first, which is where the
 owner's LLC is and whose rules this plan has read for; the EU once the owner has settled the trader question and has an
-address and a phone number that can be public; other countries as the owner chooses. China mainland asks some apps for a
-filing number (Apple's App information page); which apps was not read: **unverified**, and left out for now.
+address and a phone number that can be public; other countries as the owner chooses. China mainland is left out for now:
+some apps need a filing number there (Apple's App information page), and services that generate content with AI may need
+filings of their own, of which nothing was read.
 
 ## 11. The store's page
 
@@ -284,16 +485,20 @@ filing number (Apple's App information page); which apps was not read: **unverif
 | Price | Free, with nothing to buy | |
 | Description | What it is; that it needs Auster on an Apple Silicon Mac at home, set up at auster.build; that questions and answers stay between the device and that Mac | At most 4,000 characters; required |
 | Keywords | The owner's, at most 100 bytes | No other app's or company's name |
-| Support URL | `https://auster.build/help/` | Required |
+| Support URL | `https://auster.build/help/` | Required (section 7) |
 | Privacy Policy URL | `https://auster.build/privacy/` | Required |
-| Marketing URL | None (section 6) | Optional |
+| Marketing URL | None (section 6) | Taken to be optional: Apple's page marks other fields required and not this one, which is an inference |
 | Copyright | The year and the owner's LLC | Required |
-| Screenshots | iPhone and 13-inch iPad, of the chat with an answer on screen, taken by tool (section 12) | At least one for each; PNG or JPEG with no transparency; in one of the sizes Apple lists |
+| Screenshots | iPhone and 13-inch iPad, taken by tool (section 12): the chat with an answer on screen; the scan or the pairing; Settings with Profile. Made-up labels throughout, never a real account's, device's or Mac's name | At least one for each; PNG or JPEG with no transparency; in one of the sizes Apple lists (section 14) |
 | Accessibility labels | None at 1.0 | Voluntary for now; each one claimed must hold for every common task |
 
+The screenshots carry part of the 4.2 case: a reviewer who sees only a chat page sees a web page, so the scan and Settings
+are among them.
+
 **What the store shows as the developer** is the owner's LLC: a company can "set your developer name" when it adds its first
-app. That name becomes public with the app; until then tracked files do not hold it. The words of the listing are the owner's
-to approve; the final ones are recorded in this plan's header once it is built.
+app. **The name becomes public when the app is released in the store,** not when the record is made; until that day tracked
+files do not hold it (this is the one order, and section 7's privacy page names the developer from the release that follows).
+The words of the listing are the owner's to approve; the final ones are recorded in this plan's header once it is built.
 
 **From April 2027** an app built with the iOS 27.1 SDK or later also needs screenshots of both displays of the iPhone Duo
 (Apple's Screenshot specifications). Xcode on the development Mac is 27.2. A first submission before then needs none.
@@ -301,157 +506,256 @@ to approve; the final ones are recorded in this plan's header once it is built.
 ## 12. What changes in the code
 
 **The app (`phone/`):**
-1. The bar, Settings, Profile, Pair again, Email support and the friendly names (section 5).
-2. `phone/Info.plist`: `ITSAppUsesNonExemptEncryption` false; the camera's sentence becomes "To read the codes on your Mac's
-   screen, and to take a photo or video you add to a chat.", since the page's attachment menu uses the camera too.
+1. The bar, the sheet, Profile, Scan a new code, Email support and the model's name (section 5), their state in `Model` so
+   that `phone/test` can drive them (section 14); every `__Host-auster` cookie deleted when the Mac changes; and, if AS15 is
+   taken, the store cleared with it.
+2. `phone/Info.plist`: `ITSAppUsesNonExemptEncryption` false. The camera's sentence becomes "To read the codes on your Mac's
+   screen, and to take a photo or video you add to a chat.", since the page's attachment menu uses the camera too. The
+   microphone's sentence (`Info.plist:5`, "For the sound of a video you take.") becomes "For the sound of a video you take
+   to add to a chat.", so that it says what the sound is used for.
 3. `PrivacyInfo.xcprivacy`, in the app's target (section 7).
-4. A second target for tests that press buttons, with Apple's accessibility audit (section 14).
+4. A second target for the tests that press buttons, with Apple's accessibility audit (section 14, AS8).
 5. **`phone/store`,** a script beside `phone/install`: `pictures DIR MODEL` takes the store's screenshots in the simulator,
    on an iPhone and a 13-inch iPad of the sizes Apple accepts, the app paired with the engine's own page and a real model as
-   `phone/test --page` does, with a fixed made-up question; `upload` archives the Release app signed by the LLC's team,
-   checks it (the identifier, the version, no test way, the manifest, the plist's keys) and sends it to App Store Connect.
-   The iPad of `phone/test --look` is a 9th-generation one, whose pictures are not a size Apple takes.
+   `phone/test --page` does, with a fixed made-up question and made-up labels; `upload` archives the Release app signed by
+   the LLC's team, checks it (the identifier, the version, no test way, the manifest, the plist's keys) and sends it to App
+   Store Connect. **Each `upload` is the owner's yes,** as putting the app on a real device is: it sends a build under the
+   LLC's name. Like `phone/install` (its lines 10 and 11), it makes its archive, its export folder and its options file in a
+   folder of its own and deletes them on any exit, so nothing of the team is written into the repo. The iPad of
+   `phone/test --look` is a 9th-generation one, whose pictures are not a size Apple takes.
+6. `.gitignore` gains `*.p8` (section 13).
 
 **The Mac:**
-6. The front door's new path, the names' default and the command that renames (section 5), with `docs/api.md`.
-7. The trust page's link (`phone-app.md`, section 8, change 1), to the address App Store Connect gives the app once its
+7. The front door's new path and `auster model rename` (section 5), with `docs/api.md` and `au_usage`; and, if AS15 is taken,
+   the pairing page's clearing and its sentence.
+8. The trust page's link (`phone-app.md`, section 8, change 1), to the address App Store Connect gives the app once its
    record is made. It is merged only once the app is live in the store: until then the page is as it is today.
 
 **The site:**
-8. `/privacy/` (section 7); the store's link on Phones and iPads; and T147's list of addresses a page may link to, which
-   gains the app's one address in the store.
+9. `/privacy/` (section 7); Daily use lists the new command, by the build, from `au_usage`; and, with item 8, the store's
+   link on Phones and iPads and T147's list of addresses a page may link to, which gains the app's one address in the store.
 
 ## 13. Signing and upload, and whose step each is
 
 - **Signing.** Xcode signs the archive with the LLC's team as `phone/install` does today, by `-allowProvisioningUpdates` and
   the account in Xcode's settings; `xcodebuild` then makes what it needs: "profiles, app IDs, and certificates" (its own
-  help, Xcode 27.2). A distribution certificate is made that way or by the owner in Xcode. **Never the personal team**
-  (`phone-app.md`, section 9).
+  help, Xcode 27.2). A distribution certificate is made that way or by the owner in Xcode. **Never the personal team:** an
+  identifier once registered to it could not be used by the paid account (`phone-app.md`, section 9).
 - **Upload.** Apple lists Xcode, `altool`, Transporter and the App Store Connect API. Proposed: `xcodebuild -exportArchive`
   with an options file that names App Store Connect as the destination, under the account Xcode is signed in to, so no key is
-  made. That this uploads without a key is **unverified** until it is run (measured in step 4 below).
+  made. That this uploads without a key is **unverified** until it is run.
 - **If a key is needed (AS6):** a team key of App Store Connect's API with the Developer role, which may upload builds and
-  cannot sign agreements. The Account Holder asks for API access and makes the key; it "can only be downloaded once". Its text,
-  its id and the issuer's id go in `.env`, which the repo never tracks; a run writes the key to a file of mode 0600 in its own
-  temporary folder and deletes it; no command prints any of the three. Which role makes a distribution certificate by key was
-  not readable on Apple's roles page: **unverified**.
-- **The owner's steps, every one:** each sign-in; Apple's agreements; the app's record; the trader status; the privacy
-  answers and their "Publish"; the age rating; price and countries; the listing's words; the appointment with App Review;
-  pressing submit; answering App Review; releasing the approved app. Claude drafts the words and prepares the build and the
-  pictures.
-- **Version and build.** The version is 1.0 (`MARKETING_VERSION`); the build number rises with each upload. The bundle's
-  identifier, `local.auster.mobile` (PD5), cannot be changed once a build is uploaded (Apple's App information page).
+  cannot sign agreements. The Account Holder asks for API access and makes the key; it "can only be downloaded once", as a
+  file named `AuthKey_<its id>.p8`. **The file is kept outside the repo,** in a folder of the owner's with mode 0600, or in
+  the Keychain, and is given to `phone/store` by its path (`xcodebuild`'s `-authenticationKeyPath`, with the key's id and the
+  issuer's id beside it). It is not put in `.env` in the repo's folder, for now, because every agent session that works here
+  can read that file. `.gitignore` gains `*.p8`, so that a copy dropped in the repo by mistake cannot be committed. No
+  command prints the key; **a key that was printed, pasted or committed is revoked in App Store Connect and made again.**
+  Which role makes a distribution certificate by key was not readable on Apple's roles page: **unverified**.
+- **The owner's steps, every one:** each sign-in; signing Apple's latest agreement when App Store Connect asks; the app's
+  record, and the bundle identifier confirmed before it (AS18); the trader status; the privacy answers and their "Publish";
+  the age rating; the Content Rights declaration (the app shows no third party's content of its own); price and countries;
+  the listing's words; the App Review contact (a name, a phone number and an email address App Review can reach, entered
+  there and in no tracked file); the appointment with App Review; **each `phone/store upload`;** where the video is kept
+  (AS14); pressing submit; answering App Review; releasing the approved app. Claude drafts the words and prepares the build
+  and the pictures.
+- **Version and build.** The version is 1.0 (`MARKETING_VERSION`); the build number rises with each upload. **The bundle's
+  identifier becomes permanent at the first upload:** "You can't change this property after you upload a build" (Apple's App
+  information page). It is `local.auster.mobile` today (PD5); the owner confirms it or chooses another before the first
+  upload (AS18).
 - **Apple's present floor** is Xcode 26 and the iOS 26 SDK for uploads, and iOS 13 as the oldest system an app may target.
   The app targets iOS 17.
 
 **The order.**
 
 *Now, before v0.2.0, the owner's alone, and none of it code* (each can wait without harm; the first two shorten what follows):
-- Make the app's record: the name, the identifier, a SKU, English. It shows whether "Auster" is free and gives the address the
-  trust page needs. Whether a record with no build keeps its name for good was not read: **unverified** (AS5).
+- Confirm the bundle identifier (AS18), then make the app's record: the name, the identifier, a SKU, English. It shows
+  whether "Auster" is free and gives the address the trust page needs. Whether a record with no build keeps its name for
+  good is **unverified** (AS5).
 - Ask for an App Review appointment, with section 4's question and section 8's.
-- Settle AS3, AS4 and AS11 at leisure.
+- Settle AS3, AS4, AS11, AS15 and AS17 at leisure. AS17 is the one with a date: it says whether `/privacy/` is written with
+  v0.2.0's item 5.
 
 *After v0.2.0, with auster.build launched and Help live (`SPEC.md`, items 5 to 7):*
-1. This plan checked, and Apple's pages read again if four weeks have passed.
-2. The bar looked at in the simulator over the engine's page (AS9), then section 12 built, each test and mutant with it.
-3. The whole of `phone/test` run once on the oldest iOS simulator Xcode offers at or above 17. If it cannot be run there, the
+1. This rework checked (one fitted pass, then the builder-simulation lens against the code as it then stands), and Apple's
+   pages read again if four weeks have passed.
+2. The bar looked at in the simulator over the engine's page, and AS9 decided by its measure. Then section 12 built, each
+   test and mutant with it: the Mac's half first, since the app's tests need it.
+3. **A release of Auster, the one before submission,** on the owner's word (`docs/release.md`): it carries the front door's
+   new path, `auster model rename`, the pairing page's change if AS15 is taken, and the guide's pages as they then are,
+   `/privacy/` amended among them. The site's production upload is from `release` (`site.md`, SD2), so this is also the only
+   way the privacy page's final words go live. The app as submitted works with a Mac still on the release before it
+   (section 14), since households update when they choose.
+4. The whole of `phone/test` run once on the oldest iOS simulator Xcode offers at or above 17. If it cannot be run there, the
    app's minimum is raised to the oldest system it was run on, and the listing says that system.
-4. `phone/store pictures`, then `phone/store upload` once, to learn whether it needs a key.
-5. The privacy page deployed by the owner, and the outside check green.
-6. One short session at the devices: the store's build on the owner's iPhone and iPad, the settings looked at, and the video.
-7. The owner fills in App Store Connect and submits, choosing to release by hand.
-8. Review. A rejection is answered in App Store Connect first; what it asks is weighed as `CLAUDE.md` weighs a gate.
-9. Approved: the owner releases the app; the store's page is seen to load; then the trust page's link is merged and goes out
-   in Auster's next release on the owner's word, and Phones and iPads gains the link.
-10. The ease check's first steps, once, from the Camera on (section 16, criterion 9).
+5. `phone/store pictures`; then, on the owner's yes, `phone/store upload` once, to learn whether it needs a key.
+6. The site uploaded by the owner from that release, and the outside check green: `/privacy/` and `/help/` answer.
+7. One short session at the devices: the store's build on the owner's iPhone and iPad, the taps of section 5 counted, and
+   the video, by section 4's rules.
+8. The owner fills in App Store Connect and submits, choosing to release by hand.
+9. Review. A rejection is answered in App Store Connect first; what it asks is weighed as `CLAUDE.md` weighs a gate.
+10. Approved: the owner releases the app; the store's page is seen to load. Then the trust page's link and Phones and iPads'
+    link are merged and go out in **the next release of Auster,** on the owner's word, with the site uploaded from it.
+11. The ease check's first steps, once, from the Camera on (section 16, criterion 9), on a Mac with that release.
 
 ## 14. Tests
 
-**In `phone/test`,** as its other tests are (the committed front door, the simulator), each mutant seen red:
+### How each test is driven
 
-| Test | Passes when | Mutants |
-|---|---|---|
-| Settings | From the chat, the bar's button opens the sheet; each row is there; closing it leaves the chat as it was, the page not loaded again and what was typed still there | the sheet loading the page again |
-| No Mac yet | On a fresh app the Scan screen's About opens the sheet with its words for someone without a Mac, and without Profile or Pair again | Profile shown with no Mac |
-| Profile | It shows the account's and the device's names as the test Mac has them, and the Mac's name; with two accounts on the test Mac, a device of one never shows the other's name; revoked while the sheet is open, the app shows Pair again's screen, not an old profile | another account's label shown; the profile kept after a 401 |
-| Pair again | It opens the scan with Back to the chat. A code for the same account: the Mac holds one device, the same, and the chat opens. A code for another account, after the page's yes: the Mac holds the new device and not the old. Another Mac's code, after Go on: the old cookie is never sent to either Mac again | the old device left on the Mac; the old cookie kept |
-| Email | The address the app hands to the system is `mailto:support@auster.build` with the subject and exactly the three lines; it holds neither the Mac's name, the account's, the device's, nor any text of the page; with no mail app the address is shown | the Mac's name added to the message; another address |
-| Friendly names | The bar shows the label the test Mac gives for its build, and "Quick"; the label changed at the test Mac shows after the app comes to the front, with no new build and no new pairing; a Mac that answers 404 on the new path (an older Auster) shows no name and still chats | the build's id shown for its label; the label kept after it changed; an older Mac refused |
-| Links | Help and Privacy are handed to the device's browser at auster.build's addresses and are never loaded in either web view | a link loaded in the app |
-| The plist | In the Release build: the encryption key false; the camera's new sentence; the name "Auster" | the key left out; the old sentence |
-| The manifest | The Release app holds `PrivacyInfo.xcprivacy` at its root, which parses, with tracking false, no collected type, and `UserDefaults` with `CA92.1` alone; and `phone/Auster/` uses no other required-reason API by name (file dates, disk space, boot time, keyboards) | the file left out of the target; `systemUptime` used in the source with no reason declared |
-| Buttons | In a UI test (XCUITest), every button of the app's own, on every screen of its own, is found by its name and pressed, and what it does is seen | one button's action emptied; one button removed |
-| Apple's audit | `performAccessibilityAudit` passes on each of the app's own screens, light, dark and at the largest text | a button left without a name; a text given too little contrast |
-| Store pictures | `phone/store pictures` leaves at least one picture for the iPhone and one for the 13-inch iPad, each of a size Apple lists and with no transparency; the pictures looked at | the 9th-generation iPad used |
-| The archive | `phone/store upload`, told to stop before sending, refuses a personal team, a build with a test way in it, and a version or identifier other than the ones named | the test ways left in; the personal team taken |
+`phone/test` never touches the screen. A test build (`AUSTER_TEST`) reads files in the app's Documents/test/: `do` names a
+function of the model to call, or an element of the page to click by its id, and the app adds one line to `said` for each
+screen it shows (`phone/Auster/TestWays.swift:1-5`: "that the buttons are there is not told by it"). So, for the new parts:
 
-**Kept small on purpose:** the UI tests cover the app's own screens. The chat page is the engine's, and the audit's reach into
-a web view was not read.
+- **Their state lives in `Model`:** whether the sheet is open and with which sections; the bar's text; the profile's three
+  strings or its "isn't answering" words; the address shown when no mail app opened. The views draw from it and hold no
+  state of their own.
+- **`said` gains lines:** `bar <text>`; `sheet <its sections, in order>`; `profile <account>|<device>|<kind>|<mac>`;
+  `sheet closed`; `open <address>`.
+- **`do` gains verbs,** each the model's function a button calls: `settings`, `done`, `scanNew`, `email`, `help`,
+  `privacy`, `copyAddress`.
+- **One seam for opening an address.** The model hands every address (`mailto:`, auster.build's pages) to one function. In a
+  test build it writes `open <address>` to `said` and opens nothing, with a `fail` value that makes it answer "nothing
+  opened"; so a test never fetches auster.build and never starts a mail app. In a release build it is `UIApplication.open`,
+  whose completion says whether anything opened.
+- **What this cannot tell** is whether a button is on the screen and wired to its function. That is the XCUITest target's
+  job, and the only reason for it (AS8).
 
-**In the Mac's suite (`tests/run.sh`),** numbered when built:
-- The new path: its answer for a device; a 401 without a credential; the label from `door/names/`, and the default when none
-  is there; the label changed by the command and the next answer carrying it; `/v1/models` still naming the recipe's public
-  id. Mutants: the label keyed in place of the id; the default written over a household's own name; the path open without a
-  credential.
-- The trust page (`phone-app.md`, section 8): on an iPhone and an iPad, the iPad that calls itself a Mac included, "Get the
-  Auster app" is first in every state and leads to the store's address; other devices see what they see today. One mutant for
-  each state that leaves the link out.
-- The site: `/privacy/` built and linked from the footer; its obligations held by T148; T147 passing the store's one address
-  and no other at `apps.apple.com`. Mutants: a privacy sentence removed; another address at Apple's let through.
+**The XCUITest target** (`AusterUITests`, built by `xcodebuild build-for-testing` in the Test configuration and run by
+`phone/test --ui`): the app is launched once for each state it must show, set by the same files (a fresh app; a Mac kept
+and the page showing; a Mac kept and unreachable; refused), and once for each appearance, set before launch with
+`xcrun simctl ui <device> appearance` and `content_size`; the camera is allowed first with `xcrun simctl privacy <device>
+grant camera`. It finds each button by its accessibility label and presses it. Its mutants name their buttons: Settings on
+the bar, Settings on Can't reach, About Auster on the scan, Done, Scan a new code, Email support, Help, Privacy, Copy.
 
-**By hand, once:** the settings on the owner's two devices; the video; the upload; and criterion 9.
+### In `phone/test`
+
+As its other tests are (the committed front door, the simulator), each mutant seen red. `phone/test --mutants` copies only
+`phone/` (`phone/test:566`), so every mutant here is in the app's source; a mutant of the front door is in the Mac's suite
+below.
+
+| Test | Driven by | Passes when | Mutants |
+|---|---|---|---|
+| Settings | `do`, `said` | From the chat, `settings` gives `sheet` with Profile, Scan a new code, Email support, Help, Privacy in that order; `done` gives `sheet closed`; the page was not loaded again and what was typed is still there. From Can't reach and from Blocked, `settings` gives the same sheet | the sheet loading the page again; no Settings from Can't reach |
+| No Mac yet | `do`, `said` | On a fresh app `settings` gives the sheet with the words for someone without a Mac, and neither Profile nor Scan a new code | Profile shown with no Mac |
+| Profile | `do`, `said` | It shows the account's and the device's labels as the test Mac has them, and the Mac's name. With the page down it shows the Mac's name and the "isn't answering" words, and no label. **Revoked while the sheet is open:** `sheet closed` is said, then the refused screen | the profile kept after a 401, the sheet left open; a remembered label shown with the page down |
+| A stale profile | `do`, `said`, `code` | Paired as one account, the profile seen; a new code for another account scanned and accepted; the profile then shows the new account's label and never the first's, even before `whoami` answers again | the profile kept across a pairing |
+| Hostile labels | `whoami`'s answer changed at the test's proxy | A device label that is Markdown, `[x](https://example.com)`, cannot be written at the Mac (the pattern refuses it), so the test puts the text in the answer at its proxy: the profile's line holds it character for character, and no link is made. A label of 200 characters shows cut, whole in the accessibility value | the Markdown initialiser used for a Mac's string |
+| Scan a new code: the same account | `do`, `code` | `scanNew` gives the scan with Back; a code for the same account: the Mac holds one device, the same, and the chat opens | Back missing from the scan |
+| Scan a new code: another Mac | `do`, `code`, the web view's cookie store read by the test way | After Go on, **the store holds no `__Host-auster` cookie for any host but the new Mac's,** and none at all before the new pairing answers. If AS15 is taken: a conversation seeded in the store before is gone after | only the new host's cookie deleted; the store left when AS15 says cleared |
+| Scan a new code: another account | `do`, `code`, the page's button by its id | After the page's yes the chat opens as the new account. If AS15 is taken: a conversation seeded before is gone after, and the page's question holds its sentence | the page's storage left |
+| Email | `do`, `said` | `email` gives `open mailto:support@auster.build` with the subject and exactly the three lines; it holds neither the Mac's name, the account's, the device's, nor any text of the page. With `fail` set so that nothing opens, the sheet's state holds the address and `copyAddress` puts it on the pasteboard | the Mac's name added to the message; another address; nothing shown when nothing opened |
+| The model's name | `said`, the test Mac | `bar` says the label the test Mac gives; after `auster model rename` at the test Mac and the app coming to the front, `bar` says the new one, with no new build and no new pairing | the recipe's id shown for the label; the label kept after it changed |
+| An older Mac | the front door built from the last release's tag, or, if that proves heavy in a test, a 401 `not_paired` with the released body answered for the path at the test's proxy | `bar` says "Auster"; the chat works; **the refused screen is never shown;** `whoami` still answers 200 | a 401 on the names path shows the refused screen |
+| Links | `do`, `said` | `help` and `privacy` give `open https://auster.build/help/` and `/privacy/`, and neither is loaded in either web view | a link loaded in the app |
+| A link in an answer | the page, a link clicked by its id | An arbitrary `https://` link in an answer is handed to the opening seam and loads in neither web view; the chat's view stays at the Mac's address. This is what the "No" on unrestricted web access rests on (section 8) | the content rule loosened to let one other host load |
+| The plist | the Release build read | The encryption key false; the camera's and the microphone's new sentences; the name "Auster"; a launch-screen key (`UILaunchScreen`); the iPad's four orientations and the iPhone's as the project sets them | the key left out; the old camera sentence; the launch-screen key removed |
+| The manifest | the Release build read, the source searched | `PrivacyInfo.xcprivacy` is at the app's root, parses, with tracking false, no collected type, and `UserDefaults` with `CA92.1` alone. And `phone/Auster/` names none of Apple's other required-reason symbols, the list copied from Apple's page into the test: `creationDate`, `modificationDate`, `fileModificationDate`, `contentModificationDateKey`, `creationDateKey`, `getattrlist`, `getattrlistbulk`, `fgetattrlist`, `stat`, `fstat`, `fstatat`, `lstat`, `getattrlistat`; `systemUptime`, `mach_absolute_time`; `volumeAvailableCapacityKey`, `volumeAvailableCapacityForImportantUsageKey`, `volumeAvailableCapacityForOpportunisticUsageKey`, `volumeTotalCapacityKey`, `systemFreeSize`, `systemSize`, `statfs`, `statvfs`, `fstatfs`, `fstatvfs`; `activeInputModes` (read 2026-12-14 on `NSPrivacyAccessedAPIType`'s page) | the file left out of the target; `systemUptime` used in the source with no reason declared |
+| Buttons | XCUITest | Every button named above is found by its label on its screen and pressed, and what it does is seen (the sheet, the scan, the `said` line) | one button's action emptied (Email support); one button removed (Settings on Can't reach) |
+| Apple's audit | XCUITest, `performAccessibilityAudit` | It passes on each of the app's own screens and the sheet, in light, dark and at the largest text. Findings inside the chat's web view are left out by the audit's issue handler, which passes over an issue whose element is within the web view, and by nothing broader. **The contrast mutant is seen red before the row is relied on;** if the audit does not catch it, the row says so and contrast is looked at in the pictures | a button left without a label; a text given too little contrast |
+| Look | `phone/test --look`, with `--ipad` | Pictures of the bar over the chat with a notice showing, Settings, Profile, and About on the scan, on the iPhone and the iPad, in light, dark and at the largest text; looked at: nothing overlaps, nothing is cut without an ellipsis | none: it is looked at |
+| Store pictures | `phone/store pictures` | It leaves, for the iPhone, pictures of 1320 × 2868, 1290 × 2796 or 1260 × 2736 pixels (Apple's sizes for the large iPhone with Dynamic Island, read 2026-12-14; the simulator's iPhone 17 Pro Max gives the first), and for the iPad 2064 × 2752 or 2048 × 2732 (the 13-inch iPad Pro gives the first); the status bar fixed with `xcrun simctl status_bar <device> override` (9:41, full battery and signal); no transparency; among them the chat, the scan or pairing, and Settings; no label in them is a real one (each is one of the test's made-up strings) | the iPhone 17 used (1206 × 2622); the 9th-generation iPad used; the status bar left live |
+| The archive | `phone/store upload`, told to stop before sending | It refuses a personal team, a build with a test way in it, and a version or identifier other than the ones named; it leaves no archive, export folder or options file behind, on success and on failure | the test ways left in; the personal team taken; the export folder left |
+
+**Kept small on purpose:** the UI tests cover the app's own screens. The chat page is the engine's.
+
+### In the Mac's suite (`tests/run.sh`), numbered when built
+
+- **The new path:** its answer for a paired device; a 401 without a credential; **any method but GET refused;** the answer
+  holds one key, `model`, with one key, `label`, and nothing of any account or device; the default when `door/names/<model
+  id>` is absent; the file's label when it is there; **an empty label for a file that fails the label's pattern;** an empty
+  label when `serving` does not read; `/v1/models` still naming the recipe's public id. Mutants: the name keyed on the
+  build's id; the path open without a credential; POST answered; a bad file's text sent as it is.
+- **The names through an update:** install → the default; `auster model rename` → the new name; an update that changes the
+  engine alone (a new build, the same model) → still the new name; an update whose default differs → still the new name;
+  the file removed → the default. Mutants: the default written over a household's name at update; the rename lost at an
+  engine-only update.
+- **`auster model rename`:** a name that fails the pattern is refused with words; it is in `au_usage`; with no model serving
+  it says so and writes nothing. Mutant: a bad name written.
+- **`whoami` across accounts:** with accounts A and B on the Mac and a device of each, `whoami` for A's device carries only
+  A's account and device labels. Mutant: the label looked up by the wrong id. (This and the next were listed under
+  `phone/test` in the first draft, where a front-door mutant cannot be applied.)
+- **Replace:** after a pairing with `"replace": true` the old device's record and its label are gone and its credential
+  answers 401. Mutant: the old device left.
+- **The pairing page, if AS15 is taken:** the page's source clears the page's storage before it posts the replace, and its
+  question holds the sentence. Mutant: the clearing removed.
+- **The trust page** (`phone-app.md`, section 8): on an iPhone and an iPad, the iPad that calls itself a Mac included, "Get the
+  Auster app" is first in every state and leads to the store's address, **which the test holds as a fixed literal,** so a
+  link to anywhere else at Apple's fails; other devices see what they see today. One mutant for each state that leaves the
+  link out, and one with another app's address.
+- **The site:** `/privacy/` built and listed in the footer; its seven obligations held by T148; Daily use lists `auster
+  model rename`; T147 passing the store's one address and no other at `apps.apple.com`. Mutants: a privacy sentence removed;
+  another address at Apple's let through.
+
+**By hand, once:** the taps of section 5 counted on the owner's two devices; the video; the upload; and criterion 9.
 
 ## 15. Rollback
 
 - Before release: a build is replaced by the next upload, and a submission can be withdrawn.
 - After release: a bad version is followed by a fixed one through review; the app can be taken out of every country within a
-  day, and those who have it keep it. The browser's way stays throughout (`phone-app.md`, section 12).
+  day, and those who have it keep it. The browser's way stays throughout (`phone-app.md`, section 10).
 - The trust page's link goes out only after the app is live. If the app leaves the store, the next Auster release takes the
   link out again.
-- The new path is an addition; an app that meets an older Mac shows no friendly name and works (section 14).
+- The new path is an addition; an app that meets a Mac without it shows "Auster" for the name and works (section 14). A Mac
+  rolled back to the release before keeps `door/names/<model id>`, which that release never reads.
+- Clearing the store (AS15) cannot be undone on the device; that is why the question says it first.
 
 ## 16. Exit criteria
 
-1. This plan checked and its fixes folded, before anything is built.
+1. This rework checked and its fixes folded, before anything is built; the builder-simulation lens run against the code as
+   it stands then.
 2. The owner's decisions of section 17 made, AS2's appointment held or declined.
 3. Section 14's tests pass, each mutant seen red; `tests/run.sh` and `phone/test` whole are green, the latter also on the
-   oldest iOS it claims.
-4. The native parts are in the app and seen on the owner's iPhone and iPad: the bar, Settings, Profile, Pair again, Email
-   support, and the friendly names for the model and the thinking level.
-5. `/privacy/` and `/help/` are live at auster.build, with the outside check green.
-6. The store's record is complete: the privacy answers published, the age rating, the trader status, price, countries, the
-   listing with its pictures, the notes and the video.
-7. A build uploaded by `phone/store` is accepted by App Store Connect with no warning about the manifest or encryption.
-8. Apple approves, and the owner releases the app.
-9. **From the Camera on:** a device that has never had the app reads the Mac's first code with its Camera, follows "Get the
-   Auster app" to the store, installs, and reaches the chat, counted as `phone-app.md`, section 4, counts it. Run once, on a
-   Mac with the released Auster that carries the link.
-10. `phone-app.md`'s and this plan's headers turned to say what was built, with the notes and the listing as submitted; `SPEC.md` updated.
+   oldest iOS it claims; the XCUITest target green if AS8 keeps it.
+4. **The native parts, counted on the owner's iPhone and iPad:** Profile in 1 tap from the chat; Scan a new code in 2; a
+   message to support in 2 and then Send; Help and Privacy in 2 each; Done leaves; Settings reached in 1 from Can't reach
+   and from the scan. The model's name shows, and changes after `auster model rename` with no new pairing.
+5. After a code for another Mac, no `__Host-auster` cookie of the old Mac is left on the device, and the stored
+   conversations are as AS15 decided, the question having said so.
+6. The release of Auster before submission is out; `/privacy/` and `/help/` are live at auster.build from it, with the
+   outside check green.
+7. The store's record is complete: the privacy answers published, the age rating as AS3 decided, the trader status, the
+   Content Rights declaration, the App Review contact, price, countries, the listing with its pictures (the scan or pairing
+   and Settings among them), the notes naming the native functions, and the video by section 4's rules: a made-up account
+   and label, its code spent, its device revoked.
+8. A build uploaded by `phone/store`, on the owner's yes, is accepted by App Store Connect with no warning about the manifest
+   or encryption; nothing of the upload is left on disk, and no key is in the repo's folder.
+9. Apple approves, and the owner releases the app.
+10. **From the Camera on:** a device that has never had the app reads the Mac's first code with its Camera, follows "Get the
+    Auster app" to the store, installs, and reaches the chat, in the nine actions `phone-app.md`, section 4, counts. Run
+    once, on a Mac with the released Auster that carries the link.
+11. `phone-app.md`'s and this plan's headers turned to say what was built, with the listing as submitted and the notes with
+    no address, code or name in them; `SPEC.md` updated.
 
 ## 17. The owner's decisions
 
 | | Question | State |
 |---|---|---|
-| AS1 | Native parts beyond the web page | **Decided 2026-12-14:** "For the not just being a web wrapper we should gussy up the interface a bit. Add a settings menu with a re-pair option, email support, view profile and separately friendly names for models and thinking levels". Built with the App Store work, after v0.2.0 (section 5) |
+| AS1 | Native parts beyond the web page | **Decided 2026-12-14:** "For the not just being a web wrapper we should gussy up the interface a bit. Add a settings menu with a re-pair option, email support, view profile and separately friendly names for models and thinking levels". Built with the App Store work, after v0.2.0 (section 5). The thinking level's part waits (AS16) |
 | AS2 | How Apple's reviewer sees the app work | **Open. Recommended:** a video and notes, an appointment with App Review first, a demonstration only if Apple asks (section 4) |
-| AS3 | The age rating's answers | **Open. Recommended:** as section 8's table, which leads to 4+, with the notes saying that the model is the household's own |
+| AS3 | The age rating's answers | **Open. Recommended:** ask at the appointment; without a view from Apple, answer for 9+ (health or wellness topics, infrequent profanity and mature themes), which keeps under-13s in; 4+ only if App Review says a client answers for its own contents (section 8) |
 | AS4 | Trader status, and the countries | **Open.** The status is the owner's LLC's to assess. Recommended for the countries: the United States first, the EU when the status and a public address are settled (section 10) |
-| AS5 | The record made now; the name if "Auster" is taken; the subtitle, the category and the developer's name as shown | **Open. Recommended:** make the record now; the rest as section 11. A second name is the owner's to give if the first is refused |
-| AS6 | An App Store Connect API key | **Open. Recommended:** none for now, with Xcode's own sign-in; one team key with the Developer role, in `.env`, only if the upload proves to need it |
+| AS5 | The record made now; the name if "Auster" is taken; the subtitle, the category and the developer's name as shown | **Open. Recommended:** make the record now, after AS18; the rest as section 11. A second name is the owner's to give if the first is refused |
+| AS6 | An App Store Connect API key | **Open. Recommended:** none for now, with Xcode's own sign-in. If the upload proves to need one: one team key with the Developer role, its `.p8` file outside the repo, mode 0600 or in the Keychain, given by path; `*.p8` in `.gitignore`; revoked and remade if ever printed (section 13) |
 | AS7 | Conversations and the credential left out of the device's backup (PD4, "Looked at again before the App Store") | **Open. Recommended:** unchanged. A new phone pairs again and starts without conversations until history is kept on the Mac (`SPEC.md`, Next, 12); the privacy page states it |
-| AS8 | The tests that press buttons, and Apple's audit (`phone-app.md`, section 12) | **Open. Recommended:** kept, and small: the app's own screens only. The new native screens are where a button can be there and do nothing |
-| AS9 | A bar over the chat, or one floating button | **Open. Recommended:** the bar, since it is where the friendly names show; decided after one look in the simulator over the engine's own page, which has a header of its own |
-| AS10 | A way for a device to remove itself from a Mac it leaves | **Open. Recommended:** not for 1.0. No working credential is left either way; what is left is a dead record on the old Mac until it is revoked there. It would be a change to the API |
-| AS11 | The default friendly names of the two builds' models | **Open.** Recommended: the publisher's own short names for each, with no file name or size code; a name of Auster's own would hide whose model it is |
+| AS8 | The tests that press buttons, and Apple's audit (`phone-app.md`, section 14) | **Open. Recommended:** kept, and small: the app's own screens only. `phone/test` cannot tell that a button is there and wired, and the new screens are mostly buttons |
+| AS9 | A bar over the chat, or one floating button | **Open. Recommended:** decided by a measure, in the simulator, on the smallest iPhone it offers, portrait, the keyboard up, default text: the lines of conversation left with the bar, with a floating button, and with neither. The bar is taken if it costs no more than two lines against the button and the engine's page shows no header of its own repeating the name; else the button, with the model's name in Settings' top section |
+| AS10 | A way for a device to remove itself from a Mac it leaves | **Open. Recommended:** not for 1.0. With every cookie deleted the device holds no credential for the old Mac; the old Mac keeps the device's record, which still names a credential, until `auster device revoke` there. A way to remove it from the device would be a change to the API |
+| AS11 | The default name of each model, and where it comes from | **Open. Recommended:** computed when asked, from the publisher's repository name ("Magistral Small 2509"), nothing stored; a household renames with `auster model rename`. The owner's own words for each model would need a registry line or a shipped file (section 5) |
 | AS12 | Submitting while auster.build's home page calls Auster on the Mac "an alpha" | **Open. Recommended:** submit, with no Marketing URL and the notes saying the app is a finished 1.0. The risk is a question from the reviewer under 2.2 |
 | AS13 | The button beside the trust page's link that opens the app at the same code (`SPEC.md`, "After v0.2.0") | **Open. Recommended:** after the store. It gives the app a second way in for a code, which wants its own look at safety, and Apple asks for nothing like it |
+| AS14 | Where the video for App Review is kept | **Open. Recommended:** an attachment in App Store Connect if it takes a film of that size; else a private link of the owner's choosing, taken down after review. Either way by section 4's rules |
+| AS15 | The conversations left in the device's store after a code for another Mac, or for another account on the same Mac | **Open. Recommended:** clear them, the question the person already answers saying so first: the app clears on Go on, the pairing page on "Pair it". Keeping them shows one person's words under another's name |
+| AS16 | The thinking level's name in 1.0 | **Open. Recommended:** left out of 1.0's bar and of the path's answer, since no build has more than one level and nothing on the Mac knows them; "Quick" and "Thorough" kept as the words for when levels are built (section 18) |
+| AS17 | When `/privacy/` is written | **Open. Recommended:** with v0.2.0's item 5, limited to what v0.2.0's app does, amended in the release before submission. It widens item 5 by one page |
+| AS18 | The bundle identifier, permanent from the first upload | **Open. Recommended:** confirm `local.auster.mobile` (PD5) before the record is made. If the owner would rather it follow a domain the project holds, now is the only cheap time; devices already registered for the present one would be installed again |
 
 ## 18. After the App Store, and not in this plan
 
 - A button on the trust page that opens the app at the same code, by a scheme of the app's own (AS13).
 - The person's other devices in the profile, and a device removing itself, each an addition to the front door's API.
-- Choosing a thinking level in the app, once a build's levels are measured (`docs/concepts/answer-quality.md`).
+- Thinking levels: named in the bar, then chosen in the app, once a build's levels are measured
+  (`docs/concepts/answer-quality.md`).
+- The front door giving the engine's page the model's label where a person picks, so that one name shows.
 - The store's accessibility labels, once each is checked on every common task.
 - Screenshots for the iPhone Duo, before April 2027.
 - More countries, and the listing in other languages.
@@ -461,44 +765,94 @@ Not in this plan: the Mac App Store (`app.md`); TestFlight (`phone-app.md`, sect
 ## 19. Not verified
 
 - How Home Assistant, Jellyfin and Nextcloud satisfied Apple's reviewer: nothing citable was found (section 4).
-- Apple's guidelines after 5.2.5, and whether they hold a "last updated" date: not read.
-- Whether a record with no build keeps its name; the size and kinds of attachment App Review takes, so where the video goes.
+- Whether a record with no build keeps its name: no current page of Apple's says; only old forum threads do.
+- The size and kinds of attachment App Review takes, so where the video is kept (AS14).
 - Whether `xcodebuild -exportArchive` uploads under Xcode's sign-in without a key, and which role a key needs to make a
   distribution certificate.
-- Whether an email to support counts as "Customer Support" data on the privacy label.
 - Whether a free app needs any agreement beyond the one the Account Holder signs in App Store Connect's Business section.
-- The year-end self-classification report for encryption; which apps need a filing number in China mainland; and laws of
-  US states on app stores and age, of which nothing was read on Apple's pages.
-- What Apple's audit sees inside a web view; which old iOS simulators Xcode 27.2 offers.
+- Encryption: the plist key's name and effect and the year-end report, on Apple's documentation page (section 9).
+- The trader rule: that Apple verifies a trader's phone number and email address each (section 10).
+- That the Marketing URL is optional: inferred (section 11).
+- China mainland: which apps need a filing number, and what services that generate content with AI must file. Left out.
+- Laws of US states on app stores and age: nothing was read on Apple's pages.
 - How a child on a system older than iOS 27 gets an app rated above their limit.
-- Every design claim of section 5 about `common/auster`'s install and update writing a default name: read in outline only,
-  for `check it` to verify.
+- That the large iPhone's screenshots are the set Apple requires when no other iPhone size is given: the sizes were read on
+  Apple's page, the requirement's wording through a summary. Read again before `phone/store pictures` is written.
+- What Apple's audit sees inside a web view, and whether it catches low contrast in SwiftUI text; which old iOS simulators
+  Xcode 27.2 offers.
+- Where the engine's page keeps conversations in the web view's store (which kinds of storage AS15 must clear), and
+  `auster report`'s use of `door/names/`: read at build.
+- The builder-simulation lens has not been run on this plan: deferred to build time (Review log).
+
+Apple's guidelines page says "Last Updated: October 16, 2026", read 2026-12-14, and was read whole for the rules cited.
+
+## Review corrections (triple-check 2026-12-14)
+
+Four lenses read the first draft against `ae3dade`: Apple's facts; security and privacy; architecture and correctness; design
+and tests. The architecture lens said needs-rework, on section 5's Mac half and on the release order; the other three said
+build-ready-with-fixes. Every blocker was checked again in the code and on Apple's page before it was folded. Each finding,
+and where it landed:
+
+| | Finding | Landed in |
+|---|---|---|
+| A1 | After a code for another Mac the app deletes only the new host's cookie, so the old Mac's credential stays on the device and still works there. One lens had listed the opposite as verified; that claim was rejected on reading `Model.swift`, `pair` | Section 5 (the table and the paragraph after it); section 12, item 1; section 14 ("Scan a new code: another Mac", its mutant); criterion 5; AS10 reworded |
+| A2 | Stored conversations survive a change of Mac and a change of account; the pairing page clears nothing | Section 5; section 7 (the page's extra sentence); section 14 (two rows and the pairing page's test); section 15; criterion 5; AS15, open |
+| B | The video: a made-up account and label; the code spent; the device revoked; the `.local` name disclosed; where it is kept undecided | Section 4; section 13 (the owner's steps, step 7); criterion 7; AS14, open; section 19 |
+| C | The API key's file, its place and its handling; each upload the owner's yes; `phone/store` deleting what it makes; the App Review contact, Content Rights, the latest agreement, no sign-in to give | Section 4 (the notes); section 12, items 5 and 6; section 13; section 14 ("The archive"); criteria 7 and 8; AS6 |
+| D1 | A front door without the path answers 401 in a revoked device's words, not "not found" | Section 5 (the app's half); section 14 ("An older Mac", its mutant); section 15 |
+| D2 | The name keyed on the model's id, not the build's; no id in the answer | Section 5, items 1 and 2; the Mac's suite (the update test and its mutants) |
+| D3 | No name written at install or update; the default's source to choose | Section 5, items 4 and 5; the Mac's suite; AS11 reworded, open |
+| D4 | How a front door that is never restarted knows the model served | Section 5, item 3 (the `serving` descriptor, read on each request) |
+| D5 | Thinking levels: nothing on the Mac knows them; the draft contradicted itself | Section 5; section 1; section 18; AS1 and AS16 |
+| D6 | Labels' pattern; the command named; `au_usage`; other readers of `door/names/*` | Section 5, items 6 and 7; section 12, items 7 and 9; the Mac's suite; section 19 (`auster report`) |
+| D7 | Two names on one screen | Section 5, item 8; AS9; section 18 |
+| E | A release of Auster must come before submission; `/privacy/` specified in full; when it is written | Section 2; section 7; section 13 (steps 3, 6 and 10); criterion 6; AS17, open; `site.md`, section 4 (a note) |
+| F | Where the bar shows; Settings from the cover screens; "Scan a new code" as the action's words; Profile first; a Form with Done; taps counted; accessibility; AS9's measure; Profile with the page down; verbatim text; the 4.2 case in notes and screenshots | Section 5 ("Where each part shows", "The sheet", "Profile"); section 4 (the notes); section 11; section 14; criterion 4; AS9 |
+| G1 | `phone/test` cannot press or see a button; the draft's rows assumed it could | Section 14, "How each test is driven", and the "Driven by" column |
+| G2 | Front-door mutants cannot be applied by `phone/test --mutants` | Section 14: moved to the Mac's suite (`whoami` across accounts, Replace) |
+| G3 | Missing tests: a stale profile; the sheet closed on revocation; hostile and long labels; a link in an answer; the path's refusals; the names through an update; the contrast mutant seen red; the pictures' devices, sizes and status bar; Look rows; Apple's symbols listed; launch-screen and orientation keys | Section 14, each as a row or a bullet |
+| H1 | The age rating: Apple's sentence on AI assistants, 2.3.6, the honest alternative, the right rating for each answer, the ceiling for under-13s, the cost of a "yes" on web access, the medical device declaration | Section 8, rewritten; section 3; AS3 |
+| H2 | Section 6's claim about what was found on AI, and its unread remainder; 4.7.4, 4.7.5, 1.2's words; 5.6.2 | Section 6; section 3; section 19 (the page's date) |
+| H3 | "Collect" quoted in full; the mail to support; the Support URL's rule quoted | Section 7 |
+| H4 | Encryption, the trader rule, the Marketing URL: what was and was not read | Sections 9, 10, 11 and 19 |
+| I | The microphone's sentence; two wrong section numbers for `phone-app.md`; one order for when the developer's name is public; "Opens your mail app."; the store's link a fixed literal in a test; notes in the header without address, code or name; made-up labels in screenshots; the bundle identifier permanent | Section 12, item 2, and section 4; sections 15 and 17 (AS8); section 11; section 5; section 14; section 4 and criterion 11; section 11 and section 14; section 13 and AS18, open |
+
+**Not folded, and why:** `.gitignore` and `site.md`'s tables are not changed by this fold. The first is code's, and is
+section 12's item 6. The second would turn T148 red today, since a row of `site.md`'s section 9 is held against a built
+page; the rows are in section 7 here, ready, and `site.md` carries a note.
 
 ## Sources
 
-Apple, read 2026-12-14: App Review Guidelines (`developer.apple.com/app-store/review/guidelines/`, to 5.2.5); App Review
-(`/distribute/app-review/`); App Review help: "Provide information for a complete review", "Request a one-on-one App Review
-appointment"; App Store Connect Help: "Age ratings values and definitions", "Set an app age rating", "App information",
-"Platform version information", "Screenshot specifications", "Add a new app", "Upload builds", "App Store Connect API",
-"Role permissions", "Manage app privacy", "Manage availability for your app on the App Store", "Manage European Union Digital
-Services Act trader requirements", "Export compliance documentation for encryption", "Overview of Accessibility Nutrition
-Labels"; "App privacy details on the App Store" (`/app-store/app-privacy-details/`); "Upcoming requirements"
-(`/news/upcoming-requirements/`); developer documentation: "Privacy manifest files", "Adding a privacy manifest to your app or
-third-party SDK", "Describing use of required reason API", `NSPrivacyAccessedAPIType`, `NSPrivacyAccessedAPITypeReasons`,
-"Complying with Encryption Export Regulations", `performAccessibilityAudit(for:_:)` (iOS 17 and later); Apple's support
-article 125399; Apple's developer forums, thread 815919; `xcodebuild -help` of Xcode 27.2. The store's public record of each
-app named, by Apple's search and lookup service.
+Apple, read 2026-12-14: App Review Guidelines (`https://developer.apple.com/app-store/review/guidelines/`, "Last Updated:
+October 16, 2026"); App Review (`/distribute/app-review/`); App Review help: "Provide information for a complete review",
+"Request a one-on-one App Review appointment"; the news of 2025-07-24 on age ratings
+(`https://developer.apple.com/news/?id=ks775ehf`); App Store Connect Help: "Age ratings values and definitions", "Set an app
+age rating", "App information", "Platform version information"
+(`https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information`), "Screenshot
+specifications", "Add a new app", "Upload builds", "App Store Connect API", "Role permissions", "Manage app privacy", "Manage
+availability for your app on the App Store", "Manage European Union Digital Services Act trader requirements", "Export
+compliance documentation for encryption", "Overview of Accessibility Nutrition Labels"; "App privacy details on the App
+Store" (`https://developer.apple.com/app-store/app-privacy-details/`); "Upcoming requirements"
+(`https://developer.apple.com/news/upcoming-requirements/`); developer documentation: "Privacy manifest files", "Adding a
+privacy manifest to your app or third-party SDK", "Describing use of required reason API", `NSPrivacyAccessedAPIType`,
+`NSPrivacyAccessedAPITypeReasons`, `performAccessibilityAudit(for:_:)` (iOS 17 and later); Apple's support article 125399;
+Apple's developer forums, thread 815919; `xcodebuild -help` of Xcode 27.2. The store's public record of each app named, by
+Apple's search and lookup service. Not read on the day, and marked so above: "Complying with Encryption Export Regulations".
 
 Others, read 2026-12-14: `home-assistant/iOS` at `57f81f1` (`fastlane/`, `Sources/App/Onboarding/Steps/Servers/`); Home
 Assistant's community forum, thread 1004385; Jellyfin's forum, "iOS app not connecting to local server", as a search showed it.
 
 ## Review log
 
-| Date | Pass | Lenses | Method | Verified against | Verdict |
-|---|---|---|---|---|---|
-| | | | | | Not yet checked |
+| Date | Pass | Lenses | Method | Model | Verified against | Verdict |
+|---|---|---|---|---|---|---|
+| 2026-12-14 | 1 | Apple's facts; security and privacy; architecture and correctness; design and tests | four agents; every blocker checked again in the code and on Apple's page | Fable 5.2 | `ae3dade` | needs-rework. Reworked the same day; the rework is not yet re-checked |
+
+The builder-simulation lens is deferred to build time: the build is after v0.2.0, when the code will have moved, and a
+builder's pass against today's tree would be stale by then. It is run with the re-check, before the first commit of the build.
 
 Key paths: `phone/` (`Auster/`, `Info.plist`, `Auster.xcodeproj`, `test`, `install`), `door/` (`routes.go`, `pages.go`,
-`trust.js`, `records.go`), `docs/api.md`, `common/auster` (`au_cmd_pair`, the `device` commands), `common/registry-lib.js`,
-`recipes/household-assistant/`, `site/` (`pages.tsv`, `pages/`), `tests/t147-site-elsewhere.sh`,
-`tests/t148-site-obligations.sh`, `docs/plans/phone-app.md`, `docs/plans/site.md`.
+`engine.go`, `main.go`, `trust.js`, `records.go`), `docs/api.md`, `common/auster` (`au_cmd_pair`, the `device` commands,
+`au_desc_read`, `au_usage`), `common/driver.sh` (`AU_PROGRAMS`), `common/registry-lib.js`, `site/` (`pages.tsv`, `pages/`),
+`tests/t147-site-elsewhere.sh`, `tests/t148-site-obligations.sh`, `docs/plans/phone-app.md`, `docs/plans/site.md`,
+`.gitignore`.

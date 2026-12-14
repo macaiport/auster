@@ -123,6 +123,11 @@ Mac, Help. **The footer** carries every page, the source on GitHub, the security
 are made from `site/pages.tsv`, so a preview lists only the pages it built. Each household page ends with a
 "Next" link to the next page in `pages.tsv` that was built, made by the build like the header.
 
+**To come, with the App Store work: Privacy, at `/privacy/`** (`app-store.md`, section 7, which gives its `pages.tsv`
+line, its place after Measured and before "Not found", with no place in the header, and its seven obligations). Its row in
+the table above, the count of pages in section 2 and its rows in section 9 go in with the page, in one commit, not before:
+T148 holds every row of section 9 against a built page.
+
 **Words.** Page text follows `docs/conventions.md` section 2. A term a household would look up is said in words
 the first time on each page: Terminal, a key, the home network, FileVault, Time Machine; "the data root" is
 "Auster's folder". Sizes as Finder gives them, memory as About This Mac does. Never on a page: "CDN"
