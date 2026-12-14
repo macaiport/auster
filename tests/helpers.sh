@@ -3,7 +3,8 @@
 
 stub_env() { # puts the stubs first on PATH, with fresh state folders; stops stub engines on exit. AU_CURL
   # names the stub curl, so that common/updates.sh, which runs the system's curl by its full path, never
-  # reaches the network from a test (the check job runs the deployed copy with the test's environment)
+  # reaches the network from a test (the check job runs the deployed copy with the test's environment); AU_APPS_SYSTEM
+  # an empty folder in place of /Applications
   case ":$PATH:" in ":$TESTS/stubs:"*) ;; *) PATH="$TESTS/stubs:$PATH" ;; esac
   STUB_DIR=$(mktemp -d "${TMPDIR%/}/stubs.XXXXXX")
   export PATH STUB_DIR
@@ -12,8 +13,13 @@ stub_env() { # puts the stubs first on PATH, with fresh state folders; stops stu
   export STUB_NOTIFY_LOG="$STUB_DIR/notify" STUB_CMD_DIR="$STUB_DIR/cmd"
   export STUB_ALERT_LOG="$STUB_DIR/alert" STUB_CLIP="$STUB_DIR/clip"   # the app's alerts and clipboard (tests/stubs/osascript)
   export AU_CURL="$TESTS/stubs/curl" AU_OPEN="$TESTS/stubs/open"   # and AU_OPEN, so that no test opens Terminal (U4)
-  mkdir -p "$STUB_CURL_DIR" "$STUB_ENGINE_DIR" "$STUB_LAUNCHCTL_DIR" "$STUB_CMD_DIR"
+  export STUB_DIALOG="$STUB_DIR/dialog-answers" STUB_DIALOG_LOG="$STUB_DIR/dialog"   # the dialogs' answers and log (tests/stubs/osascript)
+  # the Mac's Applications folder, which Auster's programs only read (docs/plans/mac-download.md, section 5): an empty
+  # folder of the test's own, so that an app dragged into the real /Applications changes no test
+  export AU_APPS_SYSTEM="$STUB_DIR/Applications"
+  mkdir -p "$STUB_CURL_DIR" "$STUB_ENGINE_DIR" "$STUB_LAUNCHCTL_DIR" "$STUB_CMD_DIR" "$AU_APPS_SYSTEM"
   : > "$STUB_LOG"; : > "$STUB_CURL_DIR/routes"; : > "$STUB_PS_TABLE"; : > "$STUB_NOTIFY_LOG"; : > "$STUB_ALERT_LOG"
+  : > "$STUB_DIALOG"; : > "$STUB_DIALOG_LOG"
   trap stub_cleanup EXIT
 }
 

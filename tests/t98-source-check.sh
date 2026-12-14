@@ -1,14 +1,16 @@
 # T98, the source's half (U2): the bare PATH of tests/run.sh cannot reach a program that sets its own PATH (the rule
 # file does, D3.2), so a gate on the source: no file the household's Mac runs -- common/, the app's program and
-# Info.plist in common/app/ (anything else under common/ that is not a file is passed over), install.sh and
-# tools/mint-id -- runs timeout, jq, python3, git, brew or base32 (BD15, BD17). A run is the name in a command's place
+# Info.plist in common/app/ (anything else under common/ that is not a file is passed over), install.sh,
+# tools/mint-id and the downloaded app's download/open.sh (docs/plans/mac-download.md, section 13) -- runs timeout, jq,
+# python3, git, brew or base32 (BD15, BD17). A run is the name in a command's place
 # (where a command starts -- a line, after ; | & ( { ` $( or the quote of bash -c and osascript -e -- then keywords and
 # assignments; or after env and its options; with or without a path or quotes), any path that names one, and in
 # JavaScript a string that is one or a doShellScript that holds one.
 # Comments are not code; prose that names them in a string is not a run. The gate first proves itself on two files
 # made here: one of mentions only, which it passes, and one of calls, each of which it finds. Mutant:
 # tests/mutants/T98b, a call to timeout in the rule file, which runs under its own PATH (T98a is the runner's); T98c,
-# python3 in the app's program, which runs with launchd's PATH.
+# python3 in the app's program, which runs with launchd's PATH; T98d, python3 in download/open.sh, which its launcher runs
+# with the PATH of macOS's own folders.
 . "$TESTS/lib.sh"
 W=$(mktemp -d "${TMPDIR%/}/t98.XXXXXX")
 TOOL='(timeout|jq|python3?|git|brew|base32)'
@@ -71,11 +73,12 @@ same "$(runs "$W/calls.js" | cut -d: -f2 | paste -sd, -)" "1,2,3" "the gate on c
 # --- the files the household's Mac runs: anything under common/ that is not a file (common/app/, a folder) is passed over,
 # and the app's program and Info.plist are read in it (docs/plans/app.md, section 3)
 n=0
-for f in "$ROOT"/common/* "$ROOT/common/app/Auster" "$ROOT/common/app/Info.plist" "$ROOT/install.sh" "$ROOT/tools/mint-id"; do
+for f in "$ROOT"/common/* "$ROOT/common/app/Auster" "$ROOT/common/app/Info.plist" "$ROOT/install.sh" "$ROOT/tools/mint-id" \
+  "$ROOT/download/open.sh"; do
   [ -f "$f" ] || continue
   [ "$f" != "$ROOT/common/frontdoor" ] || continue   # the front door's binary, built from door/ (front-door.md, 13a)
   n=$((n + 1))
   same "$(runs "$f")" "" "${f#"$ROOT"/} runs none of timeout, jq, python3, git, brew and base32"
 done
-[ "$n" -ge 16 ] && ok "$n files read, the app's program and Info.plist among them" || bad "only $n files read"
+[ "$n" -ge 17 ] && ok "$n files read, the app's program and Info.plist and download/open.sh among them" || bad "only $n files read"
 done_

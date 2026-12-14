@@ -1,0 +1,3 @@
+# file: download/open.sh
+# a sentence written into the dialog's script, not passed as an argument
+s/-e 'display dialog (argv as text) with title/-e 'display dialog "Auster is not installed on this Mac yet." with title/

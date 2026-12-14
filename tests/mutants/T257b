@@ -1,0 +1,3 @@
+# file: download/open.sh
+# the install offered though the stamp is there: the stamp looked for under another name
+s/\[ -f "\$data\/_update\/scripts" \] && \[ ! -L "\$data\/_update\/scripts" \]/[ -f "$data\/_update\/stamp" ] \&\& [ ! -L "$data\/_update\/stamp" ]/

@@ -5,6 +5,13 @@
 # and then each argument after it, separated by tabs, each written as tests/stub-lib.sh stub_escape
 # writes it. A script that shows an alert (`display alert`, docs/plans/app.md section 4) is not run either:
 # one line in the same form goes to STUB_ALERT_LOG, apart from the notifications, which tests count.
+# A script that shows a dialog (`display dialog`, docs/plans/mac-download.md section 4) is never passed to the real
+# osascript: its line goes to STUB_DIALOG_LOG, and it is answered by the first line of the file STUB_DIALOG names, which
+# is then taken out of it. A line names the button pressed, which must be one of the script's buttons: the script's
+# cancel button gives osascript's error -128 on standard error and exit 1, as macOS does; any other prints the button's
+# name (with `button returned of result` in the script; `button returned:<name>` otherwise) and exits 0. `closed` is the
+# dialog dismissed with Escape (error -128, exit 1), and `fail` osascript failing (exit 1). With no line left, or no
+# STUB_DIALOG, it fails, exit 1, so that a dialog a test did not expect is never answered.
 # The app's clipboard program (a script file named clipboard.js, docs/plans/app.md section 6) never runs
 # and never reaches the real clipboard: `write` reads its standard input into the file STUB_CLIP (outside
 # the test's home), never logged, and prints the next change count (42, 43, ..., kept in STUB_CLIP.count);
@@ -61,6 +68,23 @@ case "$script" in
       fi
       [ ! -e "$STUB_WINDOW.close" ] || exit 3
     done ;;
+  *'display dialog'*)
+    line=$(stub_escape "$script")
+    for a in ${argv[@]+"${argv[@]}"}; do line+=$'\t'$(stub_escape "$a"); done
+    printf '%s\n' "$line" >> "${STUB_DIALOG_LOG:?stub osascript: STUB_DIALOG_LOG is not set}"
+    if [ -z "${STUB_DIALOG:-}" ] || [ ! -s "$STUB_DIALOG" ]; then echo "stub osascript: no answer left for a dialog (STUB_DIALOG)" >&2; exit 1; fi
+    answer=$(head -n 1 "$STUB_DIALOG"); tail -n +2 "$STUB_DIALOG" > "$STUB_DIALOG.new" && mv "$STUB_DIALOG.new" "$STUB_DIALOG"
+    case "$answer" in
+      fail) echo "execution error: the stub's dialog failed. (-1)" >&2; exit 1 ;;
+      closed) echo "execution error: User canceled. (-128)" >&2; exit 1 ;;
+    esac
+    re='buttons \{([^}]*)\}'
+    [[ $script =~ $re ]] || stub_untold "a dialog with no buttons is not answered"
+    case "${BASH_REMATCH[1]}" in *"\"$answer\""*) ;; *) stub_untold "the dialog has no button $answer" ;; esac
+    re='cancel button "([^"]*)"'
+    if [[ $script =~ $re ]] && [ "${BASH_REMATCH[1]}" = "$answer" ]; then echo "execution error: User canceled. (-128)" >&2; exit 1; fi
+    case "$script" in *'button returned of result'*) printf '%s\n' "$answer" ;; *) printf 'button returned:%s\n' "$answer" ;; esac
+    exit 0 ;;
   *'display alert'*)
     line=$(stub_escape "$script")
     for a in ${argv[@]+"${argv[@]}"}; do line+=$'\t'$(stub_escape "$a"); done

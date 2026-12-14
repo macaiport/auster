@@ -1,0 +1,3 @@
+# file: tools/build-download
+# a signing identity written into the tool
+s/^set -u$/set -u   # signed as Developer ID Application\: Example Maker \(ABCDE12345\)/

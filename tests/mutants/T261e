@@ -1,0 +1,3 @@
+# file: tools/build-download
+# the launcher built without -trimpath, so that it holds the tree's path
+s/ build -C "\$ROOT\/download\/launcher" -trimpath -buildvcs=false / build -C "$ROOT\/download\/launcher" -buildvcs=false /

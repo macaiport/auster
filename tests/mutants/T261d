@@ -1,0 +1,3 @@
+# file: docs/phase-4.md
+# a team written into a measurement record
+s/^## Removals (section 4 asks for each)$/& (team \(ABCDE12345\))/

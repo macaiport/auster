@@ -1,0 +1,3 @@
+# file: download/open.sh
+# --proto-redir dropped, so a redirect may leave HTTPS
+s/^\(code=\$("\$CURL" .*\) --proto-redir '=https'/\1/

@@ -1,0 +1,3 @@
+# file: download/open.sh
+# the command file in a folder others can read
+s/^f="\$d\/Install Auster.command"$/chmod 755 "$d"; f="$d\/Install Auster.command"/

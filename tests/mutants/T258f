@@ -1,0 +1,3 @@
+# file: download/open.sh
+# -q dropped, so the person's ~/.curlrc is read
+s/^code=\$("\$CURL" -q --proto /code=$("$CURL" --proto /

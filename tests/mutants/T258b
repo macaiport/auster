@@ -1,0 +1,3 @@
+# file: download/open.sh
+# install.sh fetched into a pipe and run from it, not from the file beside the command file
+s/^  \/bin\/bash -c "\$(cat "\$F")" auster-install "\$RECIPE"$/  "$CURL" -q -sSL "$URL" | \/bin\/bash -s auster-install "$RECIPE"/

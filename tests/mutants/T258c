@@ -1,0 +1,3 @@
+# file: download/open.sh
+# another recipe's id in the command file
+s/^RECIPE=rmmsi4vdvxsr4$/RECIPE=raaaaaaaaaaaa/

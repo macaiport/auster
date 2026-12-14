@@ -1,0 +1,4 @@
+# file: download/open.sh
+# Terminal opened without Install: any answer, or none, goes on to the install
+s/ 2> \/dev\/null) || exit 0$/ 2> \/dev\/null) || :/
+/^\[ "\$answer" = Install \] || exit 0$/d

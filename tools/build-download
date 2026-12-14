@@ -1,0 +1,62 @@
+#!/bin/bash
+# tools/build-download: builds the downloaded app (docs/plans/mac-download.md, section 3), unsigned, from this tree's
+# download/ and common/app/. Maintainer tooling: it needs Go, which is on the development Mac only (CLAUDE.md, places
+# outside the repo), never on a household's. It signs nothing: signing is the plan's section 9.
+#
+#   tools/build-download OUT          Auster.app in OUT, a folder that is made when missing and refused, untouched,
+#                                     when it holds anything; the bundle is made in a temporary folder and moved into
+#                                     OUT only when it is whole, so a failed build writes nothing
+#   tools/build-download --src [DIR]  print the sha256 of the files DIR's bundle is made from (this tree's by default),
+#                                     the one calculation this tool, the release gate and the pin share
+#
+# The bundle: Contents/Info.plist from download/Info.plist; Contents/PkgInfo and Contents/Resources/Auster.icns, the
+# script app's own (common/app/); Contents/Resources/open.sh from download/open.sh, a resource that bash reads; and
+# Contents/MacOS/Auster, the launcher, built from download/launcher/ with the Go tools/build-frontdoor names and the same
+# build: CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 GOTOOLCHAIN=local go build -trimpath -buildvcs=false -ldflags='-s -w'.
+# Each file is written with cat (never cp, which would carry a quarantine mark) and given its mode, 0755 for the
+# launcher and 0644 for the rest, in folders of mode 0755. --src hashes those six files only: not download/pin.tsv,
+# which records the hash, and not download/launcher/main_test.go, so that a change to the test alone needs no new image.
+# The launcher's binary is not committed: unlike the front door, no Mac takes it from the tree.
+set -u
+export LC_ALL=C
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+GO_HOME=${AUSTER_GO_HOME:-$HOME/Library/Developer/Auster/go}
+SRC_FILES="download/Info.plist download/open.sh download/launcher/go.mod download/launcher/main.go common/app/Auster.icns common/app/PkgInfo"
+
+src() { # DIR -> the sha256 of DIR's six files, each by its path from DIR
+  local f
+  for f in $SRC_FILES; do
+    [ -f "$1/$f" ] && [ ! -L "$1/$f" ] || { echo "build-download: $1/$f is missing" >&2; return 1; }
+  done
+  (cd "$1" && shasum -a 256 $SRC_FILES) | shasum -a 256 | cut -c1-64
+}
+
+fail() { echo "build-download: $1" >&2; exit 1; }
+
+case "${1:-}" in
+  --src) [ $# -le 2 ] || { echo "usage: tools/build-download OUT | --src [DIR]" >&2; exit 2; }; src "${2:-$ROOT}"; exit ;;
+  ''|-*) echo "usage: tools/build-download OUT | --src [DIR]" >&2; exit 2 ;;
+esac
+[ $# -eq 1 ] || { echo "usage: tools/build-download OUT | --src [DIR]" >&2; exit 2; }
+out=$1
+if [ -e "$out" ] || [ -L "$out" ]; then
+  [ -d "$out" ] && [ ! -L "$out" ] || fail "$out is not a folder, so nothing was written"
+  [ -z "$(ls -A "$out")" ] || fail "$out holds files already, so nothing was written: give a folder that is empty or missing"
+fi
+src "$ROOT" > /dev/null || exit 1
+GO=$("$ROOT/tools/build-frontdoor" --go) || exit 1
+t=$(mktemp -d "${TMPDIR:-/tmp}/auster-build-download.XXXXXX") || exit 1
+trap 'rm -rf "$t"' EXIT
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 GOTOOLCHAIN=local GOFLAGS= GOPATH="$GO_HOME/path" GOCACHE="$GO_HOME/cache" \
+  "$GO" build -C "$ROOT/download/launcher" -trimpath -buildvcs=false -ldflags='-s -w' -o "$t/launcher" . || exit 1
+a="$t/Auster.app"
+mkdir -m 755 "$a" "$a/Contents" "$a/Contents/MacOS" "$a/Contents/Resources" || exit 1
+for p in download/Info.plist:Contents/Info.plist:644 common/app/PkgInfo:Contents/PkgInfo:644 \
+  download/open.sh:Contents/Resources/open.sh:644 common/app/Auster.icns:Contents/Resources/Auster.icns:644; do
+  f=${p#*:}; f="$a/${f%:*}"
+  cat "$ROOT/${p%%:*}" > "$f" && chmod "${p##*:}" "$f" || fail "${p%%:*} could not be copied into the bundle"
+done
+cat "$t/launcher" > "$a/Contents/MacOS/Auster" && chmod 755 "$a/Contents/MacOS/Auster" || fail "the launcher could not be copied into the bundle"
+mkdir -p "$out" && mv "$a" "$out/Auster.app" || fail "the bundle could not be moved into $out"
+printf 'built %s (launcher %s), sources %s\n' "$out/Auster.app" "$(shasum -a 256 < "$out/Auster.app/Contents/MacOS/Auster" | cut -c1-12)" \
+  "$(src "$ROOT" | cut -c1-12)"

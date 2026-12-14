@@ -1,0 +1,3 @@
+# file: download/open.sh
+# --tlsv1.2 dropped
+s/^\(code=\$("\$CURL" .*\) --tlsv1.2/\1/

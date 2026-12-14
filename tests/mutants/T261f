@@ -1,0 +1,3 @@
+# file: tools/build-download
+# download/pin.tsv hashed by --src, so that recording the hash would change it
+s/^  (cd "\$1" && shasum -a 256 \$SRC_FILES) | shasum -a 256 | cut -c1-64$/  (cd "$1" \&\& shasum -a 256 $SRC_FILES; cat download\/pin.tsv 2> \/dev\/null) | shasum -a 256 | cut -c1-64/

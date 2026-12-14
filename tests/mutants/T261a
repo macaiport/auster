@@ -1,0 +1,3 @@
+# file: download/Info.plist
+# another identifier for the downloaded app
+s/<string>local\.auster\.app<\/string>/<string>local.auster.download<\/string>/

@@ -1,0 +1,3 @@
+# file: download/open.sh
+# plain HTTP allowed for the request
+s/^code=\$("\$CURL" -q --proto '=https' /code=$("$CURL" -q --proto '=http,https' /

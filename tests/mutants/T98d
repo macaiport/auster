@@ -1,0 +1,3 @@
+# file: download/open.sh
+# python3 in the downloaded app's open.sh, which /usr/bin on the PATH its launcher gives would find where a Mac has it
+s/^\[ "\$answer" = Install \] || exit 0$/[ "$answer" = Install ] || exit 0; python3 -c 'import sys' 2>\/dev\/null/
