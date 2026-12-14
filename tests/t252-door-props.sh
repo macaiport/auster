@@ -6,13 +6,13 @@
 # - One with no modalities comes through as today: no model_path, nothing added. One that is not JSON is answered as
 #   today, 502 engine_unavailable.
 # - The chat page's files (/, a file under /_app/, /sw.js, the manifest, an icon), asked with GET and HEAD, carry the
-#   page's Content-Security-Policy, scripts from 'self' and no host named; /props,
+#   page's Content-Security-Policy, scripts from 'self', no eval of either kind and no host named; /props,
 #   /v1/models, a chat answer and /auster/v1/whoami carry none.
 # Mutants: T252a (the rewrite of video left out), T252b (vision set false too), T252c (the policy left out), T252d (the
-# policy naming another host).
+# policy naming another host), T252e (the policy allowing eval again).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
-POLICY="script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:"
+POLICY="script-src 'self' 'unsafe-inline'; worker-src 'self' blob:"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
 c=$(door_code "$HA" - "$(door_session)")
 [ "$(dc_pair "$c" "$DW/j")" = 200 ] && A=$(dc_cred "$DW/j") && [ -n "$A" ] && ok "a device paired" ||
@@ -55,9 +55,9 @@ same "$st" 200 "HEAD / passes"
 same "$(csp "$DW/h")" "$POLICY" "  ...with the policy"
 GOT=$(csp "$DW/h") bad_src=
 for s in $(printf '%s' "$GOT" | tr ';' '\n' | sed 's/^ *[a-z-]*-src //'); do
-  case "$s" in "'self'" | "'unsafe-inline'" | "'unsafe-eval'" | blob:) ;; *) bad_src="$bad_src $s" ;; esac
+  case "$s" in "'self'" | "'unsafe-inline'" | blob:) ;; *) bad_src="$bad_src $s" ;; esac
 done
-same "${bad_src:-none}" none "the policy names no host: its sources are 'self', 'unsafe-inline', 'unsafe-eval' and blob: alone"
+same "${bad_src:-none}" none "the policy names no host and allows no eval: its sources are 'self', 'unsafe-inline' and blob: alone"
 printf '%s' "$GOT" | grep -q "script-src 'self'" && ok "  ...scripts from 'self'" || bad "  ...scripts not from 'self'"
 for p in /props /v1/models /auster/v1/whoami; do
   dc "$p" -o /dev/null -D "$DW/h" -H "Authorization: Bearer $A"

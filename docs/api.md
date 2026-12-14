@@ -137,7 +137,7 @@ listener's own (`https://<name>.local:<https port>`, or `http://127.0.0.1:<old p
 | `DELETE /v1/stream?conv_id=<id>` | yes | a kept answer stopped |
 | `POST /v1/streams/lookup` | yes | `{"conversation_ids": [<id>, ...]}`: the device's own kept answers among those ids; a body that does not parse gets `400`, `invalid_request` |
 | `GET` or `POST /tools` | yes | `403`, `{"error": {"message": "this feature is disabled", "type": "feature_disabled"}}`, as the engine answers with its tools off |
-| `GET` the chat page | yes | `/`, any path under `/_app/` or `/recommended-mcp/`, and a path of one segment ending `.js`, `.json`, `.webmanifest`, `.png`, `.svg` or `.ico`; each answer, whatever its status, carries `Content-Security-Policy: script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:`, so that the page runs scripts from the Mac alone |
+| `GET` the chat page | yes | `/`, any path under `/_app/` or `/recommended-mcp/`, and a path of one segment ending `.js`, `.json`, `.webmanifest`, `.png`, `.svg` or `.ico`; each answer, whatever its status, carries `Content-Security-Policy: script-src 'self' 'unsafe-inline'; worker-src 'self' blob:`, so that the page runs scripts from the Mac alone |
 
 `GET` covers `HEAD` throughout. **Every other path and method is refused** with the words of section 8, matched whole
 and never by prefix: among them `/completion`, `/infill`, `/tokenize`, `/detokenize`, `/apply-template`, `/slots`,

@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the policy allowing eval again
+s/^const pagePolicy = "script-src 'self' 'unsafe-inline';/const pagePolicy = "script-src 'self' 'unsafe-inline' 'unsafe-eval';/

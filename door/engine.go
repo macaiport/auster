@@ -27,10 +27,12 @@ const (
 
 // pagePolicy: the chat page's scripts load from the Mac alone (docs/plans/photos.md, section 7), so that no third
 // party's code runs in the page that holds the conversations; the page's import of a HEIC converter from a CDN is
-// refused. The rest is what the page at b12359 uses, read in its bundle: its start script is inline and changes with
-// each build of the engine, its run_javascript tool evaluates code in a frame that inherits this policy, pdf.js
-// compiles WebAssembly, and pdf.js starts its worker from a blob. No host is named.
-const pagePolicy = "script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:"
+// refused. The rest is what the page at b12359 needs, measured by PH3a in Chromium and in WebKit (2026-12-14): its
+// start script is inline and changes with each build of the engine, and pdf.js starts its worker from a blob, without
+// which a PDF reaches the model with no text. No eval of either kind: a photo, a PDF's text and a PDF's pages as
+// pictures all worked without, the page gives pdf.js no WebAssembly to load, and what evaluates code in the page
+// (its tools) is off, since the engine job's customJson sends no tools. No host is named.
+const pagePolicy = "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:"
 
 type ctxKey struct{}
 
