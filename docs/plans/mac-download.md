@@ -431,7 +431,8 @@ at the build and recorded, since the mutant runner builds only `door/`. By hand,
 
 ## 14. Exit criteria, phase, and going back
 
-1. DL1 to DL14 decided by the owner (DL5 and DL13 on 2026-12-14).
+1. DL1 to DL14 decided by the owner: done 2026-12-14, DL5 and DL13 by their own answers and the other twelve as
+   recommended (section 15).
 2. This plan checked (`check it`), with a platform-facts lens for section 16 and the builder's lens, and its fold re-checked.
 3. ML1, ML3, ML4 and ML5 made and recorded in `docs/phase-4.md`; what they found is folded here, in the tables as well as the
    text.
@@ -468,7 +469,10 @@ steps, one copy and its rule, the page.
 
 ## 15. The owner's decisions
 
-| # | Question | Recommended, or decided |
+**All fourteen decided 2026-12-14:** DL5 and DL13 by the owner's answers in their rows; the other twelve as recommended
+here, the owner answering "All 3" to starting the build "taking the twelve decisions as recommended".
+
+| # | Question | Decided |
 |---|---|---|
 | DL1 | Where the signed app lives | The Mac's Applications folder, by the person's drag; the home folder's Applications folder taken as well. No program of Auster's writes it |
 | DL2 | One copy | With a downloaded app in `/Applications`, the script app at home is removed at the next install, update or `auster app`, and none is written; a downloaded app is never removed by Auster. Otherwise the script app stays as it is, and stays in the tree |
