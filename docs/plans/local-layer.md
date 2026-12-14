@@ -291,6 +291,11 @@ that, the sets can be expected to stay well curated. How much of the day is idle
     judging its own answers favours them and corrects its own reasoning poorly (arXiv 2306.05685, 2310.01798),
     so the judge is given what the first pass lacked: several answers to compare, a larger build on another
     Mac, or the household's own records. Needs the answers kept (`history.md`).
+  - First by answering each of the day's questions again with thinking on, "high" where the day used "none", and
+    comparing the two (owner, 2026-12-13: "what if the evening review went back and reset The thinking to high" for every conversation of the day, "to guide when the classifier might suggest that it automatically use a higher level of thought"). Where the thought-out answer is better, the question is labelled as one that
+    needs thought, and those labels train a gate that turns thinking on by day for questions like it; where both are
+    weak, the label goes to the provider's gate (AE5). The comparison is of the final answers, shown in both orders, so
+    that neither the first nor the longer one wins by being so; the hours it takes are measured. Nothing leaves the Mac.
   - With a provider too, from money the person sets aside each month (owner, 2026-12-13: "a user might set aside a few dollars a month for recursive improvement"): the answers the local
     judge is least sure of go to the provider's model to be judged, within E3's caps (`agents-and-escalation.md`),
     off until the person turns it on, private topics held back, each one listed. It sends past conversations out,
