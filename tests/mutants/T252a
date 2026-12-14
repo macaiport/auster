@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the rewrite of video left out
+/^				if _, ok := m\["video"\]; ok {$/{n;s/^					m\["video"\] = false$/					_ = m/;}

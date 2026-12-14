@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the policy naming another host
+s/^const pagePolicy = "script-src 'self' /const pagePolicy = "script-src 'self' https:\/\/cdn.jsdelivr.net /

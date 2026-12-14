@@ -25,6 +25,13 @@ const (
 	answerMax = 4 << 20 // an answer the front door rewrites
 )
 
+// pagePolicy: the chat page's scripts load from the Mac alone (docs/plans/photos.md, section 7), so that no third
+// party's code runs in the page that holds the conversations; the page's import of a HEIC converter from a CDN is
+// refused. The rest is what the page at b12359 uses, read in its bundle: its start script is inline and changes with
+// each build of the engine, its run_javascript tool evaluates code in a frame that inherits this policy, pdf.js
+// compiles WebAssembly, and pdf.js starts its worker from a blob. No host is named.
+const pagePolicy = "script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:"
+
 type ctxKey struct{}
 
 // reqInfo: what the proxy's hooks need to know of the request they serve.
@@ -215,16 +222,92 @@ func lookupBody(body []byte, prefix string) ([]byte, bool) {
 	return out, true
 }
 
+const wordsNotObject = "The body is not one JSON object."
+
+// chatBody: a new body for POST /v1/chat/completions from the one it parsed and judged (docs/plans/photos.md, section
+// 7), so that the engine reads what the front door judged, a key given twice included; or the words of its refusal.
+// It must be one JSON object, and each message's content a string, absent, null, or a list of parts each of which is
+// text or a picture carried in the request: the engine fetches an image's http(s) address itself, and takes video
+// and audio.
+func chatBody(body []byte) ([]byte, string) {
+	d := json.NewDecoder(bytes.NewReader(body))
+	d.UseNumber()
+	var v any
+	if d.Decode(&v) != nil {
+		return nil, wordsNotObject
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return nil, wordsNotObject
+	}
+	top, ok := v.(map[string]any)
+	if !ok {
+		return nil, wordsNotObject
+	}
+	if msgs, ok := top["messages"].([]any); ok {
+		for _, m := range msgs {
+			if o, ok := m.(map[string]any); ok && !contentOK(o["content"]) {
+				return nil, "Only text and pictures sent inside the request are taken."
+			}
+		}
+	}
+	out, err := encodeAny(top)
+	if err != nil {
+		return nil, wordsNotObject
+	}
+	return out, ""
+}
+
+func contentOK(c any) bool {
+	switch t := c.(type) {
+	case nil, string:
+		return true
+	case []any:
+		for _, part := range t {
+			if !partOK(part) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+func partOK(x any) bool {
+	p, ok := x.(map[string]any)
+	if !ok {
+		return false
+	}
+	switch p["type"] {
+	case "text":
+		return true
+	case "image_url":
+		img, ok := p["image_url"].(map[string]any)
+		if !ok {
+			return false
+		}
+		u, ok := img["url"].(string)
+		return ok && strings.HasPrefix(u, "data:image/")
+	}
+	return false
+}
+
+// setBody: a body the front door made, whole, with its length; a request that came chunked goes on with a length.
 func setBody(r *http.Request, b []byte) {
 	r.Body = io.NopCloser(bytes.NewReader(b))
 	r.ContentLength = int64(len(b))
+	r.TransferEncoding = nil
 	r.Header.Set("Content-Length", strconv.Itoa(len(b)))
 }
 
-// rewrite: the answers the front door rewrites, each read whole: GET /props without model_path, /v1/models by the
-// recipe's public id, and the lookup with each device's prefix taken off and anything without it left out.
+// rewrite: the answers the front door rewrites, each read whole: GET /props for a device, /v1/models by the recipe's
+// public id, and the lookup with each device's prefix taken off and anything without it left out. The chat page's
+// files get the page's policy, whatever their status.
 func (e *engine) rewrite(resp *http.Response) error {
 	path := resp.Request.URL.Path
+	if pageFile(path) {
+		resp.Header.Set("Content-Security-Policy", pagePolicy)
+		return nil
+	}
 	if resp.StatusCode != http.StatusOK || !(path == "/props" || path == "/v1/models" || path == "/v1/streams/lookup") {
 		return nil
 	}
@@ -239,7 +322,7 @@ func (e *engine) rewrite(resp *http.Response) error {
 	var out []byte
 	switch path {
 	case "/props":
-		out, err = withoutModelPath(body)
+		out, err = propsForDevice(body)
 	case "/v1/models":
 		out, err = byRecipe(body, e.recipe)
 	default:
@@ -279,9 +362,11 @@ func encodeAny(v any) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// withoutModelPath: model_path, the model file's full path, which names the Mac user's account (M6), taken out
-// wherever it is.
-func withoutModelPath(body []byte) ([]byte, error) {
+// propsForDevice: /props as a device gets it. model_path, the model file's full path, which names the Mac user's
+// account (M6), is taken out wherever it is; and modalities.video, where the key is there, is set false, since the
+// front door takes no video in a chat (docs/plans/photos.md, section 7), so that the page refuses one with its own
+// words. vision is left as the engine says it.
+func propsForDevice(body []byte) ([]byte, error) {
 	v, err := decodeAny(body)
 	if err != nil {
 		return nil, err
@@ -291,6 +376,11 @@ func withoutModelPath(body []byte) ([]byte, error) {
 		switch t := x.(type) {
 		case map[string]any:
 			delete(t, "model_path")
+			if m, ok := t["modalities"].(map[string]any); ok {
+				if _, ok := m["video"]; ok {
+					m["video"] = false
+				}
+			}
 			for _, c := range t {
 				walk(c)
 			}

@@ -1,0 +1,4 @@
+# file: door/routes.go
+# the limit not applied
+s/^		if r.ContentLength > bodyMax {$/		if false \&\& r.ContentLength > bodyMax {/
+s/^		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, bodyMax))$/		body, err := io.ReadAll(r.Body)/

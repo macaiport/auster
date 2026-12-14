@@ -243,7 +243,20 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 			apiError(w, http.StatusRequestEntityTooLarge, "too_large", "The request is too large.")
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, bodyMax)
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, bodyMax))
+		if _, over := err.(*http.MaxBytesError); over {
+			apiError(w, http.StatusRequestEntityTooLarge, "too_large", "The request is too large.")
+			return
+		}
+		out, refused := chatBody(body)
+		if err != nil {
+			refused = wordsNotObject
+		}
+		if refused != "" {
+			apiError(w, http.StatusBadRequest, "invalid_request", refused)
+			return
+		}
+		setBody(r, out)
 		l.d.eng.pass(w, r, d, l.local(), conversation(r, prefix))
 	case p == "/v1/stream" && (m == http.MethodGet || m == http.MethodDelete):
 		conv := streamQuery(r, prefix)

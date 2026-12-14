@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the body passed as it came
+s/^		setBody(r, out)$/		setBody(r, body); _ = out/

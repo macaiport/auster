@@ -1,0 +1,3 @@
+# file: door/engine.go
+# a content of any type passed
+/^func contentOK(c any) bool {$/,/^}$/s/^	return false$/	return true/

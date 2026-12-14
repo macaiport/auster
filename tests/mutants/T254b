@@ -1,0 +1,3 @@
+# file: door/engine.go
+# http allowed
+s/^		return ok \&\& strings.HasPrefix(u, "data:image\/")$/		return ok \&\& (strings.HasPrefix(u, "data:image\/") || strings.HasPrefix(u, "http:\/\/"))/

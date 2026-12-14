@@ -1,0 +1,3 @@
+# file: door/engine.go
+# bytes after the object let through
+s/^	if _, err := d.Token(); err != io.EOF {$/	if _, err := d.Token(); false \&\& err != io.EOF {/

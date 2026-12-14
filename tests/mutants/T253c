@@ -1,0 +1,3 @@
+# file: door/engine.go
+# a chunked request passed on chunked
+/^	r.TransferEncoding = nil$/d

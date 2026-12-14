@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the policy left out
+/^		resp.Header.Set("Content-Security-Policy", pagePolicy)$/d

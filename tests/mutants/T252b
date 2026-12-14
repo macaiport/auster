@@ -1,0 +1,3 @@
+# file: door/engine.go
+# vision set false too
+s/^					m\["video"\] = false$/					m["video"], m["vision"] = false, false/

@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the limit applied only to a declared length
+s/^		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, bodyMax))$/		body, err := io.ReadAll(r.Body)/

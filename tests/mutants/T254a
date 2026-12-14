@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the check left out
+s/^	if msgs, ok := top\["messages"\].(\[\]any); ok {$/	if msgs, ok := top["messages"].([]any); false \&\& ok {/
