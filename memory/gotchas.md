@@ -230,6 +230,14 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   background `/bin/sleep`, which their TERM, INT and HUP traps stop; a test that kills a stub with KILL, or a signal between `&`
   and `sleeper=$!`, orphans it. A full suite left about twenty, each an hour long, which a later session took for another run's
   processes. The sleep is now 60 s, so a leftover clears itself within a minute. Prevention: a keep-alive in a stub is short.
+- **A file named `Info.plist` in a test's folder lost a child's output (2026-12-14, cause not found).** T261 copied
+  `download/Info.plist` into its work folder as `info.plist` (the file system ignores case) to compare it, then ran
+  `tools/build-download` with its output in a file in the same folder. Under `tests/run.sh`, every time, the tool's
+  writes to that file stopped after its Go stand-in (a bash script also in that folder) had run: the bundle was made,
+  the output file held only what came before, and the exit code was 1. Named `compare.plist`, or kept in a subfolder,
+  it passed; run outside the runner it passed too, and the same steps by hand passed and failed by turns. Prevention:
+  a test does not leave a file named `Info.plist` at the top of a folder it runs programs from; if it recurs, look at
+  what macOS does with a folder that holds an `Info.plist` and an executable.
 
 ## Deployment
 

@@ -1,5 +1,24 @@
 # Auster on the Mac as a download
 
+> **🔧 As-built (2026-12-14): partial, steps 1 to 3 of section 12 built:** step 2 in `7103097`, step 3 in `d17c86b`, ML1 and
+> these notes in the commit that adds this header. **Step 1:** ML1 by tool only (`docs/phase-4.md`): signed ad hoc with the
+> hardened runtime, the launcher runs `open.sh` as its child under its fixed environment, and `vtool` reads SDK 26.2, so
+> section 3 stands; the half that needs `open` at an unlocked Mac is still to do (the screen was locked). **Step 2:**
+> `download/` (`Info.plist`, `open.sh`, the launcher and its Go test, whose two hand mutants went red), `tools/build-download`
+> (OUT, or `--src`), `download` and `docs/phase-4.md` in the mutant copy, `AU_APPS_SYSTEM` and the dialog answers
+> (`STUB_DIALOG`, `STUB_DIALOG_LOG`) in `stub_env`; T257, T258, T261 without its pin clause, T98's source check reading
+> `open.sh` (T98d). **Step 3:** `au_app_downloaded`, `au_app_script` and `au_app_system` in `common/auster`; the app's step,
+> `au_app_tidy`, `auster app`, `auster remove`, `au_left` and the question's `App` line; T259, T260; T129 to T133 unchanged
+> and green, T133's three mutants moved to the changed lines. Deviations: T261 reads the tracked tree from `git ls-files`
+> (git put back for that file, as T39 does) and, in the mutant runner's copy, which has no `.git`, from its folders; it allows
+> a `<placeholder>` after `codesign`'s `-s` and `--keychain-profile`, since this plan holds `-s <identity>`; its mutant (b)
+> writes the identity into `tools/build-download`, since `tools/sign-download` is step 4. `au_app_tidy` deletes only a
+> script app, and `auster remove`'s line after the first yes drops "and its app" when no script app was removed. With a
+> downloaded app in `/Applications` and an `Auster.app` at home that is not Auster's, nothing is said of it. T98d was
+> observed red on T98's source check alone, not in a whole-suite run. Verify against: `download/`, `tools/build-download`,
+> `common/auster` (`au_app_*`, `au_cmd_app`, `au_left`, `au_remove`), `common/driver.sh` (`au_facts`, `au_step_app`),
+> `tests/stubs/osascript`, `tests/helpers.sh`, `tests/t257` to `t261`.
+>
 > **Status: check-it'd 2026-12-14 — build-ready-with-fixes (pass 1), its corrections folded; a Fable re-check of the fold
 > is to come once Fable is back (after 2026-12-16).** It is `SPEC.md`'s item 3a, on the way to v0.2.0, and the plan that
 > `app.md`, section 12, item 5, and `docs/conventions.md` ("the rest is a plan of its own") leave open. Asked for by the
