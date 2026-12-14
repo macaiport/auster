@@ -50,7 +50,7 @@ The owner: "The model is pretty nerfed without being able to search the internet
 user profiles be managed if they all go back to the server? can there be a sand box for each users browser?" Not decided:
 
 - **Search comes nearer than the browser.** It is a tool the front door offers (`docs/plans/agents-and-escalation.md`,
-  section B), which waits behind history and the coding recipe in `SPEC.md`'s order unless the owner moves it.
+  section B), which waits behind history and the coding recipe in `SPEC.md`'s order: kept so (owner, 2026-12-14: "Keep the order").
 - **A profile for each person, not one for Auster.** Chromium keeps profiles apart when each has its own data folder:
   a person's sign-ins, cookies and history stay theirs. An errand that needs no sign-in can take a fresh profile, deleted
   after it; the household account would get only those.
