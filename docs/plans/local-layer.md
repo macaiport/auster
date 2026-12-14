@@ -291,6 +291,18 @@ that, the sets can be expected to stay well curated. How much of the day is idle
     judging its own answers favours them and corrects its own reasoning poorly (arXiv 2306.05685, 2310.01798),
     so the judge is given what the first pass lacked: several answers to compare, a larger build on another
     Mac, or the household's own records. Needs the answers kept (`history.md`).
+  - With a provider too, from money the person sets aside each month (owner, 2026-12-13: "a user might set aside a few dollars a month for recursive improvement"): the answers the local
+    judge is least sure of go to the provider's model to be judged, within E3's caps (`agents-and-escalation.md`),
+    off until the person turns it on, private topics held back, each one listed. It sends past conversations out,
+    so it is the person's standing choice (`CLAUDE.md`, "Never" is kept for harm).
+  - Trains the gate as a step of its own, weekly or after enough new scores: first its threshold alone, later a small
+    classifier on the questions' embeddings. A new gate replaces the old only when it does better on ratings held
+    back, and the gate's caps hold whatever it says.
+  - On one Mac, models take turns (owner, the same day, asking whether one server could "run multiple models, and do
+    nighttime Cross checks"): the two builds' files are 44.4 and 14.3 GB, more together than the 64 GB Mac's GPU takes,
+    and the engine's router mode loads and unloads models (not yet measured, `docs/phase-2.md`, section 8). Models of
+    different families judging each other share fewer blind spots than one judging itself. A household request at
+    night would then wait for its model to load again, 20.5 s for order 1 on 2026-12-13, which bends the rule below.
 - **Derived things it may change; recorded things it may only propose.** Summaries, the index, keywords
   and heat are derived and can always be made again, so night work replaces them freely. Anything that
   would lose information (a merge, a deletion) goes into the review (M4) for a person to decide. A newer

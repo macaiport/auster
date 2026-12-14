@@ -335,6 +335,8 @@ would go onward and no provider is set up, Auster says so plainly and still answ
   abandons part way is still counted, and still billed by the provider.
 - **Agents and money:** a step an agent sends to the data center counts against the run's money limit and its owner's
   allowance (A4).
+- **Night work's judging** (`local-layer.md`, M4a) spends from an amount the person sets aside for it each month, inside
+  their cap (owner, 2026-12-13: "a user might set aside a few dollars a month for recursive improvement").
 - **A shared device** (AE13). On the household account a yes is nobody's in particular and so is the spending, and that
   account is meant to be rare (`history.md`, section 5b). So the provider is off there unless the admin turns it on, with a
   cap of its own. And it answers on the HTTPS listener only, as history's paths are planned to: the Mac's own browser holds a
