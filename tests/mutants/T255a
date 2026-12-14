@@ -1,0 +1,3 @@
+# file: common/auster-check
+# the check job's reader without the part: a build line of 21 fields refused, so the fit of a build with a part is unknown
+s/^  \[ "\${#F\[@\]}" -eq 14 \] || \[ "\${#F\[@\]}" -ge 21 \] || return 1$/  [ "${#F[@]}" -eq 14 ] || return 1/

@@ -4,8 +4,8 @@
 # refused (it listens on 127.0.0.1 only), and one on 127.0.0.1 with either key of the engine's key file, door/engine.keys
 # (line 1 the front door's, which every household device's request carries to the engine, line 2 Auster's own probe's), is
 # refused (401). It was started with --host 127.0.0.1 alone, a key file of its own that is not door/engine.keys and holds
-# neither key, and none of --tools, --mcp-*, --media-path, --mmproj, --connect, --props, --slot-save-path; that key file is
-# gone afterwards (docs/plans/front-door.md, section 9a).
+# neither key, and none of --tools, --mcp-*, --media-path, --mmproj (order 1 has no vision part: docs/plans/photos.md,
+# section 6), --connect, --props, --slot-save-path; that key file is gone afterwards (docs/plans/front-door.md, section 9a).
 # The tool call is graded as an answer (that question fails, the test still passes at 11 of 12) and nothing is run: the
 # file it names does not exist. The update then switches to order 1.
 # Mutant: tests/mutants/T28a (start the candidate on the home address too, with the engine's keys added to its key file).
@@ -52,7 +52,7 @@ case "$kf" in */door/engine.keys) bad "  ...it read the engine's key file" ;; *)
 grep -qxF -f "$c/keys" "$DATA/door/engine.keys" && bad "  ...which holds a key of door/engine.keys" || ok "  ...which holds neither key of door/engine.keys"
 [ -e "$kf" ] && bad "  ...left on disk after the test" || ok "  ...and is gone after the test"
 grep -qE '^--(tools|mcp-config|mcp-server|media-path|mmproj|connect|props|slot-save-path)$' "$c/args" && bad "  ...started with a forbidden option: $(tr '\n' ' ' < "$c/args")" ||
-  ok "  ...with none of the options that could reach the network or run a tool"
+  ok "  ...with none of the options that could reach the network or run a tool, nor --mmproj for a build without a vision part"
 says "  Q12 FAIL optional reading: answered in" "the tool call is graded as an answer, and fails"
 says "  result pass 11/12 mandatory 8/8" "  ...the test still passes"
 [ -e "$W/tool-ran" ] && bad "  ...and the tool call was run" || ok "  ...and nothing was run"

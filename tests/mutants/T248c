@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the part's file name passed in place of its sha256: field 17 read for the part
+s/^    vision=\${F\[18\]}$/    vision=${F[16]}/

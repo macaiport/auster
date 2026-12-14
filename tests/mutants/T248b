@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# --mmproj passed to none: the option never given
+s/^\[ -z "\$vision" \] || vis=(--mmproj "\$vision")$/:/

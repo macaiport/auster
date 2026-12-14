@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the part's repository left out of the install's Download line
+s/^    vpart=", and its vision part \$(au_build_field "\$AU_CH_BUILD" 36) (\$(au_build_field "\$AU_CH_BUILD" 34))"$/    vpart=", and its vision part $(au_build_field "$AU_CH_BUILD" 36)"/

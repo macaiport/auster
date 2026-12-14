@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the setting left out: the UI config without maxImageMPixels
+s/, maxImageMPixels: 1 });/ });/

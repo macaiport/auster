@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# no modalities taken as a pass
+s/typeof p\.modalities !== "object") return "no-modalities";$/typeof p.modalities !== "object") return "";/

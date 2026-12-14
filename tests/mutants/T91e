@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the part left out of the update's list: the Download line names neither the part nor its repository
+/^        if \[ -n "\$v_sha" \] && \[ ! -f "\$AU_DATA\/store\/\$v_sha" \]; then/,/^        fi$/d

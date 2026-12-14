@@ -1,0 +1,4 @@
+# file: common/auster-engine
+# written only for builds with a part: maxImageMPixels left out for a build without one
+s/, maxImageMPixels: 1 });/, maxImageMPixels: a[1] ? 1 : undefined });/
+s|^}' "\$DATA/store/\$system" > "\$B/\.ui-config\.new\.\$\$" 2>/dev/null$|}' "$DATA/store/$system" "$vision" > "$B/.ui-config.new.$$" 2>/dev/null|

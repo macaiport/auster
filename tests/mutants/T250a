@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the model fetched again: a model already in store/ is taken as changed, the part not
+s/^    au_store_has "\$sha" "\$size" && { au_say "\$what is already on this Mac, and still the file the registry names\."; return 0; }$/    au_store_has "$sha" "$size" \&\& [ "$at" = 34 ] \&\& { au_say "$what is already on this Mac, and still the file the registry names."; return 0; }/

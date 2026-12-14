@@ -1,0 +1,3 @@
+# file: common/capability-lib.js
+# the part's bytes left out of the question: the download counts the model and the engine alone
+/^  if (e\.build\.vision) files\.push(\[e\.build\.vision\.sha256, e\.build\.vision\.size\]);$/d

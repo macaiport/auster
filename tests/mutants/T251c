@@ -1,0 +1,3 @@
+# file: common/capability-lib.js
+# auCapFilesOf without the part, so cleanup takes it for a file no build names and deletes it
+/^  if (vision) files\.push('store\/' + vision);$/d

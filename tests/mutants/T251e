@@ -1,0 +1,3 @@
+# file: common/auster
+# au_builds_remove's awk without the part: a part that serving names is deleted with a removed build that named it too
+s/ print "store\/" \$10; if (NF >= 11) print "store\/" \$11 }')$/ print "store\/" $10 }')/

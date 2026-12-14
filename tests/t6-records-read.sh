@@ -5,8 +5,11 @@
 # made. A `hold` that cannot be read passes its recipe over (unreadable) and is never taken as no holds; a `stopped`
 # that cannot be read means stopped, the reason unknown. Each record's good form reads first, so that a case fails
 # for what it holds. An entry of kept/ or failed/ not named by its date and build is absent too, and a build line
-# with a field this version does not know still reads (A5). The records are made by hand (tests/records-helpers.sh).
-# Mutants: tests/mutants/T6a to T6d, and T6g (the rule file's own hold reader, U3: an unreadable hold as no holds).
+# with a field this version does not know still reads (A5): on the build line that field is the 22nd, after seven `-`
+# for no vision part, since fields 15 to 21 are the part's (docs/plans/photos.md, section 4), and a build line of 15
+# fields, the part cut short, is absent to every reader. The records are made by hand (tests/records-helpers.sh).
+# Mutants: tests/mutants/T6a to T6d, T6g (the rule file's own hold reader, U3: an unreadable hold as no holds), T6j
+# (common/auster's reader without the growth rule) and T6k (the rule file's without it).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -39,9 +42,17 @@ rm -f "$(path_of hold)"; same "$(read_with auster.hold -)" absent "no hold at al
 rm -f "$(path_of stopped)"; same "$(read_with auster.stopped -)" absent "no stopped at all: not stopped"
 good hold "$(path_of hold)"; good stopped "$(path_of stopped)"
 
-# A field this version does not know, after the last of the build, engine and model lines, is kept and not read (A5)
+# A field this version does not know, after the last of the build, engine and model lines, is kept and not read (A5);
+# on the build line it comes after seven `-` for no vision part
 p=$(path_of serving)
-good serving "$W/s"; awk -v t="$(printf '\t')" 'NR >= 2 && NR <= 4 { $0 = $0 t "later" } { print }' "$W/s" > "$p"
+good serving "$W/s"
+awk -v t="$(printf '\t')" 'NR == 2 { $0 = $0 t "-" t "-" t "-" t "-" t "-" t "-" t "-" }
+  NR >= 2 && NR <= 4 { $0 = $0 t "later" } { print }' "$W/s" > "$p"
 for r in $(readers_of serving); do same "$(read_with "$r" "$p")" ok "serving with a field more on its build, engine and model lines, $r: reads"; done
+# A build line of 15 fields: a vision part cut short, not a field the Mac keeps
+awk -v t="$(printf '\t')" 'NR == 2 { $0 = $0 t "later" } { print }' "$W/s" > "$p"
+for r in $(readers_of serving); do
+  same "$(read_with "$r" "$p")" absent "serving whose build line has a field 15 alone, $r: absent"
+done
 good serving "$p"
 done_

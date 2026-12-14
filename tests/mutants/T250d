@@ -1,0 +1,3 @@
+# file: common/updates.sh
+# the hold not given to the check, so the build the rollback held is offered again
+s/^      ok) for id in \${AUU_HOLD_IDS\[@\]+"\${AUU_HOLD_IDS\[@\]}"}; do opts+=(--held "\$id"); done ;;$/      ok) : ;;/

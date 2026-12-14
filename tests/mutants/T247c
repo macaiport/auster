@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the candidate started without the part: no --mmproj at the install's test
+/^  \[ "\$vsha" = - \] || vis=(--mmproj "\$vsha")$/d

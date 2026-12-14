@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the setting written as "1": maxImageMPixels a string
+s/, maxImageMPixels: 1 });/, maxImageMPixels: "1" });/

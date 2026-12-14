@@ -585,11 +585,12 @@ au_refusal() { # -> section C's refusal, in this Mac's figures; exit 1. A figure
 
 # --- step 6: the question -----------------------------------------------------------------------------
 
-au_download_bytes() { # -> what is still to download for the chosen build: its model, and its engine when
-  # neither store/ nor step 4's fetch holds it
-  local n=0 m_sha e_sha
-  m_sha=$(au_build_field "$AU_CH_BUILD" 30); e_sha=$(au_build_field "$AU_CH_BUILD" 23)
+au_download_bytes() { # -> what is still to download for the chosen build: its model, its model's vision part when it
+  # has one (docs/plans/photos.md, section 5), and its engine when neither store/ nor step 4's fetch holds it
+  local n=0 m_sha v_sha e_sha
+  m_sha=$(au_build_field "$AU_CH_BUILD" 30); v_sha=$(au_build_field "$AU_CH_BUILD" 38); e_sha=$(au_build_field "$AU_CH_BUILD" 23)
   [ -f "$AU_DATA/store/$m_sha" ] || n=$((n + $(au_build_field "$AU_CH_BUILD" 29)))
+  [ "$v_sha" = - ] || [ -f "$AU_DATA/store/$v_sha" ] || n=$((n + $(au_build_field "$AU_CH_BUILD" 37)))
   if [ ! -f "$AU_DATA/store/$e_sha" ] && [ "$e_sha" != "$AU_MEASURED_ENGINE" -o ! -f "$AU_RUN/engine.archive" ]; then
     n=$((n + $(au_build_field "$AU_CH_BUILD" 22)))
   fi
@@ -598,19 +599,25 @@ au_download_bytes() { # -> what is still to download for the chosen build: its m
 
 au_facts() { # -> what the question says (B3 step 6), in fixed words with this Mac's figures. Its Backups line says what
   # step 3 recorded (AU_TM; docs/plans/backup.md, sections 4 and 5): that Time Machine leaves out the model and the
-  # engine, or that it could not be told to, with the chosen build's model and archive sizes (fields 29 and 22), "about"
-  # since the unpacked engine is not in the registry; never the first after a failure (T135). Its App line names the app
-  # the install writes outside the data root, which is the person's direction to write it (docs/plans/app.md, section 5)
-  local dl file repo l rb tm
+  # engine, or that it could not be told to, with the chosen build's model and archive sizes (fields 29 and 22), and its
+  # model's vision part's (37) when it has one, "about" since the unpacked engine is not in the registry; never the first
+  # after a failure (T135). Its Download line names the vision part and its repository after the model's for a build that
+  # has one (docs/plans/photos.md, section 5). Its App line names the app the install writes outside the data root, which
+  # is the person's direction to write it (docs/plans/app.md, section 5)
+  local dl file repo vpart= l rb tm vsize=0
   dl=$(au_download_bytes)
   file=$(au_build_field "$AU_CH_BUILD" 28); repo=$(au_build_field "$AU_CH_BUILD" 26)
+  if [ "$(au_build_field "$AU_CH_BUILD" 38)" != - ]; then
+    vpart=", and its vision part $(au_build_field "$AU_CH_BUILD" 36) ($(au_build_field "$AU_CH_BUILD" 34))"
+    vsize=$(au_build_field "$AU_CH_BUILD" 37)
+  fi
   au_say ""
   au_say "Auster is ready to install $AU_LABEL on this Mac."
   au_say ""
   if [ "$dl" = 0 ]; then
     au_say "  Download    Nothing: the files it needs are already on this Mac."
   else
-    au_say "  Download    $file from Hugging Face ($repo): $(au_bytes "$dl") in all."
+    au_say "  Download    $file from Hugging Face ($repo)$vpart: $(au_bytes "$dl") in all."
     if [ "$AU_FETCH_BYTES" -gt 0 ]; then
       au_say "              At the speed this Mac fetched the engine, that takes $(au_duration $((dl * AU_FETCH_SECS / AU_FETCH_BYTES)))."
     else
@@ -640,7 +647,7 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
     *) au_say "  Firewall    $AU_FIREWALL." ;;
   esac
   [ "$AU_BATTERY" = no ] || au_say "  Laptop      This Mac has a battery: with its lid closed it sleeps, whatever Auster does, so it is not always on."
-  tm=$(au_bytes $(($(au_build_field "$AU_CH_BUILD" 29) + $(au_build_field "$AU_CH_BUILD" 22))))
+  tm=$(au_bytes $(($(au_build_field "$AU_CH_BUILD" 29) + vsize + $(au_build_field "$AU_CH_BUILD" 22))))
   if [ "$AU_TM" = ok ]; then
     au_say "  Backups     Time Machine leaves out the model and the engine ($tm): a Mac restored from a backup"
     au_say "              fetches them again when the installer line is pasted."
@@ -791,21 +798,30 @@ au_publisher_said() { # FILE HOST -> AU_PUB_WHY in words, with no full stop: why
   esac
 }
 
-au_step7_model() { # the model: the publisher asked first, then fetched, resumable, and checked (B3 step 7). A failure is
-  # au_fail's: exit 5 at an install; on an update, 1 and this recipe stopped. A download cut short is kept for a resume
-  local sha size repo commit file url code pid got again="Pasting the line again resumes it."
+au_step7_model() { # [vision] -> the model: the publisher asked first, then fetched, resumable, and checked (B3 step 7).
+  # With `vision`, the model's vision part the same way, from the report's fields 34 to 38 in place of 26 to 30, and in
+  # the model's sentences "The model's vision part" for "The model" (docs/plans/photos.md, section 5); nothing for a
+  # build that has none. A failure is au_fail's: exit 5 at an install; on an update, 1 and this recipe stopped. A
+  # download cut short is kept for a resume
+  local sha size repo commit file url code pid got again="Pasting the line again resumes it." at=26 what="The model"
+  local fetching
   [ "$AU_UPDATING" = 0 ] || again="Updating again (\`auster update\`, or pasting the line) resumes it."
   [ "$AU_REPAIRING" = 0 ] || again="Pasting the installer line again resumes it."   # a repair's way in (D3.6, "The words")
-  repo=$(au_build_field "$AU_CH_BUILD" 26); commit=$(au_build_field "$AU_CH_BUILD" 27)
-  file=$(au_build_field "$AU_CH_BUILD" 28); size=$(au_build_field "$AU_CH_BUILD" 29); sha=$(au_build_field "$AU_CH_BUILD" 30)
+  [ "${1:-}" != vision ] || at=34 what="The model's vision part"
+  repo=$(au_build_field "$AU_CH_BUILD" "$at"); commit=$(au_build_field "$AU_CH_BUILD" $((at + 1)))
+  file=$(au_build_field "$AU_CH_BUILD" $((at + 2))); size=$(au_build_field "$AU_CH_BUILD" $((at + 3)))
+  sha=$(au_build_field "$AU_CH_BUILD" $((at + 4)))
+  [ "$sha" != - ] || return 0
   if [ -e "$AU_DATA/store/$sha" ]; then
-    au_store_has "$sha" "$size" && { au_say "The model is already on this Mac, and still the file the registry names."; return 0; }
+    au_store_has "$sha" "$size" && { au_say "$what is already on this Mac, and still the file the registry names."; return 0; }
     chmod 644 "$AU_DATA/store/$sha" 2>/dev/null; rm -f "$AU_DATA/store/$sha"
-    au_say "The model on this Mac had changed, so it is fetched again."
+    au_say "$what on this Mac had changed, so it is fetched again."
   fi
   url="$AU_MODEL_HOST/$repo/resolve/$commit/$file"
   au_publisher_ask "$url" "$size" "$sha" || { au_fail "$(au_publisher_said "$file" "Hugging Face"), so it was not fetched."; return 1; }
-  au_say "Fetching $file ($(au_bytes "$size"))..."
+  fetching="$file ($(au_bytes "$size"))"
+  [ "$at" = 26 ] || fetching="the model's vision part, $fetching"
+  au_say "Fetching $fetching..."
   curl -q --proto =https --proto-redir =https --tlsv1.2 -sS -L -C - --speed-limit 10240 --speed-time 120 \
     --max-filesize "$size" -o "$AU_DATA/store/$sha.part" -w '%{http_code}' "$url" > "$AU_RUN/code" 2>/dev/null &
   pid=$!
@@ -813,21 +829,21 @@ au_step7_model() { # the model: the publisher asked first, then fetched, resumab
   wait "$pid"; got=$?
   code=$(cat "$AU_RUN/code" 2>/dev/null)
   if [ "$got" != 0 ] || { [ "$code" != 200 ] && [ "$code" != 206 ] && [ "$code" != 416 ]; }; then
-    au_fail "The model's download stopped ($(au_fetch_said "$got" "$code")) at $(au_bytes "$(au_size "$AU_DATA/store/$sha.part" || echo 0)") of $(au_bytes "$size"). $again"
+    au_fail "$what's download stopped ($(au_fetch_said "$got" "$code")) at $(au_bytes "$(au_size "$AU_DATA/store/$sha.part" || echo 0)") of $(au_bytes "$size"). $again"
     return 1
   fi
   got=$(au_size "$AU_DATA/store/$sha.part")
   if [ "$got" != "$size" ]; then
     [ "$got" -lt "$size" ] || rm -f "$AU_DATA/store/$sha.part"
-    au_fail "The model's download is $(au_bytes "${got:-0}"), not the $(au_bytes "$size") the registry names. $again"
+    au_fail "$what's download is $(au_bytes "${got:-0}"), not the $(au_bytes "$size") the registry names. $again"
     return 1
   fi
   if [ "$(au_sha "$AU_DATA/store/$sha.part")" != "$sha" ]; then
     rm -f "$AU_DATA/store/$sha.part"
-    au_fail "The model that arrived is not the file the registry names (its sha256 differs), so it was deleted."
+    au_fail "$what that arrived is not the file the registry names (its sha256 differs), so it was deleted."
     return 1
   fi
-  au_store_put "$AU_DATA/store/$sha.part" "$sha" || { au_fail "The model could not be put in place."; return 1; }
+  au_store_put "$AU_DATA/store/$sha.part" "$sha" || { au_fail "$what could not be put in place."; return 1; }
 }
 
 au_step8_assets() { # the template, the system prompt and the test, from the tree by sha256 (B3 step 8, A4); a failure is
@@ -907,14 +923,38 @@ au_candidate_stop() { # -> the candidate engine of step 10 stopped, if it runs, 
   AU_CANDIDATE=
 }
 
+au_vision_ask() { # PORT KEYDIR -> nothing when the candidate on PORT says it takes photos: its /props answered 200, as
+  # JSON, with modalities.vision true; otherwise why not, one of false, no-modalities, http <code> or not-json
+  # (docs/plans/photos.md, section 5). The key, KEYDIR/key, goes in a header read from a file of mode 0600 in KEYDIR,
+  # the test's own folder of mode 0700, and never on a command line (as common/recipe-test.js sends it)
+  local code
+  ( umask 077; printf 'Authorization: Bearer %s\n' "$(head -n 1 "$2/key")" > "$2/header" ) || { printf 'http 000'; return 0; }
+  code=$(curl -q -s --max-time 30 -o "$2/props" -w '%{http_code}' -H "@$2/header" "http://127.0.0.1:$1/props" 2>/dev/null)
+  rm -f "$2/header"
+  [[ $code =~ ^[0-9]{3}$ ]] || code=000
+  [ "$code" = 200 ] || { printf 'http %s' "$code"; return 0; }
+  osascript -l JavaScript -e '
+function run(a) {
+  var d = $.NSData.dataWithContentsOfFile(a[0]), s, p;
+  if (d.isNil()) return "not-json";
+  s = $.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding);
+  if (s.isNil()) return "not-json";
+  try { p = JSON.parse(ObjC.unwrap(s)); } catch (e) { return "not-json"; }
+  if (!p || typeof p !== "object" || !p.modalities || typeof p.modalities !== "object") return "no-modalities";
+  return p.modalities.vision === true ? "" : "false";
+}' "$2/props" 2>/dev/null || printf 'not-json'
+}
+
 au_candidate_test() { # PEOPLE CONTEXT -> the test in isolation (B3 step 10, D3.6 step 4) of AU_CH_BUILD, whose engine step 9
   # unpacked: the candidate started by this run itself, never by the engine job, on 127.0.0.1 only, on a free port, with
   # a key made for the test in a folder of this run's and deleted after it, and with the engine's fitting off, for PEOPLE
   # at CONTEXT tokens each; then the recipe's test (A7), which checks the form of each answer and runs nothing it is
   # sent, a tool call among them (T28); and the candidate stopped, whether it passed or failed, or by its watch, a process
-  # of its own, as soon as this run is gone (killed: T25). 0 on a pass, 1 on a fail, 2 when no key for the test could be
-  # made (nothing was started)
-  local port k i code rc tsha ssha
+  # of its own, as soon as this run is gone (killed: T25). A build with a vision part is started with it (`--mmproj` and its
+  # sha256 straight after `-m`), and asked once, between /health and the recipe's test, whether its engine takes photos
+  # (au_vision_ask; docs/plans/photos.md, section 5): a build that cannot see fails with the recipe's test not run. 0 on a
+  # pass, 1 on a fail, 2 when no key for the test could be made (nothing was started)
+  local port k i code rc tsha ssha vsha why vis=()
   for ((port = AU_TEST_PORT_FIRST; port < AU_TEST_PORT_FIRST + 100; port++)); do
     nc -z -w 1 127.0.0.1 "$port" > /dev/null 2>&1 || break
   done
@@ -922,10 +962,11 @@ au_candidate_test() { # PEOPLE CONTEXT -> the test in isolation (B3 step 10, D3.
   rm -rf "$k"
   ( umask 077; mkdir "$k" && openssl rand -hex 16 > "$k/key" ) && [[ $(head -n 1 "$k/key") =~ $AU_RE_KEY ]] ||
     { rm -rf "$k"; return 2; }
-  tsha=$(au_build_field "$AU_CH_BUILD" 8); ssha=$(au_build_field "$AU_CH_BUILD" 9)
+  tsha=$(au_build_field "$AU_CH_BUILD" 8); ssha=$(au_build_field "$AU_CH_BUILD" 9); vsha=$(au_build_field "$AU_CH_BUILD" 38)
+  [ "$vsha" = - ] || vis=(--mmproj "$vsha")
   au_say "Testing the build on this Mac, for $1 people at $(au_commas "$2") tokens each..."
   ( cd "$AU_DATA/store" && exec env -i PATH="$AU_ENGINE_PATH" "$AU_ENGINE_DIR/root/$AU_PROGRAM" \
-      -m "$(au_build_field "$AU_CH_BUILD" 30)" --alias "$AU_CH_BUILD" -c $(($1 * $2)) -np "$1" \
+      -m "$(au_build_field "$AU_CH_BUILD" 30)" ${vis[@]+"${vis[@]}"} --alias "$AU_CH_BUILD" -c $(($1 * $2)) -np "$1" \
       --host 127.0.0.1 --port "$port" --api-key-file "$k/key" --offline --no-slots --no-webui-mcp-proxy \
       --jinja --chat-template-file "$tsha" --temp "$(au_build_field "$AU_CH_BUILD" 15)" \
       --top-p "$(au_build_field "$AU_CH_BUILD" 16)" --fit off -ngl all ) > "$AU_RUN/candidate.log" 2>&1 &
@@ -941,13 +982,23 @@ au_candidate_test() { # PEOPLE CONTEXT -> the test in isolation (B3 step 10, D3.
     sleep 0.5
   done
   rc=1
-  if [ "$code" = 200 ]; then
+  why=
+  if [ "$code" = 200 ] && [ "$vsha" != - ]; then
+    why=$(au_vision_ask "$port" "$k")
+    if [ -n "$why" ]; then
+      printf 'vision fail %s\nresult fail\n' "$why" > "$AU_RUN/test.out"
+      sed 's/^/  /' "$AU_RUN/test.out"
+    else
+      au_say "  Photos: the engine takes them."
+    fi
+  fi
+  if [ "$code" = 200 ] && [ -z "$why" ]; then
     osascript -l JavaScript "$AU_TREE/common/recipe-test.js" "$AU_DATA/store/$(au_build_field "$AU_CH_BUILD" 10)" \
       "http://127.0.0.1:$port" "$k/key" "$AU_DATA/store/$ssha" > "$AU_RUN/test.out" 2>&1
     rc=$?
     sed 's/^/  /' "$AU_RUN/test.out"
     case "$(tail -n 1 "$AU_RUN/test.out")" in "result pass"*) ;; *) [ "$rc" != 0 ] || rc=1 ;; esac
-  else
+  elif [ "$code" != 200 ]; then
     au_say "  The engine did not start."
   fi
   au_candidate_stop
@@ -1442,7 +1493,8 @@ au_update_judge() { # RECIPE -> AU_J: ok, held, passed, withdrawn or change, wit
 au_update_ask() { # -> D3.6 step 1's last pre-checks, before the question, for the build au_update_judge picked for a
   # change: the engine it names must run on this macOS (the engine line's oldest macOS against the major version now, as
   # a first install judges it, B3 step 4), and each file store/ does not hold whole (au_store_has: a file that is there
-  # but has changed counts as not held, D3.6), the model and the engine archive, must still be offered by its publisher
+  # but has changed counts as not held, D3.6), the model, its vision part when the build has one (docs/plans/photos.md,
+  # section 5) and the engine archive, must still be offered by its publisher
   # as the registry names it (au_publisher_ask: a HEAD, nothing fetched; T29, T110). Otherwise the recipe is passed over
   # (AU_J passed, AU_JMOVEOFF 1) with one sentence, AU_J_SAY, and the update ends with exit 3
   local v major e_mac sha url file keep="$AU_JNAME is not updated: it keeps serving build $AU_JNOW."
@@ -1466,6 +1518,12 @@ au_update_ask() { # -> D3.6 step 1's last pre-checks, before the question, for t
     AU_J=passed AU_JMOVEOFF=1 AU_J_SAY="$(au_publisher_said "$file" "Hugging Face"), so nothing was fetched. $keep"
     return 0
   fi
+  sha=$(au_build_field "$AU_JPICK" 38) file=$(au_build_field "$AU_JPICK" 36)
+  url="$AU_MODEL_HOST/$(au_build_field "$AU_JPICK" 34)/resolve/$(au_build_field "$AU_JPICK" 35)/$file"
+  if [ "$sha" != - ] && ! au_store_has "$sha" "$(au_build_field "$AU_JPICK" 37)" && ! au_publisher_ask "$url" "$(au_build_field "$AU_JPICK" 37)" "$sha"; then
+    AU_J=passed AU_JMOVEOFF=1 AU_J_SAY="$(au_publisher_said "$file" "Hugging Face"), so nothing was fetched. $keep"
+    return 0
+  fi
   sha=$(au_build_field "$AU_JPICK" 23) file=$(au_build_field "$AU_JPICK" 21)
   url="$AU_ENGINE_HOST/$(au_build_field "$AU_JPICK" 20)/$file"
   if ! au_store_has "$sha" "$(au_build_field "$AU_JPICK" 22)" && ! au_publisher_ask "$url" "$(au_build_field "$AU_JPICK" 22)" "$sha"; then
@@ -1483,7 +1541,8 @@ au_update_ask() { # -> D3.6 step 1's last pre-checks, before the question, for t
 # while its server check is still to come.
 
 au_update_files() { # RECIPE -> AU_RP: the files of the build RECIPE serves that are changed or missing, each a word, in
-  # the order the question names them: model and engine (its archive) by size and sha256 (au_store_has), unpacked (the
+  # the order the question names them: model, vision (the model's vision part, when the build has one:
+  # docs/plans/photos.md, section 5) and engine (its archive) by size and sha256 (au_store_has), unpacked (the
   # engine's unpacked files, as the engine job checks them at every start: au_engine_whole), template, system-prompt and
   # test by sha256. Empty when every one matches, or when serving cannot be read (it names no files, and the judge
   # passes the recipe over). It reads and never writes, so a run whose files all match changes nothing (T65); the
@@ -1492,6 +1551,7 @@ au_update_files() { # RECIPE -> AU_RP: the files of the build RECIPE serves that
   au_serving_read "$1" || return 0
   au_say "Checking each file of build $AU_SV_BUILD against its sha256; the model, $(au_bytes "$AU_SV_MODEL_SIZE"), takes the longest..."
   au_store_has "$AU_SV_MODEL" "$AU_SV_MODEL_SIZE" || AU_RP+=" model"
+  [ -z "$AU_SV_VISION" ] || au_store_has "$AU_SV_VISION" "$AU_SV_VISION_SIZE" || AU_RP+=" vision"
   au_store_has "$AU_SV_ENGINE" "$AU_SV_ENGINE_SIZE" || AU_RP+=" engine"
   au_engine_whole "$AU_DATA/engines/$AU_SV_ENGINE" "$AU_SV_LIST" || AU_RP+=" unpacked"
   au_store_has "$AU_SV_TEMPLATE" || AU_RP+=" template"
@@ -1502,13 +1562,15 @@ au_update_files() { # RECIPE -> AU_RP: the files of the build RECIPE serves that
 
 au_repair_report() { # -> AU_REGOUT pointed at $AU_RUN/registry-repair.out, a one-build report in registry.js's
   # numbering (common/registry.js's header) from lines 2 to 4 of the serving read last (AU_SV_LINES): `build`, position
-  # 1, ok and -, then the build line's fields 2 to 14 as fields 5 to 17, the engine's 2 to 8 as 18 to 24 and the model's
-  # 2 to 10 as 25 to 33; then the three `raw` lines. So the repo, commit and numbered build of every address come from
-  # serving alone. The caller points AU_REGOUT back at the tree's report
-  local f="$AU_RUN/registry-repair.out" b e m
+  # 1, ok and -, then the build line's fields 2 to 14 as fields 5 to 17, the engine's 2 to 8 as 18 to 24, the model's
+  # 2 to 10 as 25 to 33, and the build line's 15 to 21, its vision part, as 34 to 40, or seven `-` for a line of 14 fields
+  # (docs/plans/photos.md, section 5); then the three `raw` lines. So the repo, commit and numbered build of every
+  # address come from serving alone. The caller points AU_REGOUT back at the tree's report
+  local f="$AU_RUN/registry-repair.out" b e m v=-$AU_T-$AU_T-$AU_T-$AU_T-$AU_T-$AU_T-
   b=$(printf '%s\n' "${AU_SV_LINES[1]}" | cut -f2-14) e=$(printf '%s\n' "${AU_SV_LINES[2]}" | cut -f2-8)
   m=$(printf '%s\n' "${AU_SV_LINES[3]}" | cut -f2-10)
-  { printf 'build\t1\tok\t-\t%s\t%s\t%s\n' "$b" "$e" "$m"
+  [ -z "$AU_SV_VISION" ] || v=$(printf '%s\n' "${AU_SV_LINES[1]}" | cut -f15-21)
+  { printf 'build\t1\tok\t-\t%s\t%s\t%s\t%s\n' "$b" "$e" "$m" "$v"
     printf 'raw\t%s\tbuild\t%s\n' "$AU_SV_BUILD" "${AU_SV_LINES[1]}"
     printf 'raw\t%s\tengine\t%s\n' "$AU_SV_BUILD" "${AU_SV_LINES[2]}"
     printf 'raw\t%s\tmodel\t%s\n' "$AU_SV_BUILD" "${AU_SV_LINES[3]}"; } > "$f" || return 1
@@ -1516,15 +1578,21 @@ au_repair_report() { # -> AU_REGOUT pointed at $AU_RUN/registry-repair.out, a on
 }
 
 au_repair_download() { # -> AU_RP_DL, the bytes the repair still fetches, from the serving read last: the model's size
-  # less any part of it already down (store/<sha256>.part), when it is changed or missing, and the engine's archive when
-  # it is. The changed model still counts as held: the engine maps it until it restarts, so deleting it frees nothing
-  # until then
+  # less any part of it already down (store/<sha256>.part), when it is changed or missing, the same for its vision part
+  # (docs/plans/photos.md, section 5), and the engine's archive when it is. The changed model still counts as held: the
+  # engine maps it until it restarts, so deleting it frees nothing until then
   local p=0
   AU_RP_DL=0
   case " $AU_RP " in *" model "*)
     [ ! -f "$AU_DATA/store/$AU_SV_MODEL.part" ] || p=$(au_size "$AU_DATA/store/$AU_SV_MODEL.part")
     [[ $p =~ $AU_RE_SIZE ]] || p=0
     [ "$p" -ge "$AU_SV_MODEL_SIZE" ] || AU_RP_DL=$((AU_SV_MODEL_SIZE - p)) ;;
+  esac
+  case " $AU_RP " in *" vision "*)
+    p=0
+    [ ! -f "$AU_DATA/store/$AU_SV_VISION.part" ] || p=$(au_size "$AU_DATA/store/$AU_SV_VISION.part")
+    [[ $p =~ $AU_RE_SIZE ]] || p=0
+    [ "$p" -ge "$AU_SV_VISION_SIZE" ] || AU_RP_DL=$((AU_RP_DL + AU_SV_VISION_SIZE - p)) ;;
   esac
   case " $AU_RP " in *" engine "*) AU_RP_DL=$((AU_RP_DL + AU_SV_ENGINE_SIZE)) ;; esac
 }
@@ -1547,8 +1615,9 @@ au_repair_room() { # RECIPE -> 0 when C6's disk rule leaves room for AU_RP_DL wi
 au_repair_ask() { # RECIPE -> 0 when the repair can be asked; 1 with AU_RP_SAY, nothing deleted or fetched, when it is
   # passed over before the question, as for any download (D3.6 step 1, D3.10): the tree's report has the build on raw
   # lines other than serving's (the registry contradicts itself); a changed template, system prompt or test is in no
-  # assets/ of this tree (au_update_assets); the publisher's HEAD refuses a changed model or archive (au_publisher_ask);
-  # or the download fails C6's disk rule with the disk as it is (au_repair_room). serving is read again first; AU_REGOUT
+  # assets/ of this tree (au_update_assets); the publisher's HEAD refuses a changed model, vision part or archive
+  # (au_publisher_ask); or the download fails C6's disk rule with the disk as it is (au_repair_room). serving is read
+  # again first; AU_REGOUT
   # is the tree's report on entry and on return. AU_RP_GONE is 1 once the publisher no longer offers the file as the
   # registry names it (gone, size or sha: a paste cannot fetch it either), and not after unreached, none or another
   # code, after which a paste may well work (docs/plans/withdrawn.md, section 4)
@@ -1576,6 +1645,14 @@ au_repair_ask() { # RECIPE -> 0 when the repair can be asked; 1 with AU_RP_SAY, 
       return 1
     fi ;;
   esac
+  case " $AU_RP " in *" vision "*)
+    url="$AU_MODEL_HOST/$AU_SV_VISION_REPO/resolve/$AU_SV_VISION_COMMIT/$AU_SV_VISION_FILE"
+    if ! au_publisher_ask "$url" "$AU_SV_VISION_SIZE" "$AU_SV_VISION"; then
+      case "$AU_PUB_WHY" in gone|size|sha) AU_RP_GONE=1 ;; esac
+      AU_REGOUT=$tree AU_RP_SAY="$(au_publisher_said "$AU_SV_VISION_FILE" "Hugging Face"), so it cannot be fetched again. $keep"
+      return 1
+    fi ;;
+  esac
   case " $AU_RP " in *" engine "*)
     file=$(au_build_field "$AU_SV_BUILD" 21) url="$AU_ENGINE_HOST/$(au_build_field "$AU_SV_BUILD" 20)/$(au_build_field "$AU_SV_BUILD" 21)"
     if ! au_publisher_ask "$url" "$AU_SV_ENGINE_SIZE" "$AU_SV_ENGINE"; then
@@ -1590,8 +1667,8 @@ au_repair_ask() { # RECIPE -> 0 when the repair can be asked; 1 with AU_RP_SAY, 
 }
 
 au_repair_lines() { # [first] -> the question's lines for a repair (D3.6, "The question"), from the serving read last:
-  # each file, changed or missing, and what fetching it again takes: the model's size, from its publisher; the
-  # archive's, from GitHub; the template, system prompt or test from this version of Auster; an engine whose archive
+  # each file, changed or missing, and what fetching it again takes: the model's size, from its publisher, and its
+  # vision part's in the same form (docs/plans/photos.md, section 5); the archive's, from GitHub; the template, system prompt or test from this version of Auster; an engine whose archive
   # still matches is unpacked again with nothing fetched. With first (a change of setting or of build), they have a line
   # of their own saying why they come first
   local w how mrepo p=0
@@ -1611,6 +1688,15 @@ au_repair_lines() { # [first] -> the question's lines for a repair (D3.6, "The q
           au_say "              the model $AU_SV_MODEL_FILE, which $how: $(au_bytes $((AU_SV_MODEL_SIZE - p))) of its $(au_bytes "$AU_SV_MODEL_SIZE") still to fetch from Hugging Face ($mrepo)"
         else
           au_say "              the model $AU_SV_MODEL_FILE, which $how: $(au_bytes "$AU_SV_MODEL_SIZE") from Hugging Face ($mrepo)"
+        fi ;;
+      vision)
+        how="has changed"; [ -e "$AU_DATA/store/$AU_SV_VISION" ] || how="is missing"
+        p=0
+        [ ! -f "$AU_DATA/store/$AU_SV_VISION.part" ] || p=$(au_size "$AU_DATA/store/$AU_SV_VISION.part")
+        if [[ $p =~ ^[1-9][0-9]*$ ]] && [ "$p" -lt "$AU_SV_VISION_SIZE" ]; then
+          au_say "              the model's vision part $AU_SV_VISION_FILE, which $how: $(au_bytes $((AU_SV_VISION_SIZE - p))) of its $(au_bytes "$AU_SV_VISION_SIZE") still to fetch from Hugging Face ($AU_SV_VISION_REPO)"
+        else
+          au_say "              the model's vision part $AU_SV_VISION_FILE, which $how: $(au_bytes "$AU_SV_VISION_SIZE") from Hugging Face ($AU_SV_VISION_REPO)"
         fi ;;
       engine)
         how="has changed"; [ -e "$AU_DATA/store/$AU_SV_ENGINE" ] || how="is missing"
@@ -1653,6 +1739,7 @@ au_repair() { # RECIPE -> D3.6, "After the yes", for a repair: steps 7 to 9 for 
   [ "$AU_MAC" != ok ] || AU_AWAKE=${AU_MAC_LINES[6]#keep-awake"$AU_T"}
   au_say "Putting back the files of build $AU_CH_BUILD, which this Mac serves..."
   case " $AU_RP " in *" model "*) au_step7_model || rc=1 ;; esac
+  case " $AU_RP " in *" vision "*) [ "$rc" = 1 ] || au_step7_model vision || rc=1 ;; esac
   [ "$rc" = 1 ] || au_step8_assets || rc=1
   [ "$rc" = 1 ] || au_step9_engine || rc=1
   AU_REPAIRING=0 AU_REGOUT=$tree
@@ -1728,7 +1815,7 @@ au_update_question() { # -> 0 on a yes, 1 on a no (D3.6 step 2), for the recipe 
   # all that changes (AU_JK repair), and in a change of setting or of build a line of their own, with what comes first;
   # a changed file the chosen build shares is fetched once, so the build's download leaves it out. Nothing has been
   # fetched, and nothing is written whatever the answer
-  local file= repo= parts= l n=0 m_sha e_sha dl=${AU_JDL:-0}
+  local file= repo= parts= l n=0 m_sha e_sha v_sha dl=${AU_JDL:-0}
   [ -z "$AU_RP" ] || au_serving_read "$AU_RP_RECIPE"
   au_say ""
   if [ "$AU_JK" = build ]; then
@@ -1760,9 +1847,11 @@ au_update_question() { # -> 0 on a yes, 1 on a no (D3.6 step 2), for the recipe 
     elif [ "$AU_JK" = setting ]; then
       au_say "  Download    Nothing: it is the build this Mac serves, with its files already here."
     else
-      m_sha=$(au_build_field "$AU_JPICK" 30) e_sha=$(au_build_field "$AU_JPICK" 23)
+      m_sha=$(au_build_field "$AU_JPICK" 30) e_sha=$(au_build_field "$AU_JPICK" 23) v_sha=$(au_build_field "$AU_JPICK" 38)
+      [ "$v_sha" != - ] || v_sha=
       if [ -n "$AU_RP" ]; then   # what the repair fetches first is fetched once (D3.6, "When the run moves the recipe")
         case " $AU_RP " in *" model "*) if [ "$m_sha" = "$AU_SV_MODEL" ]; then [ -f "$AU_DATA/store/$m_sha" ] || dl=$((dl - AU_SV_MODEL_SIZE)); m_sha=; fi ;; esac
+        case " $AU_RP " in *" vision "*) if [ "$v_sha" = "$AU_SV_VISION" ]; then [ -f "$AU_DATA/store/$v_sha" ] || dl=$((dl - AU_SV_VISION_SIZE)); v_sha=; fi ;; esac
         case " $AU_RP " in *" engine "*) if [ "$e_sha" = "$AU_SV_ENGINE" ]; then [ -f "$AU_DATA/store/$e_sha" ] || dl=$((dl - AU_SV_ENGINE_SIZE)); e_sha=; fi ;; esac
         [ "$dl" -ge 0 ] || dl=0
       fi
@@ -1770,6 +1859,10 @@ au_update_question() { # -> 0 on a yes, 1 on a no (D3.6 step 2), for the recipe 
         au_say "  Download    Nothing: the files it needs are already on this Mac."
       else
         [ -z "$m_sha" ] || [ -f "$AU_DATA/store/$m_sha" ] || parts="$file from Hugging Face ($repo)"
+        if [ -n "$v_sha" ] && [ ! -f "$AU_DATA/store/$v_sha" ]; then   # its vision part (docs/plans/photos.md, section 5)
+          if [ -n "$parts" ]; then parts+=", and its vision part $(au_build_field "$AU_JPICK" 36) ($(au_build_field "$AU_JPICK" 34))"
+          else parts="the model's vision part $(au_build_field "$AU_JPICK" 36) from Hugging Face ($(au_build_field "$AU_JPICK" 34))"; fi
+        fi
         [ -z "$e_sha" ] || [ -f "$AU_DATA/store/$e_sha" ] || parts+="${parts:+, and }the engine $(au_build_field "$AU_JPICK" 20) from GitHub"
         au_say "  Download    $(au_bytes "$dl")${parts:+: $parts}."
       fi
@@ -1928,6 +2021,7 @@ au_update_build() { # RECIPE -> D3.6 step 3 for the build au_update_judge picked
   AU_AWAKE=no
   [ "$AU_MAC" != ok ] || AU_AWAKE=${AU_MAC_LINES[6]#keep-awake"$AU_T"}
   au_step7_model || { au_say "$AU_JNAME is not updated: it keeps serving build $AU_JNOW."; return 1; }
+  au_step7_model vision || { au_say "$AU_JNAME is not updated: it keeps serving build $AU_JNOW."; return 1; }
   au_step8_assets || { au_say "$AU_JNAME is not updated: it keeps serving build $AU_JNOW."; return 1; }
   au_step9_engine || { au_say "$AU_JNAME is not updated: it keeps serving build $AU_JNOW."; return 1; }
   au_update_test "$r" "$way"
@@ -2594,6 +2688,7 @@ au_main() {
   fi
   au_step6_question
   au_step7_model
+  au_step7_model vision
   au_step8_assets
   au_step9_engine
   au_step10_test

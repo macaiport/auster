@@ -1,0 +1,3 @@
+# file: common/auster
+# the writer giving eleven fields to a build without a part: an empty eleventh field
+s/"\$AU_SV_TEST" "\${AU_SV_VISION:+\$AU_T\$AU_SV_VISION}"/"$AU_SV_TEST" "$AU_T$AU_SV_VISION"/

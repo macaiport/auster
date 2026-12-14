@@ -5,23 +5,24 @@
 # fails every path that way; another verb or an option is not answered. Then: a first install asks `tmutil
 # addexclusion` once for exactly the data root's store/ and engines/ (not the data root, not builds/), and once, in a
 # call of its own, for the front door's folder under its temporary name, .door.new.<pid>; its question shows section
-# 5's Backups line with the model's and the archive's size. A second paste, `install.sh update` and `auster people`
-# each ask again, once for store/ and engines/ and once for door/; `install.sh --check` asks nothing and its question
-# still shows section 5's line; a run refused for a held lock, and one refused for a record of a newer format, ask
-# nothing. With STUB_TMUTIL_FAIL=1, an update, a second paste and `auster people` each say section 4's sentence once,
-# straight after step 3, and go on to exit 0, with no path and none of tmutil's output on screen. A restored Mac:
-# store/ and engines/ deleted whole after the install; an update makes both again and asks for them, names the model,
-# the engine's archive, its unpacked files, the template, the system prompt and the test in its question, and on a yes
-# fetches the model and the archive, unpacks the engine, passes its server check through the front door, exit 0. Last,
-# after `auster remove`, a first install whose tmutil fails for store/ and engines/ (STUB_CMD_DIR): its question shows
-# section 4's line with "about" and the size, never section 5's, and it goes on to its end, exit 0, with no path and
-# none of tmutil's output on screen. And after another `auster remove`, a first install whose tmutil fails for every
-# path (STUB_TMUTIL_FAIL=1): the front door's folder cannot be left out, so no key is written: the install stops at
-# that step, exit 5, saying why, with no door/ and no .door.new.* left (front-door.md, section 9a: left out of Time
-# Machine before any key is written into it).
+# 5's Backups line with the model's and the archive's size, and the vision part's too for a build that has one
+# (--check on a Mac where order 1 does not fit, offered $IBV: docs/plans/photos.md, section 5). A second paste,
+# `install.sh update` and `auster people` each ask again, once for store/ and engines/ and once for door/; `install.sh
+# --check` asks nothing and its question still shows section 5's line; a run refused for a held lock, and one refused
+# for a record of a newer format, ask nothing. With STUB_TMUTIL_FAIL=1, an update, a second paste and `auster people`
+# each say section 4's sentence once, straight after step 3, and go on to exit 0, with no path and none of tmutil's
+# output on screen. A restored Mac: store/ and engines/ deleted whole after the install; an update makes both again and
+# asks for them, names the model, the engine's archive, its unpacked files, the template, the system prompt and the test
+# in its question, and on a yes fetches the model and the archive, unpacks the engine, passes its server check through
+# the front door, exit 0. Last, after `auster remove`, a first install whose tmutil fails for store/ and engines/
+# (STUB_CMD_DIR): its question shows section 4's line with "about" and the size, never section 5's, and it goes on to
+# its end, exit 0, with no path and none of tmutil's output on screen. And after another `auster remove`, a first
+# install whose tmutil fails for every path (STUB_TMUTIL_FAIL=1): the front door's folder cannot be left out, so no key
+# is written: the install stops at that step, exit 5, saying why, with no door/ and no .door.new.* left (front-door.md,
+# section 9a: left out of Time Machine before any key is written into it).
 # Mutants: tests/mutants/T135a (leave out the whole data root), T135b (stop the run when tmutil fails), T135c (ask only
 # when this run made a folder), T135d (ask before the folders exist), T135e (print tmutil's own output), T135f (ask in
-# --check too), T135g (section 5's line when the call failed).
+# --check too), T135g (section 5's line when the call failed), T135h (the part left out of the Backups figure).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -96,6 +97,13 @@ mark; run_install '' --check "$IR"
 same "$RC" 0 "install.sh --check: exit 0"
 same "$(asked)" "" "  ...asks tmutil nothing"
 section5 "  --check"
+install_registry "$W/registry-v.tsv" v0.1.0 "$IB1" "$IBV" "$IB2"
+install_tree "$W/registry-v.tsv"
+mark; AU_GPU_MIB=27648 AU_RAM_BYTES=38654705664 run_install '' --check "$IR"
+install_tree "$FX/registry.tsv"
+same "$RC" 0 "install.sh --check, offered a build with a vision part: exit 0"
+says "  Backups     Time Machine leaves out the model and the engine ($(commas $((2040 + 1050 + E))) bytes): a Mac restored from a backup" \
+  "  ...its Backups figure counts the model, the vision part and the archive"
 
 # --- refused at the lock, or for a newer record: nothing asked
 sleep 300 & live=$!

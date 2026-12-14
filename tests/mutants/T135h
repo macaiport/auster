@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the part left out of the Backups figure: the model's size and the archive's alone
+s/^  tm=\$(au_bytes \$((\$(au_build_field "\$AU_CH_BUILD" 29) + vsize + /  tm=$(au_bytes $(($(au_build_field "$AU_CH_BUILD" 29) + /

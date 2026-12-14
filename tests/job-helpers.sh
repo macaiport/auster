@@ -19,8 +19,9 @@
 #   speed_set SPEED     serving's launch line with that speed
 #   serving_put BUILD MODEL PEOPLE CONTEXT [SPEED]  builds/<recipe>/serving for that build, its lines from
 #                       the fixture registry, the installed engine's list, and its template and model (a stand-in, A or B)
-#                       put in store/ when it lacks them, so that the build in use is whole (an update checks every file of
-#                       it, D3.6, U6's third part)
+#                       put in store/ when it lacks them, and its vision part (stand-in V) for a build that has one
+#                       ($IBV: docs/plans/photos.md, section 4), so that the build in use is whole (an update checks every
+#                       file of it, D3.6, U6's third part)
 #   notes / last_note   how many notifications the stub notifier has had / the sentence of the last one
 # and for the notification of an update waiting (U7: T5's, T19's and T35's notification clauses, T20, T37):
 #   release_says VERSION   release's CHANGELOG.md names VERSION (of 2026-12-01) and its registry.tsv is install_registry's
@@ -134,7 +135,7 @@ speed_set() {
 }
 
 serving_put() {
-  local s="$DATA/builds/$IR/serving" bl el ml list tsha f msha
+  local s="$DATA/builds/$IR/serving" bl el ml list tsha f msha vsha
   bl=$(grep "^build	$1	" "$FX/registry.tsv"); el=$(grep "^engine	$IE	" "$FX/registry.tsv"); ml=$(grep "^model	$2	" "$FX/registry.tsv")
   list=$(sed -n 5p "$W/pristine/builds/$IR/serving" | cut -f5)
   tsha=$(printf '%s\n' "$bl" | cut -f5)
@@ -146,6 +147,8 @@ serving_put() {
   msha=$(printf '%s\n' "$ml" | cut -f7)
   case "$2" in "$IMA") f=standin-a.gguf ;; "$IMB") f=standin-b.gguf ;; *) f= ;; esac
   if [ -n "$f" ] && [ ! -e "$DATA/store/$msha" ]; then cp "$FX/models/$f" "$DATA/store/$msha"; chmod 444 "$DATA/store/$msha"; fi
+  vsha=$(printf '%s\n' "$bl" | cut -f19)
+  if [ "$vsha" = "$SV" ] && [ ! -e "$DATA/store/$SV" ]; then cp "$FX/models/standin-v.gguf" "$DATA/store/$SV"; chmod 444 "$DATA/store/$SV"; fi
   printf 'auster-descriptor 1\n%s\n%s\n%s\nlaunch\t%s\t%s\t8484\t%s\t%s\n' "$bl" "$el" "$ml" "$3" "$4" "$list" "${5:-36.9}" > "$s"
 }
 

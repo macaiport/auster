@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the question left out: a build with a part goes to the recipe's test without asking /props
+s/^  if \[ "\$code" = 200 \] && \[ "\$vsha" != - \]; then$/  if false; then/

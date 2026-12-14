@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the part left out of the download's size: the question counts the model and the engine alone
+/^  \[ "\$v_sha" = - \] || \[ -f "\$AU_DATA\/store\/\$v_sha" \] || n=\$((n + \$(au_build_field "\$AU_CH_BUILD" 37)))$/d

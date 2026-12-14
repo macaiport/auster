@@ -31,7 +31,8 @@
 #   2. reads serving after the wait, every field matched against its pattern (A3, A5);
 #   3. checks door/engine.keys and reads the engine's port from door/ports: `keys`;
 #   4. checks the engine's files against its list, and the template and the system prompt against their
-#      sha256s in the build line (AD13): `engine-hash`. An unreadable serving is `engine-hash` too;
+#      sha256s in the build line (AD13), and that the model and its vision part are there (docs/plans/photos.md,
+#      section 6): `engine-hash`. An unreadable serving is `engine-hash` too;
 #   5. finds the home address (BD9) by walking the Mac's Wi-Fi and wired ports (docs/plans/home-network.md):
 #      `no-network` when no port has an address, `not-home` when none is on the home network. While builds/network
 #      sets the rule `any` (`auster network --any`), a Mac that is not on its home network takes the first port with
@@ -147,8 +148,11 @@ paused_live() { # -> 0 while builds/paused names a process of this boot that is 
 
 read_serving() { # FILE -> the descriptor (A5), every field matched, or 1. Five lines: `auster-descriptor 1`,
   # the build, engine and model lines as the registry has them (a trailing field this version does not know
-  # is kept and not read, A3), and the launch line
+  # is kept and not read, A3), and the launch line. The build line grows by A3's rule (docs/plans/photos.md,
+  # section 4): of 14 fields it has no vision part; of 21 or more, fields 15 to 21 are the model's vision part, each
+  # matched as the model line's, whose sha256 is read into vision, or all seven `-` for none; 15 to 20 do not read
   local f=$1 l lines=()
+  vision=
   [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 8192 ] || return 1
   [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
   while IFS= read -r l; do [ ${#l} -le 1000 ] || return 1; lines+=("$l"); done < "$f"
@@ -159,6 +163,14 @@ read_serving() { # FILE -> the descriptor (A5), every field matched, or 1. Five 
   [[ ${F[4]} =~ $RE_SHA ]] && [[ ${F[5]} =~ $RE_SHA ]] && [[ ${F[6]} =~ $RE_SHA ]] || return 1
   [[ ${F[7]} =~ $RE_NUM ]] && [[ ${F[8]} =~ $RE_NUM ]] && [[ ${F[9]} =~ $RE_NUM ]] && [[ ${F[10]} =~ $RE_NUM ]] || return 1
   [[ ${F[11]} =~ $RE_UNIT ]] && [[ ${F[12]} =~ $RE_UNIT ]] && [[ ${F[13]} =~ $RE_LABEL ]] || return 1
+  [ "${#F[@]}" -eq 14 ] || [ "${#F[@]}" -ge 21 ] || return 1
+  if [ "${#F[@]}" -ge 21 ] && ! { [ "${F[14]}" = - ] && [ "${F[15]}" = - ] && [ "${F[16]}" = - ] && [ "${F[17]}" = - ] &&
+       [ "${F[18]}" = - ] && [ "${F[19]}" = - ] && [ "${F[20]}" = - ]; }; then
+    [[ ${F[14]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$ ]] && [[ ${F[15]} =~ ^[0-9a-f]{40}$ ]] || return 1
+    [[ ${F[16]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.gguf$ ]] && [[ ${F[17]} =~ $RE_SIZE ]] && [[ ${F[18]} =~ $RE_SHA ]] || return 1
+    [[ ${F[19]} =~ ^[a-z0-9.-]{2,30}$ ]] && [[ ${F[20]} =~ ^(publisher|endorsed|third-party)$ ]] || return 1
+    vision=${F[18]}
+  fi
   build=${F[1]} b_engine=${F[2]} b_model=${F[3]} template=${F[4]} system=${F[5]} temp=${F[11]} topp=${F[12]}
   split "${lines[2]}"
   [ "${#F[@]}" -ge 8 ] && [ "${F[0]}" = engine ] && [ "${F[1]}" = "$b_engine" ] && [ "${F[2]}" = macos-arm64 ] || return 1
@@ -344,6 +356,9 @@ program=$(printf '%s\n' "$listing" | awk -F'\t' '$2 != "link" && ($1 == "llama-s
   fault engine-hash "the engine holds no single program named llama-server."
 [ "$(sha "$DATA/store/$template")" = "$template" ] || fault engine-hash "the template is not the one the build names."
 [ "$(sha "$DATA/store/$system")" = "$system" ] || fault engine-hash "the system prompt is not the one the build names."
+# The model and its vision part (docs/plans/photos.md, section 6): each there as a regular file, not hashed here
+[ -f "$DATA/store/$model" ] || fault engine-hash "the model is missing."
+[ -z "$vision" ] || [ -f "$DATA/store/$vision" ] || fault engine-hash "the model's vision part is missing."
 
 # 5. The home address (BD9): a hardware port, never a tunnel, whose IPv4 address is private and whose own
 # router has the hardware address recorded in builds/mac. Under the rule `any` (builds/network, read here at each
@@ -362,17 +377,20 @@ start_record starting "$ADDR"
 # which the engine replaces below.
 if mac_read && [ "$MAC_AWAKE" = yes ]; then caffeinate -i -w $$ > /dev/null 2>&1 & fi
 
-# 8. The UI config, by JSON.stringify with two keys (B4): the system prompt, and customJson, which the chat page merges
-# into each request after its own tools, so that it sends none and never asks to run one (docs/phase-2.md, section 16).
-# Then the engine, with an empty environment, its working folder store/, every path relative to it, and options no
-# registry field can change.
+# 8. The UI config, by JSON.stringify with three keys (B4): the system prompt, customJson, which the chat page merges
+# into each request after its own tools, so that it sends none and never asks to run one (docs/phase-2.md, section 16),
+# and maxImageMPixels, the number 1, so that the page shrinks a photo to a megapixel before it sends it
+# (docs/plans/photos.md, section 7), for every build. Then the engine, with an empty environment, its working folder
+# store/, every path relative to it, and options no registry field can change; a build with a vision part gets
+# `--mmproj` and its sha256 straight after `-m` (docs/plans/photos.md, section 6), held in an array, which bash 3.2
+# under set -u takes as unset when empty.
 osascript -l JavaScript -e '
 function run(a) {
   var d = $.NSData.dataWithContentsOfFile(a[0]);
   if (d.isNil()) return "";
   var s = $.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding);
   if (s.isNil()) return "";
-  return JSON.stringify({ systemMessage: ObjC.unwrap(s), customJson: "{\"tools\":[]}" });
+  return JSON.stringify({ systemMessage: ObjC.unwrap(s), customJson: "{\"tools\":[]}", maxImageMPixels: 1 });
 }' "$DATA/store/$system" > "$B/.ui-config.new.$$" 2>/dev/null
 case "$(head -c 18 "$B/.ui-config.new.$$" 2>/dev/null)" in
   '{"systemMessage":"') mv -f "$B/.ui-config.new.$$" "$B/ui-config.json" ;;
@@ -380,8 +398,10 @@ case "$(head -c 18 "$B/.ui-config.new.$$" 2>/dev/null)" in
 esac
 cors="http://127.0.0.1:$EPORT"   # its own loopback origin alone: the front door strips Origin (front-door.md, section 9a)
 cd "$DATA/store" || fault engine-hash "store/ cannot be entered."
+vis=()
+[ -z "$vision" ] || vis=(--mmproj "$vision")
 say "starting build $build on 127.0.0.1, port $EPORT, behind the front door at $ADDR"
-exec env -i PATH="$ENGINE_PATH" "$root/$program" -m "$model" --alias "$build" \
+exec env -i PATH="$ENGINE_PATH" "$root/$program" -m "$model" ${vis[@]+"${vis[@]}"} --alias "$build" \
   -c $((people * context)) -np "$people" --host 127.0.0.1 --port "$EPORT" \
   --api-key-file ../door/engine.keys --offline --no-slots --no-webui-mcp-proxy --cors-origins "$cors" \
   --jinja --chat-template-file "$template" --ui-config-file "../builds/$recipe/ui-config.json" \

@@ -1,0 +1,4 @@
+# file: common/driver.sh
+# the address taken from the tree: at a repair, the part's repository and commit read from the tree's report, not serving's
+/^  sha=\$(au_build_field "\$AU_CH_BUILD" \$((at + 4)))$/a\
+  [ "$at" = 26 ] || [ "$AU_REPAIRING" = 0 ] || { repo=$(AU_REGOUT=$tree au_build_field "$AU_CH_BUILD" 34); commit=$(AU_REGOUT=$tree au_build_field "$AU_CH_BUILD" 35); }

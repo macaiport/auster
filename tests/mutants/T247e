@@ -1,0 +1,4 @@
+# file: common/driver.sh
+# the part left writable in store/
+/^  au_store_put "\$AU_DATA\/store\/\$sha\.part" "\$sha" || { au_fail "\$what could not be put in place\."; return 1; }$/a\
+  [ "$at" = 26 ] || chmod 644 "$AU_DATA/store/$sha"

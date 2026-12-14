@@ -239,9 +239,12 @@ _auu_nl_end() { local PATH=/usr/bin:/bin:/usr/sbin:/sbin; [ "$(tail -c 1 "$1" 2>
 # build, engine and model lines as the registry has them, each known field matched whole and any field after the
 # last one known kept and not read, the build's engine and model being those lines' own; and the launch line,
 # exactly six fields: people (1 to 64), context per person (1 to 1,048,576), port (1 to 65,535), the sha256 of the
-# engine's file list, and the writing speed
+# engine's file list, and the writing speed. The build line grows by A3's rule (docs/plans/photos.md, section 4): of 14
+# fields no vision part; of 21 or more, fields 15 to 21 the part, each matched, whose sha256 is read into _AUU_D_VISION
+# (the eleventh field of its `desc` line), or all seven `-` for none, which leaves it empty; 15 to 20 do not read
 _auu_desc() {
   local PATH=/usr/bin:/bin:/usr/sbin:/sbin f=$1 l n=0 be bm s lines=()
+  _AUU_D_VISION=
   [ -f "$f" ] && [ ! -L "$f" ] || return 1
   _auu_format "$f" auster-descriptor || return $?
   s=$(stat -f %z "$f" 2>/dev/null) && [[ $s =~ $_AUU_SIZE ]] && [ "$s" -le 8192 ] && _auu_nl_end "$f" || return 1
@@ -257,6 +260,14 @@ _auu_desc() {
   [[ ${_AUU_S[4]} =~ $_AUU_SHA ]] && [[ ${_AUU_S[5]} =~ $_AUU_SHA ]] && [[ ${_AUU_S[6]} =~ $_AUU_SHA ]] || return 1
   [[ ${_AUU_S[7]} =~ $_AUU_NUM ]] && [[ ${_AUU_S[8]} =~ $_AUU_NUM ]] && [[ ${_AUU_S[9]} =~ $_AUU_NUM ]] && [[ ${_AUU_S[10]} =~ $_AUU_NUM ]] || return 1
   [[ ${_AUU_S[11]} =~ $_AUU_UNIT ]] && [[ ${_AUU_S[12]} =~ $_AUU_UNIT ]] && [[ ${_AUU_S[13]} =~ ^[a-z][a-z0-9-]{1,40}$ ]] || return 1
+  [ "${#_AUU_S[@]}" -eq 14 ] || [ "${#_AUU_S[@]}" -ge 21 ] || return 1
+  if [ "${#_AUU_S[@]}" -ge 21 ] && ! { [ "${_AUU_S[14]}" = - ] && [ "${_AUU_S[15]}" = - ] && [ "${_AUU_S[16]}" = - ] &&
+       [ "${_AUU_S[17]}" = - ] && [ "${_AUU_S[18]}" = - ] && [ "${_AUU_S[19]}" = - ] && [ "${_AUU_S[20]}" = - ]; }; then
+    [[ ${_AUU_S[14]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$ ]] && [[ ${_AUU_S[15]} =~ ^[0-9a-f]{40}$ ]] || return 1
+    [[ ${_AUU_S[16]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.gguf$ ]] && [[ ${_AUU_S[17]} =~ $_AUU_SIZE ]] && [[ ${_AUU_S[18]} =~ $_AUU_SHA ]] || return 1
+    [[ ${_AUU_S[19]} =~ ^[a-z0-9.-]{2,30}$ ]] && [[ ${_AUU_S[20]} =~ ^(publisher|endorsed|third-party)$ ]] || return 1
+    _AUU_D_VISION=${_AUU_S[18]}
+  fi
   _AUU_D_BUILD=${_AUU_S[1]} _AUU_D_TEMPLATE=${_AUU_S[4]} _AUU_D_SYSTEM=${_AUU_S[5]} _AUU_D_TEST=${_AUU_S[6]} be=${_AUU_S[2]} bm=${_AUU_S[3]}
   _auu_split "${lines[2]}"
   [ "${#_AUU_S[@]}" -ge 8 ] && [ "${_AUU_S[0]}" = engine ] && [ "${_AUU_S[1]}" = "$be" ] && [ "${_AUU_S[2]}" = macos-arm64 ] || return 1
@@ -543,8 +554,8 @@ _auu_holdings() { # OUT -> the disk holdings in capability-lib.js's form (`auste
       r=${r##*/}
       [[ $r =~ $_AUU_RECIPE ]] || continue
       if [ "$kind" = serving ]; then _auu_desc "$f" || return 1; else _auu_entry "$f" && [[ $date =~ $_AUU_DATE ]] || return 1; fi
-      printf 'desc\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$r" "$kind" "$date" "$_AUU_D_BUILD" "$_AUU_D_ENGINE" \
-        "$_AUU_D_MODEL" "$_AUU_D_TEMPLATE" "$_AUU_D_SYSTEM" "$_AUU_D_TEST"
+      printf 'desc\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s%s\n' "$r" "$kind" "$date" "$_AUU_D_BUILD" "$_AUU_D_ENGINE" \
+        "$_AUU_D_MODEL" "$_AUU_D_TEMPLATE" "$_AUU_D_SYSTEM" "$_AUU_D_TEST" "${_AUU_D_VISION:+$_AUU_T$_AUU_D_VISION}"
     done
   } > "$1"
 }

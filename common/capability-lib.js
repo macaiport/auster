@@ -85,10 +85,13 @@
 //   partial<TAB><sha256><TAB><bytes>                   bytes of an unfinished download already on disk
 //   desc<TAB><recipe id><TAB><serving|kept|failed><TAB><date or -><TAB><build id><TAB><engine sha256>
 //       <TAB><model sha256><TAB><template sha256><TAB><system prompt sha256><TAB><test sha256>
+//       [<TAB><vision part sha256>]
 //
 // One `desc` line for every descriptor of every recipe: its date (the one in its file name, UTC,
 // 2026-11-26T15:04:05Z; `-` for `serving`) and the sha256s from its build, engine and model lines. A
-// descriptor names store/ of all five and engines/ of the engine. Any line out of form refuses the whole.
+// descriptor names store/ of all five and engines/ of the engine, and store/ of its model's vision part, the eleventh
+// field, which a build with one has and a build without has not (docs/plans/photos.md, section 5). Any line out of
+// form refuses the whole.
 //
 // ---------------------------------------------------------------------------------------------------
 // The rules.
@@ -347,26 +350,32 @@ function auCapParseDisk(bytes, big) { // -> { ok, files: { path: bytes }, partia
         !out.files.hasOwnProperty(f[1])) out.files[f[1]] = parseInt(f[2], 10);
     else if (f[0] === 'partial' && f.length === 3 && AU_CAP_SHA.test(f[1]) && AU_CAP_FIGURE.test(f[2]) &&
         !out.partial.hasOwnProperty(f[1])) out.partial[f[1]] = parseInt(f[2], 10);
-    else if (f[0] === 'desc' && f.length === 10 && AU_REG_PATTERNS.recipeId.test(f[1]) && /^(serving|kept|failed)$/.test(f[2]) &&
+    else if (f[0] === 'desc' && (f.length === 10 || f.length === 11) && AU_REG_PATTERNS.recipeId.test(f[1]) && /^(serving|kept|failed)$/.test(f[2]) &&
         (f[2] === 'serving' ? f[3] === '-' : AU_CAP_DATE.test(f[3])) && AU_REG_PATTERNS.buildId.test(f[4]) &&
         f.slice(5).every(function (s) { return AU_CAP_SHA.test(s); }))
-      out.descs.push({ recipe: f[1], kind: f[2], date: f[3], build: f[4], files: auCapFilesOf(f[5], f[6], f[7], f[8], f[9]) });
+      out.descs.push({ recipe: f[1], kind: f[2], date: f[3], build: f[4], files: auCapFilesOf(f[5], f[6], f[7], f[8], f[9], f[10]) });
     else return bad;
   }
   return out;
 }
 
-function auCapFilesOf(engine, model, template, systemPrompt, test) { // what a descriptor names (D3.1, A5)
-  return ['store/' + engine, 'engines/' + engine, 'store/' + model, 'store/' + template, 'store/' + systemPrompt, 'store/' + test];
+function auCapFilesOf(engine, model, template, systemPrompt, test, vision) { // what a descriptor names (D3.1, A5), and
+  // its model's vision part when the build has one (docs/plans/photos.md, section 5)
+  var files = ['store/' + engine, 'engines/' + engine, 'store/' + model, 'store/' + template, 'store/' + systemPrompt, 'store/' + test];
+  if (vision) files.push('store/' + vision);
+  return files;
 }
 
 function auCapEntryFiles(e) {
-  return auCapFilesOf(e.engine.sha256, e.model.sha256, e.build.template, e.build.systemPrompt, e.build.test);
+  return auCapFilesOf(e.engine.sha256, e.model.sha256, e.build.template, e.build.systemPrompt, e.build.test,
+    e.build.vision ? e.build.vision.sha256 : undefined);
 }
 
-function auCapDownload(e, holdings) { // bytes a build fetches: its model file and engine archive, less what is on disk
-  var d = 0;
-  [[e.model.sha256, e.model.size], [e.engine.sha256, e.engine.size]].forEach(function (f) {
+function auCapDownload(e, holdings) { // bytes a build fetches: its model file, its model's vision part when it has one
+  // (docs/plans/photos.md, section 5) and its engine archive, less what is on disk
+  var d = 0, files = [[e.model.sha256, e.model.size], [e.engine.sha256, e.engine.size]];
+  if (e.build.vision) files.push([e.build.vision.sha256, e.build.vision.size]);
+  files.forEach(function (f) {
     if (holdings.files.hasOwnProperty('store/' + f[0])) return;
     d += Math.max(0, f[1] - (holdings.partial[f[0]] || 0));
   });

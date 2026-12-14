@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the missing part not checked: the engine started with a part store/ does not hold
+/^\[ -z "\$vision" \] || \[ -f "\$DATA\/store\/\$vision" \] || fault engine-hash/d

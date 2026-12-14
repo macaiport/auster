@@ -1,0 +1,4 @@
+# file: common/driver.sh
+# the part fetched from the branch's address: main in place of the commit the registry names
+/^  url="\$AU_MODEL_HOST\/\$repo\/resolve\/\$commit\/\$file"$/a\
+  [ "$at" = 26 ] || url="$AU_MODEL_HOST/$repo/resolve/main/$file"

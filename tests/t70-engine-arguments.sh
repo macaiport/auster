@@ -3,12 +3,15 @@
 # ../door/engine.keys`, off the network behind the front door (docs/plans/front-door.md, sections 10 and 15: The
 # engine off the network), the fixed options (`--fit off -ngl all` among them), `--cors-origins` its own loopback
 # origin alone, `http://127.0.0.1:<the engine's port>` (the front door strips Origin, section 9a),
-# `--temp 0.7 --top-p 0.95`, `--alias`, relative paths, and none of the options it must never pass. A
-# descriptor trying to add options through any field gives the same list (a trailing field the Mac does not
-# know) or no start at all (engine-hash). The engine's environment holds only PATH. The home's path holds a
-# space, an apostrophe and &. The UI config holds the system prompt and customJson emptying the chat page's tools
-# (docs/phase-2.md, section 16). Mutants: tests/mutants/T70a to T70c, T70d (an origin of the network kept), T70e
-# (the chat page's tools left on), and T70f (`--host` as v0.1's, with the home address).
+# `--temp 0.7 --top-p 0.95`, `--alias`, relative paths, and none of the options it must never pass, `--mmproj` among
+# them for this build, which has no vision part (docs/plans/photos.md, section 6; T248 holds a build with one). A
+# descriptor trying to add options through any field gives the same list or no start at all (engine-hash); a field 15
+# alone is a vision part cut short, and no start. A field 22, after seven `-` for no part, is one the Mac keeps and does
+# not read: the start says starting, with the same list, and serving's build line still holds it. The engine's
+# environment holds only PATH. The home's path holds a space, an apostrophe and &. The UI config holds the system
+# prompt, customJson emptying the chat page's tools (docs/phase-2.md, section 16), and maxImageMPixels, the number 1
+# (docs/plans/photos.md, section 7): three keys. Mutants: tests/mutants/T70a to T70c, T70d (an origin of the network
+# kept), T70e (the chat page's tools left on), and T70f (`--host` as v0.1's, with the home address).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -33,8 +36,8 @@ if [ -n "$EJ_START" ]; then
   same "$(cat "$EJ_START/cwd")" "$(cd "$DATA/store" && pwd -P)" "its working folder is store/"
   same "$(cat "$EJ_START/program")" "$ED/root/llama-stub/llama-server" "its program is the installed engine's, by its whole path"
   same "$(cat "$DATA/builds/$IR/ui-config.json")" \
-    '{"systemMessage":"You are the household assistant for a family. Answer briefly and plainly.\n","customJson":"{\"tools\":[]}"}' \
-    "the UI config holds the system prompt, and customJson that empties the chat page's tools"
+    '{"systemMessage":"You are the household assistant for a family. Answer briefly and plainly.\n","customJson":"{\"tools\":[]}","maxImageMPixels":1}' \
+    "the UI config holds the system prompt, customJson that empties the chat page's tools, and maxImageMPixels 1"
 else
   bad "the engine did not start: $(tail -n 5 "$W/engine-job.out")"
 fi
@@ -63,6 +66,17 @@ inject "the model's sha256" 4 7 "$SB --connect http://x"
 inject "the people" 5 2 "2 --tools"
 inject "the context" 5 3 "-np"
 inject "the port" 5 4 "8484 --slot-save-path /tmp"
-inject "a field after the build line's last, which the Mac keeps and does not read" 2 15 "--tools x"
-same "$(sed -n 2p "$DATA/builds/$IR/serving" | cut -f15)" "--tools x" "that trailing field was there"
+inject "a field 15, a vision part cut short" 2 15 "--tools x"
+
+# A field 22 after seven `-` for no vision part: kept and not read (A3; docs/plans/photos.md, section 4)
+job_reset
+serving_put "$IB2" "$IMB" 2 32768
+awk -F'\t' -v OFS='\t' 'NR == 2 { $0 = $0 OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "-" OFS "--tools x" } { print }' \
+  "$DATA/builds/$IR/serving" > "$W/s" && cat "$W/s" > "$DATA/builds/$IR/serving"
+engine_job; engine_wait
+same "$EJ_CODE" starting "a field 22 after seven -, which the Mac keeps and does not read: start says starting"
+if [ -n "$EJ_START" ]; then same "$(cat "$EJ_START/args")" "$expected" "  ...the engine started with the same list"
+else bad "  ...the engine did not start: $(tail -n 5 "$W/engine-job.out")"; fi
+same "$(sed -n 2p "$DATA/builds/$IR/serving" | cut -f22)" "--tools x" "  ...and serving's build line still holds that field 22"
+engine_job_end
 done_

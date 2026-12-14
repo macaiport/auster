@@ -1,0 +1,3 @@
+# file: common/updates.sh
+# the rule file's descriptor reader without the growth rule: a build line of 15 fields read as one of 14 with a field more
+s/^  \[ "\${#_AUU_S\[@\]}" -eq 14 \] || \[ "\${#_AUU_S\[@\]}" -ge 21 \] || return 1$/  :/

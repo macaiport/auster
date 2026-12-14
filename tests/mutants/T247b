@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the part's sha256 not checked: a vision part of the registry's size is put in place whatever it holds
+s/^  if \[ "\$(au_sha "\$AU_DATA\/store\/\$sha\.part")" != "\$sha" \]; then$/  if [ "$at" = 26 ] \&\& [ "$(au_sha "$AU_DATA\/store\/$sha.part")" != "$sha" ]; then/

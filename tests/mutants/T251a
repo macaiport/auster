@@ -1,0 +1,3 @@
+# file: common/auster
+# the part left out of the files checked: `auster verify` checks the model, the archive and the assets, not the part
+s/^  for what in "model:\$AU_SV_MODEL" \${AU_SV_VISION:+"model's vision part:\$AU_SV_VISION"} /  for what in "model:$AU_SV_MODEL" /

@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# --mmproj passed to every build: the option given whether or not the build has a part
+s/^\[ -z "\$vision" \] || vis=(--mmproj "\$vision")$/vis=(--mmproj "$vision")/

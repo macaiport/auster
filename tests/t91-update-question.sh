@@ -4,10 +4,12 @@
 # (43.1 GB of 64.0 GB, 42.7 GB on the GPU), that the number of people is kept, and the download of 3,400 bytes. The
 # sizes come from the tree's registry: an _update/registry that says otherwise changes nothing. Serving order 1 at
 # 16,384 where 32,768 fits: the question names a change of setting on the same build, from 16,384 to 32,768, with no
-# download, and a restart only. A release whose own programs differ: the question says they change; and with no recipe
-# to change, the programs alone are asked about, and a no changes nothing (what a yes does is T94's, U5).
+# download, and a restart only. On a Mac where order 1 does not fit, serving order 2, with a build of the same model and
+# a vision part waiting ($IBV): the question's download is the part alone, named with its repository, since the model is
+# held (docs/plans/photos.md, section 5). A release whose own programs differ: the question says they change; and with no
+# recipe to change, the programs alone are asked about, and a no changes nothing (what a yes does is T94's, U5).
 # Mutants: tests/mutants/T91b (reset people to the recipe's default), T91c (take the figures from _update/registry),
-# T91d (never say that Auster's programs change), and T91a (section C's).
+# T91d (never say that Auster's programs change), T91e (the part left out of the update's list), and T91a (section C's).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -36,6 +38,15 @@ says "  Now         build $IB1 (standin-a.gguf), 4 people at a time, each with a
 says "  After       the same build, 4 people at a time, each with a context of 32,768 tokens," "  ...to 32,768"
 says "  Download    Nothing: it is the build this Mac serves" "  ...nothing to download"
 says "the server restarts once on the new setting" "  ...a restart only"
+
+serving_put "$IB2" "$IMB" 4 15360 36.9
+install_registry "$FX/registry.tsv" v0.1.0 "$IB1" "$IBV" "$IB2"
+install_tree "$FX/registry.tsv"
+AU_GPU_MIB=27648 AU_RAM_BYTES=38654705664 update_run $'no\n'
+same "$RC" 1 "36 GB, serving order 2, a build with a vision part waiting, answered no: exit 1"
+says "  After       build $IBV (standin-b.gguf)," "  ...the build with the part offered"
+says "  Download    1,050 bytes: the model's vision part standin-v.gguf from Hugging Face ($REPO_V)." \
+  "  ...the download is the part alone, with its repository: the model is held"
 
 serving_put "$IB2" "$IMB" 4 32768 36.9
 release_at v0.2.0 "$COMMIT2"

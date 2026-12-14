@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# every build asked: /props asked of a build without a part too
+s/^  if \[ "\$code" = 200 \] && \[ "\$vsha" != - \]; then$/  if [ "$code" = 200 ]; then/

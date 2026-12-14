@@ -274,7 +274,9 @@ live() { # FILE AGE -> 0 when the record names a process of this boot that is al
   [ "$(trim "$s")" = "${F[3]}" ]
 }
 
-read_serving() { # FILE -> SV_* from the descriptor (A5), every field matched as the engine job matches it, or 1
+read_serving() { # FILE -> SV_* from the descriptor (A5), every field matched as the engine job matches it, or 1. The
+  # build line grows by A3's rule (docs/plans/photos.md, section 4): of 14 fields no vision part; of 21 or more, fields
+  # 15 to 21 the part, each matched, or all seven `-` for none; 15 to 20 do not read
   local f=$1 l lines=()
   [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 8192 ] && ends_in_newline "$f" || return 1
   while IFS= read -r l; do [ ${#l} -le 1000 ] || return 1; lines+=("$l"); done < "$f"
@@ -285,6 +287,13 @@ read_serving() { # FILE -> SV_* from the descriptor (A5), every field matched as
   [[ ${F[4]} =~ $RE_SHA ]] && [[ ${F[5]} =~ $RE_SHA ]] && [[ ${F[6]} =~ $RE_SHA ]] || return 1
   [[ ${F[7]} =~ $RE_NUM ]] && [[ ${F[8]} =~ $RE_NUM ]] && [[ ${F[9]} =~ $RE_NUM ]] && [[ ${F[10]} =~ $RE_NUM ]] || return 1
   [[ ${F[11]} =~ $RE_UNIT ]] && [[ ${F[12]} =~ $RE_UNIT ]] && [[ ${F[13]} =~ $RE_LABEL ]] || return 1
+  [ "${#F[@]}" -eq 14 ] || [ "${#F[@]}" -ge 21 ] || return 1
+  if [ "${#F[@]}" -ge 21 ] && ! { [ "${F[14]}" = - ] && [ "${F[15]}" = - ] && [ "${F[16]}" = - ] && [ "${F[17]}" = - ] &&
+       [ "${F[18]}" = - ] && [ "${F[19]}" = - ] && [ "${F[20]}" = - ]; }; then
+    [[ ${F[14]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$ ]] && [[ ${F[15]} =~ ^[0-9a-f]{40}$ ]] || return 1
+    [[ ${F[16]} =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.gguf$ ]] && [[ ${F[17]} =~ $RE_SIZE ]] && [[ ${F[18]} =~ $RE_SHA ]] || return 1
+    [[ ${F[19]} =~ ^[a-z0-9.-]{2,30}$ ]] && [[ ${F[20]} =~ ^(publisher|endorsed|third-party)$ ]] || return 1
+  fi
   SV_BUILD=${F[1]} SV_TEST=${F[6]}
   local be=${F[2]} bm=${F[3]}
   split "${lines[2]}"
