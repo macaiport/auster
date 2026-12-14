@@ -213,6 +213,8 @@ mkdir "$S/assets" || fail "the assets could not be written"
 for a in $MARKS; do
   cp "$ROOT/docs/brand/mark/$a" "$S/assets/$a" || fail "docs/brand/mark/$a could not be copied"
 done
+cp "$ROOT/docs/brand/app-icon-glass/tab-icon.svg" "$S/assets/tab-icon.svg" ||
+  fail "docs/brand/app-icon-glass/tab-icon.svg could not be copied"
 cp "$SITE/style.css" "$S/style.css" || fail "site/style.css could not be copied"
 awk -v preview="$preview" '{ print } preview == 1 && $0 == "/*" { print "  X-Robots-Tag: noindex" }' "$SITE/_headers" \
   > "$S/_headers" || fail "site/_headers could not be copied"

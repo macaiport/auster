@@ -8,7 +8,7 @@ Latin for the south wind, and the name sounds like oyster; the gear is the works
 | Folder | What |
 |---|---|
 | `mark/` | The mark by itself, as SVG |
-| `app-icon-glass/` | **The app icon since 2026-12-14:** `Auster.icon`, an Icon Composer document, and `Auster.icns` compiled from it |
+| `app-icon-glass/` | **The app icon since 2026-12-14:** `Auster.icon`, an Icon Composer document; `Auster.icns` compiled from it; `tab-icon.svg`, flat, for a browser tab |
 | `app-icon/` | The first app icon, the gear on a tile, with its drawings. Superseded on 2026-12-14; kept |
 
 How the files are named:
@@ -39,6 +39,11 @@ Apple's Settings icon.
   the same bytes twice:
   `xcrun actool Auster.icon --compile OUT --platform macosx --minimum-deployment-target 27.0 --app-icon Auster --output-partial-info-plist OUT/p.plist`.
   The Mac app to come (`docs/plans/mac-app.md`) is built by Xcode and takes `Auster.icon` itself, with its dark look.
+- `Auster-square-512.png` is the icon as a full square, for places that round the corners themselves, such as the
+  GitHub organization's picture (owner, 2026-12-14). Rendered by Icon Composer's `ictool` at 1024 (`--platform iOS
+  --rendition Default`), cut just inside the rounded corners (84 pixels in on each side) and scaled to 512.
+- `tab-icon.svg` is the icon flat and small, for a browser tab: the guide's (`site/frame.html`, owner, 2026-12-14). The
+  same file serves both schemes, as on auster.works, where the script draws it as `tab-icon/favicon-for-light-scheme.svg`.
 
 ## The first app icon (superseded 2026-12-14)
 

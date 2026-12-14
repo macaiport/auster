@@ -185,8 +185,9 @@ site/build <out> [--preview]
   and runs no `git`.
 - **Paths:** `/` is `index.html`, `/install/` is `install/index.html`, `/404.html` is itself.
 - **Assets:** the header's mark, `docs/brand/mark/auster-mark-side-bold-{light,dark}.svg`, by `<picture>` with
-  `prefers-color-scheme`, `alt=""` inside the home link beside the name; the tab icon, the bold mark, by `<link
-  rel="icon" media=…>` for each scheme. Copied into `<out>/assets/`, never edited.
+  `prefers-color-scheme`, `alt=""` inside the home link beside the name; the tab icon, since 2026-12-14 the app icon
+  flattened, `docs/brand/app-icon-glass/tab-icon.svg`, the same in both schemes, by one `<link rel="icon">` (it was
+  the bold mark, one for each scheme). Copied into `<out>/assets/`, never edited.
 - **The head:** `<meta name="color-scheme" content="light dark">`, the page's `<title>`, the stylesheet.
 - **Accessibility:** "Skip to the text", first in `<body>` after the preview note, to `main#main`, visible on
   focus; exactly one `aria-current="page"`, on the page's own link; links in text keep their underline (a link
