@@ -310,6 +310,10 @@ network, the identifier from a profile on a web page and the build from a link. 
 apps run from Xcode and `.ipa` files installed with Apple Configurator ("doesn't affect ordinary installation techniques",
 read 2026-12-14), so whether a build installed from a link needs it is what the trial measures. Where the two pages are
 hosted is the owner's to choose.
+**Dropped the same day, before anything was built:** the owner asked whether it was a rabbit hole, and it was. Devices
+registered by identifier are a bridge the App Store replaces, and v0.2.0 involves no other household. So the App Store
+comes first after v0.2.0 (owner: "Let's push toward the App Store then and avoid this madriguera de conejo"), and nothing is built for identifiers or
+install links. A household that wants the app before then uses a public identifier page, the owner registering its devices.
 
 **Apple's review stands before 3,** and its guidelines are in the way. The reviewer must be able to use the app
 (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way
