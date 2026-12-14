@@ -8,7 +8,7 @@
 # folder of it carrying com.apple.quarantine; the data root's app/ holding the same four files, for `auster app`;
 # written only after the server check passed through the front door, its sentence before the install's last line (the
 # one that hands over to `auster pair`), and the question's App line before the yes. And the tree itself:
-# common/app/Auster.icns equals the icon AP3 names (docs/brand/app-icon/Auster-light.icns); LSMinimumSystemVersion
+# common/app/Auster.icns equals the icon AP3 names, since 2026-12-14 docs/brand/app-icon-glass/Auster.icns; LSMinimumSystemVersion
 # equals install.sh's AUSTER_MACOS_FLOOR by its major version; the app's files hold no address, `.local` name or
 # 32-hex string.
 # Mutants: tests/mutants/T129a (write it before the check), T129b (the program not executable), T129c (CFBundleIconFile
@@ -20,8 +20,8 @@ install_env
 A="$H/Applications" APP="$H/Applications/Auster.app" SRC="$ROOT/common/app"
 
 # --- the tree's own files
-cmp -s "$SRC/Auster.icns" "$ROOT/docs/brand/app-icon/Auster-light.icns" && ok "common/app/Auster.icns is AP3's icon, Auster-light.icns" ||
-  bad "common/app/Auster.icns differs from docs/brand/app-icon/Auster-light.icns"
+cmp -s "$SRC/Auster.icns" "$ROOT/docs/brand/app-icon-glass/Auster.icns" && ok "common/app/Auster.icns is AP3's icon, app-icon-glass/Auster.icns" ||
+  bad "common/app/Auster.icns differs from docs/brand/app-icon-glass/Auster.icns"
 floor=$(sed -n 's/^AUSTER_MACOS_FLOOR=\([0-9]*\)$/\1/p' "$ROOT/install.sh")
 min=$(plutil -extract LSMinimumSystemVersion raw -o - "$SRC/Info.plist" 2>/dev/null)
 same "${min%%.*}" "$floor" "LSMinimumSystemVersion ($min) is install.sh's floor by its major version"

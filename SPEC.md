@@ -324,7 +324,9 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
-Auster that opens the chat page ([`docs/plans/app.md`](docs/plans/app.md), built 2026-11-28). **The Apple Developer account will be an organization's, the owner's LLC, registered within about a week of
+Auster that opens the chat page ([`docs/plans/app.md`](docs/plans/app.md), built 2026-11-28). Since 2026-12-14 the icon is
+the one in `docs/brand/app-icon-glass/`, on the Mac and in the iPhone and iPad app (owner: "if we're gonna compete with things
+on the App Store, we need to look pretty and be ready"). **The Apple Developer account will be an organization's, the owner's LLC, registered within about a week of
 2026-12-04, once its D-U-N-S number arrives** (owner, 2026-12-04; first planned for the week of 2026-11-30), so that
 Auster's app can later be signed and notarized. What Apple's documentation says that needs, not yet measured, is
 in the app plan's section 12: a small compiled launcher, the signed app as a release file fetched by sha256, and

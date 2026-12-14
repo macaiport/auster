@@ -199,7 +199,7 @@ people at a time, and nothing live; a meter would need something new on the serv
 
 The look is [`docs/design-system.md`](../design-system.md)'s: the system's own fonts and controls with the pearl as the one
 accent, the mark in its named places, light and dark, at every text size, read by VoiceOver, every button reachable from the
-keyboard; the icon from `docs/brand/app-icon/`.
+keyboard; the icon `docs/brand/app-icon-glass/Auster.icon` (since 2026-12-14; it was `docs/brand/app-icon/`).
 
 ## 6. Where it runs, and how it talks to Auster
 

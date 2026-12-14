@@ -137,7 +137,7 @@ on only if whoever runs your Mac showed you this code." Go on, or Cancel.
 **Getting to the camera when all is well,** to pair for another person: a long press on the icon, Scan a code.
 
 The look: the system's own fonts, colors and buttons, light and dark, at every text size, read by VoiceOver; the icon from
-`docs/brand/app-icon/`.
+`docs/brand/app-icon-glass/Auster.icon` (since 2026-12-14; it was `docs/brand/app-icon/`).
 
 ## 6. How it works
 

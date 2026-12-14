@@ -211,8 +211,8 @@ All seven accepted by the owner as recommended, 2026-11-28.
 | # | Question | Recommended |
 |---|---|---|
 | AP1 | Whether the app is in the beta | Yes: in v0.1.0 if built and checked in time; otherwise the first v0.1.x |
-| AP2 | Where the tree keeps the app's files | `common/app/` (four files), written by the app's own step, not as Auster's programs; the icon copied from `docs/brand/app-icon/`, and a test holds the two copies equal |
-| AP3 | The icon's one look | The light tile, `Auster-light.icns`, since most app icons on a Mac are light whatever the mode; the owner decides |
+| AP2 | Where the tree keeps the app's files | `common/app/` (four files), written by the app's own step, not as Auster's programs; the icon copied from `docs/brand/app-icon/` (from 2026-12-14, `docs/brand/app-icon-glass/Auster.icns`), and a test holds the two copies equal |
+| AP3 | The icon's one look | The light tile, `Auster-light.icns`, since most app icons on a Mac are light whatever the mode; the owner decides. Superseded 2026-12-14 by the new icon flattened to its default look, `docs/brand/app-icon-glass/Auster.icns` (issue 6) |
 | AP4 | The app's words when it cannot open the page | One `display alert` with section 4's fixed sentences, by argument |
 | AP5 | A way to put the app back | `auster app`, which writes it as section 5 does |
 | AP6 | `auster key copy` | Yes, to this Mac's clipboard only, concealed, and cleared on Return (section 6). If section 8 finds the host-only option does not keep the key off another device, the key is shown once as text on `au_qr_show`'s alternate screen, to be typed, never copied |
