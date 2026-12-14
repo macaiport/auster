@@ -25,6 +25,13 @@ check through the browser (2026-12-09) and a child's iPad tried in Safari (2026-
 household's data safe or undamaged is not cut by this. When the owner says "rabbit hole", stop and answer the three for
 what is under way.
 
+## "Never" is kept for harm
+Owner, 2026-12-13, on a routing rule that said the model never chooses: "Decision A19 is coded too harsh"; "we should be
+cautious when using never [in] development guidelines. Unless we're talking about something that explicitly leads to harm."
+A plan's rule says never only where breaking it hurts someone: a household's private words or money leaving the house, a
+key exposed, data lost or damaged. Elsewhere it says what is done for now and why, so that a measurement can change it. A
+plan's older nevers are weighed against this when the plan is next checked.
+
 ## Name and home
 - The product is **Auster**, decided 2026-11-25. Its home on GitHub is `macaiport/auster`, the
   counterpart to `macgameport/1launcher`. This local folder is still called `macaiport`.

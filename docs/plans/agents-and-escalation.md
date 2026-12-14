@@ -5,7 +5,8 @@
 > as-built header) and adds MCP (section B) and routing (section R). **It is not checked, and is to be checked just before it
 > is built, not now:** its references to files and functions rot. Building waits behind the history plan
 > (`docs/plans/history.md`) and the coding recipe (phase 3), as `SPEC.md` orders them, unless the owner reorders. Its open
-> decisions are AE1 to AE20, each with a recommendation. Code is cited by file and function as it stands at `505ea63`; the
+> decisions are AE1 to AE20, each with a recommendation. When it is checked, each of its "never"s is weighed against the owner's
+> rule of 2026-12-13 (`CLAUDE.md`, "Never is kept for harm"). Code is cited by file and function as it stands at `505ea63`; the
 > engine's options as build `b12359` prints them with `--help`, read 2026-12-11.
 
 ## What the owner asked
@@ -221,12 +222,12 @@ Two kinds, and one place where the door chooses.
 
 - **Between local models on one Mac** is BD14, decided in phase 3's plan (`coders-companion.md`, section 3, CD1): one recipe
   on a Mac in phase 3; several when section C says they fit, built when a Mac needs it; and the door routes "by the recipe of
-  its credential", never by the request's `model` field, which is the build's id and changes at every update. **This plan
+  its credential", not by the request's `model` field, which is the build's id and changes at every update. **This plan
   takes no new decision on it.** It depends on it in one way: the door as built has one engine and no recipe in a device's
   record (section 1), so the choice below is written to sit in front of that route, whether it is one engine or several.
 - **To a provider** is E.
 - **Between two Macs** is not planned yet: the owner asked for it on 2026-12-13 (`SPEC.md`, "After v0.2.0"). Rules that
-  need no model come first; a classifier that picks the Mac would be a model choosing the route, so it would revise AE19.
+  need no model come first; a classifier, or a feedback cycle from the household's own answers, may choose later (AE19).
 
 **Where the door chooses,** for `POST /v1/chat/completions`, in `listener.serve` after the device is found, in this order:
 
@@ -235,7 +236,10 @@ Two kinds, and one place where the door chooses.
 3. the person asked for the provider (E2), their account may use it, and the cap allows: the provider, for that one answer;
 4. otherwise the engine of the credential's recipe (CD1): today, the one engine.
 
-The model never chooses the route, and neither does the request's `model` field (AE19). An agent's step that goes to the
+**Inside the house these rules choose for now;** a model may come to choose between local models or Macs, a classifier or
+a feedback cycle from the household's own answers, once it is measured, and each answer says where it came from. **Going
+out of the house, at 3, stays the person's asking,** since a wrong choice there sends private words out and spends money
+(E2). The request's `model` field does not choose: it is the build's id and changes at every update (AE19). An agent's step that goes to the
 provider (A4) takes the same path at 3, with the run's owner as the account.
 
 ## E. The link to a data center
@@ -436,7 +440,7 @@ about MCP; B5's figures (one run). Not known, and measured before the part that 
 | AE16 | Where tools come from | Auster's own first, inside the door. Outside servers later, from a pinned list: one-file programs checked by sha256, their tool lists pinned; a server elsewhere judged as a provider; none that needs OAuth at first |
 | AE17 | Who may use which tool | By account, set at the Mac: a person's own scope; no memory tools on the household account; an outside server off for each person until turned on |
 | AE18 | Whether a run that has read outside text may send anything out by itself | No: it waits for the person, who is shown what would go (B4, rule 4) |
-| AE19 | Where the door chooses a route, and by what | In R's order, by the credential and the person's asking; never by the request's `model` field (CD1) and never by the model |
+| AE19 | Where the door chooses a route, and by what | In R's order, by the credential and the person's asking. Between local models or Macs a model may come to choose, a classifier or a feedback cycle, once measured; to a provider, only the person's asking; not by the request's `model` field, which changes at every update (CD1). Softened the owner, 2026-12-13: "Decision A19 is coded too harsh. We may need a feedback cycle"; "we should be cautious when using never [in] development guidelines. Unless we're talking about something that explicitly leads to harm" |
 | AE20 | The order of building, once the history plan and phase 3 are done | Phase 5's limits; commands in the chat; then E. Agents and MCP after memory's first version, which their tools read |
 
 ## Tests to plan
