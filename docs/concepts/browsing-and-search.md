@@ -44,6 +44,22 @@ from the household's own question:
   own account, with no sandbox.
 - The household can always see that it is acting: a clear sign, a stop button, and a log of what it did.
 
+## Raised 2026-12-14: whose browser, and where it runs
+
+The owner: "The model is pretty nerfed without being able to search the internet for new information", and "how will per
+user profiles be managed if they all go back to the server? can there be a sand box for each users browser?" Not decided:
+
+- **Search comes nearer than the browser.** It is a tool the front door offers (`docs/plans/agents-and-escalation.md`,
+  section B), which waits behind history and the coding recipe in `SPEC.md`'s order unless the owner moves it.
+- **A profile for each person, not one for Auster.** Chromium keeps profiles apart when each has its own data folder:
+  a person's sign-ins, cookies and history stay theirs. An errand that needs no sign-in can take a fresh profile, deleted
+  after it; the household account would get only those.
+- **A window on the Mac's screen cannot be watched from a phone.** Two ways to weigh: the Mac shows the window to the app;
+  or the browsing runs on the person's own device, in the Auster app's own web view, with the model sending its steps
+  through the app, so that sign-ins never leave that person's device and the system already confines the view to the app.
+- **Confinement in layers:** the browser's own sandbox for each page; a profile for each person; and the program that
+  drives it confined as the escalation plan asks of any tool's program before it runs (AM5).
+
 ## What decides whether it works
 
 Multi-step browsing is hard for local models. Simple errands (look something up, fill in a form a person then
