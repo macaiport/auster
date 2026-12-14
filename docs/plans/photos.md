@@ -1,8 +1,8 @@
 # Photos in the chat
 
-> **🔧 As-built (2026-12-14): partial, steps 4 to 7 of section 10 built; step 8, the devices' session, and PH3a and PH3b
-> are not done:** step 4 in `fe8e9ac`, step 5 in `6a3c2c5`, step 6 in `c131c96`, step 7 in the commit that carries this
-> line. **Step 4:** the registry reads a build's vision part (fields 15 to 21, or seven `-`), the report
+> **🔧 As-built (2026-12-14): partial, steps 4 to 7 of section 10 built and PH3a and PH3b passed; step 8, the devices'
+> session, is not done:** step 4 in `fe8e9ac`, step 5 in `6a3c2c5`, step 6 in `c131c96`, step 7 in `8613db6`, PH3a and
+> PH3b's scripts in `94baedd`. **Step 4:** the registry reads a build's vision part (fields 15 to 21, or seven `-`), the report
 > prints it as fields 34 to 40, the part's tier is judged with the model's, the repo's gate takes 14 or 21 fields and writes
 > `uses vision`, and the release gate asks the publisher about each part; T246, with `tests/fixtures/v0.1.4/`. **Step 5:**
 > every reader of a descriptor takes the growth rule; the install question counts and fetches the part and asks the
@@ -12,7 +12,7 @@
 > sets the page's policy and rewrites `/props` (`propsForDevice`); T252 to T254; `common/frontdoor` rebuilt.
 > Deviations: a seven that is partly `-` is passed over naming its **first** `-` field; T255's premise was false and the
 > check job's recipe line is unchanged (section 5); T6 moved with the growth rule (section 4); the page's policy is wider
-> than `script-src 'self'`, read from the page's bundle and not yet measured by PH3a (section 7); a body that is not one
+> than `script-src 'self'`, read from the page's bundle, and PH3a then measured what it needs (section 7); a body that is not one
 > JSON object is refused with "The body is not one JSON object."
 > **Step 7:** `registry.tsv` gains the new order 2, `b6nvnv5makm7y`: order 2's engine, model, template, system prompt,
 > test and settings, PH1's 14,140, 728 and 434 MiB, and its vision part (`unsloth/Magistral-Small-2509-GGUF` at
@@ -28,8 +28,16 @@
 > nothing, is offered the new build, so that the held case's `same` cannot come from a build that does not fit. T56g,
 > a field of the new line failing v0.1.4's patterns, fails this tree's gate too, since both read fields 1 to 14 by the
 > same patterns. The recipe's README numbers the builds by their place in the new order: the new order 2 is 2 and
-> today's order 2 is 3. Order 1's part is not yet deleted from the development workspace, so `CLAUDE.md`'s "Places
-> outside the repo" is unchanged; and `scripts/photos/` is named nowhere, since PH3a, which makes it, has not run.
+> today's order 2 is 3. Order 1's part was taken out of the development workspace the same day, and `CLAUDE.md`'s
+> "Places outside the repo" says so.
+> **PH3a and PH3b (2026-12-14, `scripts/photos/`), both passed** in a headless Chromium against a test engine with
+> order 2 and its part: the stored setting is 1 megapixel at the first visit, a 4032×3024 photo goes out at 1154×866 and
+> is answered, the CDN's converter is refused by the policy and a HEIC from Files is then sent as nothing, without a
+> word; through the built front door `/props` gives video false and no model path, an MP4 is refused in the page's own
+> words with no `input_video` sent, and an `https` image address gets the door's 400 with the engine never asked.
+> Found: no eval of either kind is needed, `worker-src blob:` is (section 7); a QuickTime `.mov` is dropped without a
+> word (section 7); with `video: true` the page sends `input_video` and the engine tries `ffprobe` of its own accord
+> (sections 3 and 6).
 > Verify against: `common/registry-lib.js`, `tools/check-registry.js`, `tools/release-gate`, `common/auster`
 > (`au_desc_read`), `common/auster-engine` (`read_serving`, step 4, `vis`), `common/auster-check` (`read_serving`),
 > `common/updates.sh` (`_auu_desc`), `common/capability-lib.js`, `common/driver.sh` (`au_vision_ask`,
@@ -137,8 +145,9 @@ the answer would change nothing built.
 a setting `maxImageMPixels` ("Maximum image resolution (megapixels)", 0 by default, which is off): at send time it shrinks
 each larger image with a canvas, in the image's own type, and the original stays in the device's storage. It reads its
 settings' defaults from the `--ui-config-file` Auster writes, and only on a browser's first visit (`docs/phase-2.md`,
-section 16). It sends the whole conversation with each question (the same section). With `video: true` it may also send
-`input_video`; that is not measured. With vision on it also offers "parse PDF as images" (`pdfAsImage`), off by default
+section 16). It sends the whole conversation with each question (the same section). With `video: true` it sends
+`input_video`, and the engine then tries to run `ffprobe` from its own PATH, which the job's does not hold, and answers
+400 (PH3b's control, 2026-12-14). With vision on it also offers "parse PDF as images" (`pdfAsImage`), off by default
 (section 9). A HEIC file makes it import a converter from a CDN (section 7).
 
 **The phone app,** in Apple's simulator. The page's "+", then "Add files", opens WebKit's own menu: Photo Library and Choose
@@ -462,7 +471,9 @@ In both places the engine is started, a build with a vision part gets one more o
 - The name is the sha256 from the build line, relative to `store/`, like the model's. No path, address or other option
   comes from the registry.
 - **Never passed,** beside `--media-path` and the rest of B4's list: `--media-allow-private-urls`, `--mmproj-url` and
-  `--video-ffmpeg-dir`. The engine is never told to fetch a part or a picture, or to run a program for video.
+  `--video-ffmpeg-dir`. The engine is never told to fetch a part or a picture, or to run a program for video. Given an
+  `input_video`, it tries `ffprobe` from its own PATH of its own accord (PH3b); the job's PATH holds none, and the front
+  door refuses `input_video` before it reaches the engine (section 7).
 - A build without a part starts exactly as today. T70's and T28's lists stand for it, `--mmproj` never passed.
 - The part is not hashed at each start. Neither is the model. `auster verify` and every update check both (section 5).
 
@@ -558,17 +569,24 @@ runs `import("https://cdn.jsdelivr.net/npm/heic-to@1.5.2/dist/heic-to.js")` (rea
   starts from an inline script, the policy is the smallest that makes
   the page work and still names no host but the Mac.
   **As built (2026-12-14, step 6):** `script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:`, read
-  from the page's bundle at b12359 and not yet measured by PH3a. Its start script is inline and names a bundle file that
-  changes with each build of the engine; pdf.js starts its worker from a `blob:` and compiles WebAssembly; the page's
-  `run_javascript` tool and its symbolic maths evaluate code in a frame that inherits the policy. A script from any other
-  host is refused. PH3a confirms it or narrows it: since the engine job's `customJson` sends no tools, `'unsafe-eval'`
-  may give way to `'wasm-unsafe-eval'`, which is the open part.
+  from the page's bundle at b12359. Its start script is inline and names a bundle file that changes with each build of
+  the engine; pdf.js starts its worker from a `blob:`. A script from any other host is refused.
+  **Measured by PH3a (2026-12-14), in Chromium, six policies each in a fresh browser:** the page works, a photo, a PDF
+  as text and a PDF as a picture included, under `script-src 'self' 'unsafe-inline'; worker-src 'self' blob:`, with no
+  eval of either kind: the one eval the page reaches is a probe of its validation library, inside a `try`, which changes
+  nothing when refused; the others need the page's tools, which `customJson` turns off. `worker-src blob:` is needed:
+  without it pdf.js's worker is refused, the PDF goes out with no text, and the model made an answer up. pdf.js loads no
+  WebAssembly here, since the page gives it no `wasmUrl`. The start script's hash could stand for `'unsafe-inline'`, but
+  it changes with each engine build. **The policy is narrowed to that one** once WebKit, the app's engine, has shown the
+  same (being measured with Playwright's WebKit).
 - A HEIC file from Files is then refused the same way in the app and in a browser. It is rare, and section 14 holds it.
 
 **Video: the front door says no until it is measured.** `withoutModelPath` (`door/engine.go:284`) already rewrites every
 `/props` a device gets. It also sets `modalities.video` to false where the key is there, and gets a name and a comment
-that cover both jobs (`propsForDevice`: no model path, and no video). The page then refuses a video with its own words,
-as it refused images, and sends no `input_video`. The guard above refuses one sent by any other program with a key. The
+that cover both jobs (`propsForDevice`: no model path, and no video). The page then refuses an MP4, Ogg or WebM in its own
+words, as it refused images, and sends no `input_video` (PH3b). A QuickTime `.mov`, the kind an iPhone records, is shown
+in the composer and then dropped without a word, nothing of it sent (PH3b, in Chromium; what iOS's picker hands the page
+was not measured on a device, and nothing of a video is sent either way). The guard above refuses one sent by any other program with a key. The
 engine is not changed. `common/frontdoor` is rebuilt (`front-door.md`, section 13a).
 
 ## 8. The phone app
@@ -628,7 +646,7 @@ that holds the engine's key can still ask the engine anything on 127.0.0.1, as i
    T39 amended. The fixture `tests/fixtures/v0.1.4/` and the stubs' `/props`. `registry.tsv` not yet changed.
 5. The driver, the capability rules, the command, the engine job and the check job, with T247 to T251, T255 and T256;
    T28 and T70 amended.
-6. The front door: the guard, the policy and `/props`, with T252 to T254, and `common/frontdoor` rebuilt. **Then PH3b.**
+6. The front door: the guard, the policy and `/props`, with T252 to T254, and `common/frontdoor` rebuilt. **Then PH3b** (both passed 2026-12-14).
 7. `registry.tsv`: the new order 2's build line from PH1's figures, and the order line of three, `old1 new2 old2`
    (section 4). T56, with its new cases and its three mutants of `registry.tsv` (section 11), and
    `tests/fixtures/capability/household.tsv` left as it is: A6's two builds, section C's fixture, which T88 to T93 and
@@ -747,7 +765,8 @@ is read once on a device (PH5).
 
 **Measured by tool on the development Mac, with real models,** run by hand, not part of the suite. PH1, PH2 and VD8's
 comparison were run from a scratch folder that is deleted. PH3a makes `scripts/photos/`, with its proxy, and PH3b is
-added to it.
+added to it. Done 2026-12-14: `ph3a.py`, `ph3b.py`, `ph3lib.py` and `proxy.py`, run as `/usr/bin/python3 -I
+scripts/photos/ph3a.py` (or `ph3b.py`); their reports are kept in the workspace's `runs/ph3a-*` and `runs/ph3b-*`.
 **A PH that fails stops the build until this plan is changed.**
 
 | | What | When, and what passes |

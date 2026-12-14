@@ -76,8 +76,8 @@ plan's older nevers are weighed against this when the plan is next checked.
   devices and the team. It never signs with a personal team, and putting the app on a real device is the owner's yes.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
-- **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/` and `scripts/history/` (see
-  `docs/phase-1.md`, `docs/phase-2.md`, `docs/phase-4.md`, `docs/history.md`); `scripts/phase-4/devices.sh` runs the session with the devices, and `scripts/phase-4/m9.sh` the
+- **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/`, `scripts/history/` and `scripts/photos/` (see
+  `docs/phase-1.md`, `docs/phase-2.md`, `docs/phase-4.md`, `docs/history.md`, `docs/plans/photos.md` section 11); `scripts/phase-4/devices.sh` runs the session with the devices, and `scripts/phase-4/m9.sh` the
   throwaway app's (M9). `scripts/phase-4/codes.sh` shows `auster pair`'s codes on the real screen, with made-up links, and
   reads them back: run it, at an unlocked Mac, when `AU_WIN_JS` or `AU_QR_JS` changes, since no test opens a window.
 
