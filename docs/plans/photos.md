@@ -15,7 +15,7 @@
 > lenses, and a fitted re-check of the fold followed; both sets of corrections are folded in below ("Review
 > corrections"). VD8 was answered 2026-12-13: only the new order 2 gains photos. That answer was folded in the same
 > day ("Fold of VD8's answer", below), the fold was re-checked by one lens, and its corrections are folded too.
-> Steps 4 to 7 can be built now. Only step 8, the second Mac's install and the devices' session, waits on VD7.
+> Steps 4 to 7 can be built now. Step 8, the second Mac's install and the devices' session, waited on VD7: yes, 2026-12-14.
 > The owner put it ahead of v0.2.0 on 2026-12-12, answering "Should the household's model see photos before v0.2.0?" with
 > "Before v0.2.0". Tracking: `SPEC.md`, "The way to v0.2.0", item 2. Code is cited as it stands at `43232a9`.
 
@@ -770,7 +770,7 @@ their own answer. PM1 is not measured yet: if it fails, PH5 passes without the c
 | VD4 | The camera's sentence (section 8) | **As written** (owner, 2026-12-12: "Yes to 3 recs"). It is what iOS shows a household at pairing. The camera item also films, and the page refuses the film |
 | VD5 | The front door answers the chat page with a policy under which scripts load only from the Mac (section 7) | **Decided by this plan, for the owner to object to.** Without it a HEIC file in a paired browser runs a third party's code in the page that holds the conversations |
 | VD6 | The app deleted and installed again on the owner's iPhone and iPad before PH5 (section 7) | **Yes** (owner, 2026-12-12: "Yes to 3 recs"). Their pages keep the size setting off otherwise, and the new camera sentence is not shown. **Since 2026-12-13 none is needed:** the devices' session puts another app on each device, signed by the owner's LLC, which starts with an empty page store and has never asked for the camera. The yes covers the one case left, a device that got that app before step 7's `Info.plist` (section 7) |
-| VD7 | The second Mac is installed before v0.2.0 from a pushed commit of `main`, with a `tag` stamp (section 10). It then makes no update checks of its own, and joins `release` after v0.2.0 only when the installer's line is pasted on it again | **Open:** the owner's word. The question's first half, the household's Mac taking the new builds before the release, fell away with VD8's answer: that Mac serves today's order 1 either way, and is not updated before v0.2.0 (section 10) |
+| VD7 | The second Mac is installed before v0.2.0 from a pushed commit of `main`, with a `tag` stamp (section 10). It then makes no update checks of its own, and joins `release` after v0.2.0 only when the installer's line is pasted on it again | **Yes** (owner, 2026-12-14, the day the second Mac arrived: "Yes"). The question's first half, the household's Mac taking the new builds before the release, fell away with VD8's answer: that Mac serves today's order 1 either way, and is not updated before v0.2.0 (section 10) |
 
 Decided by this plan, for the owner to object to: video said no at the front door; the front door refusing every chat
 part but text and a picture inside the request, and sending the engine a body it rebuilt; no picture question in the
