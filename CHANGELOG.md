@@ -9,6 +9,21 @@ and no release names yet is under "Unreleased", which a release's commit turns i
 
 ## Unreleased
 
+- **The household assistant can see photos, on a Mac where its smaller model is the one that fits.** In the app or a
+  browser, a photo taken with the camera or picked from the library is sent with a question and answered. On such a
+  Mac a new build of the same model, Magistral Small, comes with the model's vision part: an install fetches it with
+  the model, and on a Mac already installed `auster update` offers the build, fetches the part alone (878 MB), tests
+  the build and asks first. The question says what each person's context becomes: on a 32 GB Mac, by Auster's
+  arithmetic, 8,192 tokens where it was 9,216. A Mac that serves the larger model, Mistral Small 4, keeps it, without
+  photos for now: on photos of the kind a household asks about it was wrong more often than right. The chat page
+  shrinks each photo to 1 megapixel before it sends it, which loses nothing the model would see. A video is refused,
+  and a HEIC file picked from Files is not sent; photos from the library arrive as JPEG. `auster rollback` goes back
+  to the build without photos, and it stays there. The app's question for the camera now says it also takes photos
+  for the chat.
+- **A chat request through the front door may carry text and pictures inside it, and nothing else.** A picture given by
+  an address, a video and a sound are refused with the reason, and the engine never fetches anything for a chat. The
+  chat page runs scripts from the Mac alone. What a program with a key of its own may send is in `docs/api.md`.
+
 ## v0.1.4 (2026-12-06)
 
 **An update to Auster's own programs only: no model or engine is downloaded.** It sees to it that Terminal

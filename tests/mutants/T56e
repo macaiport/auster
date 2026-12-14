@@ -1,0 +1,3 @@
+# file: registry.tsv
+# order 2 left out of the later order line, so a Mac back on it after a rollback is not counted as served
+s/^order	rmmsi4vdvxsr4	b7275bkg6tizv	b6nvnv5makm7y	b7adwcqnfap56$/order	rmmsi4vdvxsr4	b7275bkg6tizv	b6nvnv5makm7y/

@@ -1,7 +1,8 @@
 # Photos in the chat
 
-> **🔧 As-built (2026-12-14): partial, steps 4 to 6 of section 10 built:** step 4 in `fe8e9ac`, step 5 in `6a3c2c5`,
-> step 6 in `c131c96`. **Step 4:** the registry reads a build's vision part (fields 15 to 21, or seven `-`), the report
+> **🔧 As-built (2026-12-14): partial, steps 4 to 7 of section 10 built; step 8, the devices' session, and PH3a and PH3b
+> are not done:** step 4 in `fe8e9ac`, step 5 in `6a3c2c5`, step 6 in `c131c96`, step 7 in the commit that carries this
+> line. **Step 4:** the registry reads a build's vision part (fields 15 to 21, or seven `-`), the report
 > prints it as fields 34 to 40, the part's tier is judged with the model's, the repo's gate takes 14 or 21 fields and writes
 > `uses vision`, and the release gate asks the publisher about each part; T246, with `tests/fixtures/v0.1.4/`. **Step 5:**
 > every reader of a descriptor takes the growth rule; the install question counts and fetches the part and asks the
@@ -12,12 +13,29 @@
 > Deviations: a seven that is partly `-` is passed over naming its **first** `-` field; T255's premise was false and the
 > check job's recipe line is unchanged (section 5); T6 moved with the growth rule (section 4); the page's policy is wider
 > than `script-src 'self'`, read from the page's bundle and not yet measured by PH3a (section 7); a body that is not one
-> JSON object is refused with "The body is not one JSON object." `registry.tsv` is unchanged until step 7.
+> JSON object is refused with "The body is not one JSON object."
+> **Step 7:** `registry.tsv` gains the new order 2, `b6nvnv5makm7y`: order 2's engine, model, template, system prompt,
+> test and settings, PH1's 14,140, 728 and 434 MiB, and its vision part (`unsloth/Magistral-Small-2509-GGUF` at
+> `77fe877ee8e44eadf97235a1ad77471678eed310`, `mmproj-F16.gguf`, 878,054,208 bytes, sha256
+> `88a9f83ab64365849114ccf13d1b9d61d6d4c7ae2003020025dbc444b2090eb2`, `apache-2.0`, `endorsed`); below it the later
+> order line `old1 new2 old2`, the old one kept: twelve lines. T56 amended, with v0.1.4's reader and update check on the
+> shipped file and three mutants of it (T56e to T56g); `tests/fixtures/capability/household.tsv` unchanged.
+> `phone/Info.plist`'s camera sentence. The recipe's README and findings, `README.md`, `CHANGELOG.md` (Unreleased),
+> `docs/api.md`, and notes in `v0.1.md` (A3, A6, B4 steps 4 and 8, the UI config).
+> Step 7's deviations: the part's full sha256 and commit were written nowhere before it (section 2 held short forms);
+> they were measured on 2026-12-14 from the development workspace's copy of the file and from Hugging Face's API for it
+> at that commit, and are now in section 2's table. T56 also holds that a 32 GB Mac serving today's order 2, holding
+> nothing, is offered the new build, so that the held case's `same` cannot come from a build that does not fit. T56g,
+> a field of the new line failing v0.1.4's patterns, fails this tree's gate too, since both read fields 1 to 14 by the
+> same patterns. The recipe's README numbers the builds by their place in the new order: the new order 2 is 2 and
+> today's order 2 is 3. Order 1's part is not yet deleted from the development workspace, so `CLAUDE.md`'s "Places
+> outside the repo" is unchanged; and `scripts/photos/` is named nowhere, since PH3a, which makes it, has not run.
 > Verify against: `common/registry-lib.js`, `tools/check-registry.js`, `tools/release-gate`, `common/auster`
 > (`au_desc_read`), `common/auster-engine` (`read_serving`, step 4, `vis`), `common/auster-check` (`read_serving`),
 > `common/updates.sh` (`_auu_desc`), `common/capability-lib.js`, `common/driver.sh` (`au_vision_ask`,
 > `au_candidate_test`, the repair), `door/engine.go` (`pagePolicy`, `chatBody`, `propsForDevice`), `door/routes.go`
-> (the chat route), `tests/t246`–`t256`.
+> (the chat route), `tests/t246`–`t256`, `registry.tsv` (lines 11 and 12), `tests/t56-registry-real.sh`,
+> `tests/mutants/T56e`–`T56g`, `phone/Info.plist`.
 
 > **Status: check-it'd 2026-12-13 — build-ready-with-fixes (fold of VD8, re-checked, corrections folded).** Before
 > that: Triple-checked 2026-12-12 — build-ready-with-fixes, corrections folded. `check it` ran that day with five
@@ -50,7 +68,12 @@ Measured on 2026-12-12, on the development Mac (M5 Max, 64 GB; the GPU reports 5
 | Order | Vision part | Bytes | sha256 | From |
 |---|---|---|---|---|
 | 1 | `mmproj-F16.gguf` | 857,078,496 | `8afb5309…76a4e7` | `unsloth/Mistral-Small-4-119B-2603-GGUF` at `bd93c721…`, the model's own repository and commit |
-| 2 | `mmproj-F16.gguf` | 878,054,208 | `88a9f83a…090eb2` | `unsloth/Magistral-Small-2509-GGUF` at `77fe877e…`, Apache-2.0 |
+| 2 | `mmproj-F16.gguf` | 878,054,208 | `88a9f83ab64365849114ccf13d1b9d61d6d4c7ae2003020025dbc444b2090eb2` | `unsloth/Magistral-Small-2509-GGUF` at `77fe877ee8e44eadf97235a1ad77471678eed310`, Apache-2.0 |
+
+Order 2's full sha256 and commit were measured on 2026-12-14, at step 7, for its build line: the sha256 of the
+development workspace's copy, and Hugging Face's API for `mmproj-F16.gguf` in that repository at that commit, which
+gave the same sha256 and size, the commit as `main`'s, and the licence `apache-2.0`. Until then only their short forms
+were written here.
 
 Order 2's model comes from `mistralai/Magistral-Small-2509-GGUF`, which has no vision part. Mistral's own card for
 `mistralai/Magistral-Small-2509` (revision `a31cc96a…`) links to unsloth's files. That is the footing order 1's model

@@ -130,14 +130,14 @@ listener's own (`https://<name>.local:<https port>`, or `http://127.0.0.1:<old p
 | `GET /pair`, `POST /pair` | none | section 4 |
 | `GET /trusted?s=&n=` | none | section 3; HTTPS listener only |
 | `GET /auster/v1/whoami` | yes | `{"account": {"id", "label"}, "device": {"id", "label", "kind"}}`, the account and device the credential names |
-| `POST /v1/chat/completions` | yes | the OpenAI-style chat API of llama.cpp's server, streamed (`"stream": true`, server-sent events) or not; the body at most 16 MiB (`413`, `too_large`, beyond) |
+| `POST /v1/chat/completions` | yes | the OpenAI-style chat API of llama.cpp's server, streamed (`"stream": true`, server-sent events) or not; the body at most 16 MiB and judged before the engine sees it (below) |
 | `GET /v1/models` | yes | the engine's list, its model named by the recipe's public id, with `path` and `model_path` taken out |
-| `GET /props` | yes | the engine's, with `model_path` taken out |
+| `GET /props` | yes | the engine's, with `model_path` taken out wherever it is, and `modalities.video` set to `false` where the engine gives it; `modalities.vision` is the engine's own, `true` when the build serving has a vision part |
 | `GET /v1/stream?conv_id=<id>[&from=<n>]` | yes | a kept answer replayed (below) |
 | `DELETE /v1/stream?conv_id=<id>` | yes | a kept answer stopped |
 | `POST /v1/streams/lookup` | yes | `{"conversation_ids": [<id>, ...]}`: the device's own kept answers among those ids; a body that does not parse gets `400`, `invalid_request` |
 | `GET` or `POST /tools` | yes | `403`, `{"error": {"message": "this feature is disabled", "type": "feature_disabled"}}`, as the engine answers with its tools off |
-| `GET` the chat page | yes | `/`, any path under `/_app/` or `/recommended-mcp/`, and a path of one segment ending `.js`, `.json`, `.webmanifest`, `.png`, `.svg` or `.ico` |
+| `GET` the chat page | yes | `/`, any path under `/_app/` or `/recommended-mcp/`, and a path of one segment ending `.js`, `.json`, `.webmanifest`, `.png`, `.svg` or `.ico`; each answer, whatever its status, carries `Content-Security-Policy: script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:`, so that the page runs scripts from the Mac alone |
 
 `GET` covers `HEAD` throughout. **Every other path and method is refused** with the words of section 8, matched whole
 and never by prefix: among them `/completion`, `/infill`, `/tokenize`, `/detokenize`, `/apply-template`, `/slots`,
@@ -148,6 +148,27 @@ and never by prefix: among them `/completion`, `/infill`, `/tokenize`, `/detoken
 `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` and `Referer` off every request it passes, and
 puts the engine's own key on. On `/props`, `/v1/models` and the lookup, whose answers it rewrites, it also takes off
 `Accept-Encoding`, so they come plain. The chat page comes gzipped, as the engine serves it.
+
+**A chat request's body, judged whole** (`docs/plans/photos.md`, section 7). The front door reads the body of
+`POST /v1/chat/completions` whole, up to 16 MiB (16,777,216 bytes), before the engine sees any of it:
+
+- A body over 16 MiB is refused `413`, `too_large`, whether it declared its length or came chunked without one.
+- It must be one JSON object, with nothing but white space after it. Anything else (not JSON, a list, two objects,
+  bytes after the object, a body that cannot be read) is refused `400`, `invalid_request`, "The body is not one JSON
+  object."
+- In each message of `messages`, `content` may be a string, absent, `null`, or a list of parts, each of them
+  `{"type": "text", ...}` or `{"type": "image_url", "image_url": {"url": "data:image/..."}}`, a picture carried inside
+  the request. Any other part (an `image_url` whose address is `http`, `https` or `file`, `input_video`, `input_audio`,
+  `video_url`), and a `content` of any other type, is refused `400`, `invalid_request`, "Only text and pictures sent
+  inside the request are taken." The engine never fetches a picture. A `messages` that is not a list, or a message
+  that is not an object, is passed to the engine, which refuses it.
+- The engine is sent a body the front door made from what it judged: the same values, a picture's string byte for
+  byte and each number as it was written, but the order of keys and the spacing may differ, and a key given twice
+  goes once, with its last value. It goes with a `Content-Length`, also when the request came chunked.
+
+A picture is answered only while the build serving has a vision part (`/props`, `modalities.vision`). The chat page
+shrinks each picture to 1 megapixel before it sends it, and sends every picture of a conversation again with each
+question; a client that does the same stays under 16 MiB for about twenty pictures.
 
 **Kept answers, each device's own.** A chat request carrying `X-Conversation-Id: <id>` asks the engine to keep its
 answer running if the client leaves, so that it can be replayed with `GET /v1/stream?conv_id=<id>` and stopped with
@@ -171,7 +192,9 @@ them; a new engine comes with a release whose notes say what changed for a clien
 |---|---|---|
 | 401 | `{"error": {"code": 401, "type": "not_paired", "message": ...}}` | no credential, an unknown one, a revoked one, or a path not passed; all get the same words |
 | 403 | `{"error": {"code": 403, "type": "another_site", "message": "This request came from another site, so it is refused."}}` | section 5 |
-| 413 | `{"error": {"code": 413, "type": "too_large", ...}}` | a chat request over 16 MiB |
+| 413 | `{"error": {"code": 413, "type": "too_large", "message": "The request is too large."}}` | a chat request over 16 MiB, with a declared length or without one |
+| 400 | `{"error": {"code": 400, "type": "invalid_request", "message": "The body is not one JSON object."}}` | a chat request whose body is not one JSON object (section 6) |
+| 400 | `{"error": {"code": 400, "type": "invalid_request", "message": "Only text and pictures sent inside the request are taken."}}` | a chat request with a part that is not text or a picture inside the request, or a `content` of another type (section 6) |
 | 400 | `{"error": {"code": 400, "type": "invalid_request", ...}}` | a lookup whose body does not parse |
 | 502 | `{"error": {"code": 502, "type": "engine_unavailable", "message": "The engine isn't answering. Try again soon."}}` | the engine is not answering |
 | 421 | `Refused.` | a `Host` not the listener's |

@@ -66,6 +66,14 @@ test passed 12 of 12, and the server answered its check on the home network at 7
 each figure was measured: [docs/phase-1.md](docs/phase-1.md) ("The three side by side") and
 [docs/phase-2.md](docs/phase-2.md) (section 13).
 
+**Photos, on `main` since 2026-12-14 and not in a release yet.** Magistral Small now has a second build, with the
+model's vision part (Unsloth's `mmproj-F16.gguf`, 878 MB), which Auster tries after Mistral Small 4 and before
+Magistral Small without it. On the same Mac, from 2026-12-12 to 2026-12-13: with the part loaded, the recipe's test
+passed 12 of 12 twice, and a photo, which the chat page shrinks to 1 megapixel, was answered in about 2 seconds. On
+sixteen photos of the kind a household asks about, Magistral Small named 10 and then 8 rightly in two runs, and
+Mistral Small 4 with its own vision part named 5, so a Mac that serves Mistral Small 4 has no photos for now. How
+each was measured: [docs/plans/photos.md](docs/plans/photos.md) (section 2).
+
 ## Where to read
 
 | File | What |

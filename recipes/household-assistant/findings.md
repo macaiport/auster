@@ -1,8 +1,9 @@
 # household-assistant: findings
 
 Measured on the development Mac (M5 Max, 64 GB, macOS 27.2.1) with llama.cpp `b12359`, on `127.0.0.1`
-unless a log says otherwise. The logs are [`docs/phase-1.md`](../../docs/phase-1.md) and
-[`docs/phase-2.md`](../../docs/phase-2.md); each line below points to its section.
+unless a log says otherwise. The logs are [`docs/phase-1.md`](../../docs/phase-1.md),
+[`docs/phase-2.md`](../../docs/phase-2.md) and, for photos, [`docs/plans/photos.md`](../../docs/plans/photos.md),
+section 2; each line below points to its section.
 
 ## The chat templates: where they come from
 
@@ -48,15 +49,16 @@ license. ([phase 1, step 3](../../docs/phase-1.md))
 
 ## Memory, at the recipe's largest setting (four people at 32,768 each)
 
-From the engine's own report, `-lv 4` ([phase 1, steps 13 and 14](../../docs/phase-1.md)):
+From the engine's own report, `-lv 4` ([phase 1, steps 13 and 14](../../docs/phase-1.md); order 2 with its
+vision part, PH1 of [`docs/plans/photos.md`](../../docs/plans/photos.md), section 2, 2026-12-12):
 
-| | Order 1 | Order 2 |
-|---|---|---|
-| Weights on the GPU | 41,923 MiB | 13,302 MiB |
-| Working buffers on the GPU | 333 MiB | 665 MiB |
-| Cache per token | 23,040 bytes | 163,840 bytes |
-| Outside the GPU | 420 + 64 = 484 MiB | 360 + 72 = 432 MiB |
-| On the GPU in all | 45,136 MiB | 34,447 MiB |
+| | Order 1 | Order 2 | Order 2 with its vision part |
+|---|---|---|---|
+| Weights on the GPU | 41,923 MiB | 13,302 MiB | 12,777.34 + 525.02 + 837.36 = 14,140 MiB |
+| Working buffers on the GPU | 333 MiB | 665 MiB | 665.11 + 62.62 = 728 MiB |
+| Cache per token | 23,040 bytes | 163,840 bytes | 163,840 bytes |
+| Outside the GPU | 420 + 64 = 484 MiB | 360 + 72 = 432 MiB | 360 + 72.02 + 2.30 = 434 MiB |
+| On the GPU in all | 45,136 MiB | 34,447 MiB | 35,348 MiB |
 
 - The working buffers grow with the total context, so these are the largest the recipe uses.
 - The file's own context limit: 1,048,576 tokens for order 1, **40,960 for order 2** (Mistral's card says
@@ -83,6 +85,40 @@ From the engine's own report, `-lv 4` ([phase 1, steps 13 and 14](../../docs/pha
   household's chats. ([phase 2, section 5](../../docs/phase-2.md))
 - Phase 1's quizzes, read by hand: order 1 made 2 mistakes in 56, order 2 made 4.
   ([phase 1, step 9](../../docs/phase-1.md))
+
+## Photos
+
+Order 2 sees photos with its model's vision part, as the second build of the recipe's order since 2026-12-14; order 2
+without it stays third ([README](README.md)). Measured 2026-12-12 and 2026-12-13 ([`docs/plans/photos.md`, section
+2](../../docs/plans/photos.md)).
+
+**The vision part, `mmproj-F16.gguf`** (878,054,208 bytes, sha256
+`88a9f83ab64365849114ccf13d1b9d61d6d4c7ae2003020025dbc444b2090eb2`), from `unsloth/Magistral-Small-2509-GGUF` at
+commit `77fe877ee8e44eadf97235a1ad77471678eed310`, Apache-2.0. Mistral's own card for `mistralai/Magistral-Small-2509`
+links to Unsloth's files, so the part stands on the tier `endorsed`, as order 1's model does, while order 2's model
+file stays Mistral's own (`publisher`). The registry's figures were read on 2026-12-14 from the development Mac's copy
+of the file and from Hugging Face's own record of it at that commit. Credit: Unsloth, and Mistral AI, whose model it
+is made for.
+
+- **The engine loads the part named by its sha256** with no `.gguf` ending, as Auster names every file in `store/`.
+  `/props` then gives `modalities` `vision: true`, `video: true` and `audio: false`, and no path but the model's sha256.
+- **The recipe's test with the part:** 12 of 12, twice.
+- **A photo costs about 1,100 to 1,200 tokens of a person's context, whatever its shape.** The engine caps a photo at
+  about 1,024 image tokens, and every shape measured cost the same at 1 megapixel as whole, so the chat page is told to
+  shrink each photo to 1 megapixel before it sends it (`maxImageMPixels` 1): 0.25 to 0.64 MB as a JPEG. Below the cap
+  answers got vaguer. An answer took about 2 s, and 1.5 to 25 s with four asked at once.
+- **On sixteen photos of the kind a household asks about** (a receipt, a medicine label, a child's notes, bottles,
+  food, spiders, a dog, a bird, a duct under a cabinet), each as the page sends it, with the household's system
+  prompt: order 2 named 10 rightly, 3 nearly and 3 wrongly, and in a second run 8, 3 and 5, at its temperature 0.7.
+  Order 1, with its own vision part (`unsloth/Mistral-Small-4-119B-2603-GGUF`, `mmproj-F16.gguf`, 857,078,496
+  bytes), named 5 rightly, 1 nearly and 10 wrongly, and said a wrong name as plainly as a right one. Both read printed
+  words and a child's handwriting; neither read a note in a handwriting font, and both made up the times it held. **So
+  order 1 has no vision part,** and a Mac that serves it has no photos (owner, 2026-12-13).
+- Whether fine print such as a letter can be read at the engine's cap is not measured.
+- **Malformed images:** a PNG that declares 20,000 × 20,000, whole or cut short, was answered 400, "Failed to load
+  image or audio file", and the engine stayed up with its memory unchanged; a JPEG cut at a third was read as far as
+  it went.
+- **The engine's log,** at its default level, held no image bytes and no question text after a dozen photos.
 
 ## The engine
 
