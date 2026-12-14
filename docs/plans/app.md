@@ -343,7 +343,8 @@ day (sources at the end); **none of it is measured yet**. It is the start of the
 5. **A standard download** becomes possible: a notarized disk image, downloaded in a browser, opens after
    macOS's dialog saying Apple checked it for malicious software, and an app whose first open runs the
    installer in Terminal (as `Update Auster.command` does for an update) could sit beside the one-line install.
-   A per-user installer package exists on paper but is poorly maintained, and is not proposed.
+   A per-user installer package exists on paper but is poorly maintained, and is not proposed. **Decided for
+   v0.2.0** (owner, 2026-12-14: "In v0.2.0"; `SPEC.md`, item 3a), planned in `docs/plans/mac-download.md`.
 6. **What it needs from the owner:** an Apple Developer account, which will be an organization's, the owner's LLC,
    registered once its D-U-N-S number arrives (owner, 2026-12-04: "registered with apple in the next week or so");
    a Developer ID Application certificate, which only the account holder can make; credentials for Apple's notary service, of which an App Store Connect API key is the kind a CI runner

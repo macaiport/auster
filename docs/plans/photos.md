@@ -1,14 +1,23 @@
 # Photos in the chat
 
-> **🔧 As-built (2026-12-14): partial, step 4 of section 10 built** (the commit that adds this line). The registry reads a
-> build's vision part (fields 15 to 21, or seven `-`), the report prints it as fields 34 to 40, the part's tier is judged with
-> the model's, the repo's gate takes 14 or 21 fields and writes `uses vision`, and the release gate asks the publisher about
-> each part. T246 is new; T00, T39, T48, T49, T53 and T55's three are amended; `tests/fixtures/v0.1.4/` holds v0.1.4's
-> reader and its siblings. Deviations: a seven that is partly `-` is passed over naming its **first** `-` field; the
-> stand-in part V shares model B's repository; T246's waiting case uses the update helpers' 36 GB Mac. `registry.tsv` is
-> unchanged until step 7. Verify against: `common/registry-lib.js` (`auRegCheckLine`, `auRegFact`, `auRegBuildsFor`,
-> `auRegReport`), `tools/check-registry.js`, `tools/release-gate` (step 7), `tests/t246-registry-vision.sh`,
-> `tests/install-helpers.sh` (V, `install_registry`), `tests/stubs/llama-server` (`vision`, `props`).
+> **🔧 As-built (2026-12-14): partial, steps 4 to 6 of section 10 built:** step 4 in `fe8e9ac`, step 5 in `6a3c2c5`,
+> step 6 in `c131c96`. **Step 4:** the registry reads a build's vision part (fields 15 to 21, or seven `-`), the report
+> prints it as fields 34 to 40, the part's tier is judged with the model's, the repo's gate takes 14 or 21 fields and writes
+> `uses vision`, and the release gate asks the publisher about each part; T246, with `tests/fixtures/v0.1.4/`. **Step 5:**
+> every reader of a descriptor takes the growth rule; the install question counts and fetches the part and asks the
+> candidate's `/props` before the recipe's test; the engine job starts a build with `--mmproj`, stops when the model or the
+> part is missing, and gives the page `maxImageMPixels` 1; the update and the repair carry the part; T247 to T251, T255,
+> T256. **Step 6:** the front door judges every chat body (one JSON object, at most 16 MiB, pictures only inside it),
+> sets the page's policy and rewrites `/props` (`propsForDevice`); T252 to T254; `common/frontdoor` rebuilt.
+> Deviations: a seven that is partly `-` is passed over naming its **first** `-` field; T255's premise was false and the
+> check job's recipe line is unchanged (section 5); T6 moved with the growth rule (section 4); the page's policy is wider
+> than `script-src 'self'`, read from the page's bundle and not yet measured by PH3a (section 7); a body that is not one
+> JSON object is refused with "The body is not one JSON object." `registry.tsv` is unchanged until step 7.
+> Verify against: `common/registry-lib.js`, `tools/check-registry.js`, `tools/release-gate`, `common/auster`
+> (`au_desc_read`), `common/auster-engine` (`read_serving`, step 4, `vis`), `common/auster-check` (`read_serving`),
+> `common/updates.sh` (`_auu_desc`), `common/capability-lib.js`, `common/driver.sh` (`au_vision_ask`,
+> `au_candidate_test`, the repair), `door/engine.go` (`pagePolicy`, `chatBody`, `propsForDevice`), `door/routes.go`
+> (the chat route), `tests/t246`–`t256`.
 
 > **Status: check-it'd 2026-12-13 — build-ready-with-fixes (fold of VD8, re-checked, corrections folded).** Before
 > that: Triple-checked 2026-12-12 — build-ready-with-fixes, corrections folded. `check it` ran that day with five
@@ -288,6 +297,9 @@ rule for a build line:**
   (`tests/t55-registry-raw.sh:12-28`, `tests/t55-install-descriptor.sh:14`, `tests/t55-update-descriptor.sh:20`), which
   this rule would pass over. They are amended: seven `-` first, then the unknown fields at 22 and on. The reader's test
   also counts the report's fields for a build line (line 16), which become 40 for each line where they were 33.
+- **T6 moves too** (found at build, 2026-12-14). `tests/t6-records-read.sh:42-45` gave the build line a field 15 and
+  expected all four readers to read it. It is amended as T55 is, seven `-` first and the unknown field at 22, with a case
+  where a field 15 alone is passed over; T6j and T6k mutate the two readers no other test reaches.
 - The repo's gate takes 14 or 21 exactly (`tools/check-registry.js:59-62` fails any other count today).
 - **Tiers.** A build is allowed when the recipe allows its model's tier and its vision part's (`auRegBuildsFor`,
   `common/registry-lib.js:349`). The recipe allows `publisher,endorsed`, and the part is `endorsed`.
@@ -371,9 +383,12 @@ repair. T256 measures both with v0.1.4's programs.
 
 **The check job's fit** (`common/auster-check`, `figures()`, lines 522 to 541) builds a registry of the served lines
 alone, whose recipe line allows only `SV_TIER`, the model's tier (line 299). For order 2 the model is `publisher` and the
-part `endorsed`, so the new rule on tiers would rule the build out and every fit check would answer `unknown`. The check
-job reads the build line's field 21 and writes both tiers in that recipe line, the model's alone for a build without a
-part. T255 holds it.
+part `endorsed`, so the new rule on tiers would rule the build out and every fit check would answer `unknown`.
+**Corrected at build (2026-12-14): that premise was false.** `figures()` passes `--keep-build`
+(`common/auster-check:541`), and `auCapChoose` takes the served build whatever its tiers when it is kept
+(`common/capability-lib.js:487`, so since before this plan), so the tier could not rule it out and the recipe line is left as
+it was. What would make the fit `unknown` is the check job's reader refusing a build line of 21 fields; it takes the
+growth rule (`common/auster-check:277`), and T255 holds that.
 
 **The install test** (`au_candidate_test`, `driver.sh:910-956`) starts the candidate with the part, as section 6 has it. A
 part that cannot be loaded stops the engine before `/health` answers, and the test fails with "The engine did not start."
@@ -416,7 +431,7 @@ In both places the engine is started, a build with a vision part gets one more o
   array is an unset name. So it is held in an array and expanded as `${vis[@]+"${vis[@]}"}`.
 - **A file missing from `store/`.** Before `exec` the job checks that the part is there as a regular file, and
   otherwise says `engine-hash` with "the model's vision part is missing." **Decided: the model gets the same check, in
-  the same line,** with "the model is missing." Today step 4 of the job (lines 333 to 346) checks the engine, the
+  the line beside it** (`common/auster-engine:360-361`), with "the model is missing." Today step 4 of the job (lines 333 to 346) checks the engine, the
   template and the system prompt, and not the model: with the model gone the engine stops with its own words in its own
   log, and the start record still says `starting`. One `[ -f ]` for each file gives `auster status` the true reason,
   and it costs nothing at a start. Neither file is hashed there.
@@ -464,7 +479,10 @@ Today that route's body goes to the engine unread. With a part loaded that is no
   `invalid_request`, "Only text and pictures sent inside the request are taken." That refuses `input_video`,
   `input_audio`, `video_url`, and every `http`, `https` and `file` address. A `content` that is a string passes.
   One that is absent or null passes too, as in an assistant's message that holds only `tool_calls`, sent by a program
-  with a key of its own. A `content` of any other type (a number, an object, true) is refused 400.
+  with a key of its own. A `content` of any other type (a number, an object, true) is refused 400. A body that is not
+  one JSON object (not JSON, a list, two objects, bytes after the object, or unreadable) is refused 400 with "The body
+  is not one JSON object." (as built, 2026-12-14). A `messages` that is not a list, or a message that is not an object,
+  is left to the engine, which refuses both.
 - **Decided: the door sends the engine a body it made, not the one it read.** It encodes again what it parsed and
   judged (`decodeAny` and `encodeAny`, `door/engine.go:262-280`, which keep every number as written and escape nothing
   for HTML). That is the rule `front-door.md` already gives for what the door passes: "The front door rebuilds these
@@ -516,6 +534,12 @@ runs `import("https://cdn.jsdelivr.net/npm/heic-to@1.5.2/dist/heic-to.js")` (rea
   page needs more (an inline start script, a worker from `blob:`, WebAssembly), which is expected if the engine's page
   starts from an inline script, the policy is the smallest that makes
   the page work and still names no host but the Mac.
+  **As built (2026-12-14, step 6):** `script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:`, read
+  from the page's bundle at b12359 and not yet measured by PH3a. Its start script is inline and names a bundle file that
+  changes with each build of the engine; pdf.js starts its worker from a `blob:` and compiles WebAssembly; the page's
+  `run_javascript` tool and its symbolic maths evaluate code in a frame that inherits the policy. A script from any other
+  host is refused. PH3a confirms it or narrows it: since the engine job's `customJson` sends no tools, `'unsafe-eval'`
+  may give way to `'wasm-unsafe-eval'`, which is the open part.
 - A HEIC file from Files is then refused the same way in the app and in a browser. It is rare, and section 14 holds it.
 
 **Video: the front door says no until it is measured.** `withoutModelPath` (`door/engine.go:284`) already rewrites every
@@ -658,7 +682,7 @@ T245 (`mac-app.md`); this plan takes T246 to T256.
 | T252 `/props` and the page through the door | Through the committed front door, a `/props` with `video: true` reaches the device with `video` false, `vision` true and no `model_path`, and the same when the device sent `Accept-Encoding: gzip`. No absolute path is anywhere in the `/props` a device gets. One with no `modalities` comes through as today, and one that is not JSON is answered as today. The chat page's files carry the Content-Security-Policy; `/props` and the API's answers are as before | the rewrite left out; `vision` set false too; the policy left out; the policy naming another host |
 | T253 The 16 MiB | A chat request of 16 MiB less one byte, holding an image, reaches the stub engine with the image's string unchanged (its sha256) and the body equal as JSON. A request within the limit sent chunked, with no Content-Length, arrives whole, with a Content-Length and no transfer encoding. One of 16 MiB and one byte is refused 413 `too_large`, with a Content-Length and without one, and the engine sees nothing | the limit not applied; applied only to a declared length |
 | T254 The door's guard | Through the committed front door: a chat request whose part is an `image_url` with an `https://` address, one with `http://`, one with `file://`, an `input_video` and an `input_audio` are each refused 400 with the door's words, and the stub engine sees nothing. A `data:image/jpeg` part arrives byte for byte. A body that gives `messages` twice: with the first clean and the second holding an `https` address it is refused (Go's reader keeps the last); with the first holding the address and the second clean it reaches the stub engine with one `messages`, the clean one. A message with no `content`, or a null one, passes; a `content` that is a number or an object is refused 400. A body with bytes after its JSON object is refused 400. A body that is not JSON is refused 400 | the check left out; `http` allowed; the body passed as it came (the reversed duplicate then reaches the engine twice over); bytes after the object let through; a `content` of any type passed |
-| T255 The check job's fit with a part | For a served build whose model is `publisher` and whose part is `endorsed`, the check job's fit says `yes` at its setting. For a build without a part it is as today | the part's tier left out of the recipe line |
+| T255 The check job's fit with a part | For a served build whose model is `publisher` and whose part is `endorsed`, the check job's fit says `yes` at its setting. For a build without a part it is as today | the check job's reader refusing a build line of 21 fields (`common/auster-check:290`) |
 | T256 Older programs, a new descriptor | With v0.1.4's programs put over a Mac that serves a build with a part: the engine job starts it without `--mmproj`, and nothing else differs from T70's list; its `auster cleanup` lists the part, and on a yes removes it; with the new programs back, the engine job says `engine-hash` for the missing part and starts nothing; then `auster update` names `vision` missing, fetches it alone, and the engine starts with `--mmproj` | `vision` left out of the files an update checks, so the part is not fetched again |
 
 **Amended, each opened at `43232a9`:**
@@ -814,7 +838,8 @@ Pass 1, five lenses. Each correction is folded into the sections named; this lis
 3. **The registry's growth rule broke T55** (builder simulation). Fields 15 to 21 are the part or seven `-`; unknown
    fields start at 22. T55's three tests move. Section 4; T246.
 4. **The check job would answer `unknown` for order 2** (builder simulation). Its one-build registry allowed the
-   model's tier only. It now gives both. Section 5; T255.
+   model's tier only. It now gives both. Section 5; T255. (Corrected at build, 2026-12-14: the tier never ruled a kept
+   build out; the cause would have been the reader's count of fields. Section 5.)
 
 **Should-fix.**
 
