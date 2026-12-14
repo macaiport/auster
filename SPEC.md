@@ -19,7 +19,7 @@ The first version to share with another household. **Work comes from this list**
 
 Beside it, for its date: the README by 2026-12-16 (Next, 8).
 
-**After v0.2.0, not before:** first, the iPhone and iPad app in the App Store ([`phone-app.md`](docs/plans/phone-app.md),
+**After v0.2.0, not before:** first, the iPhone and iPad app in the App Store ([`app-store.md`](docs/plans/app-store.md), drafted 2026-12-14, not yet checked; [`phone-app.md`](docs/plans/phone-app.md),
 section 12, "Then the App Store"; owner, 2026-12-14: "Let's push toward the App Store then and avoid this madriguera de conejo", after asking whether getting other
 households the app by their devices' identifiers was a rabbit hole); then a person's history kept on the Mac (Next, 12); then the coding recipe (phase 3); a better answer when it matters, kept at home first (owner, 2026-12-13): thinking chosen as each build allows and offered in the Auster app, another Mac in the house, then a provider the person chose, each by a gate that night work trains, all within budgets; gathered in [`docs/concepts/answer-quality.md`](docs/concepts/answer-quality.md), its parts' order the owner's to set; the App Store, and with it Apple's accessibility audit, the tests that press
 the app's buttons, and the link on the trust page, with a button beside it that opens the app at the same code by a scheme

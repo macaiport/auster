@@ -319,8 +319,8 @@ install links. A household that wants the app before then uses a public identifi
 (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way
 Apple accepts. And an app must be more than "a repackaged website" (4.2): the pairing, the app's own screens and the Mac's key
 are the answer to that, and it may not be enough. And "demos, betas, and trial versions" don't belong in the App Store (2.2), so the
-app goes there as a finished 1.0, whatever Auster's own version says. **None of this is designed here.** It is planned as an
-addition to this document, checked like the rest, once the app works on the owner's devices (section 12, "Then the App Store"). With
+app goes there as a finished 1.0, whatever Auster's own version says. **None of this is designed here.** It is planned in
+[`app-store.md`](app-store.md), a document of its own, checked like the rest (section 12, "Then the App Store"). With
 it: the age rating, since one above a child's limit blocks the install; what the guidelines ask of chatbots (4.7); a privacy page
 saying that nothing is collected; the privacy manifest; and the developer's name, which the store shows.
 
@@ -391,7 +391,7 @@ The simulator for iOS 27.2 is on the development Mac since 2026-12-10 (PD6): bui
 **After v0.2.0, another household:** one the owner knows installs it by the usual line, its devices registered beforehand. The app
 needs the front door, so this can't come before the release.
 
-**Then the App Store:** Apple's review planned (section 10), that addition checked and built, the buttons' tests and Apple's
+**Then the App Store** ([`app-store.md`](app-store.md)): Apple's review planned (section 10), that plan checked and built, the buttons' tests and Apple's
 accessibility audit (section 11), the app in the store, the
 link on the trust page (section 8, change 1) with its tests green, and the ease check's first steps run once from the Camera on.
 
