@@ -293,6 +293,15 @@ given outside the team. It stays possible if people the owner doesn't know are t
 **A stage 2 build is a private file:** it lists the identifiers of the devices it is made for. It is in no release, no repository
 and on no public page, and goes onto a device by cable, from a Mac. **As built (2026-12-13):** `phone/install` makes it for a device paired with the Mac, over the network once the device has trusted the Mac by cable, registers the device with the LLC's team as it builds, installs it, and deletes the build. It refuses a personal team. The team's id is given as `TEAM=`, since Xcode showed a newly added team in its Accounts window before it saved it where a script reads it. On 2026-12-13 it put the app on the owner's iPhone and iPad, beside stage 1's build, which was the Release app under `local.auster.mobile.personal`, signed by the personal team; that one is deleted by hand.
 
+**Other households: the device's identifier sent, the app sent back** (owner, 2026-12-14: "bringing the phone to me will
+be infeasible, so it will have to be they send me the device id method"). Apple's ad hoc distribution, not built, and Apple's
+pages on it not read yet. The person sends each device's identifier, which Finder on their own Mac shows while the device is
+connected by cable (every household has a Mac); the owner registers it and makes a build for that household's devices only,
+so that no household's build lists another's; it reaches the device by a link (an `itms-services` address and an HTTPS page
+holding the build) or as a file the person drags onto the device in their own Mac's Finder. To check before it is planned:
+whether Developer Mode is still needed; that the page is private, since a build lists its devices' identifiers; and what a
+later device of the same household needs. With the next household, after v0.2.0.
+
 **Apple's review stands before 3,** and its guidelines are in the way. The reviewer must be able to use the app
 (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way
 Apple accepts. And an app must be more than "a repackaged website" (4.2): the pairing, the app's own screens and the Mac's key
