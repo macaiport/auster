@@ -10,6 +10,9 @@
 #   Browser(RUN)   a headless Chromium with a profile made for the run (PH_BROWSER, else the newest
 #                  chrome-headless-shell Playwright keeps in ~/Library/Caches), driven over its DevTools pipe; it
 #                  resolves no name but 127.0.0.1 and the test front door's, so nothing leaves the Mac
+#   WebKit(RUN)    Playwright's WebKit (PH_WEBKIT, else the newest pw_run.sh in the same cache), headless, the engine
+#                  the iPhone and iPad app uses; a context kept in memory, a home of its own in the run folder, and
+#                  Nowhere as its proxy for every address but 127.0.0.1. Its tab has the Chromium tab's methods
 import fcntl, glob, hashlib, json, os, shutil, socket, struct, subprocess, threading, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -305,6 +308,244 @@ class Tab:
         e = wait(lambda: self.events('Page.fileChooserOpened')[self.chosen:], timeout, 'a file chooser')[0]
         self.chosen += 1
         self.call('DOM.setFileInputFiles', {'files': [path], 'backendNodeId': e['backendNodeId']})
+
+    def console(self):
+        """The console's messages so far, as (level, text)."""
+        return [(e['type'], ' '.join(str(a.get('value', a.get('description', '')))[:160] for a in e['args']))
+                for e in self.events('Runtime.consoleAPICalled')]
+
+    def exceptions(self):
+        return [e['exceptionDetails'].get('exception', {}).get('description', '')[:200]
+                for e in self.events('Runtime.exceptionThrown')]
+
+
+class Nowhere:
+    """A dead end on 127.0.0.1, the proxy of WebKit's pages for every address but 127.0.0.1: it answers each
+    request 403, CONNECT included, and keeps its first line, so that whatever the page tries to fetch from beyond
+    the Mac is seen and goes nowhere. WebKit has no resolver rules as Chromium has; this stands in for them."""
+
+    def __init__(self):
+        self.seen = []
+        self.sock = socket.socket()
+        self.sock.bind(('127.0.0.1', 0))
+        self.sock.listen(16)
+        self.port = self.sock.getsockname()[1]
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self):
+        while True:
+            try:
+                c, _ = self.sock.accept()
+            except OSError:
+                return
+            try:
+                c.settimeout(5)
+                self.seen.append(c.recv(4096).split(b'\r\n', 1)[0].decode('latin-1'))
+                c.sendall(b'HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
+            except OSError:
+                pass
+            finally:
+                c.close()
+
+    def stop(self):
+        self.sock.close()
+
+
+def webkit_path():
+    if os.environ.get('PH_WEBKIT'):
+        return os.environ['PH_WEBKIT']
+    c = glob.glob(os.path.expanduser('~/Library/Caches/ms-playwright/webkit-*/pw_run.sh'))
+    if not c:
+        raise RuntimeError('no WebKit: set PH_WEBKIT to its pw_run.sh')
+    return sorted(c, key=lambda p: int(p.split('/webkit-')[1].split('/')[0]))[-1]
+
+
+class WebKit:
+    """Playwright's WebKit, headless, over --inspector-pipe: JSON messages ended by a NUL, as Chromium's, the browser
+    reading on its descriptor 3 and writing on 4; Playwright's own domain makes a context kept in memory and its pages
+    (Playwright.createContext, createPage). A page's target is reached through its page proxy, by
+    Target.sendMessageToTarget, and answers by Target.dispatchMessageFromTarget; a navigation to another process makes a
+    provisional target, set up the same way, which becomes the page's once committed. The browser is given a home of
+    its own in the run folder (HOME and CFFIXED_USER_HOME), and its context's proxy is Nowhere."""
+
+    def __init__(self, run, name):
+        self.home = os.path.join(run, 'home-' + name)
+        os.makedirs(self.home)
+        self.nowhere = Nowhere()
+        r_in, w_in = os.pipe()
+        r_out, w_out = os.pipe()
+
+        def fds():
+            a, b = fcntl.fcntl(r_in, fcntl.F_DUPFD, 10), fcntl.fcntl(w_out, fcntl.F_DUPFD, 10)
+            os.dup2(a, 3)
+            os.dup2(b, 4)
+        env = dict(os.environ, HOME=self.home, CFFIXED_USER_HOME=self.home)
+        self.path = webkit_path()
+        self.err = open(os.path.join(run, 'browser-%s.err' % name), 'ab')
+        self.proc = subprocess.Popen(['/bin/bash', self.path, '--inspector-pipe', '--headless', '--no-startup-window'],
+                                     preexec_fn=fds, pass_fds=(3, 4), stdout=self.err, stderr=self.err, env=env,
+                                     close_fds=True)
+        os.close(r_in)
+        os.close(w_out)
+        self.w, self.r = os.fdopen(w_in, 'wb', 0), os.fdopen(r_out, 'rb', 0)
+        self.n, self.pending, self.events, self.lock = 0, {}, [], threading.Lock()
+        self.current, self.owner = {}, {}  # page proxy -> its committed target; target -> its page proxy
+        threading.Thread(target=self._read, daemon=True).start()
+        self.call('Playwright.enable')
+        self.version = 'Playwright WebKit ' + self.path.split('/webkit-')[1].split('/')[0]
+        self.ctx = self.call('Playwright.createContext', {'proxyServer': 'http://127.0.0.1:%d' % self.nowhere.port,
+                                                         'proxyBypassList': '127.0.0.1'})['browserContextId']
+
+    def _read(self):
+        buf = b''
+        while True:
+            b = self.r.read(1 << 16)
+            if not b:
+                return
+            buf += b
+            while b'\0' in buf:
+                m, buf = buf.split(b'\0', 1)
+                msg = json.loads(m)
+                if msg.get('method') == 'Target.dispatchMessageFromTarget':
+                    tid = msg['params']['targetId']
+                    msg = json.loads(msg['params']['message'])
+                    if 'id' not in msg:
+                        self.events.append({'target': tid, 'proxy': self.owner.get(tid), 'method': msg['method'],
+                                            'params': msg.get('params', {})})
+                        continue
+                if 'id' in msg:
+                    with self.lock:
+                        ev = self.pending.pop(msg['id'], None)
+                    if ev:
+                        ev[1] = msg
+                        ev[0].set()
+                    continue
+                pp, prm = msg.get('pageProxyId'), msg.get('params', {})
+                self.events.append({'proxy': pp, 'method': msg['method'], 'params': prm})
+                if msg['method'] == 'Target.targetCreated':
+                    self.owner[prm['targetInfo']['targetId']] = pp
+                    threading.Thread(target=self._set_up, args=(pp, prm['targetInfo']), daemon=True).start()
+                elif msg['method'] == 'Target.didCommitProvisionalTarget':
+                    self.current[pp] = prm['newTargetId']
+
+    def call(self, method, params=None, proxy=None, target=None, timeout=60):
+        with self.lock:
+            self.n += 1
+            i = self.n
+            ev = self.pending[i] = [threading.Event(), None]
+            if target:
+                self.n += 1
+        m = {'id': i, 'method': method, 'params': params or {}}
+        if target:
+            m = {'id': i + 1, 'method': 'Target.sendMessageToTarget',
+                 'params': {'targetId': target, 'message': json.dumps(m)}}
+        if proxy:
+            m['pageProxyId'] = proxy
+        self.w.write(json.dumps(m).encode() + b'\0')
+        if not ev[0].wait(timeout):
+            with self.lock:
+                self.pending.pop(i, None)
+            raise RuntimeError('no answer to ' + method)
+        if 'error' in ev[1]:
+            raise RuntimeError('%s: %s' % (method, ev[1]['error']))
+        return ev[1]['result']
+
+    def _set_up(self, proxy, info):
+        """A page's target, provisional or not, set up as Playwright sets one up, then let go if it waits."""
+        t = info['targetId']
+        try:
+            if info['type'] == 'page':
+                for m in ('Page.enable', 'Runtime.enable', 'Network.enable', 'Console.enable'):
+                    self.call(m, proxy=proxy, target=t)
+                self.call('Page.setBootstrapScript', {'source': WATCH}, proxy=proxy, target=t)
+                self.call('Page.setInterceptFileChooserDialog', {'enabled': True}, proxy=proxy, target=t)
+                if not info.get('isProvisional'):
+                    self.current[proxy] = t
+        except RuntimeError:
+            pass
+        if info.get('isPaused'):
+            try:
+                self.call('Target.resume', {'targetId': t}, proxy=proxy)
+            except RuntimeError:
+                pass
+
+    def tab(self):
+        p = self.call('Playwright.createPage', {'browserContextId': self.ctx})['pageProxyId']
+        wait(lambda: self.current.get(p), 20, 'the page\'s target')
+        self.call('Emulation.setActiveAndFocused', {'active': True}, proxy=p)
+        self.call('Emulation.setDeviceMetricsOverride', {'width': 1100, 'height': 900, 'fixedLayout': False,
+                                                         'deviceScaleFactor': 1}, proxy=p)
+        return WKTab(self, p)
+
+    def close(self):
+        try:
+            self.call('Playwright.close', timeout=10)
+        except RuntimeError:
+            pass
+        try:
+            self.proc.wait(15)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
+        self.nowhere.stop()
+        shutil.rmtree(self.home, ignore_errors=True)
+
+
+class WKTab:
+    """A page in WebKit, with Tab's methods: its JavaScript runs after scripts/history/drive.js."""
+
+    def __init__(self, b, proxy):
+        self.b, self.p = b, proxy
+        self.chosen = 0
+
+    def call(self, method, params=None, timeout=60):
+        return self.b.call(method, params, self.p, self.b.current[self.p], timeout)
+
+    def go(self, url):
+        """Navigates, and returns once a document's load event has fired."""
+        n = len(self.events('Page.loadEventFired'))
+        self.b.call('Playwright.navigate', {'url': url, 'pageProxyId': self.p})
+        wait(lambda: len(self.events('Page.loadEventFired')) > n, 30, 'the page to load')
+
+    def js(self, body, timeout=120):
+        r = self.call('Runtime.evaluate', {'expression': '(async () => {\n%s\n%s})()' % (DRIVE, body),
+                                           'emulateUserGesture': True}, 20)
+        if r.get('wasThrown'):
+            raise RuntimeError('page: ' + json.dumps(r['result'])[:600])
+        r = self.call('Runtime.awaitPromise', {'promiseObjectId': r['result']['objectId'], 'returnByValue': True},
+                      timeout + 5)
+        if r.get('wasThrown'):
+            raise RuntimeError('page: ' + json.dumps(r['result'])[:600])
+        return r['result'].get('value')
+
+    def events(self, method):
+        return [e['params'] for e in self.b.events if e.get('proxy') == self.p and e['method'] == method]
+
+    def tap(self, find):
+        r = self.js('const e = %s; if (!e) return null; const r = e.getBoundingClientRect();'
+                    ' return [r.x + r.width / 2, r.y + r.height / 2];' % find)
+        if not r:
+            raise RuntimeError('nothing to tap: ' + find)
+        x, y = int(r[0]), int(r[1])
+        for ty, bs in (('move', 0), ('down', 1), ('up', 0)):
+            self.b.call('Input.dispatchMouseEvent', {'type': ty, 'x': x, 'y': y, 'button': 'left', 'buttons': bs,
+                                                     'clickCount': 1}, proxy=self.p)
+        time.sleep(0.8)
+
+    def pick(self, path, timeout=20):
+        self.tap("$$('button').find(b => txt(b).startsWith('Add files'))")
+        self.tap("$$('[role=menuitem]').find(e => txt(e) === 'Add files')")
+        e = wait(lambda: self.events('Page.fileChooserOpened')[self.chosen:], timeout, 'a file chooser')[0]
+        self.chosen += 1
+        self.b.call('Playwright.grantFileReadAccess', {'pageProxyId': self.p, 'paths': [path]})
+        self.call('DOM.setInputFiles', {'objectId': e['element']['objectId'], 'paths': [path]})
+
+    def console(self):
+        return [(e['message']['level'], e['message']['text'][:300]) for e in self.events('Console.messageAdded')]
+
+    def exceptions(self):
+        return [e['message']['text'][:200] for e in self.events('Console.messageAdded')
+                if e['message']['level'] == 'error' and e['message'].get('source') == 'javascript']
 
 
 def make_jpeg(path, w, h):

@@ -26,7 +26,7 @@
 # Writes runs/ph3b-<time>/: report.txt, results.json, the proxies' logs (proxy-door/ behind the door, proxy-page/
 # the control's), door.log, engine.log. The test authority, the door's keys, records and cookie jar, and the
 # browsers' profiles are deleted at the end.
-import base64, hashlib, json, os, shutil, subprocess, sys, time, traceback
+import base64, hashlib, json, os, re, shutil, subprocess, sys, time, traceback
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,7 +37,9 @@ FD = os.path.join(ph3lib.REPO, 'common', 'frontdoor')
 O = '/usr/bin/openssl'
 HA = 'ahousehold234'
 WORDS = 'Only text and pictures sent inside the request are taken.'
-BUILT = "script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:"
+# the page's policy as the front door sets it, read from its source
+DOOR_POLICY = re.search(r'^const pagePolicy = "(.*)"$', open(os.path.join(ph3lib.REPO, 'door', 'engine.go')).read(),
+                        re.M).group(1)
 
 
 def rec(path, *kv):
@@ -285,7 +287,7 @@ def main():
                                 'engine_got': [r.get('messages') for r in after]}
 
         # 5. The control: the page in front of the engine alone, which says video true.
-        page_proxy = ph3lib.Proxy(os.path.join(run, 'proxy-page'), engine.port, policy=BUILT,
+        page_proxy = ph3lib.Proxy(os.path.join(run, 'proxy-page'), engine.port, policy=DOOR_POLICY,
                                   key=os.path.join(door_dir, 'engine.keys'))
         c = ph3lib.Browser(run, 'control')
         browsers.append(c)

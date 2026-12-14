@@ -4,7 +4,10 @@
 # scripts/photos/proxy.py, which sets the page's policy on the page's files as the front door does (door/engine.go,
 # pagePolicy). Development Mac only; beside the household's engine, which it does not touch.
 #
-#   /usr/bin/python3 -I scripts/photos/ph3a.py
+#   /usr/bin/python3 -I scripts/photos/ph3a.py [--webkit] [POLICY ...]
+#
+# --webkit runs it in Playwright's WebKit (ph3lib.WebKit), the engine the iPhone and iPad app uses, and never with
+# the policy none; POLICY names limit it to those policies.
 #
 # For each policy below, a browser with a profile of its own, which is a first visit:
 #   - the page loads: its Send button and the model's name are there;
@@ -16,10 +19,13 @@
 #   - a PDF picked the same way, its text read by pdf.js in its worker, and asked about; then, with the setting the
 #     page offers turned on (pdfAsImage), a second PDF, whose page pdf.js draws and the page sends as a picture;
 #   - every refusal by the policy (securitypolicyviolation), and the browser's errors.
-# The policies: none, as a control; the front door's as built; 'unsafe-eval' given way to 'wasm-unsafe-eval'; neither;
-# the inline start script named by its sha256 in place of 'unsafe-inline'; and worker-src without blob:.
-# The browser resolves no name but 127.0.0.1, so the CDN is never reached, with or without a policy: without one, the
-# import fails as a name not found; with one, the policy refuses it before any request.
+# The policies: none, as a control; the front door's as step 6 built it; 'unsafe-eval' given way to
+# 'wasm-unsafe-eval'; neither (the front door's since); the inline start script named by its sha256 in place of
+# 'unsafe-inline'; and worker-src without blob:.
+# Chromium resolves no name but 127.0.0.1, so the CDN is never reached, with or without a policy: without one, the
+# import fails as a name not found; with one, the policy refuses it before any request. WebKit's pages have a dead end
+# as their proxy (ph3lib.Nowhere), shown to be in the way by a probe before the HEIC is given; what reaches it is
+# reported, and the CDN import does not pass if it did.
 #
 # Writes runs/ph3a-<time>/: report.txt (what passed, each policy), results.json, the proxy's log and the pictures the
 # engine got (proxy/), engine.log. The engine's key and the browsers' profiles are deleted at the end.
@@ -76,9 +82,9 @@ def ask(t, proxy, q, secs=180):
             'answer': last.get('answer', ''), 'shown': shown(t, last.get('answer', '')) if last else False}
 
 
-def one(run, proxy, name, pics):
+def one(run, proxy, name, pics, webkit):
     out = {'policy': name}
-    b = ph3lib.Browser(run, name)
+    b = ph3lib.WebKit(run, name) if webkit else ph3lib.Browser(run, name)
     out['browser'] = b.version
     try:
         t = b.tab()
@@ -87,6 +93,12 @@ def one(run, proxy, name, pics):
         out['loaded'] = bool(ph3lib.wait(lambda: t.js(
             "return $$('button').some(b => txt(b) === 'Send') && document.body.innerText.includes(%s)"
             % json.dumps(proxy.build)), 30, 'the page to load'))
+        out['ua'] = t.js('return navigator.userAgent')
+        if webkit:  # the dead end must be in the way before the page is given a HEIC
+            out['probe'] = t.js("try { await fetch('http://ph3-probe.invalid/'); return 'fetched' }"
+                                " catch (e) { return String(e) }")
+            if not any('ph3-probe.invalid' in l for l in b.nowhere.seen):
+                raise RuntimeError('the probe did not reach the dead end: stopped before the HEIC')
         doc = [e for e in t.events('Network.responseReceived') if e['response']['url'] == url]
         out['policy_header'] = {k.lower(): v for k, v in doc[0]['response']['headers'].items()}.get(
             'content-security-policy') if doc else None
@@ -97,15 +109,14 @@ def one(run, proxy, name, pics):
             "return $$('img').some(i => i.alt === 'photo-12mp.jpg' && i.naturalWidth > 0)"), 15, 'the preview'))
         out['photo'] = ask(t, proxy, Q_PHOTO)
 
-        n_err = len(t.events('Runtime.consoleAPICalled'))
+        n_err = len(t.console())
         n_req = len(t.events('Network.requestWillBeSent'))
         n_fail = len(t.events('Network.loadingFailed'))
         t.pick(pics['heic'])
         time.sleep(5)
         out['heic_attached'] = t.js("return document.body.innerText.includes('photo-12mp.heic') ||"
                                     " $$('img').some(i => i.alt === 'photo-12mp.heic')")
-        out['heic_console'] = [' '.join(str(a.get('value', a.get('description', '')))[:160] for a in e['args'])
-                               for e in t.events('Runtime.consoleAPICalled')[n_err:] if e['type'] in ('error', 'warning')]
+        out['heic_console'] = [text for level, text in t.console()[n_err:] if level in ('error', 'warning')]
         reqs = {e['requestId']: e['request']['url'] for e in t.events('Network.requestWillBeSent')[n_req:]}
         out['heic_cdn_requests'] = [u for u in reqs.values() if 'jsdelivr' in u]
         out['heic_cdn_failures'] = [{'url': reqs.get(e['requestId']), 'error': e.get('errorText'),
@@ -141,11 +152,11 @@ def one(run, proxy, name, pics):
         out['pdfimg'] = ask(t, proxy, Q_PDF)
         out['pdfimg_drawn'] = bool(last_pictures(out['pdfimg']))
         out['violations'] = seen + t.js('return window.__phV')
-        out['exceptions'] = [e['exceptionDetails'].get('exception', {}).get('description', '')[:200]
-                             for e in t.events('Runtime.exceptionThrown')]
+        out['exceptions'] = t.exceptions()
     except Exception:
         out['error'] = traceback.format_exc()[-1500:]
     finally:
+        out['nowhere'] = [l for l in getattr(getattr(b, 'nowhere', None), 'seen', []) if 'ph3-probe' not in l]
         b.close()
     return out
 
@@ -155,8 +166,9 @@ def verdict(r):
     p = r.get('photo') or {}
     imgs = [part for m in (p.get('messages') or []) for part in (m.get('parts') or []) if part['type'] == 'image_url']
     small = bool(imgs) and all(i.get('size') and i['size'][0] * i['size'][1] <= 1_000_000 for i in imgs)
-    cdn_refused = (bool(r.get('heic_cdn_failures')) and all(f['blocked'] == 'csp' for f in r['heic_cdn_failures'])) or (
-        any('jsdelivr' in v.get('blocked', '') for v in r.get('violations') or []) and not r.get('heic_cdn_requests'))
+    cdn_refused = ((bool(r.get('heic_cdn_failures')) and all(f['blocked'] == 'csp' for f in r['heic_cdn_failures'])) or (
+        any('jsdelivr' in v.get('blocked', '') for v in r.get('violations') or []) and not r.get('heic_cdn_requests'))) \
+        and not any('jsdelivr' in l for l in r.get('nowhere') or [])
     return {'setting is 1': r.get('setting') == 1, 'loads': bool(r.get('loaded')),
             'picture sent at 1 MP or less': small, 'answered and shown': bool(p.get('answered') and p.get('shown')),
             'CDN import refused by the policy': cdn_refused,
@@ -179,7 +191,9 @@ def kinds(a):
 
 
 def main():
-    run = os.path.join(ph3lib.WS, 'runs', 'ph3a-' + time.strftime('%Y%m%d-%H%M%S'))
+    webkit = '--webkit' in sys.argv[1:]
+    names = [a for a in sys.argv[1:] if a != '--webkit']
+    run = os.path.join(ph3lib.WS, 'runs', ('ph3a-webkit-' if webkit else 'ph3a-') + time.strftime('%Y%m%d-%H%M%S'))
     os.makedirs(os.path.join(run, 'pics'))
     pics = {'jpeg': os.path.join(run, 'pics', 'photo-12mp.jpg'), 'heic': os.path.join(run, 'pics', 'photo-12mp.heic'),
             'pdf': os.path.join(run, 'pics', 'note.pdf'), 'pdf2': os.path.join(run, 'pics', 'note-2.pdf')}
@@ -195,8 +209,12 @@ def main():
         proxy.build = engine.build
         props = engine.props()
         for name, pol in policies(inline_hash(proxy.port)):
+            # WebKit is never given the page without a policy: it has no resolver rules, and the dead end alone
+            # would stand between the page and the CDN.
+            if (names and name not in names) or (webkit and not pol):
+                continue
             proxy.set_policy(pol)
-            r = one(run, proxy, name, pics)
+            r = one(run, proxy, name, pics, webkit)
             r['policy_text'] = pol
             r['pass'] = verdict(r)
             results.append(r)
@@ -221,7 +239,10 @@ def main():
                 f.write('  error: %s\n' % r['error'])
                 continue
             p = r['photo']
-            f.write('  setting %s; header %s\n' % (r['setting'], r['policy_header']))
+            f.write('  setting %s; header %s; user agent %s\n' % (r['setting'], r['policy_header'], r.get('ua')))
+            if r.get('probe'):
+                f.write('  the dead end: a probe to ph3-probe.invalid reached it (%s); what else reached it: %s\n'
+                        % (r['probe'], r['nowhere']))
             f.write('  photo: sent %s; answer: %s\n' % (json.dumps([pt for m in p['messages'] or [] for pt in
                                                                     m.get('parts', []) if pt['type'] != 'text']),
                                                          p['answer'].strip()))
