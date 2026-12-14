@@ -302,6 +302,9 @@ holding the build) or as a file the person drags onto the device in their own Ma
 whether Developer Mode is still needed; that the page is private, since a build lists its devices' identifiers; and what a
 later device of the same household needs. Tried first on one person's iPhone, before the next household (owner,
 2026-12-14, naming whose), which measures the Developer Mode question on a real device.
+**A person may not connect the device at all** (owner, the same day: "she's not going to plug in"), and Finder shows the
+identifier only while it is connected. Without a cable, a device gives its identifier only to a configuration profile it is
+asked to install from a web page; TestFlight needs no identifier at all. Which of these is the owner's to choose.
 
 **Apple's review stands before 3,** and its guidelines are in the way. The reviewer must be able to use the app
 (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way
