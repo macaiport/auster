@@ -1,0 +1,3 @@
+# file: common/auster
+# both copies left: the script app at home is kept beside a downloaded app in /Applications
+/^au_app_put() {/,/^}/{/^      rm -rf "\$app"$/d;}

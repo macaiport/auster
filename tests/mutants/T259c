@@ -1,0 +1,3 @@
+# file: common/auster
+# a link or a foreign app trusted: anything named Auster.app in /Applications taken for the downloaded app
+/^au_app_system() {/,/^}/s/^  au_app_downloaded "\${AU_APPS_SYSTEM:-\/Applications}\/Auster.app"$/  [ -e "${AU_APPS_SYSTEM:-\/Applications}\/Auster.app" ]/

@@ -655,8 +655,13 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
     au_say "  Backups     Time Machine could not be told to leave out the model and the engine, so it may back them up"
     au_say "              (about $tm)."
   fi
-  au_say "  App         The install adds an app named Auster in the Applications folder of your home folder, which"
-  au_say "              opens the chat page on this Mac."
+  if au_app_downloaded "$HOME/Applications/Auster.app" || au_app_system; then   # docs/plans/mac-download.md, section 5
+    au_say "  App         Auster, in an Applications folder, opens the chat page on this Mac."
+    au_say "              The install adds no other app."
+  else
+    au_say "  App         The install adds an app named Auster in the Applications folder of your home folder, which"
+    au_say "              opens the chat page on this Mac."
+  fi
   au_terminal_lines
   while IFS= read -r l; do
     au_split "$l"
@@ -1259,8 +1264,9 @@ au_pair_end() { # -> the first device paired at the end of an install or of the 
 
 au_step_app() { # [update] -> the app's step (docs/plans/app.md, section 5; the header's paragraph): this tree's common/app/
   # copied into the data root's app/ (au_put, skipped when equal), then the app written in ~/Applications by au_app_put,
-  # with KIND install at a first install and update otherwise. A failure says one sentence and the run goes on: the
-  # server is the same either way
+  # with KIND install at a first install and update otherwise; with a downloaded app (docs/plans/mac-download.md, section
+  # 5) au_app_put writes none and says what it removed, and this says nothing more. A failure says one sentence and the
+  # run goes on: the server is the same either way
   local p kind=${1:-install}
   if ! au_mkdir "$AU_DATA/app"; then
     au_say "$AU_DATA/app could not be made, so \`auster app\` has no app to write."

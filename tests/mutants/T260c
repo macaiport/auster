@@ -1,0 +1,3 @@
+# file: common/auster
+# the home folder's app named before the first yes when no script app is there
+/^au_remove() {/,/^}/s/^  if au_dir_ok "\$HOME\/Applications" && au_app_script "\$HOME\/Applications\/Auster.app"; then   # mac-download.md, section 7$/  if :; then/

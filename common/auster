@@ -185,7 +185,9 @@
 # file that stands for the terminal the QR code is drawn on (/dev/tty otherwise); AU_SERVER_CHECK_SECS, a
 # whole number of seconds from 1 to 999, replaces the server check's 180; AU_PAIR_CODE_SECS, from 1 to 999,
 # replaces a pairing code's life of 300; AU_MINT, the id minter
-# (tools/mint-id in the tree, which the driver names; jobs/mint-id in the data root, which step 3 copies).
+# (tools/mint-id in the tree, which the driver names; jobs/mint-id in the data root, which step 3 copies);
+# AU_APPS_SYSTEM, the folder read in place of the Mac's Applications folder, /Applications, which Auster's programs only
+# ever read (docs/plans/mac-download.md, section 5).
 
 AU_LABEL_ENGINE=local.auster.engine
 AU_LABEL_CHECK=local.auster.check
@@ -2594,6 +2596,22 @@ au_app_ours() { # DIR -> 0 when DIR is Auster's own app: a folder, not a link, w
   [[ $id =~ $AU_RE_APP ]]
 }
 
+au_app_downloaded() { # DIR -> 0 when DIR is the downloaded app (docs/plans/mac-download.md, section 5): Auster's own app
+  # (au_app_ours) holding a regular file, not a link, Contents/_CodeSignature/CodeResources. No program is run to tell: the
+  # test is only ever used to leave an app alone, so one that passes it gains nothing. An app that is Auster's and not
+  # downloaded is the script app, the only one Auster's programs write, replace or delete
+  au_app_ours "$1" && [ -f "$1/Contents/_CodeSignature/CodeResources" ] && [ ! -L "$1/Contents/_CodeSignature/CodeResources" ]
+}
+
+au_app_script() { # DIR -> 0 when DIR is the script app: Auster's own, and not downloaded
+  au_app_ours "$1" && ! au_app_downloaded "$1"
+}
+
+au_app_system() { # -> 0 when the Mac's Applications folder (AU_APPS_SYSTEM, /Applications by default) holds the downloaded
+  # app; a link there, or an app naming another identifier, counts as none. The folder is only ever read
+  au_app_downloaded "${AU_APPS_SYSTEM:-/Applications}/Auster.app"
+}
+
 au_app_same() { # SRC APP -> 0 when each of the app's four files in APP is a regular file, not a link, equal byte for byte
   # to SRC's, with its mode
   local p f
@@ -2622,7 +2640,7 @@ au_app_build() { # SRC NEW -> NEW, Auster's app whole, made from SRC's four file
 au_app_tidy() { # APPS -> at the start of every app step, in ~/Applications: a replacement cut short between its two
   # renames (no Auster.app, and an Auster .Auster.app.old.<pid>) put back as Auster.app first, so that an update does
   # not take it for an app the person moved to the Trash; then every .Auster.app.new.* and .Auster.app.old.* that is
-  # Auster's (au_app_ours) deleted, and any other left as it is
+  # the script app (au_app_script) deleted, and any other, a downloaded app's included, left as it is
   local f
   if [ ! -e "$1/Auster.app" ] && [ ! -L "$1/Auster.app" ]; then
     for f in "$1"/.Auster.app.old.*; do
@@ -2630,7 +2648,7 @@ au_app_tidy() { # APPS -> at the start of every app step, in ~/Applications: a r
     done
   fi
   for f in "$1"/.Auster.app.new.* "$1"/.Auster.app.old.*; do
-    if au_app_ours "$f"; then rm -rf "$f"; fi
+    if au_app_script "$f"; then rm -rf "$f"; fi
   done
 }
 
@@ -2643,11 +2661,31 @@ au_app_put() { # SRC KIND -> the app's step (docs/plans/app.md, section 5): ~/Ap
   # puts it back) and makes no ~/Applications. Auster's app equal to SRC's files is left as it is, whatever KIND; one
   # that differs is renamed .Auster.app.old.<pid>, the new one renamed into its place, the old one deleted, and the new
   # one touched so that Finder shows a changed icon. An Auster.app that is not Auster's (au_app_ours) is left alone.
-  # AU_APP: written, replaced, same, absent (missing, and not put back) or left (one sentence says why, and 1). It never
-  # restarts the server, and the server is the same whatever comes of it
+  # The downloaded app (docs/plans/mac-download.md, section 5) comes first: one in ~/Applications is left exactly as it
+  # is, whatever SRC holds, and nothing is said; one in the Mac's Applications folder (au_app_system) means no app is
+  # written, ~/Applications is not made, and the script app there is removed, with one sentence.
+  # AU_APP: written, replaced, same, absent (missing, and not put back), downloaded (a downloaded app takes the script
+  # app's place, so none was written) or left (one sentence says why, and 1). It never restarts the server, and the
+  # server is the same whatever comes of it
   local a="$HOME/Applications" app new old f
   app="$a/Auster.app" new="$a/.Auster.app.new.$$" old="$a/.Auster.app.old.$$"
   AU_APP=absent
+  if au_app_downloaded "$app"; then AU_APP=downloaded; return 0; fi
+  if au_app_system; then
+    AU_APP=downloaded
+    [ -e "$app" ] || [ -L "$app" ] || return 0
+    if ! au_dir_ok "$a"; then
+      ! au_app_script "$app" ||
+        au_say "The Applications folder of your home folder is a link, or not yours alone to write, so Auster took nothing out of it."
+      return 0
+    fi
+    au_app_tidy "$a"
+    if au_app_script "$app"; then
+      rm -rf "$app"
+      au_say "The app Auster in the Applications folder of your home folder was removed: the one in this Mac's Applications folder takes its place."
+    fi
+    return 0
+  fi
   if [ "$2" = update ] && [ ! -e "$app" ] && [ ! -L "$app" ]; then   # nothing to update and nothing to undo: say nothing
     for f in "$a"/.Auster.app.old.*; do [ -e "$f" ] || [ -L "$f" ] && break; f=; done
     [ -n "$f" ] || return 0
@@ -2705,20 +2743,27 @@ au_app_put() { # SRC KIND -> the app's step (docs/plans/app.md, section 5): ~/Ap
   AU_APP=written
 }
 
-au_app_remove() { # -> B8 at its first yes: Auster's app taken out of ~/Applications (and any .Auster.app.new.* or
-  # .Auster.app.old.* of Auster's), never one that is not Auster's, never through a link, and never ~/Applications
-  # itself. A missing app is not an error
-  local a="$HOME/Applications"
-  [ -e "$a" ] || [ -L "$a" ] || return 0
+au_app_remove() { # -> B8 at its first yes: the script app taken out of ~/Applications (and any .Auster.app.new.* or
+  # .Auster.app.old.* that is one), never one that is not Auster's, never a downloaded app, in either Applications folder
+  # (docs/plans/mac-download.md, section 7: one sentence says to move it to the Trash), never through a link, and never
+  # ~/Applications itself. A missing app is not an error. 0 when the script app was there and was removed
+  local a="$HOME/Applications" rc=1
+  if au_app_downloaded "$a/Auster.app" || au_app_system; then
+    au_say "The app Auster in the Applications folder was not removed: Auster did not put it there. Move it to the Trash yourself."
+  fi
+  [ -e "$a" ] || [ -L "$a" ] || return 1
   if ! au_dir_ok "$a"; then
-    [ -e "$a/Auster.app" ] || [ -L "$a/Auster.app" ] || return 0
+    au_app_script "$a/Auster.app" || return 1
     au_say "The Applications folder of your home folder is a link, or not yours alone to write, so Auster took nothing out of it."
-    return 0
+    return 1
   fi
   au_app_tidy "$a"
-  [ -e "$a/Auster.app" ] || [ -L "$a/Auster.app" ] || return 0
-  if au_app_ours "$a/Auster.app"; then rm -rf "$a/Auster.app"; return 0; fi
-  au_say "Auster.app in the Applications folder of your home folder is not Auster's own app, so it was left as it is."
+  [ -e "$a/Auster.app" ] || [ -L "$a/Auster.app" ] || return 1
+  if au_app_script "$a/Auster.app"; then rm -rf "$a/Auster.app"; rc=0
+  elif ! au_app_downloaded "$a/Auster.app"; then
+    au_say "Auster.app in the Applications folder of your home folder is not Auster's own app, so it was left as it is."
+  fi
+  return "$rc"
 }
 
 au_cmd_app() { # -> AP5 (docs/plans/app.md, section 5): Auster's app written again in ~/Applications, as a first install
@@ -2737,6 +2782,7 @@ au_cmd_app() { # -> AP5 (docs/plans/app.md, section 5): Auster's app written aga
   done
   au_app_put "$AU_DATA/app" install || return 1
   case "$AU_APP" in
+    downloaded) au_say "The app Auster is already in an Applications folder, so nothing was written." ;;
     written) au_say "The app Auster is in the Applications folder of your home folder: double-clicked, it opens the chat page on this Mac." ;;
     replaced) au_say "The app Auster in the Applications folder of your home folder is replaced by this version's." ;;
     *) au_say "The app Auster in the Applications folder of your home folder is already this version's, so nothing was changed." ;;
@@ -2911,7 +2957,7 @@ au_left() { # -> lists what the data root holds, each with its size as Finder gi
     if [[ $k =~ ^(0|[1-9][0-9]{0,11})$ ]]; then s=$(au_bytes $((k * 1024))); else s="size unknown"; fi
     printf '  %-24s %s\n' "${e##*/}" "$s"
   done
-  if au_dir_ok "$HOME/Applications" && au_app_ours "$HOME/Applications/Auster.app"; then   # docs/plans/app.md, section 5
+  if au_dir_ok "$HOME/Applications" && au_app_script "$HOME/Applications/Auster.app"; then   # app.md, section 5; mac-download.md, 7
     au_say "And the app Auster, in the Applications folder of your home folder."
   fi
 }
@@ -2940,7 +2986,11 @@ au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engi
   local l f
   au_root_check "$AU_DATA" || return 1
   if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed in $AU_DATA."; return 1; fi
-  au_say "This stops Auster's server on this Mac, removes its three background jobs, its line in ~/.zshrc or ~/.zprofile and the app Auster in the Applications folder of your home folder."
+  if au_dir_ok "$HOME/Applications" && au_app_script "$HOME/Applications/Auster.app"; then   # mac-download.md, section 7
+    au_say "This stops Auster's server on this Mac, removes its three background jobs, its line in ~/.zshrc or ~/.zprofile and the app Auster in the Applications folder of your home folder."
+  else
+    au_say "This stops Auster's server on this Mac, removes its three background jobs and its line in ~/.zshrc or ~/.zprofile."
+  fi
   au_yes "Remove Auster?" || { au_say "Nothing was changed."; return 1; }
   au_mkdir "$AU_DATA/builds" && au_lock_take || return 1
   for l in "$AU_LABEL_ENGINE" "$AU_LABEL_DOOR" "$AU_LABEL_CHECK"; do
@@ -2954,8 +3004,11 @@ au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engi
   rm -f "$AU_DATA/door/tls/ca.key" "$AU_DATA/door/tls/server.key"
   au_zprofile_remove "$HOME/.zshrc"
   au_zprofile_remove "$HOME/.zprofile"
-  au_app_remove   # docs/plans/app.md, section 5: at the first yes, since without the jobs it opens nothing
-  au_say "Auster's server is stopped, and its jobs and its app are removed."
+  if au_app_remove; then   # docs/plans/app.md, section 5: at the first yes, since without the jobs it opens nothing
+    au_say "Auster's server is stopped, and its jobs and its app are removed."
+  else
+    au_say "Auster's server is stopped, and its jobs are removed."
+  fi
   [ ! -d "$AU_DATA/door/tls" ] ||
     au_say "Each device that trusts this Mac keeps trusting its authority until its profile is removed: in Settings, General, VPN & Device Management."
   au_left

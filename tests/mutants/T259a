@@ -1,0 +1,3 @@
+# file: common/auster
+# a downloaded app at home replaced: it is taken for the script app, compared and replaced
+/^au_app_put() {/,/^}/{/^  if au_app_downloaded "\$app"; then AU_APP=downloaded; return 0; fi$/d;}

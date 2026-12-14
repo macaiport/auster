@@ -1,0 +1,6 @@
+# file: common/auster
+# the home downloaded app deleted while one is in /Applications: any app of Auster's at home removed
+/^au_app_put() {/,/^}/{
+/^  if au_app_downloaded "\$app"; then AU_APP=downloaded; return 0; fi$/d
+s/^    if au_app_script "\$app"; then$/    if au_app_ours "$app"; then/
+}

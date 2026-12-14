@@ -1,0 +1,3 @@
+# file: common/auster
+# nothing said of a downloaded app that is left
+/^au_app_remove() {/,/^}/{/^    au_say "The app Auster in the Applications folder was not removed: Auster did not put it there\. Move it to the Trash yourself\."$/d;}
