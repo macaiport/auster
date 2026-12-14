@@ -304,7 +304,12 @@ later device of the same household needs. Tried first on one person's iPhone, be
 2026-12-14, naming whose), which measures the Developer Mode question on a real device.
 **A person may not connect the device at all** (owner, the same day: "she's not going to plug in"), and Finder shows the
 identifier only while it is connected. Without a cable, a device gives its identifier only to a configuration profile it is
-asked to install from a web page; TestFlight needs no identifier at all. Which of these is the owner's to choose.
+asked to install from a web page; TestFlight needs no identifier at all. **The owner chose the first** (2026-12-14: "she
+will test the ota method"), run "same as if she was one of my friends somewhere else": no cable, no help from the home
+network, the identifier from a profile on a web page and the build from a link. Apple's page on Developer Mode names only
+apps run from Xcode and `.ipa` files installed with Apple Configurator ("doesn't affect ordinary installation techniques",
+read 2026-12-14), so whether a build installed from a link needs it is what the trial measures. Where the two pages are
+hosted is the owner's to choose.
 
 **Apple's review stands before 3,** and its guidelines are in the way. The reviewer must be able to use the app
 (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way
