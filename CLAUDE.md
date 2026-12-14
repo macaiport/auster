@@ -50,6 +50,8 @@ plan's older nevers are weighed against this when the plan is next checked.
   bash 3.2 for the installer and Auster's own commands, and JavaScript for Automation (`osascript -l
   JavaScript`) for JSON, the registry, the recipe's test and the QR code (BD17). No Python, `jq` or `git`
   on the household's Mac. `registry.tsv` is the registry (A3).
+- **A tool written in Python is not passed over for that** (owner, 2026-12-13: "If something is written in python. We can just recode it ... in a language that we support"). Its method is recoded in what Auster
+  ships: bash, JavaScript for Automation, or Go in the front door. The household's Mac still gets no Python.
 
 ## How to run things
 - **A tool tests whatever a tool can reach** (owner, 2026-12-05: "any testing can be done with an automated tool,

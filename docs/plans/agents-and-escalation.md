@@ -152,7 +152,8 @@ offers. The page's own files under `/recommended-mcp/` are still served, as toda
   (as E4's list of providers is). Each entry: its publisher, where its publisher offers it, its sha256, what it reaches (the
   Mac only, the home network, the internet), and the tools it may offer. Auster fetches it from its publisher and checks the
   sha256 before it ever runs, as for a model. **Only a program in one file that needs nothing else qualifies,** since a
-  household's Mac has no Node and no Python and Auster installs neither; so the list starts short, perhaps empty.
+  household's Mac has no Node and no Python and Auster installs neither; so the list starts short, perhaps empty. A useful
+  server written for Node or Python can instead have its tools recoded among Auster's own, inside the door (AE16; owner, 2026-12-13: "If something is written in python. We can just recode it ... in a language that we support").
 - **Its tools are pinned too.** The entry holds a sha256 over each tool's name, description and argument form. A tool the
   server lists that is not in the entry, or whose text has changed, is not offered to any model: a description is text a
   model reads, so a server that changes it is steering (B4). Tool names are prefixed with the server's id from the list.
