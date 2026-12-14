@@ -300,7 +300,8 @@ connected by cable (every household has a Mac); the owner registers it and makes
 so that no household's build lists another's; it reaches the device by a link (an `itms-services` address and an HTTPS page
 holding the build) or as a file the person drags onto the device in their own Mac's Finder. To check before it is planned:
 whether Developer Mode is still needed; that the page is private, since a build lists its devices' identifiers; and what a
-later device of the same household needs. With the next household, after v0.2.0.
+later device of the same household needs. Tried first on one person's iPhone, before the next household (owner,
+2026-12-14, naming whose), which measures the Developer Mode question on a real device.
 
 **Apple's review stands before 3,** and its guidelines are in the way. The reviewer must be able to use the app
 (2.1), with no Mac running Auster: that takes a demonstration built into the app, agreed with Apple beforehand, or another way
