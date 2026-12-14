@@ -418,10 +418,10 @@ correction after it. Apple's reviewer reads the name in App Store Connect meanwh
 to Help for what happens to a message; and, if AS15 is decided as recommended, that scanning a code for another Mac or
 another account removes the conversations kept on the device.
 
-**When it is written (AS17, the owner's).** The store asks for the address at submission, and the app links to it. Recommended:
-write `/privacy/` with v0.2.0's item 5 (`SPEC.md`), limited to what v0.2.0's app does, and amend it in the release before
+**When it is written (AS17, decided (owner, 2026-12-14: "Yes, in v0.2.0")).** The store asks for the address at submission, and the app links to it.
+It is written `/privacy/` with v0.2.0's item 5 (`SPEC.md`), limited to what v0.2.0's app does, and amend it in the release before
 submission for what this plan adds (the mail to support, the store, the clearing of AS15). That widens v0.2.0's item 5 by
-one page, which is why it is asked and not assumed. The other way is to write it whole in the release before submission.
+one page. The other way, writing it whole in the release before submission, was not chosen.
 
 **Support.** Apple's rule for the Support URL: it "must lead to actual contact information (legal address, email address,
 telephone number), as may be required by local law" (the Platform version information page). It is
@@ -601,8 +601,7 @@ The words of the listing are the owner's to approve; the final ones are recorded
   whether "Auster" is free and gives the address the trust page needs. Whether a record with no build keeps its name for
   good is **unverified** (AS5).
 - Ask for an App Review appointment, with section 4's question and section 8's.
-- Settle AS3, AS4, AS11, AS15 and AS17 at leisure. AS17 is the one with a date: it says whether `/privacy/` is written with
-  v0.2.0's item 5.
+- Settle AS3, AS4, AS11 and AS15 at leisure. AS17 is settled: `/privacy/` is written with v0.2.0's item 5.
 
 *After v0.2.0, with auster.build launched and Help live (`SPEC.md`, items 5 to 7):*
 1. This rework checked (one fitted pass, then the builder-simulation lens against the code as it then stands), and Apple's
@@ -797,7 +796,7 @@ below.
 | AS14 | Where the video for App Review is kept | **Open. Recommended:** an attachment in App Store Connect if it takes a film of that size; else a private link of the owner's choosing, taken down after review. Either way by section 4's rules |
 | AS15 | The conversations left in the device's store after a code for another Mac, or for another account on the same Mac | **Open. Recommended:** clear them, the question the person already answers saying so first: the app clears on Go on, once its view has left the old page; the pairing page after its replace has answered and before it goes to the chat. Keeping them shows one person's words under another's name |
 | AS16 | The thinking level's name in 1.0 | **Open. Recommended:** left out of 1.0's bar and of the path's answer, since no build has more than one level and nothing on the Mac knows them; "Quick" and "Thorough" kept as the words for when levels are built (section 18) |
-| AS17 | When `/privacy/` is written | **Open. Recommended:** with v0.2.0's item 5, limited to what v0.2.0's app does, amended in the release before submission. It widens item 5 by one page |
+| AS17 | When `/privacy/` is written | **Decided 2026-12-14:** "Yes, in v0.2.0". Written with v0.2.0's item 5, limited to what v0.2.0's app does, and amended in the release before submission |
 | AS19 | `auster model rename` in 1.0, or the computed name alone ("Does it ship?") | **Open. Recommended:** the computed default alone for 1.0, and the rename after the App Store. Neither Apple nor AS1 asks for a rename: the computed name is already one a person can read. Waiting leaves out the names file for a model, the command and its tests, the update test and its mutants, the `au_usage` entry and Daily use's line; what stays is the path, the descriptor's reader and the bar. Keeping it gives a household its own word for the model at the cost of all of those before the first submission |
 | AS18 | The bundle identifier, permanent from the first upload | **Open. Recommended:** confirm `local.auster.mobile` (PD5) before the record is made. If the owner would rather it follow a domain the project holds, now is the only cheap time; devices already registered for the present one would be installed again |
 
@@ -859,7 +858,7 @@ and where it landed:
 | D5 | Thinking levels: nothing on the Mac knows them; the draft contradicted itself | Section 5; section 1; section 18; AS1 and AS16 |
 | D6 | Labels' pattern; the command named; `au_usage`; other readers of `door/names/*` | Section 5, items 6 and 7; section 12, items 7 and 9; the Mac's suite; section 19 (`auster report`) |
 | D7 | Two names on one screen | Section 5, item 8; AS9; section 18 |
-| E | A release of Auster must come before submission; `/privacy/` specified in full; when it is written | Section 2; section 7; section 13 (steps 3, 6 and 10); criterion 6; AS17, open; `site.md`, section 4 (a note) |
+| E | A release of Auster must come before submission; `/privacy/` specified in full; when it is written | Section 2; section 7; section 13 (steps 3, 6 and 10); criterion 6; AS17, decided 2026-12-14 (with v0.2.0); `site.md`, section 4 (a note) |
 | F | Where the bar shows; Settings from the cover screens; "Scan a new code" as the action's words; Profile first; a Form with Done; taps counted; accessibility; AS9's measure; Profile with the page down; verbatim text; the 4.2 case in notes and screenshots | Section 5 ("Where each part shows", "The sheet", "Profile"); section 4 (the notes); section 11; section 14; criterion 4; AS9 |
 | G1 | `phone/test` cannot press or see a button; the draft's rows assumed it could | Section 14, "How each test is driven", and the "Driven by" column |
 | G2 | Front-door mutants cannot be applied by `phone/test --mutants` | Section 14: moved to the Mac's suite (`whoami` across accounts, Replace) |

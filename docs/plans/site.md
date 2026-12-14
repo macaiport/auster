@@ -123,7 +123,7 @@ Mac, Help. **The footer** carries every page, the source on GitHub, the security
 are made from `site/pages.tsv`, so a preview lists only the pages it built. Each household page ends with a
 "Next" link to the next page in `pages.tsv` that was built, made by the build like the header.
 
-**To come, with the App Store work: Privacy, at `/privacy/`** (`app-store.md`, section 7, which gives its `pages.tsv`
+**To come, with v0.2.0's item 5: Privacy, at `/privacy/`** (AS17, (owner, 2026-12-14: "Yes, in v0.2.0"); `app-store.md`, section 7, which gives its `pages.tsv`
 line, its place after Measured and before "Not found", with no place in the header, and its seven obligations). Its row in
 the table above, the count of pages in section 2 and its rows in section 9 go in with the page, in one commit, not before:
 T148 holds every row of section 9 against a built page.
