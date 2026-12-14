@@ -356,7 +356,9 @@ and the `report-page` id join the table in the version that ships `auster report
    outside the slice waits for that page (T150).
 3. **The rest:** Daily use, Help (once SD6 is set up) and Removing it; every obligation in section 9;
    T148; the design audit gate; the new parts recorded in `docs/conventions.md` section 3.
-4. **Launch,** after v0.1.0 is released (SD5): the production upload from `release`; the website's settings for
+4. **Launch,** after v0.1.0 is released (SD5), and **with v0.2.0** (owner, 2026-12-14: "V0.2.0 list"; `SPEC.md`, items 5
+   and 7): a guide built from v0.1.4 would describe the key copied through Terminal, and the App Store needs the site's
+   privacy and support pages: the production upload from `release`; the website's settings for
    the domain, DNS and the Configuration Rule, applied with the owner (mail's records come earlier, when mail is
    turned on: section 7, item 5); the outside check; the accounts' two-factor sign-in read back;
    the README's line and its link to `auster.build`; the website's "three sites" row; and a new step in
