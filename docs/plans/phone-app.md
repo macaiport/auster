@@ -390,7 +390,7 @@ Decided on 2026-12-09, but for PD1's second half.
 
 ## 14. Not in this plan
 
-A chat of the app's own; how long the model thinks, offered as each build allows (SPEC, "After v0.2.0"); more than one Mac; Siri, Shortcuts, widgets, the share sheet into Auster; notifications; use away
+A chat of the app's own; how long the model thinks, offered as each build allows ([answer-quality.md](../concepts/answer-quality.md)); more than one Mac; Siri, Shortcuts, widgets, the share sheet into Auster; notifications; use away
 from home ([reaching-home.md](../concepts/reaching-home.md)); Android; auster.chat (phase 7).
 
 **If PM1 finds no way through a child's restrictions,** the candidates are a chat of the app's own, or the app fetching the page

@@ -227,7 +227,7 @@ Two kinds, and one place where the door chooses.
   takes no new decision on it.** It depends on it in one way: the door as built has one engine and no recipe in a device's
   record (section 1), so the choice below is written to sit in front of that route, whether it is one engine or several.
 - **To a provider** is E.
-- **Between two Macs** is not planned yet: the owner asked for it on 2026-12-13 (`SPEC.md`, "After v0.2.0"). Rules that
+- **Between two Macs** is not planned yet: the owner asked for it on 2026-12-13 (`docs/concepts/answer-quality.md`). Rules that
   need no model come first; a classifier, or a feedback cycle from the household's own answers, may choose later (AE19).
 
 **Where the door chooses,** for `POST /v1/chat/completions`, in `listener.serve` after the device is found, in this order:
