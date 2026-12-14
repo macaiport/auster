@@ -29,7 +29,8 @@ before it (the engine's page, b12359, found 2026-12-12); Spotlight in a fresh ac
 and commands the front door answers in the chat, such as `/me`, and the note under a household conversation's first answer
 (owner, 2026-12-11: "Moved", after history's ease check) (all three in `docs/plans/history.md`, section 5b); voice (owner,
 2026-12-11, asking how feasible): the device's own dictation and reading aloud first, a hands-free voice mode in the app later,
-both on the device so nothing spoken leaves it; video, a short clip included, waits for local models that can watch (photos come before v0.2.0, `docs/plans/photos.md`). The long list
+both on the device so nothing spoken leaves it; video, a short clip included, waits for local models that can watch (photos come before v0.2.0, `docs/plans/photos.md`); support mail received by
+Resend and answered with Auster's help from a private support repository (owner, 2026-12-14: "let's move the emails off of cloudflare an onto resend so we can automate responses, hopefully, eventaully via auster and a support repo"; `docs/plans/site.md`, SD6). The long list
 under "Next" is the record of each. **Planned while v0.2.0 waits, built later:** the link to a provider's model, MCP and
 routing, rewritten onto the front door in [`docs/plans/agents-and-escalation.md`](docs/plans/agents-and-escalation.md)
 (owner, 2026-12-11: "Yes, plan it"); planning only, checked just before it is built, which is after the two above unless the

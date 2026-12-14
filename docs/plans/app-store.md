@@ -377,7 +377,7 @@ support is composed in the person's own mail app and sent by them, from their ow
 the label holds. Apple's criteria for data that need not be disclosed (collected only "in infrequent cases that are not part
 of your app's primary functionality", optional, with the person's name on what is sent and their choice to send it) point
 the same way and are not leaned on. **The developer does keep the mail a person sends,** as any correspondent does; the
-privacy page states it.
+privacy page states it, and that the mail is carried and kept by the services the developer uses to receive and answer it, as any email is, naming none of them (`site.md`, SD6, amended 2026-12-14).
 
 **The privacy manifest,** `PrivacyInfo.xcprivacy` at the root of the app: no tracking, no tracking domains, no collected data
 types, and one required-reason API, `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1` ("to read and write
@@ -407,7 +407,7 @@ of this plan, and the word the page's marked element must hold.
 - `privacy-own-mac`: **What a person types and attaches goes to the household's own Mac, over the home network, and nowhere else.** Word: "own Mac".
 - `privacy-on-device`: **The Mac's name and key, the credential and the conversations stay on the device, outside its backup, and deleting the app deletes them.** Word: "deleting the app".
 - `privacy-apple`: **Apple, as for any app from its store, knows of the download and gives the developer counts, and crash reports without names from people who agreed to share them.** Word: "Apple".
-- `privacy-mail`: **An email to support is sent from the person's own mail app, and the developer keeps it to answer it.** Word: "keeps".
+- `privacy-mail`: **An email to support is sent from the person's own mail app, and the developer keeps it to answer it; the services used to receive and answer it carry and keep it, as with any email.** Word: "keeps".
 - `privacy-children`: **Nothing is collected from anyone, children included.** Word: "children".
 - `privacy-remove`: **There is nothing held by the developer to delete; a device is removed from the Mac with auster device revoke.** Word: "device revoke".
 
