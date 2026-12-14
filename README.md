@@ -17,6 +17,7 @@ makes that simple first ([SPEC.md](SPEC.md)).
 
 Auster began from the pattern of [1launcher](https://github.com/macgameport/1launcher), which does
 the same for Windows games on the Mac, and stands on its own from there. The name is Latin for the south wind.
+Why it is being made, who it is for and how it is meant to grow are on [auster.works](https://auster.works).
 
 This is an independent project. It is not affiliated with, endorsed by or supported by Mistral AI, the
 Swiss AI Initiative, Apple, Hugging Face or the llama.cpp project, and their names and trademarks
