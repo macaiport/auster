@@ -105,6 +105,20 @@ stub_alive() { # pid -> 0 if a process with that number is running
   kill -0 "$1" 2>/dev/null
 }
 
+# A stub disk image (docs/plans/mac-download.md, section 13), which the hdiutil stub makes and the codesign, xcrun and
+# spctl stubs read and change: the line "stub-disk-image 1"; then "volname", "format", "sign" and "staple", each with
+# its value ("-" for none); then "payload" and the folder it holds, as a tar archive in base64.
+stub_image() { [ -f "$1" ] && [ "$(head -n 1 "$1")" = "stub-disk-image 1" ]; }   # FILE -> 0 when it is one
+stub_image_get() { sed -n "/^payload\$/q; s/^$2 //p" "$1"; }   # FILE KEY -> its value
+stub_image_set() { # FILE KEY VALUE
+  awk -v k="$2" -v v="$3" '!d && index($0, k " ") == 1 { print k " " v; d = 1; next } { print }' "$1" > "$1.stub" &&
+    cat "$1.stub" > "$1" && rm "$1.stub"
+}
+stub_image_ticket() { # FILE -> the sha256 the notary's ticket is for: the image as it is but for its staple
+  awk '!d && index($0, "staple ") == 1 { print "staple -"; d = 1; next } { print }' "$1" | shasum -a 256 | cut -c1-64
+}
+stub_image_unpack() { sed '1,/^payload$/d' "$1" | base64 -D | tar -x -C "$2" -f -; }   # FILE DIR -> what it holds, in DIR
+
 # The home network every network stub describes, so that route, ipconfig, arp, networksetup, scutil
 # and nc agree. An empty value (set but empty) means "none": STUB_NET_IF= is a Mac with no default
 # route, STUB_NET_ROUTER_MAC= a router arp has no entry for. Addresses are RFC 1918 examples; the

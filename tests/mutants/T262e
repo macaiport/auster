@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# the pin written into the repo
+s/ "\$(date -u +%Y-%m-%d)" >&3$/ "$(date -u +%Y-%m-%d)" | tee "$ROOT\/download\/pin.tsv" >\&3/

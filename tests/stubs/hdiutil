@@ -1,0 +1,50 @@
+#!/bin/bash
+# Stub hdiutil (docs/plans/mac-download.md, section 13; T262, T39): makes no real disk image and mounts nothing. An image
+# is a file in the form tests/stub-lib.sh gives (stub_image), so that the codesign, xcrun and spctl stubs read it.
+#   create -volname NAME -srcfolder FOLDER -format FORMAT OUT   OUT holds FOLDER; exit 1 when OUT exists, as the real one
+#   attach [-nobrowse] [-readonly] -mountpoint DIR IMAGE        DIR, an empty folder, is filled with what IMAGE holds,
+#                                                               which nothing may write, and listed in
+#                                                               STUB_DIR/hdiutil-attached until it is detached
+#   detach [-force] DIR                                         DIR is emptied and taken off that list; with
+#                                                               STUB_HDIUTIL_BUSY=1, exit 16 ("Resource busy") but for -force
+# Any other call is stub_untold. Each call is logged as every stub's is (STUB_LOG).
+. "$(dirname "$0")/../stub-lib.sh"
+stub_begin "$@"
+list="${STUB_DIR:?stub hdiutil: STUB_DIR is not set}/hdiutil-attached"
+verb=${1:-}; [ $# -eq 0 ] || shift
+vol= src= fmt= dir= force=0 arg=
+while [ $# -gt 0 ]; do
+  case "$verb:$1" in
+    create:-volname) vol=${2:-}; shift ;;
+    create:-srcfolder) src=${2:-}; shift ;;
+    create:-format) fmt=${2:-}; shift ;;
+    attach:-nobrowse|attach:-readonly) ;;
+    attach:-mountpoint) dir=${2:-}; shift ;;
+    detach:-force) force=1 ;;
+    *:-*) stub_untold "hdiutil $verb $1 is not answered" ;;
+    *) [ -z "$arg" ] || stub_untold "hdiutil $verb: more than one path"; arg=$1 ;;
+  esac
+  [ $# -eq 0 ] || shift
+done
+case "$verb" in
+  create)
+    [ -n "$vol" ] && [ -d "$src" ] && [ -n "$fmt" ] && [ -n "$arg" ] || stub_untold "hdiutil create needs -volname, -srcfolder, -format and a file"
+    [ ! -e "$arg" ] || { echo "hdiutil: create failed - File exists" >&2; exit 1; }
+    { printf 'stub-disk-image 1\nvolname %s\nformat %s\nsign -\nstaple -\npayload\n' "$vol" "$fmt"
+      tar -c -C "$src" -f - . | base64 -b 76; } > "$arg" || exit 1
+    echo "created: $arg" ;;
+  attach)
+    [ -n "$dir" ] && [ -n "$arg" ] || stub_untold "hdiutil attach needs -mountpoint and an image"
+    stub_image "$arg" || { echo "hdiutil: attach failed - image not recognized" >&2; exit 1; }
+    [ -d "$dir" ] && [ -z "$(ls -A "$dir")" ] || { echo "hdiutil: attach failed - no mountable file systems" >&2; exit 1; }
+    stub_image_unpack "$arg" "$dir" && find "$dir" ! -type l -exec chmod a-w {} + || exit 1   # never a link: the image holds one to /Applications
+    printf '%s\n' "$dir" >> "$list"
+    printf '/dev/disk9          \tGUID_partition_scheme          \t\n/dev/disk9s1        \tApple_HFS                      \t%s\n' "$dir" ;;
+  detach)
+    grep -qxF "$arg" "$list" 2> /dev/null || { echo "hdiutil: detach failed - No such file or directory" >&2; exit 1; }
+    [ "$force" = 1 ] || [ "${STUB_HDIUTIL_BUSY:-0}" != 1 ] || { echo "hdiutil: couldn't unmount \"disk9\" - Resource busy" >&2; exit 16; }
+    find "$arg" ! -type l -exec chmod u+w {} + && find "$arg" -mindepth 1 -delete || exit 1
+    grep -vxF "$arg" "$list" > "$list.new"; mv "$list.new" "$list"
+    echo '"disk9" ejected.' ;;
+  *) stub_untold "hdiutil ${verb:-with no verb} is not answered" ;;
+esac

@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# the signer of the app and of the image not compared with the identity given
+s/^\[ "\$s" = "\$AUSTER_SIGN_IDENTITY" \] || fail .*/:/

@@ -4,6 +4,9 @@
 *.key
 *.pem
 *.p8
+*.p12
+*.cer
+*.certSigningRequest
 credentials*
 
 # personal / private (same as macgameport/1launcher)
@@ -20,6 +23,9 @@ build/
 .next/
 __pycache__/
 .venv/
+
+# the download's disk image, kept outside the repo and attached to each release (docs/plans/mac-download.md, section 9)
+*.dmg
 
 # OS / logs
 .DS_Store

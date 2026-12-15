@@ -1,0 +1,4 @@
+# file: tools/sign-download
+# a pin printed for an image that holds no ticket
+/^xcrun stapler staple /d
+/^xcrun stapler validate /d

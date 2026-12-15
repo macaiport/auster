@@ -14,8 +14,8 @@
 # a <placeholder>, none to `--keychain-profile` but "$AUSTER_NOTARY_PROFILE" or a <placeholder>, and no email address
 # but Auster's own two and those of the reserved example domains. (The pin's clause, download/pin.tsv one line of its
 # form and its version the Info.plist's, comes with the first image: section 12, step 6.)
-# Mutants: tests/mutants/T261a (another identifier), T261b (an identity written into the tool), T261d (a team in a
-# measurement record), T261e (-trimpath dropped), T261f (pin.tsv hashed by --src).
+# Mutants: tests/mutants/T261a (another identifier), T261b (an identity written into tools/sign-download), T261d (a team
+# in a measurement record), T261e (-trimpath dropped), T261f (pin.tsv hashed by --src).
 . "$TESTS/lib.sh"
 W=$(mktemp -d "${TMPDIR%/}/t261.XXXXXX")
 P="$ROOT/download/Info.plist"

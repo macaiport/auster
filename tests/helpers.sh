@@ -23,8 +23,24 @@ stub_env() { # puts the stubs first on PATH, with fresh state folders; stops stu
   trap stub_cleanup EXIT
 }
 
-stub_cleanup() { # stops every stub engine still running (the test's EXIT trap)
+signing_guard() { # puts a guard right after the stubs on PATH for each of macOS's signing tools, so that one whose stub is
+  # missing fails instead of running the real one, which signs, mounts or sends a file to Apple (docs/plans/mac-download.md,
+  # section 13)
+  local n
+  mkdir "$STUB_DIR/guard"
+  for n in codesign hdiutil xcrun notarytool stapler spctl security; do
+    printf '#!/bin/bash\necho "%s: no stub answered, and the real one is never run in a test" >&2\nexit 98\n' "$n" > "$STUB_DIR/guard/$n"
+  done
+  chmod 755 "$STUB_DIR"/guard/*
+  PATH="$TESTS/stubs:$STUB_DIR/guard:${PATH#"$TESTS/stubs:"}"
+}
+
+stub_cleanup() { # stops every stub engine still running, and lets go of what the hdiutil stub still has mounted, which is
+  # read-only, so that the runner can remove it (the test's EXIT trap)
   local f
+  [ ! -f "${STUB_DIR:-/nonexistent}/hdiutil-attached" ] || while IFS= read -r f; do
+    [ -d "$f" ] && find "$f" ! -type l -exec chmod u+w {} + 2> /dev/null
+  done < "$STUB_DIR/hdiutil-attached"
   for f in "${STUB_ENGINE_DIR:-/nonexistent}"/pids/*; do
     [ -f "$f" ] && kill "${f##*/}" 2>/dev/null
   done

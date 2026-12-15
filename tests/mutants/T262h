@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# the app built from the working tree, not from the commit
+s/^\/bin\/bash "\$T\/tree\/tools\/build-download" "\$T\/build" /\/bin\/bash "$ROOT\/tools\/build-download" "$T\/build" /

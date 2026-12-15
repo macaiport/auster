@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# the app signed without a secure timestamp
+s/^codesign -f --timestamp -o runtime /codesign -f -o runtime /

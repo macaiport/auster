@@ -1,0 +1,71 @@
+#!/bin/bash
+# Stub xcrun (docs/plans/mac-download.md, section 13; T262, T39): notarytool and stapler, the two tools the image's
+# signing runs through it. Nothing reaches Apple, and no keychain is read.
+#   notarytool submit IMAGE --keychain-profile <profile> --wait --output-format json
+#       answers as the real one does: JSON with an id and a status. Accepted, with the image's ticket published
+#       (STUB_DIR/notary/tickets), when the image and the app in it are signed, the app with the hardened runtime and
+#       both with a timestamp, as Apple asks; Invalid otherwise, or with STUB_NOTARY=invalid; both exit 0. STUB_NOTARY=unreachable:
+#       no JSON, and exit 1
+#   notarytool log ID --keychain-profile <profile>    that submission's log, as JSON
+#   stapler staple IMAGE       attaches the image's published ticket; exit 65 when there is none, or with STUB_STAPLER_FAIL=staple
+#   stapler validate IMAGE     exit 66 when no ticket is attached, or not this image's, or with STUB_STAPLER_FAIL=validate
+# Any other call, any other credential option among them, is stub_untold. Each call is logged as every stub's is (STUB_LOG).
+. "$(dirname "$0")/../stub-lib.sh"
+stub_begin "$@"
+d="${STUB_DIR:?stub xcrun: STUB_DIR is not set}/notary"; mkdir -p "$d"
+tool=${1:-} verb=${2:-} arg=${3:-}; [ $# -lt 3 ] || shift 3
+
+published() { grep -qxF "$(stub_image_ticket "$1")" "$d/tickets" 2> /dev/null; }   # IMAGE -> 0 when its ticket is published
+
+case "$tool:$verb" in
+  notarytool:submit|notarytool:log)
+    profile= wait=0 json=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --keychain-profile) profile=${2:-}; shift ;;
+        --wait) wait=1 ;;
+        --output-format) [ "${2:-}" = json ] && json=1; shift ;;
+        *) stub_untold "notarytool $verb $1 is not answered" ;;
+      esac
+      [ $# -eq 0 ] || shift
+    done
+    [ -n "$profile" ] || stub_untold "notarytool $verb with no keychain profile"
+    if [ "$verb" = log ]; then cat "$d/log-$arg" 2> /dev/null || { echo "Error: Submission ID $arg not found" >&2; exit 1; }; exit 0; fi
+    [ "$wait$json" = 11 ] || stub_untold "notarytool submit without --wait and JSON"
+    if [ "${STUB_NOTARY:-}" = unreachable ]; then echo "Error: The Internet connection appears to be offline." >&2; exit 1; fi
+    stub_image "$arg" || { echo "Error: $arg is not a supported file" >&2; exit 1; }
+    n=$(ls "$d" | grep -c '^log-'); id=$(printf '00000000-0000-4000-8000-%012d' $((n + 1)))
+    t=$(mktemp -d "${TMPDIR%/}/stub-notary.XXXXXX"); stub_image_unpack "$arg" "$t"
+    rec=$(cat "$t"/*.app/Contents/_CodeSignature/CodeResources 2> /dev/null); rm -rf "$t"
+    issue=
+    s=$(stub_image_get "$arg" sign)
+    case "$rec" in
+      '') issue="The signature of the binary is invalid." ;;
+      *$'\nidentity -\n'*) issue="The binary is not signed with a valid Developer ID certificate." ;;
+      *) case "$rec" in *$'\ntimestamp 1\n'*) ;; *) issue="The signature does not include a secure timestamp." ;; esac
+         case "$rec" in *$'\noptions runtime\n'*) ;; *) issue="The executable does not have the hardened runtime enabled." ;; esac ;;
+    esac
+    [ "$s" != - ] && [ "${s%% *}" = 1 ] && [ "${s##* }" != - ] || issue=${issue:-"The disk image is not signed with a Developer ID certificate and a secure timestamp."}
+    [ "${STUB_NOTARY:-}" != invalid ] || issue=${issue:-"The stand-in notary was told to refuse it."}
+    if [ -z "$issue" ]; then
+      stub_image_ticket "$arg" >> "$d/tickets"
+      printf '{"logFormatVersion":1,"jobId":"%s","status":"Accepted","issues":null}\n' "$id" > "$d/log-$id"
+      printf '{"id":"%s","message":"Processing complete","status":"Accepted"}\n' "$id"
+    else
+      printf '{"logFormatVersion":1,"jobId":"%s","status":"Invalid","issues":[{"severity":"error","message":"%s"}]}\n' "$id" "$issue" > "$d/log-$id"
+      printf '{"id":"%s","message":"Processing complete","status":"Invalid"}\n' "$id"
+    fi ;;
+  stapler:staple)
+    stub_image "$arg" || stub_untold "stapler staple $arg: not an image"
+    if [ "${STUB_STAPLER_FAIL:-}" = staple ] || ! published "$arg"; then
+      echo "Could not find base64 encoded ticket in response for $arg" >&2; echo "The staple and validate action failed! Error 65." >&2; exit 65
+    fi
+    stub_image_set "$arg" staple "$(stub_image_ticket "$arg")" ;;
+  stapler:validate)
+    stub_image "$arg" || stub_untold "stapler validate $arg: not an image"
+    t=$(stub_image_get "$arg" staple)
+    if [ "${STUB_STAPLER_FAIL:-}" = validate ] || [ "$t" = - ] || [ "$t" != "$(stub_image_ticket "$arg")" ] || ! published "$arg"; then
+      echo "$arg does not have a ticket stapled to it." >&2; exit 66
+    fi ;;
+  *) stub_untold "xcrun $tool $verb is not answered" ;;
+esac

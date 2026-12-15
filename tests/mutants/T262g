@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# the app signed with --deep
+s/^codesign -f --timestamp -o runtime /codesign -f --deep --timestamp -o runtime /

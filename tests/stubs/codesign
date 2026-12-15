@@ -1,0 +1,75 @@
+#!/bin/bash
+# Stub codesign (docs/plans/mac-download.md, section 13; T262, T39): signs nothing. The real one, its keychain, its
+# prompt and its timestamp server are never reached. It takes one path, an app bundle or a disk image of the hdiutil
+# stub's, and answers
+#   signing          -s <identity> [-f] [--timestamp] [-o <options>] [-i <identifier>] [--deep]: an app's record goes in
+#                    Contents/_CodeSignature/CodeResources (who signed it, its identifier, options and timestamp, and a
+#                    sha256 of every other file in it), and is refused when it has one, unless -f is given; an image's goes
+#                    in its "sign" line. With no -i, the identifier is Info.plist's, or the image's file name
+#   --verify         [--strict]: exit 1 when it is not signed, or an app's files are no longer those signed; STUB_CODESIGN_VERIFY_FAIL=1
+#                    makes every one fail that way
+#   -dvv             on standard error, the lines the real one prints: the identifier, the flags, and the signer as the
+#                    first Authority line (STUB_CODESIGN_APP_AUTHORITY or STUB_CODESIGN_IMAGE_AUTHORITY in its place, when set)
+# Anything else is stub_untold. Each call is logged as every stub's is (STUB_LOG).
+. "$(dirname "$0")/../stub-lib.sh"
+stub_begin "$@"
+mode=sign id= ident= opts=none stamp=0 force=0 deep=0 path=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -s|--sign) id=${2:-}; shift ;;
+    -i|--identifier) ident=${2:-}; shift ;;
+    -o|--options) opts=${2:-}; shift ;;
+    -f|--force) force=1 ;;
+    --timestamp) stamp=1 ;;
+    --deep) deep=1 ;;
+    --verify) mode=verify ;;
+    --strict) ;;
+    -dvv) mode=show ;;
+    -*) stub_untold "$1 is not answered" ;;
+    *) [ -z "$path" ] || stub_untold "more than one path"; path=$1 ;;
+  esac
+  [ $# -eq 0 ] || shift
+done
+[ -n "$path" ] || stub_untold "no path"
+rec="$path/Contents/_CodeSignature/CodeResources"
+seal() { (cd "$path" && find . -type f ! -path './Contents/_CodeSignature/*' -exec shasum -a 256 {} +) | LC_ALL=C sort -k 2 | shasum -a 256 | cut -c1-64; }
+field() { sed -n "s/^$1 //p" "$rec" 2> /dev/null; }   # KEY -> its value in an app's record
+
+if [ -d "$path" ] && [ -f "$path/Contents/Info.plist" ]; then kind=app
+elif stub_image "$path"; then kind=image
+else echo "$path: No such file or directory" >&2; exit 1; fi
+
+case "$mode:$kind" in
+  sign:*)
+    [ -n "$id" ] || stub_untold "signing with no identity"
+    if [ "$kind" = app ]; then
+      [ "$force" = 1 ] || [ ! -e "$rec" ] || { echo "$path: is already signed" >&2; exit 1; }
+      [ -n "$ident" ] || ident=$(plutil -extract CFBundleIdentifier raw -o - "$path/Contents/Info.plist")
+      mkdir -p "${rec%/*}" && printf 'stub-codesign 1\nidentity %s\nidentifier %s\noptions %s\ntimestamp %s\ndeep %s\nseal %s\n' \
+        "$id" "$ident" "$opts" "$stamp" "$deep" "$(seal)" > "$rec"
+    else
+      stub_image_set "$path" sign "$stamp ${ident:-${path##*/}} $id"
+    fi ;;
+  verify:*)
+    if [ "$kind" = app ]; then s=$(field seal); else s=$(stub_image_get "$path" sign); [ "$s" != - ] || s=; fi
+    [ -n "$s" ] || { echo "$path: code object is not signed at all" >&2; exit 1; }
+    if [ "${STUB_CODESIGN_VERIFY_FAIL:-0}" = 1 ] || { [ "$kind" = app ] && [ "$s" != "$(seal)" ]; }; then
+      echo "$path: a sealed resource is missing or invalid" >&2; exit 1
+    fi ;;
+  show:*)
+    if [ "$kind" = app ]; then id=$(field identity) ident=$(field identifier) opts=$(field options) stamp=$(field timestamp) f="app bundle with Mach-O thin (arm64)"
+    else
+      s=$(stub_image_get "$path" sign); [ "$s" != - ] || s=
+      stamp=${s%% *} s=${s#* } ident=${s%% *} id=${s#* } f="disk image"
+    fi
+    [ -n "$id" ] || { echo "$path: code object is not signed at all" >&2; exit 1; }
+    { printf 'Executable=%s\nIdentifier=%s\nFormat=%s\n' "$path" "$ident" "$f"
+      case ",$opts," in *,runtime,*) echo 'CodeDirectory v=20500 flags=0x10000(runtime)' ;; *) echo 'CodeDirectory v=20500 flags=0x0(none)' ;; esac
+      if [ "$id" = - ]; then echo 'Signature=adhoc'
+      else
+        if [ "$kind" = app ]; then a=${STUB_CODESIGN_APP_AUTHORITY:-$id}; else a=${STUB_CODESIGN_IMAGE_AUTHORITY:-$id}; fi
+        printf 'Authority=%s\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\n' "$a"
+        [ "$stamp" != 1 ] || echo 'Timestamp=Dec 14, 2026 at 12:00:00 PM'
+      fi
+    } >&2 ;;
+esac

@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# the image left mounted after the checks
+s/^unmount || fail .*/MOUNTED=0/

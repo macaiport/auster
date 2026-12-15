@@ -1,0 +1,17 @@
+#!/bin/bash
+# Stub spctl (docs/plans/mac-download.md, section 13; T262, T39): Gatekeeper's judgement of a disk image, as it would be
+# asked when one is opened. One call is answered, the plan's: `spctl -a -t open --context context:primary-signature IMAGE`.
+# Accepted (exit 0, nothing printed) when the image is the hdiutil stub's, signed by an identity with a timestamp, and
+# its ticket is published (tests/stubs/xcrun), which Gatekeeper finds with a network; otherwise, or with STUB_SPCTL_FAIL=1,
+# "IMAGE: rejected" and exit 3. Any other call is stub_untold. Each call is logged as every stub's is (STUB_LOG).
+. "$(dirname "$0")/../stub-lib.sh"
+stub_begin "$@"
+[ $# -eq 6 ] && [ "$1 $2 $3 $4 $5" = "-a -t open --context context:primary-signature" ] || stub_untold "spctl $* is not answered"
+img=$6
+if [ "${STUB_SPCTL_FAIL:-0}" != 1 ] && stub_image "$img"; then
+  s=$(stub_image_get "$img" sign)
+  [ "$s" != - ] && [ "${s%% *}" = 1 ] && [ "${s##* }" != - ] &&
+    grep -qxF "$(stub_image_ticket "$img")" "${STUB_DIR:?stub spctl: STUB_DIR is not set}/notary/tickets" 2> /dev/null && exit 0
+fi
+echo "$img: rejected" >&2
+exit 3
