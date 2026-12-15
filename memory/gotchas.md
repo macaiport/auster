@@ -11,6 +11,13 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 
 ## Build & tooling
 
+### After Xcode updates itself, the first `simctl` waits behind a password window (2026-12-15)
+- **Symptom:** `phone/test` printed nothing and did not end, nor did `xcrun simctl list`; the screen was locked.
+- **Root cause:** the App Store had put a new Xcode in overnight. The first `simctl` of a new Xcode runs `xcodebuild
+  -runFirstLaunch`, which asks for an administrator's password to install its parts, and waits. Each further call adds one.
+- **Prevention:** when a simulator command hangs, look for that process before anything else. The password is the owner's
+  to type at the Mac; what needs only the chat page can be looked at in a browser at a phone's size.
+
 ### `--chat-template <name>` is taken as template text when Jinja is on (2026-11-26)
 - **Symptom:** with `--chat-template mistral-v7-tekken`, the model wrote about "Mistral V7 Tekken":
   it had been given the name itself as its prompt.
@@ -96,6 +103,33 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   keep the log, and cite the run (`docs/phase-1.md`, steps 13 and 14).
 
 ## Testing
+
+### "Cancelled" in the chat page, when nobody cancelled (2026-12-15)
+- **Symptom:** with thinking on "High", one reply on a phone showed "Reasoning, Cancelled" and no answer, after 245 tokens.
+- **Root cause:** the engine's log has no cancelled task for it and prints its timings, which it does when a reply ends by
+  itself: the model wrote its answer inside its thinking and stopped without closing it. The page writes "Cancelled" for
+  any reply that ends so. With made-up questions: 1 of 48 replies with "High", 0 of 48 without.
+- **Prevention:** look in the engine's log for `cancel task` before blaming the phone or the network. The answer is often
+  there under "Reasoning". Asking again at temperature 0 may stop at the same place; without "High" it does not happen.
+
+### A game on the same Mac breaks the engine until it is restarted (2026-12-15; BD19)
+- **Symptom:** every question answered HTTP 500, "Compute error", with `/health` still 200, from the first question after a
+  game was opened on the Mac that serves.
+- **Root cause:** `kIOGPUCommandBufferCallbackErrorOutOfMemory`: the game and a 42 GB model do not fit the GPU's share of
+  64 GB. As BD19 measured, the engine does not recover by itself; its check says so on the Mac only, at its next run, up to
+  four hours later. Minutes later the graphics chip locked up and the Mac had to be turned off by its button; whether the
+  engine had a part in that is not known.
+- **Prevention:** `docs/plans/give-way.md`. Until it is built: `auster stop` before a game, `auster start` after. Before a
+  measurement, look for an open game first, and never send questions to an engine that answers "Compute error": each one
+  asks the GPU again for memory it does not have.
+
+### Tests that chose a build by the engine's displayed name (2026-12-15)
+- **Symptom:** giving the engine a name for people in place of the build's id (`--alias`) failed T109, T27 and T33: their
+  stand-in engine no longer misbehaved, so an update meant to fail passed.
+- **Root cause:** the tests used the displayed name as a key, to pick the build (`engine_set "alias=..."`) and to say
+  which build was started.
+- **Prevention:** tests pick a build by its model (`model=$SA`) and name a started one with `build_of`. Before a label
+  changes, search the tests for every reader of it, the stand-ins' settings included, not only for the option's own name.
 
 ### The fixtures followed Auster's own version line (2026-12-02)
 - **Symptom:** v0.1.1's release commit, which changes only `AUSTER_SELF_VERSION`, `registry.tsv`'s version line and
