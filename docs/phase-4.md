@@ -16,7 +16,7 @@ stopped.
 | M7, M8 | Not pursued (below) |
 | M9 | **Measured 2026-12-09**, below, on the Mac and the owner's iPhone: an app does away with the trust step, and iOS asks only for the camera |
 | Section 11's two, by tool | **Measured 2026-12-05**, below: a delete frees the slot; `.svg` joins the page's patterns |
-| ML1 (`docs/plans/mac-download.md`) | **Measured in part 2026-12-14**, below, by tool: the launcher, signed ad hoc with the hardened runtime, runs `open.sh` under its fixed environment, and its build names an SDK. Opened with `open`, at an unlocked Mac, is still to do |
+| ML1 (`docs/plans/mac-download.md`) | **Measured 2026-12-14**, below, by tool: the launcher, signed ad hoc with the hardened runtime, runs `open.sh` under its fixed environment, its build names an SDK, and opened with `open` its dialog is in front and a `.command` file reaches Terminal |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
 the same dev path but just not get sidetracked on browser rabbit holes. keep the eye on the prize so to speak"*. The
@@ -384,12 +384,19 @@ since on this Mac it would run the household's `bin/auster`. The bundle was sign
 | The bundle's signature | `codesign -dv`: identifier `local.auster.app`, flags `adhoc,runtime`; `codesign --verify --strict` passes and the designated requirement is met; `Contents/_CodeSignature/CodeResources` is a regular file, the one `au_app_downloaded` looks for; no extended attribute on any file |
 | Run directly, signed, from an empty environment holding `BASH_ENV` (a file that would leave a mark), `AU_CURL`, `AU_OPEN`, `DYLD_INSERT_LIBRARIES` and a `PATH` of folders that do not exist, with its input from `/dev/zero` | The probe's exit code, 5, is the launcher's. The probe's parent is the launcher in the bundle, and it runs as `/bin/bash` with `$0` the bundle's `Contents/Resources/open.sh`. Its environment holds only `HOME`, `USER`, `LOGNAME`, `TMPDIR`, `LANG`, `PATH=/usr/bin:/bin:/usr/sbin:/sbin` and the three bash sets itself (`PWD`, `SHLVL`, `_`). Its input is `/dev/null`. `BASH_ENV`'s mark was not made. The runtime stopped neither the launcher nor its child, and the `DYLD_` variable was ignored |
 
-**So section 3 stands** as far as a tool can tell: no entitlement, no linker flag and no launcher in C. **Still to do, at an
-unlocked Mac:** the same bundle opened with `open`, so that LaunchServices starts it: what launchd gives its environment, that
-the dialog comes to the front, and that a `.command` file handed over with `open -a Terminal` reaches Terminal. The screen
-was locked all session, checked by tool each time (`CGSessionCopyCurrentDictionary`). The probe for it is the one above,
-with one more step: it shows its dialog with `giving up after 8`, writes down the answer, and hands Terminal a `.command`
-that only writes a marker file. Never the real `open.sh`, which would run this Mac's `bin/auster` or its installer.
+**So section 3 stands:** no entitlement, no linker flag and no launcher in C.
+
+**Opened with `open`, at an unlocked Mac, the same day.** A bundle made by `tools/build-download`, its identifier changed to
+`local.auster.probe` so that LaunchServices does not take it for the household's own app, and its `open.sh` a probe: never
+the real one, which would run this Mac's `bin/auster` or its installer. The probe shows a dialog made as `open.sh` makes its
+own, with `giving up after 7`, then hands Terminal a `.command` that writes a marker file and removes itself. Signed ad hoc
+with the hardened runtime.
+
+| | Found |
+|---|---|
+| The dialog | On the screen at the first look, right after `open` returned, its window owned by `Auster` at layer 8, with no ordinary window above it at any look, every half second for 5.5 s; `lsappinfo front` named it. It gave up by itself. `osascript` writes a line about a sandbox extension on standard error, which `open.sh` discards, and still exits 0 |
+| `open.sh` | Its parent is the launcher in the bundle. Its environment holds `HOME`, `USER`, `LOGNAME`, `TMPDIR` and the fixed `PATH`, with bash's own three, and no `LANG`: launchd gave the launcher none. Every sentence of `open.sh` is plain ASCII, so nothing depends on it |
+| The `.command` file | `open -a Terminal` exits 0, and the file ran in a Terminal window (`TERM_PROGRAM` `Apple_Terminal`, a tty of its own) |
 
 ## Removals (section 4 asks for each)
 

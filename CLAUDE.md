@@ -74,6 +74,9 @@ plan's older nevers are weighed against this when the plan is next checked.
   apart from `tests/run.sh`. Run them when `phone/`, `door/` or `auster pair` changes. `phone/install DEVICE` puts the
   app, signed by the LLC's team, on a real iPhone or iPad paired with the Mac, which registers it; alone, it lists the
   devices and the team. It never signs with a personal team, and putting the app on a real device is the owner's yes.
+- **The Mac download:** `tools/build-download` builds the app from `download/` (no certificate); `tools/sign-download`
+  signs, notarizes and pins its disk image, each real run the owner's yes at this Mac's own screen
+  (`docs/plans/mac-download.md`, section 9, and `docs/release.md`). T257 to T262 test them.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
 - **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/`, `scripts/history/` and `scripts/photos/` (see

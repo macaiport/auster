@@ -1,9 +1,9 @@
 # Auster on the Mac as a download
 
 > **🔧 As-built (2026-12-14): partial, steps 1 to 4 of section 12 built:** step 2 in `5e57efd`, step 3 in `e1618ce`, ML1 and
-> its notes in `78f09a9`, step 4 in `a809ce6` (the tool) and `c85cf76` (the gate). **Step 1:** ML1 by tool only (`docs/phase-4.md`): signed ad hoc with the
-> hardened runtime, the launcher runs `open.sh` as its child under its fixed environment, and `vtool` reads SDK 26.2, so
-> section 3 stands; the half that needs `open` at an unlocked Mac is still to do (the screen was locked). **Step 2:**
+> its notes in `78f09a9`, step 4 in `a809ce6` (the tool) and `c85cf76` (the gate). **Step 1:** ML1 by tool (`docs/phase-4.md`): signed ad hoc with the
+> hardened runtime, the launcher runs `open.sh` as its child under its fixed environment, `vtool` reads SDK 26.2, and opened
+> with `open` the dialog is in front and a `.command` file reaches Terminal, so section 3 stands. **Step 2:**
 > `download/` (`Info.plist`, `open.sh`, the launcher and its Go test, whose two hand mutants went red), `tools/build-download`
 > (OUT, or `--src`), `download` and `docs/phase-4.md` in the mutant copy, `AU_APPS_SYSTEM` and the dialog answers
 > (`STUB_DIALOG`, `STUB_DIALOG_LOG`) in `stub_env`; T257, T258, T261 without its pin clause, T98's source check reading
