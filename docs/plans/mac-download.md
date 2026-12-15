@@ -1,6 +1,6 @@
 # Auster on the Mac as a download
 
-> **🔧 As-built (2026-12-14): partial, steps 1 to 4 of section 12 built:** step 2 in `5e57efd`, step 3 in `e1618ce`, ML1 and
+> **🔧 As-built (2026-12-15): partial, steps 1 to 5 and half of step 6 of section 12 built:** step 2 in `5e57efd`, step 3 in `e1618ce`, ML1 and
 > its notes in `78f09a9`, step 4 in `a809ce6` (the tool) and `c85cf76` (the gate). **Step 1:** ML1 by tool (`docs/phase-4.md`): signed ad hoc with the
 > hardened runtime, the launcher runs `open.sh` as its child under its fixed environment, `vtool` reads SDK 26.2, and opened
 > with `open` the dialog is in front and a `.command` file reaches Terminal, so section 3 stands. **Step 2:**
@@ -30,8 +30,9 @@
 > `--wait`, one of `notarytool`'s questions timed out after hours, and the signed image was deleted as if refused.
 > Section 9's steps 5 to 8 are as rebuilt: the image sent once, kept in DL10's folder under `waiting/` until it is
 > pinned or refused, asked after through questions that get no answer, and gone on with by `--resume`; T262's mutants
-> (k) to (n). T261's pin clause and its mutant (c) come with the first pin (step 6). **Until that pin is committed the
-> gate passes no release,** a fix of v0.1 included. Verify against: `download/`, `tools/build-download`, `common/auster`
+> (k) to (n). **Step 6, its first half, 2026-12-15:** the second image, made from `22a99f4`, was accepted by the notary and
+> stapled (ML3), and its pin is `download/pin.tsv`, with T261's pin clause and its mutant (c). ML4, ML5 and step 7 are to
+> come. Verify against: `download/pin.tsv`, `download/`, `tools/build-download`, `common/auster`
 > (`au_app_*`, `au_cmd_app`, `au_left`, `au_remove`), `common/driver.sh` (`au_facts`, `au_step_app`),
 > `tests/stubs/osascript`, `tests/helpers.sh`, `tests/t257` to `t262`, `tools/sign-download`, `tools/release-gate` (its
 > `download`), `tests/t39-release-gate.sh`, `docs/release.md`.
@@ -588,7 +589,6 @@ support pages do.
 - **A second account on a Mac where Auster is installed** is offered the install by the app, as it can paste the line today;
   the dialog tells it to open Auster from the account that has it. Whether two installs on one Mac collide (their ports,
   the GPU) is not measured, and the installer does not look for another account's Auster.
-- **The notary's answer** to the identifier, the Go launcher and the key's role (ML3).
 - **The disk image's window** as Finder shows it with no arrangement was not looked at.
 - **`tools/build-frontdoor`'s header** says the linker's ad hoc signature takes its identifier from the file's name; the
   builder's lens read `a.out` on both the front door and the launcher. Outside this plan; a line in that header to correct.

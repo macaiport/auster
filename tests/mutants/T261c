@@ -1,0 +1,3 @@
+# file: download/pin.tsv
+# a pin of eight fields: its date dropped
+s/[[:space:]]20[0-9][0-9]-[0-9-]*$//

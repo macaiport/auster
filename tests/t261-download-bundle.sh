@@ -12,10 +12,10 @@
 # no signing identity (a Developer ID Application name, not a <placeholder>), no team in the form a certificate's name
 # carries it (ten capitals and digits in parentheses), no argument to codesign's `-s` but "$AUSTER_SIGN_IDENTITY", `-` or
 # a <placeholder>, none to `--keychain-profile` but "$AUSTER_NOTARY_PROFILE" or a <placeholder>, and no email address
-# but Auster's own two and those of the reserved example domains. (The pin's clause, download/pin.tsv one line of its
-# form and its version the Info.plist's, comes with the first image: section 12, step 6.)
-# Mutants: tests/mutants/T261a (another identifier), T261b (an identity written into tools/sign-download), T261d (a team
-# in a measurement record), T261e (-trimpath dropped), T261f (pin.tsv hashed by --src).
+# but Auster's own two and those of the reserved example domains. download/pin.tsv is one line of its form, and its
+# version the Info.plist's; that its sources are the tree's own is the release gate's question (T39).
+# Mutants: tests/mutants/T261a (another identifier), T261b (an identity written into tools/sign-download), T261c (a pin of
+# eight fields), T261d (a team in a measurement record), T261e (-trimpath dropped), T261f (pin.tsv hashed by --src).
 . "$TESTS/lib.sh"
 W=$(mktemp -d "${TMPDIR%/}/t261.XXXXXX")
 P="$ROOT/download/Info.plist"
@@ -32,6 +32,15 @@ same "$(key CFBundleVersion)" "$v" "  ...and CFBundleVersion the same"
 cp "$P" "$W/compare.plist"; plutil -remove CFBundleShortVersionString "$W/compare.plist"; plutil -remove CFBundleVersion "$W/compare.plist"
 same "$(plutil -convert xml1 -o - "$W/compare.plist")" "$(plutil -convert xml1 -o - "$ROOT/common/app/Info.plist")" \
   "  ...and, but for those two, the script app's common/app/Info.plist"
+
+# --- the pin
+N="$ROOT/download/pin.tsv"
+RE_PIN=$'^auster-download\t1\t([0-9]+\\.[0-9]+\\.[0-9]+)\tAuster\\.dmg\t[1-9][0-9]{0,11}\t[0-9a-f]{64}\t[0-9a-f]{64}\t[0-9a-f]{40}\t20[0-9]{2}-[01][0-9]-[0-3][0-9]$'
+same "$(wc -l < "$N" 2>/dev/null | tr -d ' ')" 1 "download/pin.tsv is one line"
+if [[ $(cat "$N" 2>/dev/null) =~ $RE_PIN ]]; then
+  ok "  ...of its form"
+  same "${BASH_REMATCH[1]}" "$v" "  ...and its version is the Info.plist's"
+else bad "  ...not of its form"; fi
 
 # --- tools/build-download, with a Go stand-in
 export AUSTER_GO_HOME="$W/go"
