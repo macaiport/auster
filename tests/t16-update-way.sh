@@ -41,7 +41,7 @@ wait "$DURING"
 same "$RC" 0 "room for both: the update finishes, exit 0"
 same "$(cat "$W/during")" "answer 200
 no paused" "  ...while the candidate runs, the front door answers a household device, and nothing is paused"
-same "$(arg_of "$(start_on "$EP")" --alias)" "$IB1" "  ...then order 1 serves, at the engine's port"
+same "$(build_of "$(start_on "$EP")")" "$IB1" "  ...then order 1 serves, at the engine's port"
 
 # --- no room for both: in turn
 unset AU_GPU_MIB STUB_MEMSIZE
@@ -56,5 +56,5 @@ paused by the update
 the engine job waits" \
   "  ...while the candidate runs, no engine behind the front door (502), paused names the update, the engine job waits"
 [ -e "$DATA/builds/paused" ] && bad "  ...builds/paused is left" || ok "  ...builds/paused gone afterwards"
-same "$(arg_of "$(start_on "$EP")" --alias)" "$IB1" "  ...then order 1 serves, at the engine's port"
+same "$(build_of "$(start_on "$EP")")" "$IB1" "  ...then order 1 serves, at the engine's port"
 done_

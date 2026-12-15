@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the token count, time and speed left on: no showMessageStats in the UI config
+s/ showMessageStats: false,//

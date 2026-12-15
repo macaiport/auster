@@ -42,7 +42,7 @@ rm -rf "$STUB_CURL_DIR/requests"
 ANSWERS=$'1\n' auster rollback
 same "$RC:$(build)" "0:$IB2" "auster rollback: exit 0, order 2 serves"
 same "$(requests | grep -c -e huggingface.co -e cdn.example.test)" 0 "  ...with no download"
-same "$(arg_of "$(start_on "$EP")" --alias):$(mmproj)" "$IB2:" "  ...its engine started for order 2, without --mmproj"
+same "$(build_of "$(start_on "$EP")"):$(mmproj)" "$IB2:" "  ...its engine started for order 2, without --mmproj"
 same "$(hold_ids)" "$IBV" "  ...$IBV held"
 
 cp "$FX/registry-v0.2.0.tsv" "$DATA/_update/registry"   # the release's order of three, as a check leaves it

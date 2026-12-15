@@ -81,6 +81,6 @@ same "$(requests | grep -E 'huggingface|cdn\.example' | tr '\n' ' ')" "HEAD $URL
 same "$(shasum -a 256 < "$DATA/store/$SV" 2>/dev/null | cut -c1-64)" "$SV" "  ...the part in store/ again"
 same "$(ls -d "$STUB_ENGINE_DIR"/starts/* | tail -n +$((c0 + 1)) | while read -r st; do arg_of "$st" --port; done | grep -cx "$CPORT")" 0 \
   "  ...no candidate: no test"
-same "$(arg_of "$(start_on "$EP")" --alias):$(arg_of "$(start_on "$EP")" --mmproj)" "$IBV:$SV" \
+same "$(build_of "$(start_on "$EP")"):$(arg_of "$(start_on "$EP")" --mmproj)" "$IBV:$SV" \
   "  ...and the engine started on $IBV with --mmproj and the part's sha256"
 done_

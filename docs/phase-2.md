@@ -489,6 +489,8 @@ check of the QR code (section 7).
 - **The chat page names the model by Auster's build id** (`b7275bkg6tizv`): the engine's `--alias` is the build id,
   so that `/props` and `/v1/models` show no path or account name (B4). A household sees a code where a name would
   do. Nothing in `common/` asks the engine for `/props` or `/v1/models`, so a plain label could take its place.
+  **Since 2026-12-15 it does:** the name is `Assistant`. `Household assistant` was tried first, and at the width of a
+  phone (375 points), with a reasoning effort chosen, the message box cut it to "Household assi…".
 - **The page offers tools of its own, on by default.** On the iPad the page asked whether to allow `run_javascript`;
   after Deny it answered the question. Later, in a computer's browser, "what good for dinner tonight?" made the model
   call `get_datetime` first, and the page stopped on "Allow use of get_datetime from Browser Tools?": an ordinary

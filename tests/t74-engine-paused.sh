@@ -39,7 +39,7 @@ kill "$P"; wait "$P" 2>/dev/null
 engine_wait 100
 same "$EJ_CODE" starting "the run ended: the engine starts"
 if [ -n "$EJ_START" ]; then
-  same "$(sed -n '/^--alias$/{n;p;}' "$EJ_START/args")" "$IB2" "it starts the build the switch wrote, order 2"
+  same "$(build_of "$EJ_START")" "$IB2" "it starts the build the switch wrote, order 2"
   same "$(sed -n '/^-np$/{n;p;}' "$EJ_START/args")" 2 "at the setting the switch wrote"
 else
   bad "no engine started after the run ended"

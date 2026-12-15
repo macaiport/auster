@@ -40,6 +40,11 @@ URL_V=https://huggingface.co/$REPO_V/resolve/$COMMIT_V/standin-v.gguf
 SA=ab0f65eb5bf514fb809bbd19bffccfb65766c77e480d1651b6f35cc3c17135d7   # stand-in A (tests/helpers.sh)
 SB=e5cb32f318ff6f9b2ff9ae5762be574abe6c3bccfedfe76a15d51ecdfac86590   # stand-in B
 SV=66acba3bbffdfde9215ef3de45cd8dbb7b94d1ff57e63f6ed07d7c0a34764a29   # stand-in V, the vision part: 1,050 bytes (install_env)
+build_of() { # START -> the build the engine job started there, told by its model and vision part (its --alias names none)
+  case "$(sed -n '/^-m$/{n;p;}; /^--mmproj$/{n;p;}' "$1/args" | tr '\n' ' ')" in
+    "$SA ") echo "$IB1" ;; "$SB ") echo "$IB2" ;; "$SB $SV ") echo "$IBV" ;; *) echo "no build" ;;
+  esac
+}
 DATA_REL="Library/Application Support/Auster"
 # The install.sh the fixtures serve and run: $ROOT's (the mutant's copy under --mutants), its own version
 # (AUSTER_SELF_VERSION) set to v0.1.0, the fixtures' release. An install from a release of another version takes the tag

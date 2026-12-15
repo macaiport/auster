@@ -36,7 +36,7 @@ p=$(cut -f2 "$DATA/builds/paused")
 kill -9 "$p"
 wait "$up"
 for i in $(seq 150); do [ -f "$STUB_ENGINE_DIR/ports/$EP" ] && break; sleep 0.1; done
-same "$(arg_of "$(start_on $EP)" --alias) $(ask_door "$(cred_of ipad)")" "$IB2 200" \
+same "$(build_of "$(start_on $EP)") $(ask_door "$(cred_of ipad)")" "$IB2 200" \
   "killed: the engine job starts order 2 again, which answers a household device through the front door"
 same "$(cat "$S")" "$s0" "  ...serving as it was"
 same "$(ls -A "$DATA/builds/$IR/kept")" "" "  ...kept/ empty: the candidate never served"

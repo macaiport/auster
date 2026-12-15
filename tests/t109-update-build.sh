@@ -20,7 +20,7 @@ update_install
 waiting_b1   # serving order 2, order 1 waiting
 engine_up
 release_at v0.2.0 "$COMMIT2"
-engine_set "alias=$IB1,port=$EP" behaviour http500
+engine_set "model=$SA,port=$EP" behaviour http500
 S="$DATA/builds/$IR/serving"
 launch() { sed -n 5p "$S" | cut -f1-4,6; }
 stamp() { cut -f3 "$DATA/_update/scripts"; }
@@ -46,7 +46,7 @@ same "$(stamp)" v0.1.0 "  ...no stamp"
 
 # --- auster rollback: back to order 2, with a speed of 0 until its check passes, and order 1 held
 model_in "$IMB"                                   # store/ holds order 2's model, as on the Mac that served it
-engine_set "alias=$IB2,port=$EP" load 3          # so that its server check waits a while
+engine_set "model=$SB,port=$EP" load 3          # so that its server check waits a while
 watch_serving "$IB2" 4 32768
 ANSWERS=$'1\n' auster rollback
 wait "$WATCH"
@@ -56,6 +56,6 @@ same "$(sed -n 2p "$S" | cut -f2) $(launch)" "$IB2 launch	4	32768	8484	36.9" "  
 same "$(hold_ids)" "$IB1" "  ...order 1 held"
 same "$(sed -n 2p "$DATA"/builds/$IR/kept/* | cut -f2) $(sed -n 5p "$DATA"/builds/$IR/kept/* | cut -f6)" "$IB1 0" "  ...order 1 kept, never checked"
 same "$(failed)" "$f0" "  ...failed/ unchanged"
-engine_set "alias=$IB2,port=$EP" load 0
-engine_set "alias=$IB1,port=$EP" behaviour ok
+engine_set "model=$SB,port=$EP" load 0
+engine_set "model=$SA,port=$EP" behaviour ok
 done_

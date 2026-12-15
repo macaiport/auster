@@ -170,6 +170,9 @@ puts the engine's own key on. On `/props`, `/v1/models` and the lookup, whose an
   and that it says when an answer may have changed since. A request with no system message goes on without one, and
   nothing else in a request is changed.
 
+**The `model` in an answer** is `Assistant`, a name for people that may change, whatever `model` the request gave. The
+recipe's public id, which does not change, is in `GET /v1/models`.
+
 A picture is answered only while the build serving has a vision part (`/props`, `modalities.vision`). The chat page
 shrinks each picture to 1 megapixel before it sends it, and sends every picture of a conversation again with each
 question; a client that does the same stays under 16 MiB for about twenty pictures.

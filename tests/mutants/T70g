@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the build's id as the name the chat page shows
+s/ --alias "Assistant" / --alias "$build" /

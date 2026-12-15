@@ -3,22 +3,23 @@
 # ../door/engine.keys`, off the network behind the front door (docs/plans/front-door.md, sections 10 and 15: The
 # engine off the network), the fixed options (`--fit off -ngl all` among them), `--cors-origins` its own loopback
 # origin alone, `http://127.0.0.1:<the engine's port>` (the front door strips Origin, section 9a),
-# `--temp 0.7 --top-p 0.95`, `--alias`, relative paths, and none of the options it must never pass, `--mmproj` among
+# `--temp 0.7 --top-p 0.95`, `--alias` the assistant's name and not the build's id, relative paths, and none of the options it must never pass, `--mmproj` among
 # them for this build, which has no vision part (docs/plans/photos.md, section 6; T248 holds a build with one). A
 # descriptor trying to add options through any field gives the same list or no start at all (engine-hash); a field 15
 # alone is a vision part cut short, and no start. A field 22, after seven `-` for no part, is one the Mac keeps and does
 # not read: the start says starting, with the same list, and serving's build line still holds it. The engine's
 # environment holds only PATH. The home's path holds a space, an apostrophe and &. The UI config holds the system
-# prompt, customJson emptying the chat page's tools (docs/phase-2.md, section 16), and maxImageMPixels, the number 1
-# (docs/plans/photos.md, section 7): three keys. Mutants: tests/mutants/T70a to T70c, T70d (an origin of the network
-# kept), T70e (the chat page's tools left on), and T70f (`--host` as v0.1's, with the home address).
+# prompt, showMessageStats false (no token count, time or speed under an answer), customJson emptying the chat page's tools (docs/phase-2.md, section 16), and maxImageMPixels, the number 1
+# (docs/plans/photos.md, section 7): four keys. Mutants: tests/mutants/T70a to T70c, T70d (an origin of the network
+# kept), T70e (the chat page's tools left on), T70f (`--host` as v0.1's, with the home address),
+# T70g (the build's id as the name) and T70h (the token count, time and speed left on).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
 . "$TESTS/job-helpers.sh"
 job_install
 t2=$(shasum -a 256 < "$FX/assets/order-2.jinja" | cut -c1-64)
-expected=$(printf '%s\n' -m "$SB" --alias "$IB2" -c 65536 -np 2 --host 127.0.0.1 --port "$EP" \
+expected=$(printf '%s\n' -m "$SB" --alias "Assistant" -c 65536 -np 2 --host 127.0.0.1 --port "$EP" \
   --api-key-file ../door/engine.keys --offline --no-slots --no-webui-mcp-proxy \
   --cors-origins "http://127.0.0.1:$EP" --jinja --chat-template-file "$t2" \
   --ui-config-file "../builds/$IR/ui-config.json" --temp 0.7 --top-p 0.95 --fit off -ngl all)
@@ -36,8 +37,8 @@ if [ -n "$EJ_START" ]; then
   same "$(cat "$EJ_START/cwd")" "$(cd "$DATA/store" && pwd -P)" "its working folder is store/"
   same "$(cat "$EJ_START/program")" "$ED/root/llama-stub/llama-server" "its program is the installed engine's, by its whole path"
   same "$(cat "$DATA/builds/$IR/ui-config.json")" \
-    '{"systemMessage":"You are the household assistant for a family. Answer briefly and plainly.\n","customJson":"{\"tools\":[]}","maxImageMPixels":1}' \
-    "the UI config holds the system prompt, customJson that empties the chat page's tools, and maxImageMPixels 1"
+    '{"systemMessage":"You are the household assistant for a family. Answer briefly and plainly.\n","showMessageStats":false,"customJson":"{\"tools\":[]}","maxImageMPixels":1}' \
+    "the UI config holds the system prompt, showMessageStats false, customJson that empties the chat page's tools, and maxImageMPixels 1"
 else
   bad "the engine did not start: $(tail -n 5 "$W/engine-job.out")"
 fi

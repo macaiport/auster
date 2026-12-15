@@ -3,7 +3,7 @@
 # straight after `-m`, and nothing else new; for order 2 without a part, T70's list. Neither holds
 # --media-allow-private-urls, --mmproj-url, --video-ffmpeg-dir or --media-path. A serving whose build line has 17 fields,
 # or whose part's sha256 has 63 characters, is `../x` or holds a space: no start, engine-hash. The part missing from
-# store/, and the model missing: no start, engine-hash, each with its sentence. The UI config is exactly three keys,
+# store/, and the model missing: no start, engine-hash, each with its sentence. The UI config is exactly four keys,
 # maxImageMPixels the number 1 last, for the build with a part and for the one without.
 # Mutants: tests/mutants/T248a (--mmproj passed to every build), T248b (passed to none), T248c (the part's file name passed
 # in place of its sha256), T248d (the setting left out), T248e (the setting written as "1"), T248f (written only for builds
@@ -16,26 +16,26 @@ job_install
 install_registry "$FX/registry.tsv" v0.1.0 "$IB1" "$IBV" "$IB2"   # serving_put's lines, $IBV's among them
 cp -Rp "$DATA" "$W/pristine-0"
 t2=$(shasum -a 256 < "$FX/assets/order-2.jinja" | cut -c1-64)
-list() { # BUILD [VISION SHA256] -> T70's list for BUILD, with --mmproj after -m when a part is given
-  printf '%s\n' -m "$SB" ${2:+--mmproj "$2"} --alias "$1" -c 65536 -np 2 --host 127.0.0.1 --port "$EP" \
+list() { # [VISION SHA256] -> T70's list, with --mmproj after -m when a part is given
+  printf '%s\n' -m "$SB" ${1:+--mmproj "$1"} --alias "Assistant" -c 65536 -np 2 --host 127.0.0.1 --port "$EP" \
     --api-key-file ../door/engine.keys --offline --no-slots --no-webui-mcp-proxy \
     --cors-origins "http://127.0.0.1:$EP" --jinja --chat-template-file "$t2" \
     --ui-config-file "../builds/$IR/ui-config.json" --temp 0.7 --top-p 0.95 --fit off -ngl all
 }
-UI='{"systemMessage":"You are the household assistant for a family. Answer briefly and plainly.\n","customJson":"{\"tools\":[]}","maxImageMPixels":1}'
+UI='{"systemMessage":"You are the household assistant for a family. Answer briefly and plainly.\n","showMessageStats":false,"customJson":"{\"tools\":[]}","maxImageMPixels":1}'
 
 started() { # LABEL BUILD [VISION SHA256] -> the engine job started the engine with that build's list, and the UI config
   engine_job; engine_wait
   same "$EJ_CODE" starting "$1: start says starting"
   if [ -n "$EJ_START" ]; then
-    same "$(cat "$EJ_START/args")" "$(list "$2" ${3:+"$3"})" "$1: the engine's arguments are the list, in order"
+    same "$(cat "$EJ_START/args")" "$(list ${3:+"$3"})" "$1: the engine's arguments are the list, in order"
     for o in --media-allow-private-urls --mmproj-url --video-ffmpeg-dir --media-path; do
       if grep -qx -- "$o" "$EJ_START/args"; then bad "$1: it passes $o"; else ok "$1: it never passes $o"; fi
     done
   else
     bad "$1: the engine did not start: $(tail -n 5 "$W/engine-job.out")"
   fi
-  same "$(cat "$DATA/builds/$IR/ui-config.json")" "$UI" "$1: the UI config is three keys, maxImageMPixels the number 1 last"
+  same "$(cat "$DATA/builds/$IR/ui-config.json")" "$UI" "$1: the UI config is four keys, maxImageMPixels the number 1 last"
   engine_job_end
 }
 

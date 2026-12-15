@@ -80,7 +80,8 @@ option 3 does not help a 64 GB Mac:** the coding recipe fits beside neither of t
 **Decided (CD1, owner, 2026-12-02: one recipe in phase 3, several expected later):** a Mac may serve several recipes
 when section C says they fit together (option 3). The front door therefore routes each request from the start by the
 recipe of its credential (a device's key is for one recipe), with one route in phase 4. It never routes by the
-request's `model` field: that is the build id (`--alias`), which changes at every update or correction (A3). The
+request's `model` field: that was the build id (`--alias`), which changes at every update or correction (A3), and since 2026-12-15
+is `Assistant`, a name for people (this recipe's is to be chosen when it is built). The
 plumbing of option 3 is built when a Mac needs a second recipe; it is not tied to MLX, which needs the front door's
 guard (SPEC: MLX's own server has no keys), not several engines at once. Phase 3 keeps one recipe per Mac (option 1)
 and builds the second recipe only. If section 5 shows the household's build passes the coding entry rule (option 5),

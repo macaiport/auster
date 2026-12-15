@@ -47,7 +47,7 @@ engine_set "port=$CPORT" answers "$FX/answers-good"
 # --- the server check fails after the switch
 fresh
 release_at v0.3.0 "$COMMIT2"
-engine_set "alias=$IB1,port=$EP" behaviour http500
+engine_set "model=$SA,port=$EP" behaviour http500
 st0=$(cat "$DATA/_update/scripts")
 AU_SERVER_CHECK_SECS=4 update_run $'yes\n'
 same "$RC" 4 "a switch whose server check fails: exit 4"
@@ -56,7 +56,7 @@ serving $IB1 4 32768 0
 kept $IB2 36.9" "  ...serving names order 1 with a speed of 0, and kept/ order 2"
 same "$(cat "$DATA/_update/scripts")" "$st0" "  ...no stamp written"
 kept_is_old "  ...after the failed check"
-engine_set "alias=$IB1,port=$EP" behaviour ok
+engine_set "model=$SA,port=$EP" behaviour ok
 
 # --- an update that passes
 fresh

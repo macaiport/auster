@@ -35,7 +35,7 @@ checks() { # LABEL -> what both ways must leave
   [ -f "$c/stopped" ] && [ ! -f "$STUB_ENGINE_DIR/ports/$CPORT" ] && ok "$1: the candidate is stopped" || bad "$1: the candidate is still running"
   [ -f "$c/stopped" ] && [ "$(cut -d' ' -f1 "$c/stopped")" -le "$(cat "$e/started")" ] && ok "$1: ...before the engine served again" ||
     bad "$1: the candidate stopped at $(cat "$c/stopped" 2>/dev/null), the engine started at $(cat "$e/started")"
-  same "$(arg_of "$e" --alias) $(ask_door "$(cred_of ipad)")" "$IB2 200" "$1: the server answers a household device through the front door, on order 2"
+  same "$(build_of "$e") $(ask_door "$(cred_of ipad)")" "$IB2 200" "$1: the server answers a household device through the front door, on order 2"
 }
 
 # --- in turn

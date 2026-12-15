@@ -377,20 +377,22 @@ start_record starting "$ADDR"
 # which the engine replaces below.
 if mac_read && [ "$MAC_AWAKE" = yes ]; then caffeinate -i -w $$ > /dev/null 2>&1 & fi
 
-# 8. The UI config, by JSON.stringify with three keys (B4): the system prompt, customJson, which the chat page merges
+# 8. The UI config, by JSON.stringify with four keys (B4): the system prompt, showMessageStats false, so that the page
+# shows no token count, time or speed under an answer (the engine's log has them), customJson, which the chat page merges
 # into each request after its own tools, so that it sends none and never asks to run one (docs/phase-2.md, section 16),
 # and maxImageMPixels, the number 1, so that the page shrinks a photo to a megapixel before it sends it
 # (docs/plans/photos.md, section 7), for every build. Then the engine, with an empty environment, its working folder
 # store/, every path relative to it, and options no registry field can change; a build with a vision part gets
 # `--mmproj` and its sha256 straight after `-m` (docs/plans/photos.md, section 6), held in an array, which bash 3.2
-# under set -u takes as unset when empty.
+# under set -u takes as unset when empty. `--alias` is the name the chat page shows under each answer and by the box a
+# question is typed in, so it is the assistant's, for people to read; the build is named in the line this job says.
 osascript -l JavaScript -e '
 function run(a) {
   var d = $.NSData.dataWithContentsOfFile(a[0]);
   if (d.isNil()) return "";
   var s = $.NSString.alloc.initWithDataEncoding(d, $.NSUTF8StringEncoding);
   if (s.isNil()) return "";
-  return JSON.stringify({ systemMessage: ObjC.unwrap(s), customJson: "{\"tools\":[]}", maxImageMPixels: 1 });
+  return JSON.stringify({ systemMessage: ObjC.unwrap(s), showMessageStats: false, customJson: "{\"tools\":[]}", maxImageMPixels: 1 });
 }' "$DATA/store/$system" > "$B/.ui-config.new.$$" 2>/dev/null
 case "$(head -c 18 "$B/.ui-config.new.$$" 2>/dev/null)" in
   '{"systemMessage":"') mv -f "$B/.ui-config.new.$$" "$B/ui-config.json" ;;
@@ -401,7 +403,7 @@ cd "$DATA/store" || fault engine-hash "store/ cannot be entered."
 vis=()
 [ -z "$vision" ] || vis=(--mmproj "$vision")
 say "starting build $build on 127.0.0.1, port $EPORT, behind the front door at $ADDR"
-exec env -i PATH="$ENGINE_PATH" "$root/$program" -m "$model" ${vis[@]+"${vis[@]}"} --alias "$build" \
+exec env -i PATH="$ENGINE_PATH" "$root/$program" -m "$model" ${vis[@]+"${vis[@]}"} --alias "Assistant" \
   -c $((people * context)) -np "$people" --host 127.0.0.1 --port "$EPORT" \
   --api-key-file ../door/engine.keys --offline --no-slots --no-webui-mcp-proxy --cors-origins "$cors" \
   --jinja --chat-template-file "$template" --ui-config-file "../builds/$recipe/ui-config.json" \

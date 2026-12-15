@@ -535,6 +535,8 @@ Today that route's body goes to the engine unread. With a part loaded that is no
   not new in kind, and the malformed images of section 2 were refused with the engine up. A fault in the decoder itself
   is the engine's, and is met by updating the engine.
 
+**(Since 2026-12-15 the UI config has a fourth key, `showMessageStats`, false: `v0.1.md`, B4.)**
+
 **The page takes the UI config's defaults on a device's first visit only,** and keeps its settings by origin: the
 Mac's name and its HTTPS port.
 

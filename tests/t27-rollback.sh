@@ -115,7 +115,7 @@ same "$RC:$(build)" "0:$IB1" "  ...(and back onto order 1)"
 wd security
 
 # --- a rollback whose server check fails (order 2 withdrawn security, gone back to with --withdrawn-ok)
-engine_set "alias=$IB2,port=$EP" behaviour http500
+engine_set "model=$SB,port=$EP" behaviour http500
 h0=$(cat "$DATA/builds/$IR/hold") f0=$(failed)
 AU_SERVER_CHECK_SECS=4 ANSWERS=$'1\n' auster rollback --withdrawn-ok
 same "$RC" 4 "a rollback whose server check fails: exit 4"
@@ -127,5 +127,5 @@ outsays "Another \`auster rollback\` goes further back, with no download." "  ..
 same "$(build) $(launch)" "$IB2 launch	4	32768	8484	0" "  ...order 2 serves with a speed of 0: nothing switches back"
 same "$(cat "$DATA/builds/$IR/hold")" "$h0" "  ...no hold written"
 same "$(failed)" "$f0" "  ...and nothing in failed/"
-engine_set "alias=$IB2,port=$EP" behaviour ok
+engine_set "model=$SB,port=$EP" behaviour ok
 done_

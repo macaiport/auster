@@ -24,6 +24,11 @@ and no release names yet is under "Unreleased", which a release's commit turns i
   date and that what it knows stops in 2024, with each question. Before, it took the year to be 2023 or 2024, gave ages
   two or three years too low, and named an old president or phone as today's. Now it counts from the right day, and says
   when an answer may have changed. It knows no more than it did.
+- **The chat page calls the assistant Assistant, and shows no figures under an answer.** A code such as
+  `b7275bkg6tizv` stood under each answer and beside the message box, and the number of tokens, the seconds and the
+  speed beside it; the figures are still in the engine's log. On a device that has already opened the page at the same
+  address the figures stay until they are turned off: Settings, Display, "Show message generation statistics", then
+  "Save settings". An answer from before keeps the code.
 - **A chat request through the front door may carry text and pictures inside it, and nothing else.** A picture given by
   an address, a video and a sound are refused with the reason, and the engine never fetches anything for a chat. The
   chat page runs scripts from the Mac alone. What a program with a key of its own may send is in `docs/api.md`.
