@@ -123,6 +123,10 @@ plan's older nevers are weighed against this when the plan is next checked.
   itself), because the test authorities' keys must reach no backup; each run deletes its keys when it ends.
   Outside the repo for the same reason. Section 4 is measured
   (2026-12-09); remove it once the ease check has passed.
+- **`~/Library/Developer/Auster/download/`**, the signed disk image between its signing and the releases that carry it
+  (`docs/plans/mac-download.md`, DL10; recorded 2026-12-14, made by the first real `tools/sign-download`, the owner's
+  yes). Outside the repo because it is a large generated artifact and `*.dmg` is never tracked. It holds the image
+  and nothing secret: the signing key stays in the keychain. Keep it while a release may still carry its image.
 
 ## Deliberate deviations from sibling-repo practice
 - **No phases, no SPEC.md** (from 1launcher, declined 2026-11-25). The work here is phased, and
