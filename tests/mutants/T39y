@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 15: the image is left mounted
+s/^  unmount || fail .*$/  MNT=/

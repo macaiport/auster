@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 13: a pin not of its form is taken
+s/^  elif \[ "\$(wc -l < "\$pin" .*; then$/  elif false; then/

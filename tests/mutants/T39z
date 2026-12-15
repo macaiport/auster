@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 15: an app that fails codesign --verify --strict passes
+s/ || fail "the disk image: the app in it fails codesign .*$/ || :/

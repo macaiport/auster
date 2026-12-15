@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 15: no image is asked for
+s/^  if \[ -z "\$image" \]; then fail .*; return; fi$/  if [ -z "$image" ]; then return; fi/

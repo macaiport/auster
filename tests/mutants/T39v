@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 15: the image's size and sha256 are not compared with the pin's
+s/^  if \[ -n "\$P" \]; then$/  if false; then/

@@ -1,13 +1,15 @@
 #!/bin/bash
 # tools/release-gate: the release gate (docs/plans/v0.1.md, D3.9; T39), built by U9 (2026-11-28). Run on the
 # development Mac before a `v` tag is pushed and `release` moved to the commit it names; docs/release.md gives the
-# steps around it. It is maintainer tooling: it runs git and curl, as nothing on a household's Mac does, and it is
-# never copied into a data root (T98's gate on the source reads common/, install.sh and tools/mint-id, not this).
+# steps around it. It is maintainer tooling: it runs git and curl, as nothing on a household's Mac does, and, for the
+# disk image households download (questions 13 to 15, docs/plans/mac-download.md, section 9), macOS's signing tools by
+# name on PATH; and it is never copied into a data root (T98's gate on the source reads common/, install.sh and
+# tools/mint-id, not this).
 # The registry's own questions are tools/check-registry's (V2), asked here with --tag, --assets and --release; what
 # needs git or the network is asked here.
 usage() {
   cat >&2 <<'EOF'
-usage: tools/release-gate <tag> [--commit REV] [--first-release]
+usage: tools/release-gate <tag> [--commit REV] [--first-release] [--image FILE]
 
 Asks every question of D3.9 of one commit, REV (HEAD by default), reading that commit's own files
 (git archive), never the working tree, and names each failure on a line of its own:
@@ -45,6 +47,15 @@ And four of the front door's program (docs/plans/front-door.md, section 13a):
  11. vet and test  go vet and go test pass on door/, with that Go;
  12. the Go        that Go is the latest release of its line on go.dev's list of releases, which names the
                    latest of each line still given security releases; a line it does not name fails.
+And three of the app that households download (docs/plans/mac-download.md, section 9), whose disk image,
+signed and notarized by tools/sign-download, is FILE:
+ 13. the pin       download/pin.tsv is one line of its form, and the sources it names are the commit's own
+                   (tools/build-download --src): a change to what goes into the app needs a new image;
+ 14. the launcher  go vet and go test pass on download/launcher/, with the Go of question 12;
+ 15. the image     FILE is shown (without --image this fails), and AUSTER_SIGN_IDENTITY names who signs it, as
+                   for tools/sign-download; its size and sha256 are the pin's; mounted read-only, the app in it
+                   passes codesign --verify --strict; the image passes xcrun stapler validate and spctl; and
+                   both are signed by that identity. It is unmounted afterwards.
 It first fetches origin: its branches, pruned, so that origin/release is what origin holds now; then its
 tags, never forced, so that a tag here naming another commit than origin's tag of that name fails the fetch.
 
@@ -64,11 +75,12 @@ RE_SHA='^[0-9a-f]{64}$'
 RE_NUM='^(0|[1-9][0-9]{0,14})$'
 GO_DL='https://go.dev/dl/?mode=json'   # the latest release of each Go line still given security releases
 
-tag= rev=HEAD first=0
+tag= rev=HEAD first=0 image=
 while [ $# -gt 0 ]; do
   case "$1" in
     --commit) [ $# -ge 2 ] || usage; rev=$2; shift 2 ;;
     --first-release) first=1; shift ;;
+    --image) [ $# -ge 2 ] && [ -n "$2" ] || usage; image=$2; shift 2 ;;
     -*) usage ;;
     *) [ -z "$tag" ] || usage; tag=$1; shift ;;
   esac
@@ -118,7 +130,13 @@ while IFS= read -r t; do
 done <<< "$(g tag -l 'v*')"
 
 W=$(mktemp -d "${TMPDIR:-/tmp}/release-gate.XXXXXX") || exit 2
-trap 'rm -rf "$W"' EXIT
+MNT=   # where question 15 has the image mounted
+unmount() { # -> 0 once the image is not mounted
+  [ -n "$MNT" ] || return 0
+  hdiutil detach "$MNT" > /dev/null 2>&1 || hdiutil detach -force "$MNT" > /dev/null 2>&1 || return 1
+  MNT=
+}
+trap 'unmount && rm -rf "$W" || echo "release-gate: the image is still mounted at $MNT: eject it, then remove $W" >&2' EXIT
 X="$W/tree" XS="$W/tree/"   # XS: the tree's path in a failure is left out, so a failure names assets/ as the commit holds it
 mkdir "$X" && g archive --format=tar -o "$W/tree.tar" "$C" && tar -xf "$W/tree.tar" -C "$X" ||
   { echo "release-gate: the files of commit $C could not be read" >&2; exit 2; }
@@ -300,5 +318,50 @@ frontdoor() {
   [ "$line.$latest" = "$v" ] || fail "tools/build-frontdoor names $v, but the latest release of $line is $line.$latest (go.dev): build with it, and commit the binary it gives"
 }
 frontdoor
+
+# 13 to 15. The app that households download, and its disk image (docs/plans/mac-download.md, section 9)
+RE_PIN=$'^auster-download\t1\t(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\tAuster\\.dmg\t[1-9][0-9]{0,11}\t[0-9a-f]{64}\t[0-9a-f]{64}\t[0-9a-f]{40}\t[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+signer() { codesign -dvv "$1" 2>&1 | sed -n 's/^Authority=//p' | head -n 1; }   # FILE -> who signed it
+download() {
+  local pin="$X/download/pin.tsv" P= got gobin gohome out t s
+  if [ ! -f "$pin" ] || [ -L "$pin" ]; then
+    fail "download/pin.tsv: the commit holds none, so no disk image is pinned: make one with tools/sign-download (docs/release.md)"
+  elif [ "$(wc -l < "$pin" | tr -d ' ')" != 1 ] || ! [[ $(cat "$pin") =~ $RE_PIN ]]; then
+    fail "download/pin.tsv: not one line of the pin's form (auster-download, 1, the app's version, Auster.dmg, its size, its sha256, its sources' sha256, its commit, its date, separated by tabs)"
+  else
+    IFS=$'\t' read -r -a P < "$pin"
+    got=$(/bin/bash "$X/tools/build-download" --src "$X" 2> /dev/null)
+    [ "$got" = "${P[6]}" ] ||
+      fail "download/pin.tsv: the image was made from sources with the sha256 ${P[6]}, and the commit's are ${got:-unreadable} (tools/build-download --src): a new image is needed (docs/release.md)"
+  fi
+  if gobin=$(/bin/bash "$X/tools/build-frontdoor" --go 2>&1); then
+    gohome=${gobin%/*/bin/go}
+    for t in vet test; do
+      out=$(CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS= GOPATH="$gohome/path" GOCACHE="$gohome/cache" "$gobin" "$t" -C "$X/download/launcher" ./... 2>&1) ||
+        fail "download/launcher/: go $t does not pass ($(printf '%s' "$out" | tail -n 1))"
+    done
+  else
+    fail "download/launcher/: go vet and go test were not run ($(printf '%s' "$gobin" | tail -n 1))"
+  fi
+  if [ -z "$image" ]; then fail "the disk image: none was shown, so the one to be attached is not known to be the pin's: give --image and the kept Auster.dmg (docs/release.md)"; return; fi
+  if [ ! -f "$image" ] || [ -L "$image" ]; then fail "the disk image: $image is not a file"; return; fi
+  if [ -z "${AUSTER_SIGN_IDENTITY:-}" ]; then fail "the disk image: AUSTER_SIGN_IDENTITY is not set, so its signer cannot be compared (docs/release.md)"; return; fi
+  if [ -n "$P" ]; then
+    got=$(stat -f %z "$image"); [ "$got" = "${P[4]}" ] || fail "the disk image: $got bytes, not the pin's ${P[4]}"
+    got=$(shasum -a 256 < "$image" | cut -c1-64); [ "$got" = "${P[5]}" ] || fail "the disk image: its sha256 is $got, not the pin's ${P[5]}"
+  fi
+  mkdir "$W/mnt" && MNT="$W/mnt"
+  if hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$image" > /dev/null 2>&1; then
+    out=$(codesign --verify --strict "$MNT/Auster.app" 2>&1) || fail "the disk image: the app in it fails codesign --verify --strict (${out##*$'\n'})"
+    s=$(signer "$MNT/Auster.app"); [ "$s" = "$AUSTER_SIGN_IDENTITY" ] || fail "the disk image: the app in it is signed by [$s], not the identity given"
+  else
+    MNT= ; fail "the disk image: it could not be mounted"
+  fi
+  unmount || fail "the disk image: it could not be unmounted from $MNT"
+  out=$(xcrun stapler validate "$image" 2>&1) || fail "the disk image: no ticket of its own is stapled to it (${out##*$'\n'})"
+  out=$(spctl -a -t open --context context:primary-signature "$image" 2>&1) || fail "the disk image: Gatekeeper does not accept it (${out##*$'\n'})"
+  s=$(signer "$image"); [ "$s" = "$AUSTER_SIGN_IDENTITY" ] || fail "the disk image: it is signed by [$s], not the identity given"
+}
+download
 
 finish

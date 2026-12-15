@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 13: an image made from other sources than the commit's passes
+s/^    \[ "\$got" = "\${P\[6\]}" \] ||$/    : ||/

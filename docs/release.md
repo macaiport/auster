@@ -58,6 +58,36 @@ These hold before `release` first moves, and need doing only once.
    What follows from them: **a tag once pushed cannot be moved or deleted while the rule stands, a mistyped one
    included.** So the gate comes before the push of a tag, every time.
 
+## The disk image, when it is stale
+
+From v0.2.0 each release carries `Auster.dmg`, the app households download (`docs/plans/mac-download.md`, section 9). It
+holds nothing of a version's, so the same file goes out with every release until something that goes into the app changes:
+`download/Info.plist`, `download/open.sh`, the launcher, or the script app's icon and `PkgInfo`. `download/pin.tsv` records
+the file, and is committed before the release commit. In a clean checkout of `main`, pushed:
+
+```bash
+[ "$(cut -f 7 download/pin.tsv)" = "$(tools/build-download --src)" ] && echo "the image stands" || echo "a new image is needed"
+```
+
+A new one is made on the development Mac, at its own screen (over SSH the login keychain is locked), **each time on the
+owner's yes:** it signs in the developer's name and sends a file to Apple. The certificate's whole name, as Keychain Access
+shows it under My Certificates, is given when the tool runs and written nowhere in this repo:
+
+```bash
+export AUSTER_SIGN_IDENTITY='Developer ID Application: <name> (<team>)' AUSTER_NOTARY_PROFILE=auster-notary
+line=$(tools/sign-download) && printf '%s\n' "$line" > download/pin.tsv
+```
+
+macOS asks twice, for the app and for the image, whether `codesign` may use the key: **Allow** each time, never Always
+Allow, which would let any program of the account sign unasked. Apple's notary then takes some minutes. The tool builds the
+app from `origin/main`'s own files, and after Apple's answer it checks the image as the gate does, moves it to
+`~/Library/Developer/Auster/download/Auster.dmg`, in place of the one before it, and prints its pin. When any step fails it
+prints no pin, the line above changes nothing, and the image kept before stays. An answer other than `Accepted` comes with
+the notary's log, which says why. Then commit `download/pin.tsv` and push it.
+
+If the kept file is lost and the app has not changed, it is fetched again from the last release's page: the gate compares
+its sha256 with the pin's. The certificate, the notary's profile, and what to do if either leaks are in the plan, section 9.
+
 ## Each release
 
 The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `main` with the project's account.
@@ -70,10 +100,17 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
    `AUSTER_SELF_VERSION` in `install.sh`. A fact line that the last release holds is never edited or removed,
    and a later judgement is added below the earlier ones (A3). Commit.
 2. **The tests:** `tests/run.sh` ends with `test files failed: 0`.
-3. **The gate, before the tag:** `tools/release-gate vX.Y.Z` (for the first release,
-   `tools/release-gate v0.1.0 --first-release`). It fetches `origin`, reads the commit's own files, asks
-   every question of D3.9 and names each failure. Before the tag, the one failure left is
-   `there is no tag vX.Y.Z here`. Anything else is fixed with a new commit, and the gate run again.
+3. **The gate, before the tag,** shown the kept disk image and told who signs it, as above:
+
+   ```bash
+   export AUSTER_SIGN_IDENTITY='Developer ID Application: <name> (<team>)'
+   tools/release-gate vX.Y.Z --image ~/Library/Developer/Auster/download/Auster.dmg
+   ```
+
+   (The first release added `--first-release`.) It fetches `origin`, reads the commit's own files, asks
+   every question it lists and names each failure. Before the tag, the one failure left is
+   `there is no tag vX.Y.Z here`. Anything else is fixed with a new commit, and the gate run again; a failure of the
+   pin's sources means a new image first, as above.
 4. **The tag, and the gate again:** `git tag -a vX.Y.Z -m vX.Y.Z`, then the same `tools/release-gate` line,
    which must end with `release-gate: every question passes`. Until it is pushed, a wrong tag can still be
    deleted (`git tag -d vX.Y.Z`).
@@ -103,12 +140,24 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
    The last line creates `release` at the first release and moves it forward after that; the ruleset refuses
    anything that is not a fast-forward.
 7. **The release page,** whose text is the tag's section of `CHANGELOG.md`, copied by a command and never
-   typed in:
+   typed in, with the disk image the gate was shown attached to it. The file's own name is the download's name, and the
+   guide's link ends with it, so it is never renamed:
 
    ```bash
    git show vX.Y.Z:CHANGELOG.md | awk -v h='## vX.Y.Z (' 'index($0, h) == 1 { p = 1; next } /^## / { p = 0 } p' \
-     | gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file -
+     | gh release create vX.Y.Z ~/Library/Developer/Auster/download/Auster.dmg --verify-tag --title vX.Y.Z --notes-file -
    ```
+
+   Then what the page gives is fetched as a household's browser would fetch it, and compared with the pin. The two lines
+   printed must be the same:
+
+   ```bash
+   curl -fsSL https://github.com/macaiport/auster/releases/download/vX.Y.Z/Auster.dmg | shasum -a 256 | cut -c1-64
+   git show vX.Y.Z:download/pin.tsv | cut -f 6
+   ```
+
+   If they differ, the file is taken off the page at once (`gh release delete-asset vX.Y.Z Auster.dmg`), and the kept one
+   attached again (`gh release upload`) and compared.
 
 8. **After the move:** one installed Mac is looked at within the day (D3.9); after the first move, UL11 as well.
    On `main`, a new `## Unreleased` heading goes back on top for the next changes.
@@ -180,5 +229,8 @@ named v0.1.4. Then `main`, the tag and `release` pushed, and the release page ma
 `v` tag is older; the changelog's first heading is the tag's, in its one form, with every change opening with
 a bold sentence; `AUSTER_SELF_VERSION` is the tag; the registry gate (`tools/check-registry`) passes with the
 tag, the commit's assets and the release's registry; each model, vision part and engine a build uses is what its
-publisher offers; and no build uses an engine that no released build used, since the comparison of a new engine's
-`--help` that D3.9 asks for is not part of the gate yet.
+publisher offers; no build uses an engine that no released build used, since the comparison of a new engine's
+`--help` that D3.9 asks for is not part of the gate yet; the front door's program is its sources', built again with a
+Go still given security releases; and the disk image shown is the pin's, made from the commit's own sources, signed by the
+identity given, stapled, and accepted by Gatekeeper. These last questions run macOS's own tools, so the gate is run on the
+development Mac.

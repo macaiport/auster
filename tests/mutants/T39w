@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 15: Gatekeeper's refusal is passed over
+s/ || fail "the disk image: Gatekeeper does not accept it .*$/ || :/

@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 15: the image's signer is not compared with the identity given
+s/ \[ "\$s" = "\$AUSTER_SIGN_IDENTITY" \] || fail "the disk image: .*$/ :/

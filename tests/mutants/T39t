@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 14: the launcher is not vetted or tested
+s/ -C "\$X\/download\/launcher" / -C "$X\/door" /
