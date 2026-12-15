@@ -107,6 +107,11 @@ vision part, PH1 of [`docs/plans/photos.md`](../../docs/plans/photos.md), sectio
   test asks none in v0.1. ([phase 2, section 2](../../docs/phase-2.md))
 - **The chat page sends no sampling values of its own,** so the engine's `--temp` and `--top-p` reach the
   household's chats. ([phase 2, section 5](../../docs/phase-2.md))
+- **With thinking on "High", order 1 now and then leaves no answer** (2026-12-15, b12359, temperature 0): in 1 of 48
+  replies over twelve made-up conversations it wrote the answer inside its thinking and stopped there, so the chat page
+  shows "Reasoning, Cancelled" and nothing under it. Without "High", which is the recipe's way, 0 of 48. "High" wrote 187
+  tokens a reply at the median, against 70. Seen first on a phone. The answer is usually under "Reasoning"; at temperature
+  0 the same question asked again may stop at the same place.
 - Phase 1's quizzes, read by hand: order 1 made 2 mistakes in 56, order 2 made 4.
   ([phase 1, step 9](../../docs/phase-1.md))
 
