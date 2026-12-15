@@ -1,7 +1,7 @@
 # Auster on the Mac as a download
 
-> **🔧 As-built (2026-12-14): partial, steps 1 to 3 of section 12 built:** step 2 in `5e57efd`, step 3 in `e1618ce`, ML1 and
-> these notes in `78f09a9`. **Step 1:** ML1 by tool only (`docs/phase-4.md`): signed ad hoc with the
+> **🔧 As-built (2026-12-14): partial, steps 1 to 4 of section 12 built:** step 2 in `5e57efd`, step 3 in `e1618ce`, ML1 and
+> its notes in `78f09a9`, step 4 in `a809ce6` (the tool) and `c85cf76` (the gate). **Step 1:** ML1 by tool only (`docs/phase-4.md`): signed ad hoc with the
 > hardened runtime, the launcher runs `open.sh` as its child under its fixed environment, and `vtool` reads SDK 26.2, so
 > section 3 stands; the half that needs `open` at an unlocked Mac is still to do (the screen was locked). **Step 2:**
 > `download/` (`Info.plist`, `open.sh`, the launcher and its Go test, whose two hand mutants went red), `tools/build-download`
@@ -12,12 +12,25 @@
 > and green, T133's three mutants moved to the changed lines. Deviations: T261 reads the tracked tree from `git ls-files`
 > (git put back for that file, as T39 does) and, in the mutant runner's copy, which has no `.git`, from its folders; it allows
 > a `<placeholder>` after `codesign`'s `-s` and `--keychain-profile`, since this plan holds `-s <identity>`; its mutant (b)
-> writes the identity into `tools/build-download`, since `tools/sign-download` is step 4. `au_app_tidy` deletes only a
+> wrote the identity into `tools/build-download` until step 4 moved it onto `tools/sign-download`. `au_app_tidy` deletes only a
 > script app, and `auster remove`'s line after the first yes drops "and its app" when no script app was removed. With a
 > downloaded app in `/Applications` and an `Auster.app` at home that is not Auster's, nothing is said of it. T98d was
-> observed red on T98's source check alone, not in a whole-suite run. Verify against: `download/`, `tools/build-download`,
+> observed red on T98's source check alone, not in a whole-suite run. **Step 4:** `tools/sign-download`; stubs of `codesign`,
+> `hdiutil`, `xcrun` and `spctl`, which read and change a stand-in image (`tests/stub-lib.sh`), with `signing_guard`
+> (`tests/helpers.sh`) behind them, which fails a call that reached no stub; T262; the gate's questions 13 to 15 and T39's
+> cases; `docs/release.md`; four patterns in `.gitignore`. No real signing tool was run and nothing is signed: ML3 is the
+> first time. Deviations: the identity must be the certificate's whole name, since step 7 compares it with `codesign`'s first
+> Authority (a hash or part of a name is refused); the notary is asked for JSON, and both exit 0 and the status `Accepted`
+> are required; the tool fetches origin, refuses a commit that is not on its `main`, and refuses to run over SSH; the image is
+> mounted in the tool's own folder, and detached by force if it is busy; the link to `/Applications` is checked too. The gate
+> reads the identity from `AUSTER_SIGN_IDENTITY`, as the tool does, and names each failure of question 15 on a line of its
+> own. `docs/release.md` gives the signing a section before "Each release", not a step, so that the step numbers other
+> documents cite stand. T262 has two mutants more, (i) the signer not compared and (j) the image left mounted; T39's nine are
+> T39r to T39z. T261's pin clause and its mutant (c) come with the first pin (step 6). **Until that pin is committed the gate
+> passes no release,** a fix of v0.1 included. Verify against: `download/`, `tools/build-download`,
 > `common/auster` (`au_app_*`, `au_cmd_app`, `au_left`, `au_remove`), `common/driver.sh` (`au_facts`, `au_step_app`),
-> `tests/stubs/osascript`, `tests/helpers.sh`, `tests/t257` to `t261`.
+> `tests/stubs/osascript`, `tests/helpers.sh`, `tests/t257` to `t262`, `tools/sign-download`, `tools/release-gate` (its
+> `download`), `tests/t39-release-gate.sh`, `docs/release.md`.
 >
 > **Status: check-it'd 2026-12-14 — build-ready-with-fixes (pass 1), its corrections folded; a Fable re-check of the fold
 > is to come once Fable is back (after 2026-12-16).** It is `SPEC.md`'s item 3a, on the way to v0.2.0, and the plan that

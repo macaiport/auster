@@ -238,6 +238,12 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   it passed; run outside the runner it passed too, and the same steps by hand passed and failed by turns. Prevention:
   a test does not leave a file named `Info.plist` at the top of a folder it runs programs from; if it recurs, look at
   what macOS does with a folder that holds an `Info.plist` and an executable.
+- **T261 reads tests and mutants too, so their own text can fail it (2026-12-14).** It takes the argument after `codesign`'s
+  `-s` or `--keychain-profile` up to the next space, in every tracked file. A mutant's `sed` that ended in `-s /`, and an
+  expected line whose `<profile>` was followed by the closing quote, both read as an identity or a profile written down.
+  Prevention: a mutant captures the command's start (`s/^\(codesign ...\) .../\1 /`) and stops before the option; an expected
+  command line stands alone on its line, in a here-document; a made-up certificate's name is put together when the test runs.
+  The scan is not loosened for a test's sake.
 
 ## Deployment
 
