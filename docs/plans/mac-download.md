@@ -514,14 +514,20 @@ here, the owner answering "All 3" to starting the build "taking the twelve decis
    add button; under Software, Developer ID; **Developer ID Application**. It asks for a certificate signing request: on the
    development Mac, open Keychain Access (Spotlight finds it); Certificate Assistant, Request a Certificate From a Certificate
    Authority; your email and a common name, the CA's email left empty; saved to disk. Upload it, download the `.cer` file,
-   and double-click it; it appears under My Certificates. Then move the request and the `.cer` to the Trash: the keychain
+   and double-click it; it appears under My Certificates. (Done 2026-12-14. A double-click failed with -25294, "The
+   specified keychain could not be found", though `login` was the default keychain; the way in is to select `login` in
+   Keychain Access's sidebar and use File, Import Items, or `security import <file> -k ~/Library/Keychains/login.keychain-db`.
+   `security find-identity -v -p codesigning` then lists the Developer ID Application identity as valid.) Then move the request and the `.cer` to the Trash: the keychain
    holds what is needed. Xcode's Accounts settings can make the same certificate (Apple's page says so; the menu in Xcode 27
    was not read). Do not export the private key.
 2. **The notary's key and profile.** In App Store Connect, under Users and Access, make a team key for the App Store Connect
-   API with the Developer role (the menu's names unverified), and download its `.p8` once. In a Terminal window of your own,
+   API with the Developer role, and download its `.p8` once. (As found 2026-12-14: Users and Access, Integrations, App Store
+   Connect API, Team Keys, Generate API Key; the role is the dialog's Access menu, and the Issuer ID is above the keys
+   table.) In a Terminal window of your own,
    not in a session: `xcrun notarytool store-credentials`, with a profile name of your choosing, the key's file, its id and
    the issuer; it checks them and saves the profile in the keychain. Then delete the `.p8`. Tell the session only the
-   profile's name.
+   profile's name. (Done 2026-12-14: the profile `auster-notary`, a team key with the Developer role, which
+   `store-credentials` validated; that the role may submit is shown by the first submission, ML3.)
 3. **The first signing.** At the development Mac's own screen, say yes to `tools/sign-download`. macOS asks whether
    `codesign` may use the key, twice: choose **Allow** each time, not Always Allow.
 4. **ML4 and ML5:** about twenty minutes at the development Mac's second account.
