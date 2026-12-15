@@ -248,7 +248,7 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 			apiError(w, http.StatusRequestEntityTooLarge, "too_large", "The request is too large.")
 			return
 		}
-		out, refused := chatBody(body)
+		out, refused := chatBody(body, l.d.now())
 		if err != nil {
 			refused = wordsNotObject
 		}

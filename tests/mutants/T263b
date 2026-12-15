@@ -1,0 +1,3 @@
+# file: door/engine.go
+# a day that stands still
+s/now.Format("Monday, 2 January 2006")/"Monday, 14 December 2026"/

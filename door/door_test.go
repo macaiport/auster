@@ -1,10 +1,12 @@
 package main
 
 // What the suite's tests of the program (tests/t17*.sh) would have to wait seconds for, or cannot reach as cheaply:
-// the limiter's refill with a clock of its own, the page's paths, a device's kind, and the lookup's rewrites. Run by
+// the limiter's refill with a clock of its own, the page's paths, a device's kind, the lookup's rewrites, and the day a
+// model is told late in an evening. Run by
 // the release gate as `go test -C door ./...`.
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -91,5 +93,14 @@ func TestLookup(t *testing.T) {
 		`{"conversation_id":"X"},{"conversation_id":7}]`), "dA.")
 	if err != nil || string(out) != `[{"conversation_id":"talk","is_done":false}]` {
 		t.Fatalf("ownAnswers gave %s, %v", out, err)
+	}
+}
+
+// The day is the Mac's, not Greenwich's: at 23:30 on New Year's Eve in New York it is already the next year there.
+func TestDateLine(t *testing.T) {
+	at := time.Date(2026, 12, 31, 23, 30, 0, 0, time.FixedZone("", -5*3600))
+	out, refused := chatBody([]byte(`{"messages":[{"role":"system","content":"Be brief."},{"role":"user","content":"Hi."}]}`), at)
+	if refused != "" || !strings.Contains(string(out), `"Be brief.\n\nToday is Thursday, 31 December 2026. `) {
+		t.Fatalf("got %s %s", out, refused)
 	}
 }

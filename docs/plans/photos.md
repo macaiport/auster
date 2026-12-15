@@ -523,7 +523,8 @@ Today that route's body goes to the engine unread. With a part loaded that is no
   for HTML). That is the rule `front-door.md` already gives for what the door passes: "The front door rebuilds these
   requests, it does not edit them" (`front-door.md:661`). The reason here is that two JSON readers can disagree about one
   text, a key given twice for one: the engine must read what the door judged. An image's string arrives byte for byte;
-  the order of keys and the spacing may differ.
+  the order of keys and the spacing may differ. (Since 2026-12-15 the door also adds one paragraph, the day and the
+  year the model's knowledge stops, to a system message that opens the request: `dateLine`, T263, `docs/api.md`.)
   The door sets the request's length to the body it made and clears its transfer encoding, so a request that came
   chunked, with no Content-Length, goes to the engine whole with a length (`setBody`, `door/engine.go:218`, sets the
   length only today).

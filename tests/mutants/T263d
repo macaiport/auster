@@ -1,0 +1,3 @@
+# file: door/engine.go
+# a list of parts left without it
+s/^		m\["content"\] = append(c, map.*$/		_ = c/

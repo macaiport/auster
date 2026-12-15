@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the line put on whatever comes first
+s/^	if !ok || m\["role"\] != "system" {$/	if !ok {/

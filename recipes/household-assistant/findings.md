@@ -47,6 +47,30 @@ license. ([phase 1, step 3](../../docs/phase-1.md))
   its rendering on 2026-11-26 was byte for byte the original's, with and without a system prompt
   ([phase 2, section 11](../../docs/phase-2.md)).
 
+## The day, and how old the models' knowledge is
+
+Neither model knows the day, and Mistral's own default instruction for order 1 says its knowledge "was last updated on
+Friday, November 1, 2024" (`assets/unsloth-Mistral-Small-4-119B-2603-dates-fixed.jinja`). The recipe sends its own
+instruction, so until 2026-12-15 neither was told either. The front door now adds both to each chat request that opens
+with a system message (`dateLine` in `door/engine.go`; T263): "Today is Tuesday, 15 December 2026. Your knowledge stops in
+2024 at the latest. When an answer may have changed since then, say so in a few words. Say nothing about this when the
+answer does not change with time."
+
+Measured on 2026-12-15 on the development Mac by `scripts/phase-1/date-line.py`, one run each at temperature 0, the
+replies read by hand (order 2 without its vision part):
+
+| | Order 1 without | Order 1 with | Order 2 without | Order 2 with |
+|---|---|---|---|---|
+| Six questions on the day, ages and days to Christmas | 0 right (it gave three different days of June 2024) | 6 | 0 right | 5 (it counted 16 days to Christmas for 10) |
+| Eight on what changes (a president, the newest iPhone, Neptune's moons): given as of a past year, or said to have perhaps changed | 3 | 8 | 1 | 7 (not the moons) |
+| Ten on what does not change: a needless word about it | 0 | 1 (newer carpet cleaners, of a wine stain) | 0 | 0 |
+| Phase 1's 56 questions | 53 | 54 | 52 | 53 |
+
+2024 is order 1's year, from its template. Nothing Auster has of order 2 states one; it knew the Super Bowl of February
+2024. The line makes no model know more: both still name the president of 2024. The same line without a year did worse:
+order 1 then made up the winner of a Super Bowl of 2026. **A model added to the registry whose knowledge stops later
+needs another year in that line;** T263 fails until it is looked up.
+
 ## Memory, at the recipe's largest setting (four people at 32,768 each)
 
 From the engine's own report, `-lv 4` ([phase 1, steps 13 and 14](../../docs/phase-1.md); order 2 with its

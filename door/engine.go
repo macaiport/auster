@@ -230,8 +230,9 @@ const wordsNotObject = "The body is not one JSON object."
 // 7), so that the engine reads what the front door judged, a key given twice included; or the words of its refusal.
 // It must be one JSON object, and each message's content a string, absent, null, or a list of parts each of which is
 // text or a picture carried in the request: the engine fetches an image's http(s) address itself, and takes video
-// and audio.
-func chatBody(body []byte) ([]byte, string) {
+// and audio. A request that opens with a system message gets dateLine at that message's end; one with none goes on
+// with none, since the model's own template then gives it one.
+func chatBody(body []byte, now time.Time) ([]byte, string) {
 	d := json.NewDecoder(bytes.NewReader(body))
 	d.UseNumber()
 	var v any
@@ -251,12 +252,40 @@ func chatBody(body []byte) ([]byte, string) {
 				return nil, "Only text and pictures sent inside the request are taken."
 			}
 		}
+		if len(msgs) > 0 {
+			addDate(msgs[0], now)
+		}
 	}
 	out, err := encodeAny(top)
 	if err != nil {
 		return nil, wordsNotObject
 	}
 	return out, ""
+}
+
+// dateLine: what a model cannot know by itself, the day and how old its knowledge is. Without it both of the recipe's
+// models take it to be 2023 or 2024 and give what has changed since as if it were so; with it they count from the right
+// day and say what may have changed, and phase 1's household questions come out no worse (measured 2026-12-15,
+// recipes/household-assistant/findings.md, with these very words). The year is Mistral Small 4's, from its own template;
+// nothing Auster has of Magistral Small states one, and its answers reach into 2024. A model added to registry.tsv that
+// knows more needs another year here, and T263 asks for it. The day is the Mac's own.
+func dateLine(now time.Time) string {
+	return "\n\nToday is " + now.Format("Monday, 2 January 2006") + ". Your knowledge stops in 2024 at the latest. " +
+		"When an answer may have changed since then, say so in a few words. " +
+		"Say nothing about this when the answer does not change with time."
+}
+
+func addDate(first any, now time.Time) {
+	m, ok := first.(map[string]any)
+	if !ok || m["role"] != "system" {
+		return
+	}
+	switch c := m["content"].(type) {
+	case string:
+		m["content"] = c + dateLine(now)
+	case []any:
+		m["content"] = append(c, map[string]any{"type": "text", "text": dateLine(now)})
+	}
 }
 
 func contentOK(c any) bool {

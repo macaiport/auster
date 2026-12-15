@@ -165,6 +165,10 @@ puts the engine's own key on. On `/props`, `/v1/models` and the lookup, whose an
 - The engine is sent a body the front door made from what it judged: the same values, a picture's string byte for
   byte and each number as it was written, but the order of keys and the spacing may differ, and a key given twice
   goes once, with its last value. It goes with a `Content-Length`, also when the request came chunked.
+- **The day is added.** When the first of `messages` is a system message, its text gets one more paragraph (a list of
+  parts, one more text part): today's date as the Mac has it, that the model's knowledge stops in 2024 at the latest,
+  and that it says when an answer may have changed since. A request with no system message goes on without one, and
+  nothing else in a request is changed.
 
 A picture is answered only while the build serving has a vision part (`/props`, `modalities.vision`). The chat page
 shrinks each picture to 1 megapixel before it sends it, and sends every picture of a conversation again with each

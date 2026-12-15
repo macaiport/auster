@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the line left out
+s/^			addDate(msgs\[0\], now)$/			_ = now/
