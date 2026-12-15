@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# another image made while one waits
+s/^elif \[ -e "\$WAIT" \] || \[ -L "\$WAIT" \]; then$/elif false; then/

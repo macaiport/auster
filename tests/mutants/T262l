@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# the signed image not kept when the run stops
+s/^hold() { fail /hold() { rm -rf "$WAIT"; fail /

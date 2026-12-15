@@ -1,11 +1,13 @@
 #!/bin/bash
 # Stub xcrun (docs/plans/mac-download.md, section 13; T262, T39): notarytool and stapler, the two tools the image's
 # signing runs through it. Nothing reaches Apple, and no keychain is read.
-#   notarytool submit IMAGE --keychain-profile <profile> --wait --output-format json
-#       answers as the real one does: JSON with an id and a status. Accepted, with the image's ticket published
+#   notarytool submit IMAGE --keychain-profile <profile> --output-format json
+#       takes the image and answers at once: JSON with an id and no status. Its verdict, which info gives: Accepted, with the image's ticket published
 #       (STUB_DIR/notary/tickets), when the image and the app in it are signed, the app with the hardened runtime and
-#       both with a timestamp, as Apple asks; Invalid otherwise, or with STUB_NOTARY=invalid; both exit 0. STUB_NOTARY=unreachable:
+#       both with a timestamp, as Apple asks; Invalid otherwise, or with STUB_NOTARY=invalid. STUB_NOTARY=unreachable:
 #       no JSON, and exit 1
+#   notarytool info ID --keychain-profile <profile> --output-format json    that submission's status, as JSON: STUB_NOTARY_DROP
+#       questions first get no answer (exit 1, as a request that times out), then STUB_NOTARY_SLOW get "In Progress"
 #   notarytool log ID --keychain-profile <profile>    that submission's log, as JSON
 #   stapler staple IMAGE       attaches the image's published ticket; exit 65 when there is none, or with STUB_STAPLER_FAIL=staple
 #   stapler validate IMAGE     exit 66 when no ticket is attached, or not this image's, or with STUB_STAPLER_FAIL=validate
@@ -18,12 +20,11 @@ tool=${1:-} verb=${2:-} arg=${3:-}; [ $# -lt 3 ] || shift 3
 published() { grep -qxF "$(stub_image_ticket "$1")" "$d/tickets" 2> /dev/null; }   # IMAGE -> 0 when its ticket is published
 
 case "$tool:$verb" in
-  notarytool:submit|notarytool:log)
-    profile= wait=0 json=0
+  notarytool:submit|notarytool:info|notarytool:log)
+    profile= json=0
     while [ $# -gt 0 ]; do
       case "$1" in
         --keychain-profile) profile=${2:-}; shift ;;
-        --wait) wait=1 ;;
         --output-format) [ "${2:-}" = json ] && json=1; shift ;;
         *) stub_untold "notarytool $verb $1 is not answered" ;;
       esac
@@ -31,7 +32,15 @@ case "$tool:$verb" in
     done
     [ -n "$profile" ] || stub_untold "notarytool $verb with no keychain profile"
     if [ "$verb" = log ]; then cat "$d/log-$arg" 2> /dev/null || { echo "Error: Submission ID $arg not found" >&2; exit 1; }; exit 0; fi
-    [ "$wait$json" = 11 ] || stub_untold "notarytool submit without --wait and JSON"
+    [ "$json" = 1 ] || stub_untold "notarytool $verb without JSON"
+    if [ "$verb" = info ]; then
+      [ -f "$d/status-$arg" ] || { echo "Error: Submission ID $arg not found" >&2; exit 1; }
+      echo asked >> "$d/asked-$arg"; n=$(grep -c . "$d/asked-$arg") s=$(cat "$d/status-$arg")
+      [ "$n" -gt "${STUB_NOTARY_DROP:-0}" ] || { echo "Error: The request timed out." >&2; exit 1; }
+      [ "$n" -gt $((${STUB_NOTARY_DROP:-0} + ${STUB_NOTARY_SLOW:-0})) ] || s="In Progress"
+      printf '{"status":"%s","id":"%s","name":"Auster.dmg","message":"Successfully received submission info"}\n' "$s" "$arg"
+      exit 0
+    fi
     if [ "${STUB_NOTARY:-}" = unreachable ]; then echo "Error: The Internet connection appears to be offline." >&2; exit 1; fi
     stub_image "$arg" || { echo "Error: $arg is not a supported file" >&2; exit 1; }
     n=$(ls "$d" | grep -c '^log-'); id=$(printf '00000000-0000-4000-8000-%012d' $((n + 1)))
@@ -50,11 +59,12 @@ case "$tool:$verb" in
     if [ -z "$issue" ]; then
       stub_image_ticket "$arg" >> "$d/tickets"
       printf '{"logFormatVersion":1,"jobId":"%s","status":"Accepted","issues":null}\n' "$id" > "$d/log-$id"
-      printf '{"id":"%s","message":"Processing complete","status":"Accepted"}\n' "$id"
+      echo Accepted > "$d/status-$id"
     else
       printf '{"logFormatVersion":1,"jobId":"%s","status":"Invalid","issues":[{"severity":"error","message":"%s"}]}\n' "$id" "$issue" > "$d/log-$id"
-      printf '{"id":"%s","message":"Processing complete","status":"Invalid"}\n' "$id"
-    fi ;;
+      echo Invalid > "$d/status-$id"
+    fi
+    printf '{"id":"%s","message":"Successfully uploaded file","path":"%s"}\n' "$id" "$arg" ;;
   stapler:staple)
     stub_image "$arg" || stub_untold "stapler staple $arg: not an image"
     if [ "${STUB_STAPLER_FAIL:-}" = staple ] || ! published "$arg"; then

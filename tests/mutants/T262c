@@ -1,3 +1,3 @@
 # file: tools/sign-download
 # a password given to the notary as an argument
-s/^\(xcrun notarytool submit "\$dmg"\) /\1 --password "${AUSTER_NOTARY_PASSWORD:-}" /
+s/^\(  xcrun notarytool submit "\$dmg"\) /\1 --password "${AUSTER_NOTARY_PASSWORD:-}" /

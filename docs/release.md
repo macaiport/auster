@@ -79,11 +79,20 @@ line=$(tools/sign-download) && printf '%s\n' "$line" > download/pin.tsv
 ```
 
 macOS asks twice, for the app and for the image, whether `codesign` may use the key: **Allow** each time, never Always
-Allow, which would let any program of the account sign unasked. Apple's notary then takes some minutes. The tool builds the
-app from `origin/main`'s own files, and after Apple's answer it checks the image as the gate does, moves it to
-`~/Library/Developer/Auster/download/Auster.dmg`, in place of the one before it, and prints its pin. When any step fails it
-prints no pin, the line above changes nothing, and the image kept before stays. An answer other than `Accepted` comes with
-the notary's log, which says why. Then commit `download/pin.tsv` and push it.
+Allow, which would let any program of the account sign unasked. Apple's notary then takes some minutes, or hours (the
+first time it had not answered after one); keep the Mac unlocked, since its credential cannot be read while the screen
+is locked. The tool builds the app from `origin/main`'s own files, and after Apple's answer it checks the image as the
+gate does, moves it to `~/Library/Developer/Auster/download/Auster.dmg`, in place of the one before it, and prints its
+pin. When any step fails it prints no pin, the line above changes nothing, and the image kept before stays. An answer
+other than `Accepted` comes with the notary's log, which says why. When the notary has not answered within an hour, or a
+step after the signing fails, the signed image is kept in `waiting/` beside it, and this goes on with it, asking for no
+key and signing nothing:
+
+```bash
+line=$(tools/sign-download --resume) && printf '%s\n' "$line" > download/pin.tsv
+```
+
+Deleting `waiting/` gives that image up. Then commit `download/pin.tsv` and push it.
 
 If the kept file is lost and the app has not changed, it is fetched again from the last release's page: the gate compares
 its sha256 with the pin's. The certificate, the notary's profile, and what to do if either leaks are in the plan, section 9.

@@ -145,7 +145,7 @@ image() { # FILE [LAUNCHER] -> a disk image signed, notarized and stapled there,
   { codesign -f --timestamp -o runtime -s "$AUSTER_SIGN_IDENTITY" "$FX/img/Auster.app"
     hdiutil create -volname Auster -srcfolder "$FX/img" -format UDZO "$1"
     codesign --timestamp -s "$AUSTER_SIGN_IDENTITY" -i local.auster.app.dmg "$1"
-    xcrun notarytool submit "$1" --keychain-profile "$AUSTER_NOTARY_PROFILE" --wait --output-format json
+    xcrun notarytool submit "$1" --keychain-profile "$AUSTER_NOTARY_PROFILE" --output-format json
     xcrun stapler staple "$1"; } > /dev/null || bad "the stand-in image could not be made"
 }
 pin() { # FILE [SOURCES] -> the pin of the image FILE, made from this commit's sources, or from others

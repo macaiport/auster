@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# one question the notary does not answer ends the run
+s/^    status=\$(answer status)$/    status=$(answer status) || hold "the notary did not answer"/

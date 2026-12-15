@@ -26,9 +26,13 @@
 > reads the identity from `AUSTER_SIGN_IDENTITY`, as the tool does, and names each failure of question 15 on a line of its
 > own. `docs/release.md` gives the signing a section before "Each release", not a step, so that the step numbers other
 > documents cite stand. T262 has two mutants more, (i) the signer not compared and (j) the image left mounted; T39's nine are
-> T39r to T39z. T261's pin clause and its mutant (c) come with the first pin (step 6). **Until that pin is committed the gate
-> passes no release,** a fix of v0.1 included. Verify against: `download/`, `tools/build-download`,
-> `common/auster` (`au_app_*`, `au_cmd_app`, `au_left`, `au_remove`), `common/driver.sh` (`au_facts`, `au_step_app`),
+> T39r to T39z. **Changed 2026-12-15, after the first real run** (ML3, `docs/phase-4.md`): the tool sent the image with
+> `--wait`, one of `notarytool`'s questions timed out after hours, and the signed image was deleted as if refused.
+> Section 9's steps 5 to 8 are as rebuilt: the image sent once, kept in DL10's folder under `waiting/` until it is
+> pinned or refused, asked after through questions that get no answer, and gone on with by `--resume`; T262's mutants
+> (k) to (n). T261's pin clause and its mutant (c) come with the first pin (step 6). **Until that pin is committed the
+> gate passes no release,** a fix of v0.1 included. Verify against: `download/`, `tools/build-download`, `common/auster`
+> (`au_app_*`, `au_cmd_app`, `au_left`, `au_remove`), `common/driver.sh` (`au_facts`, `au_step_app`),
 > `tests/stubs/osascript`, `tests/helpers.sh`, `tests/t257` to `t262`, `tools/sign-download`, `tools/release-gate` (its
 > `download`), `tests/t39-release-gate.sh`, `docs/release.md`.
 >
@@ -275,15 +279,23 @@ credential into a service's secrets, for a file that changes a few times a year.
    window (DL12).
 4. `codesign --timestamp -s <identity> -i local.auster.app.dmg Auster.dmg` (Apple: the image's identifier is the code's
    bundle id with something added, and no other product's).
-5. `xcrun notarytool submit Auster.dmg --keychain-profile <profile> --wait`. Anything but an accepted answer stops here, and
-   the tool prints the notary's log for the submission.
+5. The signed image moved into DL10's folder under `waiting/`, with what it was made from, and
+   `xcrun notarytool submit Auster.dmg --keychain-profile <profile>`, without `--wait`; then `xcrun notarytool info` on that
+   submission every half minute for up to an hour. A question that gets no answer is asked again. `Accepted` goes on; a
+   refusal prints the notary's log, removes the image and stops.
 6. `xcrun stapler staple Auster.dmg`. One submission, of the image, which Apple says covers the app inside; the image alone
    is stapled (DL11).
 7. Checks, with macOS's own tools: `codesign --verify --strict` on the app; `stapler validate` and `spctl -a -t open
    --context context:primary-signature` on the image (that command is from Apple's archived TN2206: if the first real image
    fails it, the command is suspected before the image); the signing authority of both equal to the identity given.
 8. The stapled image is moved into DL10's folder under the name `Auster.dmg`, its pin line is computed from that file and
-   printed, and the tool's folder is removed. It writes nothing in the repo.
+   printed, and the tool's folder and `waiting/` are removed. It writes nothing in the repo.
+
+**A run that stops after step 4 keeps the signed image,** unless the notary refused it, because another needs the owner at
+the screen: `tools/sign-download --resume` goes on from step 5, with the submission it has. It asks for no key, signs
+nothing, and sends the image only if it was not sent, which the first run's yes covered. While an image waits no other is
+made; deleting `waiting/` gives it up. The notary's credential cannot be read while the Mac's screen is locked (measured
+2026-12-15), so a locked Mac gets no answer, and the tool goes on asking.
 
 The tool calls `codesign`, `hdiutil`, `xcrun`, `spctl` and `git` by name on `PATH`.
 
@@ -449,7 +461,7 @@ Numbers are taken when built, from T257 if still free (T256 is the highest today
 | T259 | The app's step with a downloaded app: in the system folder and the script app at home, the script app is removed with its sentence and nothing is written; in the system folder and none at home, nothing is written and `~/Applications` is not made; at home, its inode and every byte stay, though the tree's files differ; in both places, the one at home stays; a link or a foreign identifier at the system path counts as none, and the script app is written as in T129. The question's `App` line says which. `auster app` writes nothing and says so | (a) a downloaded app at home replaced; (b) both copies left; (c) a link or a foreign app trusted; (d) `~/Applications` made; (e) the home downloaded app deleted while one is in `/Applications` |
 | T260 | `auster remove` deletes no downloaded app, in either place, and says the sentence that names the Trash; its opening sentence and `au_left`'s line name the home app only when the script app is there; the script app goes at the first yes as in T133 | (a) the downloaded app deleted; (b) nothing said; (c) the home app named when none was removed |
 | T261 | `download/`: `Info.plist` passes `plutil -lint`, names `local.auster.app`, the floor of `AUSTER_MACOS_FLOOR`, and a version equal to the pin's; the icon and `PkgInfo` named equal `common/app/`'s; the bundle `tools/build-download` makes holds exactly the listed files; the launcher's binary holds no `/Users/` string; `--src` does not change when `pin.tsv` or `main_test.go` changes, and does when any bundled file does; `download/pin.tsv` is one line of its form (from step 6). The tracked tree holds no signing identity (`Developer ID Application:` followed by anything but a placeholder), no team (`([A-Z0-9]{10})`), no `codesign -s` argument but `"$AUSTER_SIGN_IDENTITY"` or `-`, no `--keychain-profile` argument but `"$AUSTER_NOTARY_PROFILE"`, and no email address outside an allowed list | (a) another identifier; (b) an identity written into the tool; (c) a pin of eight fields; (d) a team in a measurement record; (e) `-trimpath` dropped; (f) `pin.tsv` hashed by `--src` |
-| T262 | `tools/sign-download` against the stubs: built from a `git archive` copy; the app signed with the runtime option and a timestamp, without `--deep`, before the image is made; the image signed with its identifier; the notary given a profile's name and no other credential; stapled only after an accepted answer; the checks run, the image mounted and detached, and the signer compared; the image moved into the kept folder as `Auster.dmg`; one pin line printed, from that file; with no identity or no profile, or a refused submission, it stops, prints no pin and leaves no folder; the repo's tree is unchanged after every case; every tool reached through its stub | (a) no runtime option; (b) stapled after a refusal; (c) a password as an argument; (d) a pin printed for an image not stapled; (e) the pin written into the tree; (f) `--timestamp` dropped; (g) `--deep` added; (h) built from the working tree |
+| T262 | `tools/sign-download` against the stubs: built from a `git archive` copy; the app signed with the runtime option and a timestamp, without `--deep`, before the image is made; the image signed with its identifier; the notary given a profile's name and no other credential; stapled only after an accepted answer; the checks run, the image mounted and detached, and the signer compared; the image moved into the kept folder as `Auster.dmg`; one pin line printed, from that file; with no identity or no profile, or a refused submission, it stops, prints no pin and leaves no folder; stopped after the signing for any other reason, a notary that does not answer among them, it keeps the signed image and `--resume` goes on with it, signing nothing and sending it only if it was not sent; a question that gets no answer is asked again; no other image is made while one waits; the repo's tree is unchanged after every case; every tool reached through its stub | (a) no runtime option; (b) stapled after a refusal; (c) a password as an argument; (d) a pin printed for an image not stapled; (e) the pin written into the tree; (f) `--timestamp` dropped; (g) `--deep` added; (h) built from the working tree; (k) one question not answered ends the run; (l) the signed image lost when it stops; (m) another made while one waits; (n) sent again when resumed |
 | T98 | Its source check reads `download/open.sh` | (a) `python3` in `open.sh` |
 | T39 | The gate's questions 13 to 15: a changed bundled file with the old pin fails; a malformed pin fails; `go test` failing on the launcher fails; no `--image` fails; an image of another size or sha256 fails; a failing check (stubbed) fails; another signer fails; the image is detached after | one for each |
 | T146 | The guide: the Install page's link is exactly the release's address for `Auster.dmg` at the version, and the sha256 and size shown are the pin's; the build fails with no pin | (a) another host; (b) a sha256 typed into the page |

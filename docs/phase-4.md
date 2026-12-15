@@ -17,6 +17,7 @@ stopped.
 | M9 | **Measured 2026-12-09**, below, on the Mac and the owner's iPhone: an app does away with the trust step, and iOS asks only for the camera |
 | Section 11's two, by tool | **Measured 2026-12-05**, below: a delete frees the slot; `.svg` joins the page's patterns |
 | ML1 (`docs/plans/mac-download.md`) | **Measured 2026-12-14**, below, by tool: the launcher, signed ad hoc with the hardened runtime, runs `open.sh` under its fixed environment, its build names an SDK, and opened with `open` its dialog is in front and a `.command` file reaches Terminal |
+| ML3 (`docs/plans/mac-download.md`) | **In part, 2026-12-15**, below: the key's Developer role may submit, and the first image was taken by the notary. Its answer is not known yet, and that image is lost |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
 the same dev path but just not get sidetracked on browser rabbit holes. keep the eye on the prize so to speak"*. The
@@ -397,6 +398,23 @@ with the hardened runtime.
 | The dialog | On the screen at the first look, right after `open` returned, its window owned by `Auster` at layer 8, with no ordinary window above it at any look, every half second for 5.5 s; `lsappinfo front` named it. It gave up by itself. `osascript` writes a line about a sandbox extension on standard error, which `open.sh` discards, and still exits 0 |
 | `open.sh` | Its parent is the launcher in the bundle. Its environment holds `HOME`, `USER`, `LOGNAME`, `TMPDIR` and the fixed `PATH`, with bash's own three, and no `LANG`: launchd gave the launcher none. Every sentence of `open.sh` is plain ASCII, so nothing depends on it |
 | The `.command` file | `open -a Terminal` exits 0, and the file ran in a Terminal window (`TERM_PROGRAM` `Apple_Terminal`, a tty of its own) |
+
+## ML3: the first image sent to Apple's notary (2026-12-14 and 15)
+
+Asked for by `docs/plans/mac-download.md`, section 11: does the notary accept the image, under the key's role? The first real
+run of `tools/sign-download`, on the owner's yes, from commit `15286f3`.
+
+| What | Found |
+|---|---|
+| The signing | The app and the image signed with the owner's LLC's certificate, at the first try |
+| The key's role | **Developer may submit:** the notary took the image and gave it a submission (2026-12-15, 04:16 UTC) |
+| The notary's time | Not "some minutes": "In Progress" 56 minutes after it was sent, the last time it could be asked. Its answer is not known yet |
+| The run's end | Hours later, one of `notarytool --wait`'s own questions to Apple timed out (`NSURLErrorDomain` -1001), and it exited 1 with no status. The tool took that for a refusal and deleted the signed image, as it was built to |
+| The credential and a locked screen | With the screen locked, `notarytool` finds no keychain item for the profile and exits 69; `--wait`, started before, went on asking |
+
+So the image cannot be stapled, whatever the answer, and another is signed on the owner's yes. The tool was changed the same
+day: it keeps the signed image until it is pinned or refused, asks again when a question gets no answer, and `--resume` goes
+on with it (section 9; T262's mutants (k) to (n)).
 
 ## Removals (section 4 asks for each)
 

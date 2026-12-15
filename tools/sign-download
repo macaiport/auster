@@ -1,9 +1,10 @@
 #!/bin/bash
 # tools/sign-download: signs, notarizes and staples the disk image households download, and prints its pin
 # (docs/plans/mac-download.md, section 9). Maintainer tooling, run on the development Mac only, never on a household's.
-# Each run is the owner's yes, at that Mac's own screen: it signs in the LLC's name and sends a file to Apple.
+# Each run is the owner's yes, at that Mac's own screen: it signs in the LLC's name and sends a file to Apple. Going on
+# with an image already signed (--resume) needs no yes of its own.
 #
-#   AUSTER_SIGN_IDENTITY=<identity> AUSTER_NOTARY_PROFILE=<profile> tools/sign-download [COMMIT]
+#   AUSTER_SIGN_IDENTITY=<identity> AUSTER_NOTARY_PROFILE=<profile> tools/sign-download [COMMIT | --resume]
 #
 # <identity> is the Developer ID Application certificate's whole name, as Keychain Access shows it under My Certificates;
 # <profile> is the keychain profile `xcrun notarytool store-credentials` made. Both are given each time and written
@@ -16,27 +17,37 @@
 #   2. the app signed with the hardened runtime and a secure timestamp, with no --deep;
 #   3. Auster.app and a link to /Applications in a folder, made into Auster.dmg (UDZO, volume Auster);
 #   4. the image signed, with the identifier local.auster.app.dmg and a secure timestamp;
-#   5. the image submitted to Apple's notary, and the answer waited for: anything but Accepted prints the notary's log;
+#   5. the image moved to the kept folder's waiting/, submitted to Apple's notary, and the answer asked for every half
+#      minute for up to an hour, a question that gets no answer being asked again: a refusal prints the notary's log;
 #   6. the ticket stapled to the image;
 #   7. checked with macOS's own tools: the image mounted read-only, the app in it verified (codesign --verify --strict),
 #      its link to /Applications there, and unmounted; the image's ticket (stapler validate) and Gatekeeper's answer (spctl);
 #      the signer of both equal to <identity>;
 #   8. the image moved to ~/Library/Developer/Auster/download/Auster.dmg (DL10), and its pin, one line for
 #      download/pin.tsv, printed from that file. It is the only line on standard output; the rest is on standard error.
+# A run that stops after step 4 leaves the signed image in waiting/, unless the notary refused it, and --resume goes on
+# with it from step 5, asking for no key and signing nothing: the notary can take hours, and the first real run lost a
+# signed image to one request that timed out (2026-12-15). While one waits, no other is made.
 # The folder of step 1 is removed, and an image still mounted is unmounted, however the run ends. Nothing is written in
 # the repo. It calls git, codesign, hdiutil, xcrun and spctl by name on PATH, as its test's stubs need (T262).
 set -u
 export LC_ALL=C
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 KEEP="${HOME:?}/Library/Developer/Auster/download"
+WAIT="$KEEP/waiting"   # the signed image, `for` (its version, its sources' sha256, its commit) and `id` (its submission)
+EVERY=${AUSTER_NOTARY_EVERY:-30} ASKS=${AUSTER_NOTARY_ASKS:-120}   # seconds, and how many times; given by the test alone
 KIND='Developer ID Application'
 RE_ID="^$KIND: .+ \\([A-Z0-9]{10}\\)\$"   # the certificate's whole name: what codesign prints as the first Authority
 RE_PROFILE='^[A-Za-z0-9._-]{1,64}$'
+RE_FOR=$'^([0-9.]+)\t([0-9a-f]{64})\t([0-9a-f]{40})$'
+RE_SUBMISSION='^[0-9A-Fa-f-]{36}$'
 
 exec 3>&1 1>&2   # standard output is the pin's alone
 say() { printf 'sign-download: %s\n' "$1"; }
 fail() { say "$1"; exit 1; }
-[ $# -le 1 ] && case "${1:-}" in -*) false ;; esac || { echo "usage: AUSTER_SIGN_IDENTITY=<identity> AUSTER_NOTARY_PROFILE=<profile> tools/sign-download [COMMIT]"; exit 2; }
+hold() { fail "$1. The signed image is kept in $WAIT: \`tools/sign-download --resume\` goes on with it; deleting that folder gives it up"; }
+[ $# -le 1 ] && case "${1:-}" in --resume) ;; -*) false ;; esac ||
+  { echo "usage: AUSTER_SIGN_IDENTITY=<identity> AUSTER_NOTARY_PROFILE=<profile> tools/sign-download [COMMIT | --resume]"; exit 2; }
 rev=${1:-refs/remotes/origin/main}
 
 [ -z "${SSH_CONNECTION:-}" ] || fail "run it at this Mac's own screen, not over SSH, where the login keychain is locked"
@@ -45,6 +56,12 @@ rev=${1:-refs/remotes/origin/main}
 [[ ${AUSTER_NOTARY_PROFILE:-} =~ $RE_PROFILE ]] ||
   fail "AUSTER_NOTARY_PROFILE is not the name of a keychain profile made by xcrun notarytool store-credentials"
 if [ -L "$KEEP" ] || { [ -e "$KEEP" ] && [ ! -d "$KEEP" ]; }; then fail "$KEEP is not a folder, so the image could not be kept"; fi
+if [ "$rev" = --resume ]; then
+  [ ! -L "$WAIT" ] && [ -f "$WAIT/Auster.dmg" ] && [[ $(cat "$WAIT/for" 2> /dev/null) =~ $RE_FOR ]] || fail "no signed image waits in $WAIT"
+  version=${BASH_REMATCH[1]} src=${BASH_REMATCH[2]} C=${BASH_REMATCH[3]}
+elif [ -e "$WAIT" ] || [ -L "$WAIT" ]; then
+  fail "an image signed earlier waits in $WAIT: \`tools/sign-download --resume\` goes on with it; deleting that folder gives it up"
+fi
 
 T= MOUNTED=0
 unmount() { # -> 0 once the image is not mounted
@@ -60,60 +77,82 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
-# 1. The commit, on origin's main, and its app
-git -C "$ROOT" fetch -q origin 2> /dev/null || fail "origin could not be fetched, so whether the commit is pushed is not known"
-C=$(git -C "$ROOT" rev-parse -q --verify "$rev^{commit}") || fail "${1:-origin/main} is not a commit"
-git -C "$ROOT" merge-base --is-ancestor "$C" refs/remotes/origin/main 2> /dev/null ||
-  fail "commit $C is not on origin's main: push it first, so that the pin names a commit anyone can read"
 T=$(mktemp -d "${TMPDIR:-/tmp}/auster-sign-download.XXXXXX") || { T=; fail "no temporary folder could be made"; }
-mkdir "$T/tree" "$T/image" "$T/mnt" && git -C "$ROOT" archive --format=tar -o "$T/tree.tar" "$C" && tar -xf "$T/tree.tar" -C "$T/tree" ||
-  fail "the files of commit $C could not be read"
-/bin/bash "$T/tree/tools/build-download" "$T/build" || fail "the app could not be built from commit $C"
-app="$T/build/Auster.app" dmg="$T/Auster.dmg"
-version=$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist") && [ -n "$version" ] || fail "the app's Info.plist names no version"
-src=$(/bin/bash "$T/tree/tools/build-download" --src "$T/tree") && [ -n "$src" ] || fail "the app's sources could not be hashed"
+mkdir "$T/mnt"
 
-# 2 to 4. The app signed, in an image, signed
-say "commit $C, Auster $version: macOS asks twice whether codesign may use the key. Answer Allow, never Always Allow."
-codesign -f --timestamp -o runtime -s "$AUSTER_SIGN_IDENTITY" "$app" || fail "the app could not be signed"
-ditto "$app" "$T/image/Auster.app" && ln -s /Applications "$T/image/Applications" || fail "the image's folder could not be filled"
-hdiutil create -volname Auster -srcfolder "$T/image" -format UDZO "$dmg" || fail "the disk image could not be made"
-codesign --timestamp -s "$AUSTER_SIGN_IDENTITY" -i local.auster.app.dmg "$dmg" || fail "the disk image could not be signed"
+make_image() { # -> the signed image in waiting/, and version, src and C
+  local app dmg new="$KEEP/.waiting.new"
+  # 1. The commit, on origin's main, and its app
+  git -C "$ROOT" fetch -q origin 2> /dev/null || fail "origin could not be fetched, so whether the commit is pushed is not known"
+  C=$(git -C "$ROOT" rev-parse -q --verify "$rev^{commit}") || fail "$rev is not a commit"
+  git -C "$ROOT" merge-base --is-ancestor "$C" refs/remotes/origin/main 2> /dev/null ||
+    fail "commit $C is not on origin's main: push it first, so that the pin names a commit anyone can read"
+  mkdir "$T/tree" "$T/image" && git -C "$ROOT" archive --format=tar -o "$T/tree.tar" "$C" && tar -xf "$T/tree.tar" -C "$T/tree" ||
+    fail "the files of commit $C could not be read"
+  /bin/bash "$T/tree/tools/build-download" "$T/build" || fail "the app could not be built from commit $C"
+  app="$T/build/Auster.app" dmg="$T/Auster.dmg"
+  version=$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist") && [ -n "$version" ] || fail "the app's Info.plist names no version"
+  src=$(/bin/bash "$T/tree/tools/build-download" --src "$T/tree") && [ -n "$src" ] || fail "the app's sources could not be hashed"
 
-# 5. The notary. Its exit code says whether the answer came, and the answer's status whether it was accepted
+  # 2 to 4. The app signed, in an image, signed
+  say "commit $C, Auster $version: macOS asks twice whether codesign may use the key. Answer Allow, never Always Allow."
+  codesign -f --timestamp -o runtime -s "$AUSTER_SIGN_IDENTITY" "$app" || fail "the app could not be signed"
+  ditto "$app" "$T/image/Auster.app" && ln -s /Applications "$T/image/Applications" || fail "the image's folder could not be filled"
+  hdiutil create -volname Auster -srcfolder "$T/image" -format UDZO "$dmg" || fail "the disk image could not be made"
+  codesign --timestamp -s "$AUSTER_SIGN_IDENTITY" -i local.auster.app.dmg "$dmg" || fail "the disk image could not be signed"
+  rm -rf "$new" && mkdir -p "$new" && printf '%s\t%s\t%s\n' "$version" "$src" "$C" > "$new/for" && mv "$dmg" "$new/" && mv "$new" "$WAIT" ||
+    fail "the signed image could not be moved to $WAIT"
+}
+[ "$rev" = --resume ] || make_image
+dmg="$WAIT/Auster.dmg"
+
+# 5. The notary: the image sent once, and its answer asked for until it comes
 answer() { sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$T/notary.json" | head -n 1; }   # KEY -> its value
-say "the image is with Apple's notary, which takes some minutes"
-xcrun notarytool submit "$dmg" --keychain-profile "$AUSTER_NOTARY_PROFILE" --wait --output-format json > "$T/notary.json"; rc=$?
-status=$(answer status) id=$(answer id)
-if [ "$rc" != 0 ] || [ "$status" != Accepted ]; then
-  cat "$T/notary.json"
-  if [ -n "$id" ]; then
-    say "the notary's log for submission $id:"
-    xcrun notarytool log "$id" --keychain-profile "$AUSTER_NOTARY_PROFILE"
-  fi
-  fail "the notary did not accept the image (exit $rc, status ${status:-none}), so nothing is pinned"
+id=$(cat "$WAIT/id" 2> /dev/null)
+if ! [[ $id =~ $RE_SUBMISSION ]]; then
+  xcrun notarytool submit "$dmg" --keychain-profile "$AUSTER_NOTARY_PROFILE" --output-format json > "$T/notary.json"; rc=$?
+  id=$(answer id)
+  [ "$rc" = 0 ] && [[ $id =~ $RE_SUBMISSION ]] || { cat "$T/notary.json"; hold "the image did not reach Apple's notary (exit $rc)"; }
+  printf '%s\n' "$id" > "$WAIT/id" || hold "the notary's submission, $id, could not be written down"
 fi
+say "the image is with Apple's notary, which takes some minutes, or hours: submission $id"
+for ((asked = 1; ; asked++)); do
+  status=
+  xcrun notarytool info "$id" --keychain-profile "$AUSTER_NOTARY_PROFILE" --output-format json > "$T/notary.json" 2> "$T/notary.err" &&
+    status=$(answer status)
+  case "$status" in
+    Accepted) break ;;
+    Invalid|Rejected)
+      say "the notary's log for submission $id:"
+      xcrun notarytool log "$id" --keychain-profile "$AUSTER_NOTARY_PROFILE"
+      rm -rf "$WAIT"
+      fail "the notary did not accept the image (status $status), so nothing is pinned" ;;
+  esac
+  if [ "$asked" -ge "$ASKS" ]; then cat "$T/notary.err"; hold "the notary has not answered yet (status ${status:-not known})"; fi
+  sleep "$EVERY"
+done
 
 # 6. The ticket
-xcrun stapler staple "$dmg" || fail "the notary's ticket could not be stapled to the image"
+xcrun stapler staple "$dmg" || hold "the notary's ticket could not be stapled to the image"
 
 # 7. The checks, on the stapled image
 signer() { codesign -dvv "$1" 2>&1 | sed -n 's/^Authority=//p' | head -n 1; }   # FILE -> who signed it
-hdiutil attach -nobrowse -readonly -mountpoint "$T/mnt" "$dmg" > /dev/null || fail "the image could not be mounted"
+hdiutil attach -nobrowse -readonly -mountpoint "$T/mnt" "$dmg" > /dev/null || hold "the image could not be mounted"
 MOUNTED=1
-codesign --verify --strict "$T/mnt/Auster.app" || fail "the app in the image fails codesign --verify --strict"
+codesign --verify --strict "$T/mnt/Auster.app" || hold "the app in the image fails codesign --verify --strict"
 s=$(signer "$T/mnt/Auster.app")
-[ "$s" = "$AUSTER_SIGN_IDENTITY" ] || fail "the app in the image is signed by [$s], not the identity given"
-[ "$(readlink "$T/mnt/Applications")" = /Applications ] || fail "the image holds no link to /Applications"
-unmount || fail "the image could not be unmounted"
-xcrun stapler validate "$dmg" || fail "the image holds no ticket of its own"
-spctl -a -t open --context context:primary-signature "$dmg" || fail "Gatekeeper does not accept the image"
+[ "$s" = "$AUSTER_SIGN_IDENTITY" ] || hold "the app in the image is signed by [$s], not the identity given"
+[ "$(readlink "$T/mnt/Applications")" = /Applications ] || hold "the image holds no link to /Applications"
+unmount || hold "the image could not be unmounted"
+xcrun stapler validate "$dmg" || hold "the image holds no ticket of its own"
+spctl -a -t open --context context:primary-signature "$dmg" || hold "Gatekeeper does not accept the image"
 s=$(signer "$dmg")
-[ "$s" = "$AUSTER_SIGN_IDENTITY" ] || fail "the image is signed by [$s], not the identity given"
+[ "$s" = "$AUSTER_SIGN_IDENTITY" ] || hold "the image is signed by [$s], not the identity given"
 
 # 8. Kept, and pinned from the file that is kept
 sha=$(shasum -a 256 < "$dmg" | cut -c1-64)
-mkdir -p "$KEEP" && mv "$dmg" "$KEEP/.Auster.dmg.new" && mv -f "$KEEP/.Auster.dmg.new" "$KEEP/Auster.dmg" || fail "the image could not be moved to $KEEP"
+mv -f "$dmg" "$KEEP/Auster.dmg" || hold "the image could not be moved to $KEEP"
+rm -rf "$WAIT"
 [ "$(shasum -a 256 < "$KEEP/Auster.dmg" | cut -c1-64)" = "$sha" ] || fail "the image kept in $KEEP is not the one that was checked"
 say "the image is $KEEP/Auster.dmg, and its pin, the one line of download/pin.tsv, is:"
 printf 'auster-download\t1\t%s\tAuster.dmg\t%s\t%s\t%s\t%s\t%s\n' "$version" "$(stat -f %z "$KEEP/Auster.dmg")" "$sha" "$src" "$C" "$(date -u +%Y-%m-%d)" >&3

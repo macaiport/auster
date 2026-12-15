@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# the image submitted again when the run is resumed
+s/^  printf .%s.n. "\$id" > "\$WAIT\/id" || hold .*/  :/
