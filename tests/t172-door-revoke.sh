@@ -100,7 +100,7 @@ grep -q "revoked device $dA cut off" "$DDATA/logs/door.log" && ok "the log names
 
 # Remove an account
 rm -f "$ER/chunks" "$ER/gap"
-E=$(door_account Erin)
+E=$(door_account Ada)
 E1=$(pair_as "$E" "$DW/je1")
 late=$(door_code "$E" - "$(door_session)")
 same "$(dc /v1/models -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $E1")" 200 "the account's device works"

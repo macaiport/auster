@@ -69,7 +69,7 @@ same "$(dc_cred "$DW/j1")" "$cred" "it keeps its credential"
 same "$(post "$DW/j5" "{\"code\":\"$s2\"}")" 403 "so it is unknown afterwards"
 
 # Re-pairing, another account
-E=$(door_account Erin)
+E=$(door_account Ada)
 e1=$(door_code "$E" - "$(door_session)")
 same "$(post "$DW/j1" "{\"code\":\"$e1\"}" -H "$O_HDR")" 409 "a paired browser posting a code for another account is asked first"
 case "$(cat "$DW/j1.answer")" in *'"error":"other-account"'*) ok "with the other-account answer" ;; *) bad "its answer is $(cat "$DW/j1.answer")" ;; esac
