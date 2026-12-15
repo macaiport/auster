@@ -93,6 +93,11 @@ What that gives, with an engine that takes 900 more than its sum (GM1), in MiB h
 | One whose build just fits (L = N + 1,024) | 800 or 2,000 | 3,072 | 4,220 |
 | The same | 4,000 | 5,024 | 6,172 |
 
+The game of 2026-12-15 took other programs to 10,435 (GM2): over the first Mac's line, and over its line for a start, so the
+engine goes and stays away until it is closed. At the speed it grew, two looks and the stop let the whole pass L by about
+1,300 for a second or two. The same excess, and more, stood for five minutes that day and nothing failed until a question
+came, so the line stays at L.
+
 On the second kind of Mac the line lies 2,848 to 6,144 above L, so the engine can break before the sum says so. There the
 break itself is the sign (section 5).
 
@@ -190,7 +195,7 @@ The header is for the app, which never sees the body of a refused page. 503 alon
 | | What | Needs | State |
 |---|---|---|---|
 | GM1 | The figure with the engine on and off; what one look costs; how fast the memory comes back; how soon it answers again | The household engine stopped for a minute | **Made 2026-12-15:** 48,123 MiB with it, 2,081 without, so the engine holds about 46,040 where the sum says 45,136. Ten looks in 0.166 s. The process gone, and the figure down, 0.7 s after `auster stop`. `/health` 200 at 2.9 s, the model's file still in memory |
-| GM2 | The figure over a day of ordinary use, every 10 s, with and without the engine: how far other programs swing | A recorder of numbers alone | Running since 2026-12-15. **If ordinary use passes the line,** the line moves before the build |
+| GM2 | The figure over a day of ordinary use, every 10 s, with and without the engine: how far other programs swing | A recorder of numbers alone | Running since 2026-12-15. **First afternoon:** 47,644 to 49,360 MiB with the engine, 2,081 to 4,114 without it and with no game, so ordinary use stayed some 1,800 under the line for a start and 2,900 under the one for stepping aside. **A game, with the engine stopped first:** from 3,513 to 10,435 in 30 s or so, up to 270 a second, then 9,400 to 10,000 for a quarter of an hour; 3,875 at the first look after it was closed. It passed 7,048 within about 20 s of its start. **If a longer record of ordinary use passes a line,** the line moves before the build |
 | GM3 | The built job, with a limit in `builds/mac` of a test data root set low, and a small program that sets GPU memory aside in steps: stepping aside, the wait, coming back, and the times. The figure with order 2 as well, since only order 1's 900 over its sum is known, and a build that takes 2,048 or more over it would start and step aside for ever | By tool. **The whole never passes 48 GiB,** so nothing on the Mac can run out. Order 2 where its model file is: here, or the second Mac at item 4's session | At the build |
 | GM4 | Whether the engine still goes within 5 s when it is broken | Only as part of GM5: breaking it on purpose is what preceded the freeze | With GM5 |
 | GM5 | The real thing: the game of 2026-12-15 opened while the engine answers a question on a phone, then closed. The Mac stays usable; the phone's words; the engine back | **The owner, at the Mac, with their work saved,** ten minutes. Their yes on the day | Last, with item 4's session if it can be the same day |
@@ -266,8 +271,8 @@ is read by nothing older and harms nothing left behind. An older check reads `no
 
 ## 14. Not settled here
 
-- Whether "Alloc" counts everything a game takes, and how fast it climbs while one loads. GM5 shows it; until then the
-  engine's own words for a break are the net.
+- Other games and programs: one that takes its memory faster than the one measured (GM2) can break the engine before two
+  looks are over. The engine's own words for a break are the net.
 - Macs with 16 to 48 GB: the rule's second term has been measured on none. One whose build breaks at every question, at a
   figure under the line, would start and step aside for as long as people ask. Today such a Mac stays broken until someone
   restarts the engine. The figure is taken on the second Mac at item 4's session.
