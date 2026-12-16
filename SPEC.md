@@ -33,7 +33,7 @@ before it (the engine's page, b12359, found 2026-12-12); Spotlight in a fresh ac
 and commands the front door answers in the chat, such as `/me`, and the note under a household conversation's first answer
 (owner, 2026-12-11: "Moved", after history's ease check) (all three in `docs/plans/history.md`, section 5b); voice (owner,
 2026-12-11, asking how feasible): the device's own dictation and reading aloud first, a hands-free voice mode in the app later,
-both on the device so nothing spoken leaves it; the engine asleep while nobody asks, and a smaller model while another program holds the memory (`docs/plans/give-way.md`, section 9); video, a short clip included, waits for local models that can watch (photos come before v0.2.0, `docs/plans/photos.md`); starting with what another assistant already knows
+both on the device so nothing spoken leaves it; the engine asleep while nobody asks, and a smaller model while another program holds the memory (`docs/plans/give-way.md`, section 9); video, a short clip included, waits for local models that can watch (photos come before v0.2.0, `docs/plans/photos.md`); a worksheet or another document as a PDF ready to print (owner, 2026-12-16, asking whether Auster can make one): today the model writes the text, and the person makes the PDF in a program of their own; starting with what another assistant already knows
 about a person (owner, 2026-12-15: "Should one of the set up steps include exporting per user profiles from existing AI systems, so that you user starts with a better
 baseline functionality than a blank system"): offered on a person's own device once it is paired, not at the Mac's install; a short page about them, read and edited before it is
 kept, added to their questions alone, and the first piece of the memory plan (`docs/plans/local-layer.md`, M); support mail received by
@@ -251,7 +251,7 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
 7. The guide: auster.works uploads `main` again for the preview (Daily use and Removing it; the website's issue 6);
    Help once the owner answers SD6 and mail works (Email Routing to receive, Resend to send replies: SD6 as amended
    2026-12-01; their records, the website's issue 7); the launch after v0.1.0 (`docs/plans/site.md` section 10).
-8. The README by 2026-12-16 (above). Its status line is dated 2026-12-14, says alpha, and names what `main` holds toward v0.2.0 and no release does yet. Which of "What it is
+8. The README by 2026-12-16 (above). Its status line is dated 2026-12-16, says alpha, and names what `main` holds toward v0.2.0 and no release does yet. Which of "What it is
    meant to do" v0.1 does is in (2026-12-04, the owner's approval), and so is the count: in daily use
    in one household (the owner, 2026-12-04). auster.works is linked (2026-12-14, once live). Left: auster.build, still a redirect here. The GitHub About's
    description stands; its website and topics wait for the same links (owner, 2026-12-11: "Leave for later").

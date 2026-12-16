@@ -9,13 +9,14 @@ The free pieces for running AI at home already exist: engines, open model weight
 them together takes a weekend in Terminal. Auster aims to do that assembly once, as curated recipes.
 A pasted line installs a recipe, and the result is something a household can leave running.
 
-**Status, 2026-12-14: an alpha.** The first release, v0.1.0, came out on 2026-12-02, and v0.1.1 to
+**Status, 2026-12-16: an alpha.** The first release, v0.1.0, came out on 2026-12-02, and v0.1.1 to
 v0.1.4 have followed ([CHANGELOG.md](CHANGELOG.md)). The first recipe, a household assistant, runs on the
 development Mac, which has taken each release, and is in daily use in one household. No one else has been
 asked to install it yet: in v0.1.4, adding a device is still too fiddly to hand to a tester. The next release,
 v0.2.0, is the first meant for another household. On `main` and in no release yet: a front door on the Mac,
 through which a phone or tablet pairs once, by scanning codes the Mac shows, and then holds a key of its own; an app for
-iPhone and iPad that pairs that way, installed on two devices in the household; and photos in the chat. Auster
+iPhone and iPad that pairs that way, installed on two devices in the household; photos in the chat; and an engine that
+gives its memory back when a game or another heavy program needs it, and comes back by itself. Auster
 for the Mac as a download, dragged into Applications, is being built. What is left before the release is in
 [SPEC.md](SPEC.md) ("The way to v0.2.0").
 
