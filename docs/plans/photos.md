@@ -685,8 +685,8 @@ needs no publication.**
   - **The install's question is read first.** It gives the download and the context a person gets, and not the
     build's id (`au_facts`, `common/driver.sh:600`); both orders 2 have one model file. For the new order 2 on a 32 GB
     Mac they are 15.2 GB, the model with its part, and 8,192 tokens (sections 4 and 5). For today's order 2 they are
-    14.3 GB and 9,216. The fit there was measured with a GPU limit of 26,000 and of 24,576 MiB, not with that Mac's own
-    figure, and in all it has 58 MiB to spare. If the question gives today's order 2's figures, the new build did not
+    14.3 GB and 9,216. The fit there was measured with a GPU limit of 26,000 and of 24,576 MiB, and on 2026-12-16 with that Mac's own
+    figure, 25,559, which gives the new order 2 too; in all it has 58 MiB to spare. If the question gives today's order 2's figures, the new build did not
     fit, no photo can be tried on a real install, and this plan is changed before PH5 goes on.
 - A test release through the test variables (`v0.1.md`, D7, UL2): more to set up, and it proves nothing the first way
   does not.

@@ -100,8 +100,8 @@ other programs:
 | Mac | Starts at or under | Steps aside over | The line over L |
 |---|---|---|---|
 | The development Mac (L 53,084, N 45,136) | 5,900 | 7,048 | 0 |
-| 32 GB, order 2 with photos (N 19,988), if L is 26,000 | 3,964 | 5,112 | 0 |
-| The same, if L is 24,576 | 3,072 | 4,220 | 532 |
+| The second Mac, 32 GB, order 2 with photos (N 19,988), L as read 2026-12-16: 25,559 | 3,523 | 4,671 | 0 |
+| The same build, if L were 24,576 | 3,072 | 4,220 | 532 |
 | One whose build just fits (L = N + 1,024) | 3,072 | 4,220 | 4,096 |
 
 **One look can be enough because a game climbs fast.** Beside the engine, the whole went from 53,498 to
@@ -327,12 +327,21 @@ leaves no file of its own behind. An older check reads `no-room` as an absent re
 
 - **The second Mac, of 32 GB** (`SPEC.md`, item 4). Its limit, and what its other programs hold by day and in the evening, are
   read before it is installed on 2026-12-18. If an ordinary evening there passes section 4's numbers, they are chosen again for
-  such a Mac, or it serves a build that needs less, before anything is installed. The whole Mac's memory counts there too: at a
-  limit of 26,000 the GPU may hold four fifths of it.
+  such a Mac, or it serves a build that needs less, before anything is installed.
+  **First reading, 2026-12-16 in the afternoon:** macOS 27.3, an M6, L 25,559, and 2,703 held by its programs (which were open is not
+  recorded). By `capability.js` with these figures it gets order 2 with photos, 8,192 a person for four. Its engine starts at 3,523
+  or less, so 820 are to spare, and it steps aside when the others pass about 4,671. One look is not an ordinary day: the owner is
+  asked to leave a count running on it until the evening, a look every ten seconds.
   **A sign that they may not do (2026-12-16):** on the development Mac, with no game open and the engine off, ordinary
   programs held 4,543 to 5,189 over half an hour, where on 2026-12-15 they had held as little as 2,081. A Mac with no room to spare
   by the sum starts its engine at 3,072 or less: at such a time it would not have started at all, and every device would
   have read "busy" with nothing to close.
+- **The engine's store of earlier conversations is not in C3's sum, and matters on a 32 GB Mac** (found 2026-12-16). The engine keeps
+  conversations it may be asked to go on with in ordinary memory, up to 8,192 MiB by its own default (`--cache-ram`; Auster gives no
+  such argument). On the development Mac an engine up for seven hours held 3,034 MB of ordinary memory, where the registry's figure is
+  484; that the store is what filled it is likely, not measured. On the second Mac 12,346 MiB are left beside the engine, so a full store would leave about 4,150 for macOS and every other
+  program. Order 2 fills it sooner: a token takes 163,840 bytes there and 23,040 in order 1, so a full conversation of 8,192 tokens is
+  1,280 MiB. Not measured: what such a Mac does then. A smaller store there is proposed to the owner.
 - Other games and programs: one that takes its memory within the second between two looks can break the engine first. The
   engine's own words for a break are the net.
 - A Mac whose build breaks at every question, at a figure under the line, would start and step aside for as long as people ask.
