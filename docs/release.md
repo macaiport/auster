@@ -239,7 +239,9 @@ named v0.1.4. Then `main`, the tag and `release` pushed, and the release page ma
 a bold sentence; `AUSTER_SELF_VERSION` is the tag; the registry gate (`tools/check-registry`) passes with the
 tag, the commit's assets and the release's registry; each model, vision part and engine a build uses is what its
 publisher offers; no build uses an engine that no released build used, since the comparison of a new engine's
-`--help` that D3.9 asks for is not part of the gate yet; the front door's program is its sources', built again with a
+`--help` that D3.9 asks for is not part of the gate yet, and neither is the look for its words for a GPU that failed it
+(`strings - libggml-metal.*.dylib`: `command buffer %d failed with status` and `backend is in error state`), which the engine's
+job reads in its log (`docs/plans/give-way.md`, section 5) and no test with stand-ins can miss; the front door's program is its sources', built again with a
 Go still given security releases; and the disk image shown is the pin's, made from the commit's own sources, signed by the
 identity given, stapled, and accepted by Gatekeeper. These last questions run macOS's own tools, so the gate is run on the
 development Mac.

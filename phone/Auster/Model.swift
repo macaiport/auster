@@ -4,10 +4,10 @@ import UIKit
 
 enum Screen: Equatable {
   enum Scan: Equatable { case first, got, silent, otherKey, mismatch }
-  enum Notice: Equatable { case unreachable, starting }
+  enum Notice: Equatable { case unreachable, starting, busy }
   case opening
   case scan(Scan)
-  case noCamera, blocked, unreachable, starting, refused, otherKey
+  case noCamera, blocked, unreachable, starting, busy, refused, otherKey
   case pairing
   case chat(Notice?)
 }
@@ -46,6 +46,14 @@ final class Model {
   }
   private(set) var first: First?
   private(set) var kept: Mac?  // the Mac this app belongs to: written only once its chat page has answered
+  // A Mac's fingerprint and the name its household gave it, as it last said it (whoami): shown for that Mac alone, and never
+  // used to tell one from another.
+  private var named = UserDefaults.standard.stringArray(forKey: "macName") ?? [] {
+    didSet { if named != oldValue { UserDefaults.standard.set(named, forKey: "macName") } }
+  }
+  private var called: String {
+    named.count == 2 && named[0] == (pending ?? kept)?.fingerprint ? named[1] : "Your Mac"
+  }
   let chat = Chat()
 
   @ObservationIgnored private var pending: Mac?
@@ -220,6 +228,9 @@ final class Model {
     case .starting:
       show(.starting)
       wait(3) { $0.chat.again() }
+    case .busy:
+      show(.busy)
+      wait(5) { $0.chat.again() }
     case .failed(.blocked): show(.blocked)
     case .failed(.otherKey): show(pending == nil ? .otherKey : .scan(.otherKey))
     case .failed(.unreachable):
@@ -247,7 +258,7 @@ final class Model {
     active = now
     asking?.cancel()
     guard now else { return }
-    if screen == .unreachable || screen == .starting { chat.again() }
+    if [.unreachable, .starting, .busy].contains(screen) { chat.again() }
     let back = Date()
     asking = Task { [weak self] in
       while !Task.isCancelled {
@@ -268,8 +279,9 @@ final class Model {
   private func ask() async {
     guard case .chat = screen, let r = await chat.ask(), case .chat = screen else { return }
     if r.whoami == 401 { return show(.refused) }
+    if r.whoami == 200, let kept { named = r.name.map { [kept.fingerprint, $0] } ?? [] }
     misses = r.whoami == 0 && r.health == 0 ? misses + 1 : 0
-    if misses == 0 { screen = .chat([502, 503].contains(r.health) ? .starting : nil) }
+    if misses == 0 { screen = .chat(![502, 503].contains(r.health) ? nil : r.busy ? .busy : .starting) }
     if misses >= 2 { screen = .chat(.unreachable) }
   }
 
@@ -339,6 +351,11 @@ extension Model {
         text: "It may be off or asleep, or this \(device) may not be on the home Wi-Fi. If a VPN is on, turn it off at "
           + "home.")
     case .starting: return Words(title: "Auster is starting on your Mac.")
+    case .busy:
+      return Words(
+        title: "\(called) is busy",
+        text: "Another program on it, such as a game, is using the memory Auster needs. Auster comes back by itself, a few "
+          + "minutes after that program is closed.")
     case .refused:
       return Words(
         title: "This \(device) isn't paired with your Mac any more.",
@@ -349,6 +366,7 @@ extension Model {
         text: "If Auster was installed again, scan a new code. If not, ask whoever runs the Mac first.")
     case .chat(.unreachable): return Words(text: "Can't reach your Mac")
     case .chat(.starting): return Words(text: "Auster is starting on your Mac")
+    case .chat(.busy): return Words(text: "\(called) is busy with another program")
     }
   }
 }

@@ -39,7 +39,7 @@ while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || die "usage: $1 needs a value" 2
   case "$1" in
     --data) data=$2 ;; --name) name=$2 ;; --https) https=$2 ;; --trust) trust=$2 ;; --loopback) loop=$2 ;;
-    --engine) engine=$2 ;; --recipe) recipe=$2 ;; --bound) bound=$2 ;;
+    --engine) engine=$2 ;; --recipe) recipe=$2 ;; --bound) bound=$2 ;; --boot|--mac) ;;
     *) die "usage: $1 is not an option" 2 ;;
   esac
   shift 2

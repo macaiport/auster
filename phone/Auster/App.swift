@@ -56,8 +56,8 @@ struct Root: View {
         if let file = model.export { Share(file: file) { model.exportDone() }.presentationDetents([.medium, .large]) }
       }
       if case .chat(.some) = model.screen {
-        Text(model.words.text).font(.callout).padding(.horizontal, 16).padding(.vertical, 8)
-          .background(.regularMaterial, in: .capsule).padding(.top, 8)
+        Text(model.words.text).font(.callout).multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 8)
+          .background(.regularMaterial, in: .rect(cornerRadius: 20)).padding([.horizontal, .top], 8)  // a long name takes two lines
           .frame(maxHeight: .infinity, alignment: .top).allowsHitTesting(false)
       }
       if !model.showsPage { cover }
@@ -89,7 +89,7 @@ struct Root: View {
         Button("Try again") { model.tryAgain() }.buttonStyle(.borderedProminent)
         Button("Scan a new code") { model.scan() }
       }
-    case .starting: Message(words: model.words) { ProgressView() }
+    case .starting, .busy: Message(words: model.words) { ProgressView() }
     case .refused, .otherKey:
       Message(words: model.words) {
         Button("Scan the code") { model.scan() }.buttonStyle(.borderedProminent)

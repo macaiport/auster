@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the name not kept across launches
+s/private var named = UserDefaults\.standard\.stringArray\(forKey: "macName"\) \?\? \[\]/private var named: [String] = []/

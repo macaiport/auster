@@ -1,0 +1,4 @@
+# file: door/engine.go
+# the record read in place of asking the engine
+/^func (e \*engine) pass(/a\
+	if e.noRoom() { w.Header().Set("Auster-Reason", "no_room"); apiError(w, http.StatusServiceUnavailable, "no_room", wordsNoRoom); return }

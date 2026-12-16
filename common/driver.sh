@@ -1241,7 +1241,7 @@ au_step13_check() { # the server check (B3 step 13), through the front door: pas
       au_say "No device is paired yet, and the install is not finished. Remove it with: \"$AU_DATA/bin/auster\" remove"
       exit 4 ;;
     *)
-      au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY."
+      au_unanswered
       au_say "Its jobs stay loaded, so they keep trying; \`auster status\` says how their last starts went."
       au_say "No device is paired yet, and the install is not finished: paste the line again to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
       exit 4 ;;
@@ -1915,6 +1915,7 @@ au_update_question() { # -> 0 on a yes, 1 on a no (D3.6 step 2), for the recipe 
   fi
   au_move_words
   [ "$AU_MODE" = people ] || au_terminal_lines   # `auster people` has no au_update_yes, so never adds the line
+  au_room_words
   au_say ""
   if [ "$AU_MODE" = people ]; then
     au_yes "Change ${AU_JLABEL:-this recipe} to $AU_JP people at a time now?" && return 0
@@ -1948,12 +1949,24 @@ au_move_words() { # -> the question's lines for the move to the front door (docs
   au_say "              conversations."
 }
 
+au_room_words() { # -> the question's line while the engine waits for memory that another program holds (au_no_room): a yes
+  # goes on whatever it is, since what changes may be the cure (docs/plans/give-way.md, section 7)
+  local r
+  for r in ${AU_URECIPES[@]+"${AU_URECIPES[@]}"}; do
+    au_no_room "$r" || continue
+    au_say "  Memory      Another program on this Mac, such as a game, is using the memory Auster needs. Close it before you"
+    au_say "              say yes: until then the server cannot be checked."
+    return 0
+  done
+}
+
 au_update_programs_question() { # -> 0 on a yes, 1 on a no: Auster's own programs change and no recipe does (B3 step 6)
   au_say ""
   au_say "Auster's own programs change (${AU_FROM:+from $AU_FROM }to $AU_VERSION), and no recipe on this Mac changes."
   au_say "  Programs    They are put in place, and the server restarts once to check them: a few seconds without answers."
   au_move_words
   au_terminal_lines
+  au_room_words
   au_say ""
   au_yes "Update Auster's programs now?" && return 0
   au_say "Nothing was changed, and \`auster update\` offers this again."
@@ -2158,7 +2171,7 @@ au_update_test() { # RECIPE WAY -> D3.6 steps 4 and 5 for the build au_update_bu
       au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY. It stays stopped until \`auster start\`."
       exit 4 ;;
     *)
-      au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY. \`auster status\` says how the engine's last start went."
+      au_unanswered "\`auster status\` says how the engine's last start went."
       au_say "Serving is still build $now, which it was before the test: \`auster restart\` starts it again and checks it."
       exit 4 ;;
   esac
@@ -2261,13 +2274,18 @@ au_update_programs() { # -> B3 step 6 after the yes (BD18, T94), once a run, bef
         au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY. It stays stopped until \`auster rollback\` or \`auster start\`."
         au_programs_failed ;;
       *)
-        au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY."
+        au_unanswered
         au_programs_failed ;;
     esac
   done
 }
 
 au_programs_failed() { # -> after Auster's programs failed their server check (B3 step 6): the way back, then exit 4 with no stamp
+  if [ "${AU_CHECK:-}" = no-room ]; then   # no fault of theirs, or not known to be (docs/plans/give-way.md, section 7)
+    au_say "So Auster's new programs are not checked yet: \`auster restart\` checks them once that program is closed."
+    au_say "If no other program is open, \`auster rollback\` puts the previous programs back, with no download."
+    exit 4
+  fi
   au_say "Only Auster's own programs changed, on the build it served, so the fault is theirs. Nothing is put back by itself:"
   au_say "\`auster rollback\` puts the previous programs back and starts the server again, with no download."
   exit 4
@@ -2334,8 +2352,10 @@ au_switch_check() { # RECIPE [DOOR-T0] -> the server check (B3 step 13) after a 
       au_say "Nothing switches back by itself: \`auster rollback\` goes back to what it served before and starts it, with no download."
       exit 4 ;;
     *)
-      au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY. \`auster status\` says how the engine's last start went."
-      au_say "Nothing switches back by itself: \`auster rollback\` goes back to what it served before, with no download."
+      au_unanswered "\`auster status\` says how the engine's last start went."
+      if [ "$AU_CHECK" = no-room ]; then
+        au_say "\`auster restart\` checks the server once that program is closed. If no other program is open, \`auster rollback\` goes back to what it served before, with no download."
+      else au_say "Nothing switches back by itself: \`auster rollback\` goes back to what it served before, with no download."; fi
       exit 4 ;;
   esac
 }
@@ -2383,7 +2403,7 @@ au_update_check() { # B3 step 13 before step 15, on a run that changed nothing o
         au_update_unfinished "$r"
         exit 4 ;;
       *)
-        au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY. \`auster status\` says how the engine's last start went."
+        au_unanswered "\`auster status\` says how the engine's last start went."
         au_update_unfinished "$r"
         exit 4 ;;
     esac

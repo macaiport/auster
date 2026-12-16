@@ -118,13 +118,14 @@ Everything but these is the chat page, edge to edge, with no bar around it.
 | Blocked | iOS's filter refused the Mac's page (105, 106) | Written from PM1. Until then: "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time." |
 | Can't reach the Mac | The page did not load: no such name, no answer, no network | "Can't reach your Mac." Then: "It may be off or asleep, or this iPhone may not be on the home Wi-Fi. If a VPN is on, turn it off at home." The app tries again by itself. Buttons: Try again, Scan a new code |
 | Starting | The front door answers and the engine does not, or not yet (502, 503) | "Auster is starting on your Mac." It tries again by itself |
+| Busy | The same, with the header `Auster-Reason: no_room`: another program, such as a game, holds the memory the engine needs (2026-12-16, [`give-way.md`](give-way.md), section 6) | "Kitchen iMac is busy", by the name the household gave that Mac, or "Your Mac is busy". Then: "Another program on it, such as a game, is using the memory Auster needs. Auster comes back by itself, a few minutes after that program is closed." It tries again by itself |
 | Pair again | The Mac refused the device | "This iPhone isn't paired with your Mac any more. Ask whoever runs the Mac to run `auster pair`, then scan the code." Button: Scan the code |
 | | Another key | "This isn't the Mac this iPhone was paired with. If Auster was installed again, scan a new code. If not, ask whoever runs the Mac first." Button: Scan the code |
 
 "iPad" stands for "iPhone" on an iPad.
 
 **While the chat page is up,** a device that is refused, or meets another key, gets Pair again in place of the page. A Mac that
-has stopped answering gets one line over the top of the page, "Can't reach your Mac" or "Auster is starting on your Mac", gone
+has stopped answering gets one line over the top of the page, "Can't reach your Mac", "Auster is starting on your Mac" or "Kitchen iMac is busy with another program", gone
 when it answers: the conversations can still be read away from home.
 
 **After the second code** the pairing page is shown with its own words (`door/pair.js`: used, unknown, busy, another account
@@ -174,7 +175,7 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
 - **Once the page is up, the app hears nothing of its requests** (M). So it asks two things through the page, from a
   script world of its own, when it comes to the front and every 10 s while it is there, each given 5 s. A 401 from
   `/auster/v1/whoami` is refused; the front door answers that path itself, so it says nothing of the engine. A 502 or a 503 from
-  `/health`, which is passed to the engine, is starting. Two rounds without an answer are out of reach. No other path's 401 is
+  `/health`, which is passed to the engine, is starting, or busy when the header `Auster-Reason` says `no_room`. Two rounds without an answer are out of reach. No other path's 401 is
   taken to mean refused, since paths the front door does not pass get one too.
 
 **The page**

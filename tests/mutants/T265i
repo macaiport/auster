@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# an engine that does not end is given five seconds
+s/i < 2; i\+\+/i < 10; i++/

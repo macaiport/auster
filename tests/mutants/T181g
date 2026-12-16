@@ -1,0 +1,3 @@
+# file: common/auster-door
+# the job hands over no name
+s/ --mac "\$(scutil.*$//

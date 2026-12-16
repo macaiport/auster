@@ -5,7 +5,7 @@
 # - On the home network: door/start says serving, with the address, the trust listener's address and the .local name;
 #   the program gets the HTTPS listener at the home address and the HTTPS port, the trust listener at the home address
 #   and the old port, the loopback listener at the old port, the engine at 127.0.0.1 at its port from door/ports, the
-#   recipe, the data root and door/bound, and an environment of PATH alone; it starts, and the trust page answers on its
+#   recipe, the data root, door/bound, this boot's session and the Mac's name, and an environment of PATH alone; it starts, and the trust page answers on its
 #   trust listener. A certificate that is current is left as it is.
 # - Away from home: not-home, or no-network, and no program; under `--any` away from home, serving with no trust
 #   listener (`--trust none`, and the program's bound record says none); under `--any` at home, the trust listener.
@@ -16,7 +16,8 @@
 # - door/ of another mode, or nothing serving: nothing written.
 # - logs/door.log at its cap is set aside as logs/door.log.old, and the job and the program write a new one.
 # Mutants: T181a (no renewal), T181b (a new key at renewal), T181c (the network check skipped: any network served),
-# T181d (the old port left closed), T181e (the program given the job's whole environment).
+# T181d (the old port left closed), T181e (the program given the job's whole environment), T181f (this boot's session not
+# handed over), T181g (the Mac's name not handed over).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 stub_env
@@ -81,13 +82,15 @@ RD=$(cd "$DDATA" && pwd -P)
 
 # On the home network
 cp "$DOOR/tls/server.crt" "$DW/before.crt"
-job
+job STUB_COMPUTERNAME='Someone’s  Mac é'
 same "$(field code):$(field address):$(field trust):$(field name)" serving:10.0.0.5:10.0.0.5:test-mac.local \
   "on the home network door/start says serving, at the home address, the trust listener there, and the .local name"
 same "$(arg --https) $(arg --trust) $(arg --loopback) $(arg --engine)" "10.0.0.5:8485 10.0.0.5:8484 8484 127.0.0.1:$EPORT" \
   "the program gets HTTPS at the home address and port, the trust page at the home address and the old port, loopback at the old port, and the engine's port"
 same "$(arg --data)|$(arg --name)|$(arg --recipe)|$(arg --bound)" "$RD|test-mac.local|$RECIPE|$RD/door/bound" \
   "and the data root, the name, the recipe and door/bound"
+same "$(arg --boot)|$(arg --mac)" "$(field boot)|Someone’s  Mac é" "and this boot's session, and the name in System Settings as it stands there"
+[[ $(field boot) =~ ^[0-9A-Fa-f-]{36}$ ]] && ok "  ...a session, as door/start has it" || bad "  ...door/start has no boot session: $(field boot)"
 same "$(grep -v '^_=' "$DW/fd-env" | grep -v '^SHLVL=\|^PWD=\|^OLDPWD=')" "PATH=/usr/bin:/bin:/usr/sbin:/sbin" "with an environment of PATH alone"
 TP=$(sed -n 's/^trust	//p' "$DOOR/bound")
 case "$TP" in

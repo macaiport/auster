@@ -11,6 +11,8 @@ import (
 	"path"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -29,6 +31,7 @@ const (
 type door struct {
 	st                  store
 	name                string // the Mac's .local name, in lower case
+	mac                 string // the name its household gave it, or "": shown to paired devices, never used to find it
 	httpsPort, trustPrt int
 	eng                 *engine
 	rootDER             []byte
@@ -227,10 +230,14 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 	prefix := d.id + "."
 	switch {
 	case p == "/auster/v1/whoami" && get:
-		writeJSON(w, http.StatusOK, map[string]any{
+		who := map[string]any{
 			"account": map[string]string{"id": d.account, "label": l.d.st.label(d.account)},
 			"device":  map[string]string{"id": d.id, "label": l.d.st.label(d.id), "kind": d.kind},
-		})
+		}
+		if l.d.mac != "" {
+			who["mac"] = l.d.mac
+		}
+		writeJSON(w, http.StatusOK, who)
 	case p == "/tools" && (m == http.MethodGet || m == http.MethodPost):
 		// as the engine answers with its tools off (its res_403, server.cpp, at b12359)
 		writeJSON(w, http.StatusForbidden, map[string]any{
@@ -279,6 +286,22 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		refuse(w, r, l.local())
 	}
+}
+
+// macName: the name in the Mac's System Settings as a device may be shown it: 1 to 40 characters once trimmed, none of
+// them a control or format character or a line break of Unicode's own (docs/plans/give-way.md, section 6); "" otherwise.
+// Wider than a label (section 8), since macOS itself names a Mac with a curly apostrophe.
+func macName(s string) string {
+	s = strings.TrimSpace(s)
+	if n := utf8.RuneCountInString(s); !utf8.ValidString(s) || n < 1 || n > 40 {
+		return ""
+	}
+	for _, r := range s {
+		if unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp) {
+			return ""
+		}
+	}
+	return s
 }
 
 // trusted: /trusted?s=<session>&n=<counter>, the image that loads only on a device that trusts the Mac. It marks a

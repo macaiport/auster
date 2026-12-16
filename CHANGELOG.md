@@ -29,6 +29,12 @@ and no release names yet is under "Unreleased", which a release's commit turns i
   speed beside it; the figures are still in the engine's log. On a device that has already opened the page at the same
   address the figures stay until they are turned off: Settings, Display, "Show message generation statistics", then
   "Save settings". An answer from before keeps the code.
+- **Auster steps aside when a game or another heavy program needs the Mac's memory, and comes back by itself.** The model
+  holds much of what the graphics chip can use. Before, a game opened beside it could break the engine until somebody ran
+  `auster restart`, and the two together may have frozen a Mac. Now Auster gives its memory back within a few seconds, which
+  cuts short an answer being written, and is there again a minute or two after the other program is closed. Meanwhile
+  the app says "Kitchen iMac is busy", by the name the Mac was given, and why; `auster status` says it too, and so does the
+  question of an update started at such a moment.
 - **A chat request through the front door may carry text and pictures inside it, and nothing else.** A picture given by
   an address, a video and a sound are refused with the reason, and the engine never fetches anything for a chat. The
   chat page runs scripts from the Mac alone. What a program with a key of its own may send is in `docs/api.md`.

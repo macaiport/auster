@@ -126,10 +126,10 @@ listener's own (`https://<name>.local:<https port>`, or `http://127.0.0.1:<old p
 
 | Request | Credential | Answer |
 |---|---|---|
-| `GET /health` | none | the engine's own answer |
+| `GET /health` | none | the engine's own answer; `503` with `Auster-Reason: no_room` while another program on the Mac holds the memory the engine needs (section 8) |
 | `GET /pair`, `POST /pair` | none | section 4 |
 | `GET /trusted?s=&n=` | none | section 3; HTTPS listener only |
-| `GET /auster/v1/whoami` | yes | `{"account": {"id", "label"}, "device": {"id", "label", "kind"}}`, the account and device the credential names |
+| `GET /auster/v1/whoami` | yes | `{"account": {"id", "label"}, "device": {"id", "label", "kind"}, "mac"}`, the account and device the credential names, and the name the household gave the Mac in its System Settings, at most 40 characters. `mac` is to be shown, as plain text, and never used to find or recognise a Mac: it can change, and two Macs can have the same. It is absent when the Mac's name cannot be shown |
 | `POST /v1/chat/completions` | yes | the OpenAI-style chat API of llama.cpp's server, streamed (`"stream": true`, server-sent events) or not; the body at most 16 MiB and judged before the engine sees it (below) |
 | `GET /v1/models` | yes | the engine's list, its model named by the recipe's public id, with `path` and `model_path` taken out |
 | `GET /props` | yes | the engine's, with `model_path` taken out wherever it is, and `modalities.video` set to `false` where the engine gives it; `modalities.vision` is the engine's own, `true` when the build serving has a vision part |
@@ -204,6 +204,7 @@ them; a new engine comes with a release whose notes say what changed for a clien
 | 400 | `{"error": {"code": 400, "type": "invalid_request", "message": "Only text and pictures sent inside the request are taken."}}` | a chat request with a part that is not text or a picture inside the request, or a `content` of another type (section 6) |
 | 400 | `{"error": {"code": 400, "type": "invalid_request", ...}}` | a lookup whose body does not parse |
 | 502 | `{"error": {"code": 502, "type": "engine_unavailable", "message": "The engine isn't answering. Try again soon."}}` | the engine is not answering |
+| 503 | `{"error": {"code": 503, "type": "no_room", "message": "Another program on the Mac, such as a game, is using the memory Auster needs. Auster comes back by itself, a few minutes after that program is closed."}}`, with the header `Auster-Reason: no_room` | the engine has stepped aside for another program, on any path that is passed to it, `/health` among them. The engine gives a `503` of its own from `/health` while it loads, without the header |
 | 421 | `Refused.` | a `Host` not the listener's |
 
 The words of a 401 are "This device isn't paired with this Mac. Ask whoever runs the Mac to run `auster pair`." on the

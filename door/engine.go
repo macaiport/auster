@@ -47,6 +47,8 @@ type engine struct {
 	key    string
 	recipe string
 	st     store
+	start  string // the engine job's start record, builds/<recipe>/start
+	boot   string // this boot's session, or "" when the door job gave none
 	logf   func(string, ...any)
 	proxy  *httputil.ReverseProxy
 	client *http.Client
@@ -79,10 +81,22 @@ func newEngine(addr, key, recipe string, st store, logf func(string, ...any)) *e
 				return
 			}
 			e.logf("engine unreachable: %v", err)
+			if e.noRoom() {
+				w.Header().Set("Auster-Reason", "no_room")
+				apiError(w, http.StatusServiceUnavailable, "no_room", wordsNoRoom)
+				return
+			}
 			apiError(w, http.StatusBadGateway, "engine_unavailable", "The engine isn't answering. Try again soon.")
 		},
 	}
 	return e
+}
+
+// noRoom: whether the engine is away because another program holds the GPU memory it needs (docs/plans/give-way.md,
+// section 6): the engine job's start record says no-room, of this boot. Looked at only when the engine gave no answer.
+func (e *engine) noRoom() bool {
+	rec := readRecord(e.start)
+	return e.boot != "" && rec["boot"] == e.boot && rec["code"] == "no-room"
 }
 
 // pass: the request to the engine. For a device's request, its record and its account's are looked at once a

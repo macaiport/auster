@@ -1,0 +1,3 @@
+# file: common/auster
+# no-room not believed for twelve seconds
+s/^    if au_start_read "\$r" && \[ "\$AU_ST_CODE" = no-room \] &&/& [ "$i" -ge 12 ] \&\&/

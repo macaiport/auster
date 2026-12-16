@@ -24,7 +24,7 @@ SIM="Auster test $DEVICE" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another icon refused starting gone back errors rule calls backup release"
+ALL="codes pairing silent first key again another icon refused starting busy gone back errors rule calls backup release"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -367,6 +367,8 @@ t_page() { # the engine's own page, to be looked at
 t_look() {
   local mode f
   f=$(printf 'A%.0s' $(seq 43))
+  mkdir -p "$DDATA/builds/$RECIPE"; BOOT=$(sysctl -n kern.bootsessionuuid)
+  door_down; DOOR_MORE=(--boot "$BOOT" --mac "Grandmother’s MacBook Pro in the kitchen"); mac_again   # the longest name there can be
   pic() { sleep 1; xcrun simctl io "$UDID" screenshot "$LOOK/$mode-$1.png" > /dev/null 2>&1 && ok "$mode $1"; }
   for mode in light dark large; do
     case $mode in dark) xcrun simctl ui "$UDID" appearance dark ;; *) xcrun simctl ui "$UDID" appearance light ;; esac
@@ -382,6 +384,8 @@ t_look() {
     tell fail "chat WebKitErrorDomain 105"; shows blocked; pic 08-blocked; app_open; shows 'chat(nil)' 20
     engine_down; shows 'chat(Optional(Auster.Screen.Notice.starting))' 15; pic 09-notice
     app_open; shows starting 20; pic 10-starting
+    game; shows busy 20; pic 13-busy; engine_up; door_down; mac_again; shows 'chat(nil)' 20; sleep 11
+    engine_down; shows 'chat(Optional(Auster.Screen.Notice.busy))' 15; pic 14-busy-notice; rm "$DDATA/builds/$RECIPE/start"
     engine_up; door_down; mac_again; shows 'chat(nil)' 20
     network refuse; app_open; shows unreachable 20; pic 11-unreachable; network ok; shows 'chat(nil)' 20
     rm "$(devices)"; shows refused 15; pic 12-refused; rm -f "$DOOR"/devices/*
@@ -406,6 +410,29 @@ t_starting() {
   engine_up; door_down; mac_again; want "back by itself when the engine is" 'chat(nil)' 20
   engine_down; shows 'chat(Optional(Auster.Screen.Notice.starting))' 15; engine_up; door_down; mac_again
   want "and the line goes when it answers" 'chat(nil)' 20
+}
+
+game() { rec "$DDATA/builds/$RECIPE/start" code no-room address - boot "$BOOT" time "$(date +%s)"; }   # as the engine's job leaves it
+
+t_busy() { # another program holds the memory the engine needs (docs/plans/give-way.md)
+  mkdir -p "$DDATA/builds/$RECIPE"; BOOT=$(sysctl -n kern.bootsessionuuid)
+  door_down; DOOR_MORE=(--boot "$BOOT" --mac "Kitchen_i_Mac’s [é](x)"); mac_again   # what Markdown would change
+  paired
+  for i in $(seq 75); do [ -n "$(requests_to /health)" ] && break; sleep 0.2; done; sleep 2
+  game; engine_down; want "stepped aside with the page up, a line over it" 'chat(Optional(Auster.Screen.Notice.busy))' 15
+  words "Kitchen_i_Mac’s [é](x) is busy with another program"
+  hush; app_open; want "and a screen at opening" busy 20
+  words "Kitchen_i_Mac’s [é](x) is busy Another program on it, such as a game, is using the memory Auster needs. Auster comes back by itself, a few minutes after that program is closed."
+  rm "$DDATA/builds/$RECIPE/start"; want "with no reason given, it is starting, as ever" starting 20
+  game; want "and busy again" busy 20
+  # another Mac, busy as it pairs: not by the name of the one before it
+  door_down; other_key; DOOR_MORE=(--boot "$BOOT"); mac_again; pair_start; shows otherKey 30
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)'; see "$(link http)"; shows question; do_ goOn; shows 'scan(Auster.Screen.Scan.got)'
+  see2; want "another Mac, busy as it pairs" busy 20; wait $PAIR
+  words "Your Mac is busy"
+  engine_up; door_down; mac_again; want "back by itself when the engine is" 'chat(nil)' 20
+  engine_down; want "and the line, for a Mac that gives no name" 'chat(Optional(Auster.Screen.Notice.busy))' 15
+  words "Your Mac is busy with another program"
 }
 
 t_gone() {

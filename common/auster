@@ -923,12 +923,12 @@ au_kept_add() { # RECIPE -> serving copied into kept/ byte for byte, by rename, 
   AU_KEPT=$n
 }
 
-au_start_read() { # RECIPE -> AU_ST_CODE, AU_ST_ADDR, AU_ST_TIME from builds/<recipe>/start, written by the engine
+au_start_read() { # RECIPE -> AU_ST_CODE, AU_ST_ADDR, AU_ST_BOOT, AU_ST_TIME from builds/<recipe>/start, written by the engine
   # job (B4 step 6; common/auster-engine's header gives its form), and 0; 2 when it is of a newer format; 1 when it
   # counts as absent. Five lines, each ending in a newline: `auster-record 1`, then code, address, boot and time,
   # each a key, one tab and a value matched whole (the address and the boot - when the job had none); bound 1,024
-  local f="$AU_DATA/builds/$1/start" l n=0 code= addr= time=
-  AU_ST_CODE= AU_ST_ADDR= AU_ST_TIME=
+  local f="$AU_DATA/builds/$1/start" l n=0 code= addr= boot= time=
+  AU_ST_CODE= AU_ST_ADDR= AU_ST_BOOT= AU_ST_TIME=
   [ -f "$f" ] && [ ! -L "$f" ] || return 1
   au_format "$f" auster-record || return $?
   [ "$(au_size "$f")" -le 1024 ] && au_nl_end "$f" || return 1
@@ -938,16 +938,23 @@ au_start_read() { # RECIPE -> AU_ST_CODE, AU_ST_ADDR, AU_ST_TIME from builds/<re
     au_split "$l"
     [ "${#AU_F[@]}" -eq 2 ] || return 1
     case "$n:${AU_F[0]}" in
-      2:code) [[ ${AU_F[1]} =~ ^(starting|keys|engine-hash|not-home|no-network)$ ]] || return 1; code=${AU_F[1]} ;;
+      2:code) [[ ${AU_F[1]} =~ ^(starting|keys|no-room|engine-hash|not-home|no-network)$ ]] || return 1; code=${AU_F[1]} ;;
       3:address) [ "${AU_F[1]}" = - ] || [[ ${AU_F[1]} =~ $AU_RE_IPV4 ]] || return 1; addr=${AU_F[1]} ;;
-      4:boot) [ "${AU_F[1]}" = - ] || [[ ${AU_F[1]} =~ $AU_RE_BOOT ]] || return 1 ;;
+      4:boot) [ "${AU_F[1]}" = - ] || [[ ${AU_F[1]} =~ $AU_RE_BOOT ]] || return 1; boot=${AU_F[1]} ;;
       5:time) [[ ${AU_F[1]} =~ ^[1-9][0-9]{0,11}$ ]] || return 1; time=${AU_F[1]} ;;
       *) return 1 ;;
     esac
   done < "$f"
   [ "$n" = 5 ] || return 1
-  AU_ST_CODE=$code AU_ST_ADDR=$addr AU_ST_TIME=$time
+  AU_ST_CODE=$code AU_ST_ADDR=$addr AU_ST_BOOT=$boot AU_ST_TIME=$time
 }
+
+au_no_room() { # RECIPE -> 0 while the engine job waits for GPU memory that another program holds (docs/plans/give-way.md):
+  # its last start is no-room, of this boot, and launchd has the job loaded
+  au_start_read "$1" && [ "$AU_ST_CODE" = no-room ] && [ "$AU_ST_BOOT" = "$AU_BOOT" ] && au_job_loaded "$AU_LABEL_ENGINE"
+}
+
+AU_NO_ROOM="Another program on this Mac is using the memory Auster needs, so the engine is waiting (no-room). It comes back by itself, a few minutes after that program is closed."
 
 au_stopped_write() { # REASON -> builds/stopped (D3.1), by rename
   local t="$AU_DATA/builds/.stopped.new.$$"
@@ -981,7 +988,7 @@ au_rate() { # ANSWER-FILE -> the writing rate it reports (timings.predicted_per_
   printf '%s' "$r"
 }
 
-au_server_check() { # RECIPE T0 [DOOR-T0] -> AU_CHECK: passed, open or unanswered (B3 step 13). Never exits. Through the
+au_server_check() { # RECIPE T0 [DOOR-T0] -> AU_CHECK: passed, open, no-room or unanswered (B3 step 13). Never exits. Through the
   # front door since phase 4 (docs/plans/front-door.md, section 10): once the engine job has started since T0 (this run's
   # start of the jobs) and the door job since DOOR-T0 (T0 when none is given; 0 when this run left the front door running,
   # as an update's test in turn does: section 9a), within 180 s of T0, the recipe's speed question to
@@ -996,7 +1003,9 @@ au_server_check() { # RECIPE T0 [DOOR-T0] -> AU_CHECK: passed, open or unanswere
   # place have passed) and keys/ (v0.1's device keys, which nothing reads once the front door has passed: section 13), then
   # writes the speed into serving when it holds 0, so that nothing the server runs from is written by programs still
   # unchecked while jobs/previous/ exists (U6: `auster rollback`); open stops the engine and the front door (disable, then
-  # bootout) and writes builds/stopped with the reason open; unanswered does nothing. AU_CHECK_WHY says why.
+  # bootout) and writes builds/stopped with the reason open; unanswered does nothing. AU_CHECK_WHY says why. no-room, which
+  # does nothing either, is said as soon as the engine job has written it since T0: another program holds the memory, and
+  # waiting out the 180 s would tell nobody more (docs/plans/give-way.md, section 7; au_unanswered has the words).
   # The credential it asks with is written into a folder of its own in $TMPDIR (au_tmp), which goes on any exit of the
   # run, an interruption included, so that no credential is left outside door/ (docs/conventions.md; T136)
   local r=$1 t0=$2 dt0=${3:-$2} w cred= now i=0 code rc left url resolve ca="$AU_DATA/door/tls/root.crt"
@@ -1021,6 +1030,11 @@ au_server_check() { # RECIPE T0 [DOOR-T0] -> AU_CHECK: passed, open or unanswere
         -H 'Content-Type: application/json' --data-binary @"$w/body" "$url" 2>/dev/null)
       if [ "$code" = 200 ] && AU_CHECK_SPEED=$(au_rate "$w/answer"); then break; fi
       AU_CHECK_SPEED=
+    fi
+    if au_start_read "$r" && [ "$AU_ST_CODE" = no-room ] && [ "$AU_ST_TIME" -ge "$t0" ]; then
+      au_tmp_drop "$w"
+      AU_CHECK=no-room
+      return 0
     fi
     sleep 1
     i=$((i + 1))
@@ -1178,6 +1192,12 @@ au_engine_restart() { # -> AU_T0, then kickstart -k (B6) of the engine's job and
   done
 }
 
+au_unanswered() { # [SENTENCE] -> what a server check that did not pass says of itself (AU_CHECK no-room or unanswered), with
+  # SENTENCE, the caller's, after the second alone: no-room has its own way on in it
+  if [ "$AU_CHECK" = no-room ]; then au_say "$AU_NO_ROOM"
+  else au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY.${1:+ $1}"; fi
+}
+
 au_checked() { # -> the server check (B3 step 13) after this run's start of the engine, said in plain
   # words: 0 when it passed; 4 after open (Auster has stopped the engine) and after not answered (B6)
   au_server_check "$AU_RECIPE" "$AU_T0"
@@ -1190,8 +1210,8 @@ au_checked() { # -> the server check (B3 step 13) after this run's start of the 
       au_say "It stays stopped until \`auster start\`, which starts it and checks it again."
       return 4 ;;
   esac
-  au_say "The server did not answer its check within $AU_CHECK_SECS s: $AU_CHECK_WHY."
-  au_say "\`auster status\` says how the engine's last start went."
+  au_unanswered
+  [ "$AU_CHECK" = no-room ] || au_say "\`auster status\` says how the engine's last start went."
   return 4
 }
 
@@ -3043,9 +3063,9 @@ au_probe_read() { # -> AU_PR_RESULT, AU_PR_SPEED from the check job's record, _u
     v+=("${AU_F[@]:1}")
   done < "$f"
   [ "$n" = 7 ] || return 1
-  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|door|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $AU_RE_SPEED ]]; } || return 1
+  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|door|no-room|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $AU_RE_SPEED ]]; } || return 1
   { [ "${v[2]}" = - ] || [[ ${v[2]} =~ ^[1-9][0-9]{0,11}$ ]]; } && [[ ${v[3]} =~ ^(0|[1-9][0-9]{0,5})$ ]] || return 1
-  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $AU_RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|door|-)$ ]] || return 1
+  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $AU_RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|door|no-room|-)$ ]] || return 1
   { [ "${v[6]}" = - ] || [[ ${v[6]} =~ $AU_RE_IPV4 ]]; } && [[ ${v[7]} =~ ^(yes|no)$ ]] || return 1
   AU_PR_RESULT=${v[0]} AU_PR_SPEED=${v[1]}
 }
@@ -3054,10 +3074,12 @@ au_start_words() { # CODE -> the engine job's last start (builds/<recipe>/start,
   # as `status` says it: a fixed sentence for each code, with the code itself after it in parentheses (B6; T142). After
   # not-home, the way on (docs/plans/home-network.md, 3.1): that the server starts by itself, said only while it is not
   # stopped (AU_STOPPED, which au_status reads before it calls this), and the command for a new router at home; under
-  # the rule `any` (AU_NETWORK, read by au_status too), that it starts once the Mac is on a network it can take
+  # the rule `any` (AU_NETWORK, read by au_status too), that it starts once the Mac is on a network it can take. no-room is
+  # said only while it is true: not stopped, and of this boot (docs/plans/give-way.md, section 6)
   case "$1" in
     starting) au_say "The engine job's last start: it started the engine (starting)." ;;
     keys) au_say "The engine job's last start: the engine's key file (door/engine.keys) or its port (door/ports) cannot be used, so it did not start the engine (keys)." ;;
+    no-room) if [ "$AU_STOPPED" = no ] && [ "$AU_ST_BOOT" = "$AU_BOOT" ]; then au_say "$AU_NO_ROOM"; fi ;;
     engine-hash) au_say "The engine job's last start: a check it makes at every start failed (engine-hash)." ;;   # status says why next
     not-home)
       if [ "$AU_NETWORK" = any ]; then   # the rule `any`: no port the server could take
@@ -3104,6 +3126,7 @@ au_probe_words() { # RESULT SPEED -> the check job's last probe (_update/engine,
     failed) au_say "The check job's last probe: the server did not answer a question as it should (failed)." ;;
     down) au_say "The check job's last probe: nothing was listening on the server's address (down)." ;;
     door) au_say "The check job's last probe: the engine answered, but the front door did not (door)." ;;
+    no-room) au_say "The check job's last probe: the engine was waiting, since another program was using the memory it needs (no-room)." ;;
     stopped) au_say "The check job's last probe: none was made, since the server is stopped (stopped)." ;;
   esac
 }

@@ -14,7 +14,8 @@
 #                            a code as `auster pair` (with a session) or `auster open` (with -) makes it, LIFE
 #                            seconds long (300); prints the code
 #   engine_up / door_up [ARGS]  start the stub engine ($EPORT, its records in $ER) / the front door ($HP, $TP, $LP);
-#                            door_up's ARGS replace its listeners' defaults, e.g. --trust none
+#                            door_up's ARGS replace its listeners' defaults, e.g. --trust none; what DOOR_MORE, an
+#                            array, holds is given to the program as it is
 #   door_down, engine_down   stop them; both are stopped when the test ends
 #   requests_to PATH         the stub engine's request folders for PATH, oldest first
 #   door_bash_records [TRUST-ADDRESS]   door/start and door/ports as the door job and the installer write them for the
@@ -145,7 +146,7 @@ door_up() { # [ARGS] -> HP, TP, LP
   done
   rm -f "$DW/bound"
   "$FD" --data "$DDATA" --name "$DNAME" --https "$https" --trust "$trust" --loopback 0 \
-    --engine "127.0.0.1:$EPORT" --recipe "$RECIPE" --bound "$DW/bound" > "$DW/door.out" 2>&1 &
+    --engine "127.0.0.1:$EPORT" --recipe "$RECIPE" --bound "$DW/bound" ${DOOR_MORE[@]+"${DOOR_MORE[@]}"} > "$DW/door.out" 2>&1 &
   DPID=$!
   disown "$DPID"
   wait_file "$DW/bound" || { echo "door_up: the front door did not start: $(cat "$DW/door.out")" >&2; return 1; }

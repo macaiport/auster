@@ -1,0 +1,3 @@
+# file: common/auster
+# status says no-room of a stopped server
+s/^    no-room) if \[ "\$AU_STOPPED" = no \] && /    no-room) if /

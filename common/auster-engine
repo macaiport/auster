@@ -372,7 +372,8 @@ wait_for_room() { # -> returns when the engine may start. No room is believed at
 
 watch_engine() { # LOG-SIZE -> beside the engine, until it is gone. Over LINE at two looks in a row, or at one by more than
   # LINE_FAR, or with the engine's own words for a GPU that failed it in the log since LOG-SIZE, which is the log's size
-  # before the engine started: `start` says no-room, and the engine is told to end, and killed if it is there 5 s later.
+  # before the engine started: `start` says no-room, and the engine is told to end, and killed if it is there a second later:
+  # one that is answering often goes on for longer, holding its memory, and it has nothing to save (GM3).
   # $$ is the engine: this is a subshell of the job that becomes it. Its start time is compared before it is told, so that
   # a number used again is not taken for it
   local from=$1 seen=$1 f="$DATA/logs/engine.log" over=0 born s i why
@@ -400,7 +401,7 @@ watch_engine() { # LOG-SIZE -> beside the engine, until it is gone. Over LINE at
     start_record no-room -
     say "no-room: $why, so the engine steps aside."
     kill -TERM $$ 2>/dev/null
-    for ((i = 0; i < 10; i++)); do sleep 0.5; kill -0 $$ 2>/dev/null || return 0; done
+    for ((i = 0; i < 2; i++)); do sleep 0.5; kill -0 $$ 2>/dev/null || return 0; done
     kill -KILL $$ 2>/dev/null
     return 0
   done

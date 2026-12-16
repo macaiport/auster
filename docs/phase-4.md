@@ -17,6 +17,7 @@ stopped.
 | M9 | **Measured 2026-12-09**, below, on the Mac and the owner's iPhone: an app does away with the trust step, and iOS asks only for the camera |
 | Section 11's two, by tool | **Measured 2026-12-05**, below: a delete frees the slot; `.svg` joins the page's patterns |
 | ML1 (`docs/plans/mac-download.md`) | **Measured 2026-12-14**, below, by tool: the launcher, signed ad hoc with the hardened runtime, runs `open.sh` under its fixed environment, its build names an SDK, and opened with `open` its dialog is in front and a `.command` file reaches Terminal |
+| GM1 to GM3 (`docs/plans/give-way.md`) | **Measured 2026-12-15 and 16**, below and in the plan's section 8: the engine is gone one to three seconds after another program takes the memory, and back by itself a minute after it is free |
 | ML3 (`docs/plans/mac-download.md`) | **Measured 2026-12-15**, below: accepted, under the key's Developer role. The second image is stapled and pinned; the first, lost, was never decided on while asked |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
@@ -418,6 +419,29 @@ So the identifier `local.auster.app`, the Go launcher and the script as a resour
 stands. The first image could not be stapled, whatever its answer, so another was signed. The tool was changed the same
 day: it keeps the signed image until it is pinned or refused, asks again when a question gets no answer, and `--resume` goes
 on with it (section 9; T262's mutants (k) to (n)).
+
+## The engine steps aside (2026-12-15 and 16)
+
+Asked for by [`docs/plans/give-way.md`](plans/give-way.md), section 8, which holds GM1's and GM2's figures. The script is
+`scripts/give-way/gm3.sh`, with `hold.swift`, which sets GPU memory aside as a game does.
+
+**GM3, 2026-12-16:** the built job under launchd by a name of its own, on a data root of clones, with the real engine and order 2
+(Magistral Small) at 1 x 8,192; `main`'s front door in front of it; the household's engine stopped. The build needs 16,148 MiB
+by the sum, the limit was set 8,000 above that, and nothing brought the whole above 25,700. Three runs.
+
+| What | Found |
+|---|---|
+| What the engine holds | 15,625 to 15,925 MiB, 223 to 523 under the sum |
+| A little under the line, an answer under way | The engine stays (23,943 and 24,017 of 24,148). In one run other programs grew meanwhile, the whole passed the line by 38, and it stepped aside, as it should |
+| Over the line, an answer under way, with five seconds given to end | Gone after 2.2, 6.4, 6.3, 6.3 and 1.2 s: in three of the five it went on answering after SIGTERM, held its memory, and had to be killed |
+| The same, with one second given | Gone after 3.3 (250 over), and 1.3, 2.3 and 2.2 s (1,500 over in one step) |
+| The device | The answer is cut (an HTTP/2 stream error after 60 to 100 pieces). Then 503, type `no_room`, `Auster-Reason: no_room`, for `/health` and for a question, with the plan's words |
+| The memory given back | `/health` gives 200 again after 62 to 66 s, with nothing typed |
+| The line of a Mac whose build just fits | Not tried: such an engine starts when other programs hold 3,072 or less, and that morning they held 4,550 to 5,103 |
+
+**A fault in the instrument, found before it was used:** the first `hold.swift` gave nothing back until it ended, so its bound
+was none. It was tried once, at 1 GiB, beside the household's engine, with 52,296 of the limit's 53,084 MiB in use at the time.
+Nothing failed, and it should not have been: since then it runs only with that engine stopped, and the script refuses otherwise.
 
 ## Removals (section 4 asks for each)
 

@@ -25,7 +25,9 @@
 #      sha256 for 397 days, followed by the intermediate, written by rename: `cert` when it cannot;
 #   6. writes door/start: `serving`;
 #   7. sets logs/door.log aside as logs/door.log.old once it has reached the program's cap, and execs the program
-#      with an empty environment but PATH.
+#      with an empty environment but PATH. It hands it this boot's session as well, by which the program knows an engine
+#      that waits for room (builds/<recipe>/start at no-room), and the name the household gave the Mac in its System
+#      Settings, which the program shows to paired devices (docs/plans/give-way.md, section 6).
 # A fault (steps 2 to 5) writes its code into door/start, waits 60 s and exits 1, so that launchd, which keeps the
 # job alive, starts it at most once a minute.
 #
@@ -317,4 +319,5 @@ tl=none
 say "starting the front door at $ADDR port $HTTPS, the trust page $([ "$tl" = none ] && echo nowhere || echo "at $trust port $OLD"), loopback port $OLD"
 trap - EXIT
 exec env -i PATH="$JOB_PATH" "$DATA/jobs/frontdoor" --data "$DATA" --name "$NAME" --https "$ADDR:$HTTPS" --trust "$tl" \
-  --loopback "$OLD" --engine "127.0.0.1:$ENGINE" --recipe "$recipe" --bound "$D/bound"
+  --loopback "$OLD" --engine "127.0.0.1:$ENGINE" --recipe "$recipe" --bound "$D/bound" \
+  --boot "$BOOT" --mac "$(scutil --get ComputerName 2>/dev/null)"

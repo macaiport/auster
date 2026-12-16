@@ -1,5 +1,15 @@
 # The model gives its memory back
 
+> **🔧 As-built (2026-12-16): steps 1 to 4 of section 10 built, GM3 made; not installed on any Mac yet, and GM5, with the owner
+> and a game, is left.** Step 1 in `bef175c`, the rest in the commit that carries this header. Tracked by `SPEC.md`, item 2c.
+> Deviations: **(1)** an engine told to end is killed after one second, not five (GM3: it often goes on while it answers, and holds
+> its memory); **(2)** an update or a change of setting met by `no-room` says so in its question and goes on at a yes, where the
+> plan refused it (section 7); **(3)** the app keeps the Mac's name with the Mac's fingerprint, so that another Mac is never
+> called by it. Appendix A is the draft the job was built from; where they differ, the job is right.
+> **Verify against:** `common/auster-engine` (`room_rule`, `wait_for_room`, `watch_engine`), `common/auster-check`, `common/auster`
+> (`au_no_room`, `au_server_check`), `common/driver.sh` (`au_room_words`), `door/engine.go` (`noRoom`), `door/routes.go` (`macName`),
+> `phone/Auster/Model.swift`, `phone/Auster/Chat.swift`, `tests/t264*` to `t267*`, `phone/test busy`, `scripts/give-way/gm3.sh`.
+
 > **Status: Triple-checked 2026-12-16 — build-ready with its fixes folded.** Planned 2026-12-15; a builder's simulation, four
 > lenses and a reader of the fold, who ran appendix A, are folded in (section 15). It is `SPEC.md`'s item 2c, on the way to v0.2.0. Owner, 2026-12-15, asked whether Auster should restart its own engine after a game had broken it:
 > "Yes, plan it". That reverses BD19 (`v0.1.md`), accepted on 2026-11-26, before anyone used Auster daily. Measured the same
@@ -140,16 +150,17 @@ after `caffeinate` is started):
    buffer <n> failed with status` and `backend is in error state`, which came in the same millisecond on 2026-12-15. Found:
    it steps aside, whatever the figure says.
 3. Stepping aside: `start` gets `no-room`, a line goes to the log with the reason, the engine gets SIGTERM, and SIGKILL if it
-   is still there 5 s later. launchd starts the job again, which waits as above.
+   is still there a second later (five until GM3: an engine that is answering often goes on, holding its memory through the
+   seconds that matter, and it has nothing to save). launchd starts the job again, which waits as above.
 
 Stopping the engine frees its memory in 0.7 s, and a start that finds the model's file still in memory answers in 2.9 s
-(GM1). An answer being written is cut off; that the question stays in the conversation is looked at in GM3.
+(GM1). An answer being written is cut off; that the question stays in the conversation is looked at in GM5.
 
 **An update needs nothing from the watcher.** It takes `builds/paused` only for a test in turn, and then stops the engine, and
 the watcher with it, before its candidate starts (`common/driver.sh`, `au_paused_take` and the `kickstart -k` after it).
 
-The watcher ends with the engine: its loop asks at each look whether that process lives (seen when run; that launchd would
-end it too is in its manual and is tried in GM3). It signals only the process it was started by, whose start time it compares
+The watcher ends with the engine: its loop asks at each look whether that process lives (seen when run, and nothing of the job was
+left after GM3's thirteen engines). It signals only the process it was started by, whose start time it compares
 first, so that a number used again is not taken for it.
 
 ## 6. What people are told
@@ -209,10 +220,14 @@ mean "not now".
   the 180 s would tell nobody more. Each of its six callers (one in `common/auster`, five in `common/driver.sh`) says the
   sentence in place of "did not answer its check within 180 s", and exits as it does for `unanswered`.
 - **`docs/report-fields.tsv`:** `no-room` in the fields `probe` and `start`.
-- **An update and a change of setting** (`common/driver.sh`). Before anything is changed, a `start` at `no-room` in this boot,
-  with the engine's job loaded, ends the run with the sentence and "Close it and run this again." A game opened *during* the
-  run: `au_programs_failed` and `au_switch_check` say the sentence first, not that the fault is the new programs', and then: "If
-  no other program is open, `auster rollback` goes back." The exit stays 4, and `jobs/previous/` stays.
+- **An update and a change of setting** (`common/driver.sh`). With a `start` at `no-room` in this boot and the engine's job
+  loaded, the run's question says so: "Another program on this Mac, such as a game, is using the memory Auster needs. Close it
+  before you say yes: until then the server cannot be checked." A yes goes on. *(As built, 2026-12-16. The plan had such a run
+  refused; but on a Mac where the rule turned out wrong, the update that puts it right would have been refused too, for GW11's
+  own reason.)* A check that then meets `no-room`, from before or from a game opened during the run: `au_programs_failed` and
+  `au_switch_check` say the sentence first, not that the fault is the new programs', then that `auster restart` checks them once
+  that program is closed, and that `auster rollback` goes back if no other program is open. The exit stays 4, and
+  `jobs/previous/` stays.
 - **`auster rollback` is never refused for `no-room`** (`common/auster`, `au_cmd_rollback`). It is the way back from this very
   change, on a Mac where the rule turned out wrong. Its check says the sentence.
 - **The install** tests its first build with no engine job. With a game open that test fails as it does today, after the
@@ -224,8 +239,8 @@ mean "not now".
 |---|---|---|---|
 | GM1 | The figure with the engine on and off; what one look costs; how fast the memory comes back; how soon it answers again | The household engine stopped for a minute | **Made 2026-12-15:** 48,123 MiB with it, 2,081 without, so the engine holds about 46,040 where the sum says 45,136. Ten looks in 0.166 s. The process gone, and the figure down, 0.7 s after `auster stop`. `/health` 200 at 2.9 s, the model's file still in memory |
 | GM2 | The figure over ordinary use, every 10 s, with and without the engine | A recorder of numbers alone | **Made 2026-12-15 and the night after, some fourteen hours.** With the engine: 47,644 to 49,360 in the afternoon, 50,700 to 50,900 at the median in the evening and at night, and 52,062 at the most with no game, 1,022 under L. Without it: 2,081 to 5,500 in ordinary use, 6,026 for moments, and 10,900 to 12,076 twice for minutes, by programs not noted. A game: 10,435 the first time, 12,400 to 15,800 later. **Nothing but a game passed a line with the engine on, so the line stays** |
-| GM3 | The built job under launchd, by a name of its own, on a test data root, with order 2 at a small context, and a small program that sets GPU memory aside in steps. Twice, once for each term of the line (`gpu-mib` above and below N + 5,120). The steps: up to the line; a little over it; more than 1,024 over in one step, timed; back. A streamed question runs through a test front door meanwhile: the cut, the 503 and its header, the question kept in the page, and the return. Order 2's own excess over its sum: at 2,048 or more it would start and step aside for ever | By tool, with the household engine stopped. **The whole never passes 48 GiB,** so nothing on the Mac can run out; order 1 cannot be used, since its line alone is above that | At the build |
-| GM4 | Whether the engine still goes within 5 s when it is broken, and its words reach `logs/engine.log` | Only if it happens: breaking it on purpose is what preceded the freeze | Open |
+| GM3 | The built job under launchd, by a name of its own, on a test data root, with order 2 at a small context, and a small program that sets GPU memory aside in steps. Twice, once for each term of the line (`gpu-mib` above and below N + 5,120). The steps: up to the line; a little over it; more than 1,024 over in one step, timed; back. A streamed question runs through a test front door meanwhile: the cut, the 503 and its header, the question kept in the page, and the return. Order 2's own excess over its sum: at 2,048 or more it would start and step aside for ever | By tool, with the household engine stopped. **The whole never passes 48 GiB,** so nothing on the Mac can run out; order 1 cannot be used, since its line alone is above that | **Made 2026-12-16** ([`phase-4.md`](../phase-4.md), "The engine steps aside"), the line at L; the one at N + 5,120 was not tried, since ordinary programs held 4,550 to 5,103 that morning and such a Mac's engine starts at 3,072 or less (section 14). Under the line the engine stayed. Over it, with a question being answered, it was gone in 1.3 to 3.3 s (with five seconds to end, 1.2 to 6.4), the device got the 503 and its header, and 62 to 66 s after the memory was given back it answered again by itself. Order 2 held less than its sum, not more |
+| GM4 | Whether the engine still goes within a second or two when it is broken, and its words reach `logs/engine.log` | Only if it happens: breaking it on purpose is what preceded the freeze | Open |
 | GM5 | The real thing: a game opened while the engine answers a question, then closed. The Mac stays usable | **The owner, at the Mac, with their work saved,** ten minutes: open the game, look at the phone, close the game. A tool asks the questions and keeps the times. Their yes on the day | With item 4's session, 2026-12-18. **A first half made 2026-12-15** with a temporary guard in the watcher's place: 51,178 MiB as the game started, over L nine seconds later, 58,290 at the most, the engine gone 4 s after L was passed, and the Mac usable throughout. The game then held the whole at 12,400 to 13,400 for 26 minutes. Closed, it left 5,200 at once, and the engine answered again about 70 s later with nobody typing anything. A second game that night went the same way |
 
 ## 9. What is left out, and why
@@ -268,9 +283,9 @@ Each mutant is applied to the source and seen red.
 | | What | Mutants |
 |---|---|---|
 | T264 | The start. Room, and the engine is started with today's arguments. No room at three looks: `start` says `no-room`, nothing is started, and the wait is `sleep 60`. High at the first look alone: no `no-room`. After `no-room`, one look with room is not enough and two in a row are, and between them the record is not written again. A look that fails during the wait is no room. The edges: 5,900 starts and 5,901 does not with the development Mac's numbers; 3,072 and 3,073 with L = N + 1,024. A figure that cannot be had at the start, and a `builds/mac` that does not read, start as today; after the first, figures over the line still step aside | (a) no room taken for room; (b) one look with room enough; (c) the 3,072 left out; (d) an unreadable figure at the start taken for no room; (e) a failed look in the wait starts the engine; (f) one look enough for no room; (g) `no-room` written at a look with room; (h) no line when the first figure failed; (i) it waits for ever |
-| T265 | The watcher, against stand-ins for the engine. Figures over the line, one after the other: `+500, low` nothing; `+1, +1` steps aside; `+1,024, low` nothing; `+1,025, low` steps aside. With L = N + 1,024: N + 5,120 at five looks nothing, N + 5,121 at two steps aside. Stepping aside is SIGTERM to the engine and nothing else, with `start` at `no-room` by then; an engine that ignores it is killed. Each of the engine's two phrases for a break, with the figure low and 20,000 bytes of log after it; the same words from before this start, nothing; after the log is cut short, still found. The watcher's own wait is `sleep 1`, read as T76 reads `sleep 60`. The watcher is gone once the engine is | (a) one look enough near the line; (b) the log's older lines read; (c) no SIGKILL; (d) the watcher left behind; (e) a second look asked for however far over; (f) the line is L alone; (g) a look every 2 s; (h) `start` written after the signal |
-| T266 | The check: `no-room` is not `down`; an engine that goes in the middle of the check's question is `no-room` and no notification says `open`; a server that answers with no credential is `open` even with `start` at `no-room`; nothing told at one run, one notification at the second and none after, with a speed of 0 as well. `status`, `start` and `restart` say the sentence, `start` in under ten seconds; `status` of a stopped server does not. An update met by `no-room` before it begins changes nothing, and one with the server stopped goes on; one that meets it during says the sentence. `auster rollback` goes back with `start` at `no-room`. `auster report` takes `no-room` | (a) told at the first run; (b) told at every run; (c) the code not taken by `au_start_read`; (d) not taken by the check's `start_read`; (e) `no-room` believed over an answer without a credential; (f) the 180 s waited out, its bound lowered in the mutant; (g) a rollback refused |
-| T267 | The front door: `no-room` of this boot gives 503, the header and its words for `/health`, a question and `/props`; another code, another boot, no `--boot`, no record, a link in its place and a record of 5 KiB give 502 as today, without the header; nothing is read while the engine answers. One case's record is one that the job wrote. `whoami` has the Mac's name, one with a curly apostrophe, an accent and a space included, and none for a name of 41 characters or with a line break; the name is in no header and no 503. `common/auster-door` hands over both | (a) another boot's record believed; (b) the record read in place of asking the engine; (c) no header; (d) the rule for names not applied; (e) `--boot` not handed over |
+| T265 | The watcher, against stand-ins for the engine. Figures over the line, one after the other: `+500, low` nothing; `+1, +1` steps aside; `+1,024, low` nothing; `+1,025, low` steps aside. With L = N + 1,024: N + 5,120 at five looks nothing, N + 5,121 at two steps aside. Stepping aside is SIGTERM to the engine and nothing else, with `start` at `no-room` by then; an engine that ignores it is killed. Each of the engine's two phrases for a break, with the figure low and 20,000 bytes of log after it; the same words from before this start, nothing; after the log is cut short, still found. The watcher's own wait is `sleep 1`, read as T76 reads `sleep 60`. The watcher is gone once the engine is | (a) one look enough near the line; (b) the log's older lines read; (c) no SIGKILL; (d) the watcher left behind; (e) a second look asked for however far over; (f) the line is L alone; (g) a look every 2 s; (h) `start` written after the signal; (i) five seconds given to end |
+| T266 | The check: `no-room` is not `down`; an engine that goes in the middle of the check's question is `no-room` and no notification says `open`; a server that answers with no credential is `open` even with `start` at `no-room`; nothing told at one run, one notification at the second and none after, with a speed of 0 as well. `status`, `start` and `restart` say the sentence, `start` in under ten seconds; `status` of a stopped server does not. An update and a change of setting met by `no-room` say so in their question: a no changes nothing, a yes goes on and ends with the sentence and exit 4, not laying it on the new programs; with the engine's job not loaded the question says nothing of it. `auster rollback` goes back with `start` at `no-room`. `auster report` takes `no-room` | (a) told at the first run; (b) told at every run; (c) the code not taken by `au_start_read`; (d) not taken by the check's `start_read`; (e) `no-room` believed over an answer without a credential; (f) `no-room` not believed for twelve seconds; (g) the question says nothing of it; (h) another boot's believed; (i) `status` says it of a stopped server; (j) the fault laid on the new programs |
+| T267 | The front door: `no-room` of this boot gives 503, the header and its words for `/health`, a question and `/props`; another code, another boot, no `--boot`, no record, a link in its place and a record of 5 KiB give 502 as today, without the header; nothing is read while the engine answers. One case's record is one that the job wrote. `whoami` has the Mac's name, one with a curly apostrophe, an accent and a space included, and none for a name of 41 characters or with a line break; the name is in no header and no 503. `common/auster-door` hands over both | (a) another boot's record believed; (b) the record read in place of asking the engine; (c) no header; (d) the rule for names not applied; T181 (f) `--boot` not handed over, (g) `--mac` not |
 | T70, T76, T77, T103 | Green as they are, with the stub: the engine's arguments, the other faults' wait, the probe's other results, the Mac kept awake | |
 | `phone/test` | `/health` 503 with the header, and the page itself refused so: the screen and the line say busy, by name; the name after a cold start with the page refused; none after pairing with another Mac; plain 503 and 502 still say starting; back by itself | the header not read; the name not kept; the old Mac's name kept |
 
@@ -314,6 +329,10 @@ leaves no file of its own behind. An older check reads `no-room` as an absent re
   read before it is installed on 2026-12-18. If an ordinary evening there passes section 4's numbers, they are chosen again for
   such a Mac, or it serves a build that needs less, before anything is installed. The whole Mac's memory counts there too: at a
   limit of 26,000 the GPU may hold four fifths of it.
+  **A sign that they may not do (2026-12-16):** on the development Mac, with no game open and the engine off, ordinary
+  programs held 4,543 to 5,189 over half an hour, where on 2026-12-15 they had held as little as 2,081. A Mac with no room to spare
+  by the sum starts its engine at 3,072 or less: at such a time it would not have started at all, and every device would
+  have read "busy" with nothing to close.
 - Other games and programs: one that takes its memory within the second between two looks can break the engine first. The
   engine's own words for a break are the net.
 - A Mac whose build breaks at every question, at a figure under the line, would start and step aside for as long as people ask.
@@ -338,7 +357,7 @@ Four lenses on Fable, at `b55b370`; each finding read against the code before it
 
 | Found | Now in |
 |---|---|
-| **`auster rollback` was refused at `no-room`,** the state it may be needed to leave | Section 7, GW11, T266 (g) |
+| **`auster rollback` was refused at `no-room`,** the state it may be needed to leave | Section 7, GW11, T266 |
 | **No test held the line's second term:** a program with L alone passed them all, and a Mac whose build just fits would have stepped aside for ever | T265 and its (f) |
 | **One failed look during the wait started the engine beside the game** | Section 4, T264 (e) |
 | The quiet level changed nothing where there is room, and did not help where there is not | Cut: section 4, GW9 |
@@ -346,7 +365,7 @@ Four lenses on Fable, at `b55b370`; each finding read against the code before it
 | A start after a game blamed a program already closed | Section 5, step 3; T264 (g) |
 | "When that program is closed" was untrue for one to three minutes | Section 6 |
 | A Mac's name had no rule, could be read as Markdown, and was not there at a cold start | Section 6, T267 (d), `phone/test` |
-| The front door had no way to know this boot | Section 6, T267 (e) |
+| The front door had no way to know this boot | Section 6, T181 (f) |
 | The server check's callers, `probe()`'s two kinds of `open`, the files of the front door's step | Sections 7 and 10 |
 | GM3 could not run with order 1 under its own bound, nor show what launchd does | Section 8 |
 | The stand-in for `ioreg` must give a sequence and the real form; nothing held the one-second look | Section 11, T265 (g) |

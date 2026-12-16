@@ -1,8 +1,8 @@
 package main
 
 // What the suite's tests of the program (tests/t17*.sh) would have to wait seconds for, or cannot reach as cheaply:
-// the limiter's refill with a clock of its own, the page's paths, a device's kind, the lookup's rewrites, and the day a
-// model is told late in an evening. Run by
+// the limiter's refill with a clock of its own, the page's paths, a device's kind, the lookup's rewrites, the day a
+// model is told late in an evening, and which names of a Mac are shown. Run by
 // the release gate as `go test -C door ./...`.
 
 import (
@@ -102,5 +102,19 @@ func TestDateLine(t *testing.T) {
 	out, refused := chatBody([]byte(`{"messages":[{"role":"system","content":"Be brief."},{"role":"user","content":"Hi."}]}`), at)
 	if refused != "" || !strings.Contains(string(out), `"Be brief.\n\nToday is Thursday, 31 December 2026. `) {
 		t.Fatalf("got %s %s", out, refused)
+	}
+}
+
+func TestMacName(t *testing.T) {
+	forty := strings.Repeat("é", 40)
+	for in, want := range map[string]string{
+		"Kitchen iMac": "Kitchen iMac", "  Kitchen iMac\n": "Kitchen iMac", "Someone’s Mac": "Someone’s Mac",
+		"my_mac": "my_mac", "キッチン": "キッチン", forty: forty,
+		"": "", " \t ": "", forty + "é": "", "two\nlines": "", "a\tb": "", "bell\x07s": "", "\xff\xfe": "",
+		"left\u202eright": "", "joined\u200dup": "", "line\u2028break": "", "para\u2029graph": "",
+	} {
+		if got := macName(in); got != want {
+			t.Errorf("macName(%q) = %q, not %q", in, got, want)
+		}
 	}
 }

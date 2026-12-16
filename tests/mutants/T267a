@@ -1,0 +1,3 @@
+# file: door/engine.go
+# another boot's record believed
+s/ \&\& rec\["boot"\] == e\.boot//

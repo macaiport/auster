@@ -1,0 +1,3 @@
+# file: common/auster-door
+# the job hands over no session
+s/--boot "\$BOOT" //

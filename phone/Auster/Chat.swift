@@ -7,7 +7,8 @@ let loadSeconds: TimeInterval = 10  // WebKit's own patience is 60
 
 @MainActor
 final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
-  enum Event: Equatable { case up, pairing, refused, starting, failed(Failure) }
+  enum Event: Equatable { case up, pairing, refused, starting, busy, failed(Failure) }
+  struct Answers { var whoami = 0, name: String?, health = 0, busy = false }
 
   // One store, one folder, which is left out of the device's backup. The identifier is the app's own and never changes.
   static let storeID = UUID(uuidString: "6B0C9E1D-5B2F-4B0E-9C57-2E1D3A7F4C86")!
@@ -103,21 +104,30 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
   }
 
   // Once the page is up the app hears nothing of its requests, so it asks through the page, in a script world of its
-  // own. whoami is the front door's own answer (401: this device is refused); /health is the engine's (502 or 503:
-  // starting). 0 is no answer. nil when there is no page to ask through.
-  func ask() async -> (whoami: Int, health: Int)? {
+  // own. whoami is the front door's own answer (401: this device is refused), with the Mac's name; /health is the
+  // engine's (502 or 503: starting, or busy when the header says so: docs/plans/give-way.md, section 6). 0 is no answer.
+  // nil when there is no page to ask through.
+  func ask() async -> Answers? {
     let js = """
       const ask = async (path) => {
         const c = new AbortController(), t = setTimeout(() => c.abort(), 5000);
-        try { return (await fetch(path, { cache: 'no-store', signal: c.signal })).status; }
-        catch (e) { return 0; } finally { clearTimeout(t); }
+        try {
+          const r = await fetch(path, { cache: 'no-store', signal: c.signal });
+          const name = path !== '/health' && r.status === 200 ? (await r.json()).mac : null;
+          return { status: r.status, reason: r.headers.get('Auster-Reason') ?? '', name: typeof name === 'string' ? name : '' };
+        } catch (e) { return { status: 0 }; } finally { clearTimeout(t); }
       };
       return await Promise.all([ask('/auster/v1/whoami'), ask('/health')]);
       """
-    guard let r = try? await web.callAsyncJavaScript(js, contentWorld: .defaultClient) as? [Int], r.count == 2
+    guard let r = try? await web.callAsyncJavaScript(js, contentWorld: .defaultClient) as? [[String: Any]], r.count == 2
     else { return nil }
-    return (r[0], r[1])
+    let name = r[0]["name"] as? String ?? ""
+    return Answers(
+      whoami: r[0]["status"] as? Int ?? 0, name: name.isEmpty ? nil : name, health: r[1]["status"] as? Int ?? 0,
+      busy: r[1]["reason"] as? String == Chat.noRoom)
   }
+
+  static let noRoom = "no_room"  // Auster-Reason, beside a 503: another program holds the Mac's memory (docs/api.md)
 
   private func isMac(_ u: URL) -> Bool {
     guard let mac else { return false }
@@ -153,9 +163,11 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
 
   func webView(_ w: WKWebView, decidePolicyFor response: WKNavigationResponse) async -> WKNavigationResponsePolicy {
     guard response.isForMainFrame else { return response.canShowMIMEType ? .allow : .cancel }
-    switch (response.response as? HTTPURLResponse)?.statusCode {
+    let http = response.response as? HTTPURLResponse
+    switch http?.statusCode {
     case 200 where response.canShowMIMEType: return .allow
     case 401: on(.refused)
+    case 503 where http?.value(forHTTPHeaderField: "Auster-Reason") == Chat.noRoom: on(.busy)
     case 502, 503: on(.starting)
     default: on(.failed(.unreachable))
     }

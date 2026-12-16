@@ -2,11 +2,12 @@
 # engine steps aside when all programs' GPU memory is over the line at two looks in a row, or at one by more than 1,024 MiB;
 # not at the line, nor at one look a little over it. The line is the limit, or on a Mac whose build just fits the need and
 # 5,120. Stepping aside is SIGTERM to the engine, with `start` at no-room when it comes, and SIGKILL to one still there after
-# five seconds. Each of the engine's two phrases for a GPU that failed it does the same with the figure low, with 20,000
+# a second. Each of the engine's two phrases for a GPU that failed it does the same with the figure low, with 20,000
 # bytes of log after it and after the log is cut short; the same words from before this start do nothing. The watcher looks
 # every second, and is gone once the engine is. Mutants: tests/mutants/T265a (one look enough near the line), T265b (the
 # log's older lines read), T265c (no SIGKILL), T265d (the watcher left behind), T265e (a second look asked for however far
-# over), T265f (the line is the limit alone), T265g (a look every 2 s), T265h (start written after the signal).
+# over), T265f (the line is the limit alone), T265g (a look every 2 s), T265h (start written after the signal), T265i (five seconds
+# given to end).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -68,11 +69,13 @@ fresh "an engine that does not end" 53084
 engine_set '*' term ignore
 figures 5000 60000
 serve
-for ((i = 0; i < 100; i++)); do case "$(/bin/ps -o stat= -p "$EJ" 2>/dev/null)" in Z*|'') break ;; esac; sleep 0.1; done
+for ((i = 0; i < 100; i++)); do [ -e "$EJ_START/at-term" ] && break; sleep 0.1; done; t=$(date +%s)
+for ((i = 0; i < 100; i++)); do case "$(/bin/ps -o stat= -p "$EJ" 2>/dev/null)" in Z*|'') break ;; esac; sleep 0.1; done; t=$(($(date +%s) - t))
 same "$(sed -n 's/^code	//p' "$EJ_START/at-term" 2>/dev/null)" no-room "it was told to end first"
 case "$(/bin/ps -o stat= -p "$EJ" 2>/dev/null)" in
-  Z*|'') wait "$EJ"; same "$?" 137 "still there after five seconds: it is killed"; EJ= ;;
-  *) bad "still there after five seconds: it lives on"; kill -KILL "$EJ"; wait "$EJ" 2>/dev/null; EJ= ;;
+  Z*|'') wait "$EJ"; same "$?" 137 "still there after a second: it is killed"; EJ=
+    [ "$t" -le 3 ] && ok "  ...and not kept on for longer" || bad "it was killed only $t s after it was told to end" ;;
+  *) bad "still there after a second: it lives on"; kill -KILL "$EJ"; wait "$EJ" 2>/dev/null; EJ= ;;
 esac
 sed '/	term	/d' "$STUB_ENGINE_DIR/config" > "$W/config" && cat "$W/config" > "$STUB_ENGINE_DIR/config"
 

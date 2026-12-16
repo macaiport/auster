@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the busy screen does not try again by itself
+/^      show\(\.busy\)$/{n;d;}

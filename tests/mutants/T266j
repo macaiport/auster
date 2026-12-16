@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the fault laid on the new programs at no-room
+s/^  if \[ "\${AU_CHECK:-}" = no-room \]; then   # no fault.*$/  if false; then/

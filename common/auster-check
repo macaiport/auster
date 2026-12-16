@@ -79,13 +79,17 @@
 #   door     the engine answered, and the front door did not answer GET /v1/models with door/probe with 200 (or
 #            door/probe cannot be read): no device can reach the server. A front door that answers the request
 #            with no credential with anything but 401 or 403 is `open`;
+#   no-room  the engine's job waits for GPU memory that another program holds (builds/<recipe>/start, of this boot;
+#            docs/plans/give-way.md, section 7), and the probe gave down, failed, broken or door, or open because a request
+#            with no credential got no answer at all, the engine having gone in the middle of the question. A server that
+#            answers such a request is open, whatever start says;
 #   broken   /health 200 and the question HTTP 500, while the speed is not 0 (BD19);
 #   failed   anything else: another code, an answer with no rate, no answer within 120 s, a probe stopped
 #            by its watchdog, and /health 200 with HTTP 500 while the speed is 0.
 #
 # Notifications (B5 step 6), each one fixed sentence passed to osascript as an argument: an update waiting;
 # the build served withdrawn; `open` and `broken` at once; `door` on the second run in a row, in a sentence chosen by
-# door/start's code (cert, ports, or any other); `failed` or `down` on the second run in a row, or at once while the
+# door/start's code (cert, ports, or any other); `no-room` on the second run in a row, while the speed is 0 too; `failed` or `down` on the second run in a row, or at once while the
 # speed is 0, in a sentence that names `auster rollback` when kept/ holds an entry and `auster status` when it does not,
 # or, in their place, one that says the Mac is not on its home network while that is why (S_NOT_HOME, at step 6;
 # docs/plans/home-network.md, 3.8); the address changed; the build no longer fits. Each once for each change of state:
@@ -137,9 +141,9 @@
 # and treats anything else as absent (nothing notified, no failures counted):
 #   auster-record 1
 #   probe<TAB><result or ->        <TAB><speed or -><TAB><seconds since 1970, or ->   the last probe
-#   failures<TAB><n>               failed, down or door runs in a row
+#   failures<TAB><n>               failed, down, door or no-room runs in a row
 #   address<TAB><address or ->     the home address the last run found
-#   told-probe<TAB><open|broken|failed|down|door|->   the probe's state already notified
+#   told-probe<TAB><open|broken|failed|down|door|no-room|->   the probe's state already notified
 #   told-address<TAB><address or ->              the changed address already notified
 #   told-fit<TAB><yes|no>          whether "no longer fits" is already notified
 # A record of a newer format is left as it is, and nothing is notified.
@@ -188,6 +192,7 @@ S_UPDATE_ANY_FOR="A new version of Auster is out, with a new build for the recip
 S_OPEN="Auster's server on this Mac did not refuse a request that carried no credential, so anyone on the home network may be able to use it. auster restart checks it again, and stops it if it is still open."
 S_BROKEN="Auster's server on this Mac is running but answers every question with an error. auster restart starts it again."
 S_FAILED="Auster's server on this Mac did not answer its check twice in a row. auster status says how the engine's last start went."
+S_NO_ROOM="Auster has been waiting for a while. Another program on this Mac is using the memory it needs. Close what you don't need, or restart this Mac, and Auster comes back by itself."
 S_NOT_HOME="Auster's server on this Mac is not running, because the Mac is not on its home network. It starts by itself once the Mac is back. If the router at home is new, auster network records it there."
 S_NEW_KEPT="Auster's server on this Mac has not answered since its last change, which has not passed a check yet. auster rollback goes back to what it served before."
 S_NEW_ALONE="Auster's server on this Mac has not answered since it was installed or changed, and has not passed a check yet. auster status says how the engine's last start went."
@@ -355,7 +360,7 @@ start_read() { # RECIPE -> START_CODE, START_ADDR and START_BOOT from builds/<re
     split "$l"
     [ "${#F[@]}" -eq 2 ] || return 1
     case "$n:${F[0]}" in
-      2:code) [[ ${F[1]} =~ ^(starting|keys|engine-hash|not-home|no-network)$ ]] || return 1; code=${F[1]} ;;
+      2:code) [[ ${F[1]} =~ ^(starting|keys|no-room|engine-hash|not-home|no-network)$ ]] || return 1; code=${F[1]} ;;
       3:address) [ "${F[1]}" = - ] || [[ ${F[1]} =~ $RE_IPV4 ]] || return 1; addr=${F[1]} ;;
       4:boot) [ "${F[1]}" = - ] || [[ ${F[1]} =~ $RE_BOOT ]] || return 1; boot=${F[1]} ;;
       5:time) [[ ${F[1]} =~ ^[1-9][0-9]{0,11}$ ]] || return 1 ;;
@@ -406,7 +411,10 @@ door_code_read() { # -> DOOR_CODE, the code of door/start (the door job's last s
 
 # --- the parts --------------------------------------------------------------------------------------------
 
-probe() { # -> one line: the result and the rate (or -), as the header gives them
+no_answer() { case "$1" in 000|'') printf unanswered ;; *) printf answered ;; esac; }   # CURL'S CODE
+
+probe() { # -> one line: the result and the rate (or -), as the header gives them; for open, a third field, unanswered, when
+  # the request with no credential got no answer at all (curl's 000), which is open too unless start says no-room (step 2)
   local key cred base health q qexit n rate=- f w fr
   ports_read && key=$(sed -n 2p "$DATA/door/engine.keys" 2>/dev/null) && [[ $key =~ $RE_KEY ]] || { printf 'failed\t-\n'; return; }
   ( umask 077; printf 'Authorization: Bearer %s\n' "$key" > "$WORK/probe-key" )
@@ -437,7 +445,7 @@ function run(a) {
   if [ "$health" = 200 ] || [ "$q" = 200 ]; then
     n=$(curl -q -s --max-time "$L_NOKEY" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
       --data-binary @"$WORK/probe-nokey" "$f/v1/chat/completions" 2>/dev/null)
-    if [ "$n" != 401 ] && [ "$n" != 403 ]; then printf 'open\t-\n'; return; fi
+    if [ "$n" != 401 ] && [ "$n" != 403 ]; then printf 'open\t-\t%s\n' "$(no_answer "$n")"; return; fi
   fi
   if [ "$q" = 200 ] && rate=$(plutil -extract timings.predicted_per_second raw -o - "$WORK/probe-answer" 2>/dev/null) &&
      [[ $rate =~ ^[0-9]{1,6}(\.[0-9]+)?$ ]]; then
@@ -458,7 +466,7 @@ function run(a) {
     rm -f "$WORK/probe-key"
     [ "$q" = 200 ] || { printf 'door\t-\n'; return; }
     n=$(curl -q -s --max-time "$L_NOKEY" -o /dev/null -w '%{http_code}' "$f/v1/models" 2>/dev/null)
-    if [ "$n" != 401 ] && [ "$n" != 403 ]; then printf 'open\t-\n'; return; fi
+    if [ "$n" != 401 ] && [ "$n" != 403 ]; then printf 'open\t-\t%s\n' "$(no_answer "$n")"; return; fi
     printf '%s\t%s\n' "$r" "$rate"
     return
   fi
@@ -613,9 +621,9 @@ state_read() { # -> ST_* from _update/engine; absent gives the empty state; 1 wh
     v+=("${F[@]:1}")
     case "${F[0]}" in probe) [ "${#F[@]}" -eq 4 ] || return 0 ;; *) [ "${#F[@]}" -eq 2 ] || return 0 ;; esac
   done < "$f"
-  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|door|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $RE_SPEED ]]; } || return 0
+  [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|door|no-room|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $RE_SPEED ]]; } || return 0
   { [ "${v[2]}" = - ] || [[ ${v[2]} =~ ^[1-9][0-9]{0,11}$ ]]; } && [[ ${v[3]} =~ ^(0|[1-9][0-9]{0,5})$ ]] || return 0
-  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|door|-)$ ]] || return 0
+  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|door|no-room|-)$ ]] || return 0
   { [ "${v[6]}" = - ] || [[ ${v[6]} =~ $RE_IPV4 ]]; } && [[ ${v[7]} =~ ^(yes|no)$ ]] || return 0
   ST_RESULT=${v[0]} ST_SPEED=${v[1]} ST_TIME=${v[2]} ST_FAILURES=${v[3]} ST_ADDRESS=${v[4]}
   ST_TOLD_PROBE=${v[5]} ST_TOLD_ADDRESS=${v[6]} ST_TOLD_FIT=${v[7]}
@@ -764,10 +772,21 @@ elif live "$DATA/builds/updating" 0 || live "$DATA/builds/paused" 1800; then
 elif [ "$SERVING" = 0 ]; then
   log "nothing that serves can be read, so the engine is not probed"
 else
-  if part "$L_PROBE" probe probe && IFS="$T" read -r ST_RESULT ST_SPEED < "$PART_DIR/out" &&
+  how=
+  if part "$L_PROBE" probe probe && IFS="$T" read -r ST_RESULT ST_SPEED how < "$PART_DIR/out" &&
      [[ $ST_RESULT =~ ^(ok|slow|open|broken|failed|down|door)$ ]]; then :; else ST_RESULT=failed ST_SPEED=-; fi
   [ -n "$ST_SPEED" ] || ST_SPEED=-
   ST_TIME=$(date +%s) probed=1
+fi
+# `start`, read once, after the probe: its code, its address and its boot session. At no-room, of this boot, the probe's
+# result is no-room, but for a server that answered (docs/plans/give-way.md, section 7).
+[ -n "$RECIPE" ] && start_read "$RECIPE" || START_CODE= START_ADDR= START_BOOT=
+BOOT_NOW=$(sysctl -n kern.bootsessionuuid 2>/dev/null)
+[[ $BOOT_NOW =~ $RE_BOOT ]] || BOOT_NOW=
+if [ "$probed" = 1 ] && [ "$ST_RESULT" != stopped ]; then
+  if [ "$START_CODE" = no-room ] && [ -n "$BOOT_NOW" ] && [ "$START_BOOT" = "$BOOT_NOW" ]; then
+    case "$ST_RESULT:$how" in down:*|failed:*|broken:*|door:*|open:unanswered) ST_RESULT=no-room ST_SPEED=- ;; esac
+  fi
   log "probe: $ST_RESULT, speed $ST_SPEED"
 fi
 
@@ -800,12 +819,9 @@ if [ "$FETCHED" = 1 ] && [ -f "$DATA/_update/updates.sh" ] && [ ! -L "$DATA/_upd
   update_note "$PART_DIR/out"   # an update waiting, at most twice for one version (D3.5; the header gives the rule)
 fi
 [ "$SERVING" = 0 ] || withdrawn_note "$WORK/recipes"
-# `start`, read once: its code, its address and its boot session. Then whether the server is down because the Mac is
-# not on its home network (docs/plans/home-network.md, 3.8): the rule is the home network alone, the engine job said
-# so at its last start of this boot, this run's own walk found no home address, and builds/mac reads.
-[ -n "$RECIPE" ] && start_read "$RECIPE" || START_CODE= START_ADDR= START_BOOT=
-BOOT_NOW=$(sysctl -n kern.bootsessionuuid 2>/dev/null)
-[[ $BOOT_NOW =~ $RE_BOOT ]] || BOOT_NOW=
+# Whether the server is down because the Mac is not on its home network (docs/plans/home-network.md, 3.8): the rule is
+# the home network alone, the engine job said so at its last start of this boot, this run's own walk found no home
+# address, and builds/mac reads.
 NOT_HOME=0
 if [ "$ANY" = 0 ] && [ "$START_CODE" = not-home ] && mac_read; then
   NOT_HOME=1
@@ -832,6 +848,9 @@ if [ "$probed" = 1 ]; then
         else notify "$S_NEW_ALONE"; fi
         ST_TOLD_PROBE=$ST_RESULT
       fi ;;
+    no-room)   # another program holds the memory: whoever opened it knows, so nothing is said before the second run
+      ST_FAILURES=$((ST_FAILURES + 1))
+      if [ "$ST_FAILURES" -ge 2 ] && [ "$ST_TOLD_PROBE" != no-room ]; then notify "$S_NO_ROOM"; ST_TOLD_PROBE=no-room; fi ;;
     door)   # the engine answered and the front door did not: door/start's code chooses the sentence (front-door.md, 10)
       ST_FAILURES=$((ST_FAILURES + 1))
       if [ "$ST_FAILURES" -ge 2 ] && [ "$ST_TOLD_PROBE" != door ]; then

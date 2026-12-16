@@ -79,8 +79,9 @@ plan's older nevers are weighed against this when the plan is next checked.
   (`docs/plans/mac-download.md`, section 9, and `docs/release.md`). T257 to T262 test them.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
-- **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/`, `scripts/history/` and `scripts/photos/` (see
-  `docs/phase-1.md`, `docs/phase-2.md`, `docs/phase-4.md`, `docs/history.md`, `docs/plans/photos.md` section 11); `scripts/phase-4/devices.sh` runs the session with the devices, and `scripts/phase-4/m9.sh` the
+- **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/`, `scripts/history/`, `scripts/photos/` and `scripts/give-way/` (see
+  `docs/phase-1.md`, `docs/phase-2.md`, `docs/phase-4.md`, `docs/history.md`, `docs/plans/photos.md` section 11, `docs/plans/give-way.md` section 8).
+  Whatever sets GPU memory aside runs only with the household's engine stopped, and after a look at the figure; `scripts/phase-4/devices.sh` runs the session with the devices, and `scripts/phase-4/m9.sh` the
   throwaway app's (M9). `scripts/phase-4/codes.sh` shows `auster pair`'s codes on the real screen, with made-up links, and
   reads them back: run it, at an unlocked Mac, when `AU_WIN_JS` or `AU_QR_JS` changes, since no test opens a window.
 

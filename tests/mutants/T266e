@@ -1,0 +1,3 @@
+# file: common/auster-check
+# no-room believed over an answer to a request with no credential
+s/|open:unanswered)/|open:*)/

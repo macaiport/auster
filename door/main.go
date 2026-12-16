@@ -4,6 +4,7 @@
 //
 //		frontdoor --data <data root> --name <name>.local --https <address>:<port> --trust <address>:<port>|none
 //		  --loopback <port> --engine 127.0.0.1:<port> --recipe <recipe id> --bound <file>
+//		  [--boot <this boot's session>] [--mac <the name the household gave the Mac>]
 //
 //	  - HTTPS at the home address: the chat page, the API and pairing, for paired devices, with the certificate the
 //	    Mac's own authority signed (door/tls/server.crt); plain HTTP on its port gets a redirect or a refusal.
@@ -94,13 +95,15 @@ func main() {
 	engineAt := flag.String("engine", "", "the engine's address and port")
 	recipe := flag.String("recipe", "", "the serving recipe's id")
 	bound := flag.String("bound", "", "the file where the ports bound are written")
+	boot := flag.String("boot", "", "this boot's session, as the engine's start record gives it")
+	mac := flag.String("mac", "", "the Mac's name in its System Settings")
 	flag.Parse()
 
 	stderr := func(format string, a ...any) { fmt.Fprintf(os.Stderr, "frontdoor: "+format+"\n", a...) }
 	if *data == "" || *bound == "" || !regexp.MustCompile(`^r[a-z2-7]{12}$`).MatchString(*recipe) ||
 		!regexp.MustCompile(`^[A-Za-z0-9-]{1,63}\.local$`).MatchString(*name) || *loopPort < 0 || *loopPort > 65535 {
 		stderr("usage: frontdoor --data DIR --name NAME.local --https ADDR:PORT --trust ADDR:PORT|none " +
-			"--loopback PORT --engine ADDR:PORT --recipe ID --bound FILE")
+			"--loopback PORT --engine ADDR:PORT --recipe ID --bound FILE [--boot SESSION] [--mac NAME]")
 		os.Exit(2)
 	}
 	lw := openLog(filepath.Join(*data, "logs", "door.log"))
@@ -139,9 +142,10 @@ func main() {
 	}
 
 	lname := strings.ToLower(*name)
-	d := &door{st: st, name: lname, rootDER: blk.Bytes, logf: logf, now: time.Now,
+	d := &door{st: st, name: lname, mac: macName(*mac), rootDER: blk.Bytes, logf: logf, now: time.Now,
 		pairLimit: newLimiter(10, 6*time.Second), trustedLimit: newLimiter(30, time.Second)}
 	d.eng = newEngine(*engineAt, key, *recipe, st, logf)
+	d.eng.start, d.eng.boot = filepath.Join(*data, "builds", *recipe, "start"), *boot
 
 	listen := func(addr string, port int) net.Listener {
 		l, err := net.Listen("tcp", net.JoinHostPort(addr, strconv.Itoa(port)))

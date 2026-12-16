@@ -1,0 +1,3 @@
+# file: common/auster-check
+# another boot's no-room believed
+s/^  if \[ "\$START_CODE" = no-room \] && .*; then$/  if [ "$START_CODE" = no-room ]; then/

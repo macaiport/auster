@@ -585,7 +585,9 @@ before passing a request on.
 
 **The program's arguments,** from the door job: the data root; the HTTPS address and port; the trust page's address
 and port, or none away from the recorded home; the loopback port; the engine's address and port; the `.local` name;
-and `--bound FILE`.
+and `--bound FILE`. Since 2026-12-16 also `--boot`, this boot's session, by which it believes the engine job's `no-room` and
+answers 503 with the reason in place of 502, and `--mac`, the name the household gave the Mac, for `whoami`
+([`give-way.md`](give-way.md), section 6; T181, T267).
 
 ## 10. What changes in v0.1's parts
 

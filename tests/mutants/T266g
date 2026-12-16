@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the question says nothing of the memory
+/^  au_room_words$/d

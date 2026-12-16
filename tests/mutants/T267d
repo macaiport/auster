@@ -1,0 +1,3 @@
+# file: door/main.go
+# the rule for names not applied
+s/mac: macName(\*mac)/mac: *mac/
