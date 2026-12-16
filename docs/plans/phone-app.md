@@ -235,7 +235,8 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
 - iOS and iPadOS 17 and later, since older iPads are what children are often given; only 27 has been measured, and the guide
   says so.
 - A Mac given a new name has a new address, so the app can't find it and says so; scanning a new code pairs it again, and the
-  conversations kept under the old name are no longer shown. It is the same in a browser.
+  conversations kept under the old name are no longer shown. It is the same in a browser. **To change before v0.2.0** (2026-12-16):
+  [`own-address.md`](own-address.md).
 
 ## 7. What it protects, and what it does not
 

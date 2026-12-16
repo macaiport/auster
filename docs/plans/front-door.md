@@ -219,7 +219,8 @@ launchd every day (read 2026-12-04). Go's linker signs darwin/arm64 binaries wit
 linkerSigned`, read in Go's source, `cmd/internal/codesign`), and the front door reaches the Mac inside the tree
 that `curl` fetches, so it carries no quarantine either. What a Developer ID signature would add is a name on the
 program; the tag and a reproducible build already say where it came from. **The front door makes no outgoing
-connection on the local network** (no Bonjour, no `.local` lookups of its own): macOS asks a launch agent's
+connection on the local network** (no Bonjour, no `.local` lookups of its own; an announcement of its own address is planned,
+[`own-address.md`](own-address.md), 2026-12-16): macOS asks a launch agent's
 permission for those (Apple's TN3179: "The exception for launchd daemons doesn't apply to launchd agents"), and an
 ad hoc identity is tracked unreliably; listening and answering need no permission. **Measured (M6):** the
 prototype started under launchd with the linker's signature alone (2026-12-04), and macOS's firewall, turned on
