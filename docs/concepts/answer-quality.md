@@ -22,7 +22,12 @@ a budget, and without the person having to ask each time: "I wouldn't want to ha
    need: the two Macs paired with each other, over the same encryption and credentials a phone uses; the answer marked with
    the Mac it came from; a word when a conversation is too long for the smaller Mac, where a person has 8,192 tokens; and
    the second Mac stepping aside for its own user in turn. The page sends the whole conversation with each question, so a
-   second Mac can carry one on.
+   second Mac can carry one on. **What a person has told Auster about themselves goes along** (owner, the same day: "does it need a truncated
+   instruction set? should we include a message explaining the change?"): one version for both Macs, about half a page, the most
+   important first so that it can be cut from the end; kept on the first Mac, which adds it to the question, so the second
+   stores nothing. What has to be cut is a long conversation, its oldest part. A short notice when the Mac changes and when it
+   changes back, in the app's own line and never in the conversation, since the page sends the conversation to the model
+   again.
 4. **A provider outside the house,** for the person who chose it, each time or once for a gate, and within caps of money.
 
 Each answer says where it came from. Where: `SPEC.md`, "After v0.2.0"; `docs/plans/agents-and-escalation.md`, sections R
