@@ -4,7 +4,7 @@
 > the owner that day, after both Macs had been given new names in System Settings and the app on a phone had "failed to
 > connect": "Why would the prior convos be tied to the network name and not the user. We keep the name and we found a fault we
 > need to design for. The system needs to be able to handle a change like this in the wild and detect it an explain what's going
-> on to the user". Code is cited by function, read at `096f5da`. Decisions carry the prefix OA, measurements OM.
+> on to the user"; and the same evening: "We should also anticipate wifi and wired changes being possible". Code is cited by function, read at `096f5da`. Decisions carry the prefix OA, measurements OM.
 
 ## 1. The fault
 
@@ -21,9 +21,11 @@ the Mac, so **a new name is a new address**. Three things follow, each seen or r
 It was known and taken for a limit (`phone-app.md`, section 6: "A Mac given a new name has a new address"). It breaks the
 project's own rule that nothing lasting is made from a label. macOS also changes the name by itself when two devices claim it.
 
-**A second fault of the same kind, read in the code:** when the router gives the Mac another IP address, the front door stays on
-the old one until someone types `auster restart` (`common/auster-check`, `S_ADDRESS`). The check job finds it within hours, not
-minutes.
+**A second fault of the same kind, read in the code: the connection.** Auster listens at one IP address, the one the Mac had when it
+started. A cable pulled out, Wi-Fi turned off, or another address from the router, and devices are cut off until someone types
+`auster restart` (`common/auster-check`, `S_ADDRESS`); the check job looks every four hours. A new router is worse: the home network
+is known by its router's hardware address (BD9), so at its next start Auster does not serve at all, and the way back is
+`auster network` in Terminal (`S_NOT_HOME`).
 
 **Does it ship?** (1) It stays: the app, the codes and the certificate all rest on the address. (2) It has to come **before any
 other household pairs**: changing the address later is this same fault, done by Auster to every device at once. (3) Smaller was
@@ -35,8 +37,9 @@ weighed in section 6.
    `auster-k7m3qd.local`. It says nothing about the household and never changes. The Mac's name is a label, shown to people and
    used for nothing else.
 2. **The front door announces it** on the network, for as long as it serves.
-3. **It follows the Mac's IP address by itself.**
-4. **What can still go wrong is found and explained,** on the Mac and on the device (section 4).
+3. **It follows the Mac from cable to Wi-Fi and back, and to a new IP address, by itself.**
+4. **A new router is one question at the Mac,** answered with a button and not in Terminal.
+5. **What can still go wrong is found and explained,** on the Mac and on the device (section 4).
 
 So after a new name in System Settings nothing breaks: the devices go on, with their conversations, and the app shows the new
 name the next time it opens, as it does today (`Model.called`).
@@ -54,9 +57,19 @@ name the next time it opens, as it does today (`Model.called`).
   for an announcement only; the front door still looks nothing up.
 - **The codes** of `auster pair`, the trust page, `auster open`, the server check and the installer's `Address` line use it. The app
   needs no change to pair: it takes any `.local` name.
-- **A new IP address:** the program looks at the Mac's addresses every ten seconds. When its own is gone at two looks in a row it
-  ends, and launchd starts the job again, which finds the new one by the rule of today (`home_address`), recorded router and all.
-  `S_ADDRESS` stays for the case where that fails.
+- **Another connection or IP address:** the program looks at the Mac's addresses every ten seconds. When its own is gone at two looks
+  in a row it ends, and launchd starts the job again, which finds the Mac's address on the home network by the rule of today
+  (`home_address`: each wired or Wi-Fi port in macOS's order, the recorded router behind it). The name is then announced at the
+  new address. While its own address is there it stays, so a cable plugged in beside Wi-Fi moves nothing, and an answer under way is not
+  cut. `S_ADDRESS` stays for the case where that fails.
+- **No network for a while** (the router restarting): the job waits and looks once a minute, as today. The engine listens on
+  `127.0.0.1` alone; whether it stays loaded meanwhile is read at the check.
+- **Another router behind the Mac's port:** `not-home`, as today, since a Mac carried to a cafe must not serve there by itself. New is that
+  the door job has the check job look at once, not within four hours, and that the Auster app on the Mac asks: "This
+  Mac is on a network Auster doesn't know. Is this your home network?", with "Yes, this is home" and "Not now". Yes does what `auster network`
+  and `auster restart` do. Only a person at the Mac answers it, and no answer is no.
+- **Two networks at once** (a cable to one router, Wi-Fi to another): the recorded one is served, as today. Whether `dns-sd` can
+  be kept to that port, or tells the other network too, is OM8.
 - **`builds/local-name`** and `au_status_name` go, with `auster network`'s sentence on the name, since nothing depends on the
   Mac's name any more.
 
@@ -65,7 +78,9 @@ name the next time it opens, as it does today (`Model.called`).
 | What happened | How it is known | On the device | On the Mac |
 |---|---|---|---|
 | The Mac has a new name | Nothing to find: nothing depends on it | The new name, at the next opening | Nothing |
-| The Mac has a new IP address | The front door's own look | At most a short "Can't reach your Mac", then it goes on | Nothing |
+| A cable pulled out or put in, Wi-Fi on or off, a new IP address | The front door's own look | At most half a minute or so of "Can't find your Mac", then it goes on (OM6) | Nothing |
+| **A new router** | `not-home` at the door job's start | "Can't find your Mac on this Wi-Fi" | A notification within a minute or two: "Auster has stopped, because this Mac is on a network it doesn't know. If this is home, open Auster and say so." Then the question |
+| **The Mac and the device on two networks of one home:** the Mac by cable to the provider's box, the phones on a mesh system that is a router of its own; or a guest Wi-Fi | Neither side can tell it from a Mac that is off | "Can't find your Mac on this Wi-Fi", with "or on a guest network" among the reasons, at the first scan too (`.scan(.silent)`) | The guide's Help: put both on one network |
 | **Two Macs with the same Auster,** after everything was moved to a new Mac and the old one is still on | `Name in use` | It stays with the Mac that had it first | A notification and `auster status`: "Another Mac on this network is running this same Auster. Devices reach that one. Turn Auster off there, with `auster stop`, and this one takes over." |
 | macOS refuses the announcement, or it fails | The child's words, or its end | "Can't find your Mac on this Wi-Fi" | A notification and `auster status`: that devices can't find Auster, and what to try |
 | The device is on another Wi-Fi or a VPN, or the Mac is off | No such name (`NSURLErrorCannotFindHost`) | **"Can't find your Mac on this Wi-Fi.** It may be off or asleep, or this iPhone may be on another network. If a VPN is on, turn it off at home." | Nothing |
@@ -97,7 +112,9 @@ plan makes the address a thing that does not move, so that until then nothing is
 | OM3 | How soon the name is gone when the job ends | **5 s or less** |
 | OM4 | A real phone or tablet finds it | To be done: one link opened on the owner's phone |
 | OM5 | What the app is told when the name is not found, and when it is found and nothing answers | In the simulator, at the build |
-| OM6 | Two Macs claiming it; the Mac asleep and awake again; a new IP address | The first with the second Mac on the day of item 4; the others by tool |
+| OM6 | Two Macs claiming it; the Mac asleep and awake again; from cable to Wi-Fi and back, with a phone in use, timed | With the second Mac and a cable, on the day of item 4 |
+| OM7 | A name announced by a Mac on a cable is found by a phone on Wi-Fi | The same day. On 2026-12-16 the development Mac is on Wi-Fi, so OM4 does not show it |
+| OM8 | What `dns-sd` announces when the Mac is on two networks | By tool, if a second network is at hand |
 
 ## 8. The development Mac's own devices
 
@@ -112,12 +129,13 @@ while the Mac keeps its new name. No code is written for it, since no release ha
 | T269 | The installer writes `door/name` once; an update and a second run leave it; two installs differ | Made again at an update; made from the Mac's name |
 | T270 | With another LocalHostName the door job starts with the same name and the same certificate; with no `door/name` the fault is said | Reads `scutil`; the certificate made again |
 | T271 | The program starts the announcer (a stub) with the name, the port and the address, ends it when it ends, starts it again once a minute at the most; `Name in use` and an error each reach `door/start`'s reader | The child left behind; no limit; the words not read |
-| T272 | Its address gone at two looks: it ends; at one look: it stays | One look enough; never |
+| T272 | Its address gone at two looks: it ends, and the job starts it at the other port's address with the same name and certificate; gone at one look: it stays; a second port gaining an address: it stays | One look enough; never; moved by a new port |
+| T274 | Another router: nothing is served, the check job is told at once, and the Mac's app asks. Yes records the router and starts the server; "Not now", a closed window and no answer record nothing. Under the rule `any` nothing is asked | Served before the answer; no answer taken for yes; told at the next check only |
 | T273 | `auster status` and the check job's notification for each row of section 4, once and not every time | Each sentence left out; said at every run |
 | `phone/test` | The two errors give two texts; a new name of the Mac is shown at the next opening, with the conversations | The texts swapped |
 
 Tests never run the real `dns-sd`. **Done when:** these are green with every mutant seen red, and the whole suite; the Mac is renamed
-in System Settings with a paired phone in hand, and the phone goes on with its conversations there; the guide and `docs/api.md` say what is true.
+in System Settings, and moved from Wi-Fi to a cable and back, with a paired phone in hand, and the phone goes on with its conversations there; the guide and `docs/api.md` say what is true.
 
 **Going back:** the job reads the Mac's name again, and devices paired since pair once more. That is why it comes before the first
 other household.
@@ -129,6 +147,7 @@ other household.
 | OA1 | Before the devices' session of 2026-12-18, or after it | **Before:** whatever is paired that day would otherwise pair again |
 | OA2 | Auster's address | `auster-` and six random characters, never typed by anyone: the codes carry it |
 | OA3 | Whether a device says that the Mac has a new name | No: it shows the new one, and nothing has changed for the person |
+| OA4 | A new router | Asked at the Mac, with a button; never taken for home by itself, since a network that isn't home is a stranger's |
 
 ## Review log
 
@@ -136,5 +155,5 @@ other household.
 |---|---|---|---|---|---|---|
 | 2026-12-16 | 0, the draft | none yet | written from the code; OM1 to OM3 measured | Opus 5.5 | Auster `096f5da` | drafted, not checked |
 
-Key paths: `common/auster-door`, `common/auster`, `common/auster-check`, `common/driver.sh`, `door/main.go`, `door/net.go`,
+Key paths: `common/auster-door`, `common/auster`, `common/auster-check`, `common/driver.sh`, `common/app/`, `door/main.go`, `door/net.go`,
 `door/routes.go`, `door/trust.js`, `phone/Auster/Code.swift`, `phone/Auster/Model.swift`, `site/pages/devices.html`, `docs/api.md`.
