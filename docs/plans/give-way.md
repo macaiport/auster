@@ -1,7 +1,7 @@
 # The model gives its memory back
 
-> **Status: planned 2026-12-15; its fold of 2026-12-16 is being checked, and nothing is built from it before that.** A builder's
-> simulation (2026-12-15) and four lenses (2026-12-16) are folded in (section 15). It is `SPEC.md`'s item 2c, on the way to v0.2.0. Owner, 2026-12-15, asked whether Auster should restart its own engine after a game had broken it:
+> **Status: Triple-checked 2026-12-16 — build-ready with its fixes folded.** Planned 2026-12-15; a builder's simulation, four
+> lenses and a reader of the fold, who ran appendix A, are folded in (section 15). It is `SPEC.md`'s item 2c, on the way to v0.2.0. Owner, 2026-12-15, asked whether Auster should restart its own engine after a game had broken it:
 > "Yes, plan it". That reverses BD19 (`v0.1.md`), accepted on 2026-11-26, before anyone used Auster daily. Measured the same
 > day, after that answer, and the reason this plan does more than restart: section 2. Code is cited by function or step, as it
 > stands on 2026-12-15. Decisions carry the prefix GW, measurements GM.
@@ -42,8 +42,8 @@ engine did not recover. That this caused the lockup is likely and **not shown**:
 does not need to know. It removes the one part that is Auster's.
 
 **What it cost:** hours of writing in a web page that was open and not saved. So promise 1 comes before the other two, in the
-order of the build as well. **What warned of it:** the figure of section 4, which a game takes over the line within about 20 s
-(GM2), so some seven minutes before the lockup; and the engine's first error, two minutes before it. macOS's own memory
+order of the build as well. **What warned of it:** the figure of section 4, which a game takes over the line within seconds
+(GM5), so some seven minutes before the lockup; and the engine's first error, two minutes before it. macOS's own memory
 pressure level did not: it stayed at its lowest through a later game.
 
 `docs/phase-2.md`, section 6, had measured the broken engine with a second model in place of the game. A frozen Mac is new.
@@ -98,7 +98,7 @@ other programs:
 56,849 in one second and to 58,290 in the next (GM5), and another time by more than 4,400 within ten. With this rule the
 engine is told to go one to two seconds after L is passed, in both. An excess of that size stood for minutes on the first
 afternoon and nothing failed until a question came, so the line itself stays at L. Ordinary use has not come nearer than 1,022
-to it in a day and a half (GM2).
+to it in some fourteen hours (GM2).
 
 **On a Mac whose build just fits, the figure does not protect.** Its line lies up to 4,096 over L, about as far over as the
 development Mac was when a question broke it. There the break itself is the sign (section 5), and that has not been measured yet
@@ -106,7 +106,8 @@ development Mac was when a question broke it. There the break itself is the sign
 on an ordinary evening than the rule leaves them, and the engine would then step aside with no game open.
 
 **When the figure cannot be had** at a start (no `ioreg`, not exactly one accelerator, no such number, `builds/mac` unreadable),
-there is no rule and no watcher of the sum: the job does what it does today. **A look that fails once the wait has begun counts
+the job does not wait: it starts as today. When only the figure was missing, the watcher still has its line, and steps aside at
+the first figures that come. **A look that fails once the wait has begun counts
 as no room,** or one empty answer during a long game would start the engine beside it.
 
 ## 5. What the engine's job does
@@ -248,7 +249,7 @@ One line goes to `SPEC.md`'s "After v0.2.0": sleeping when idle, and a smaller m
 ## 10. Build order
 
 1. `common/auster-engine`: the figure, the rule, the wait, the watcher. With it, in the same commit, the `ioreg` stub in
-   `tests/stubs/` (section 11), without which the job's 38 test files read the Mac they run on. T264, T265. Then GM3.
+   `tests/stubs/` (section 11), without which every test that runs the job reads the Mac it runs on. T264, T265. Then GM3.
 2. `common/auster-check`, `common/auster`, `common/driver.sh`, `docs/report-fields.tsv`: T266.
 3. The front door: `common/auster-door` (`--boot`, `--mac`, and `scutil`'s stub), `door/main.go`, `door/engine.go`,
    `door/routes.go`, then `tools/build-frontdoor`, since `tests/run.sh` refuses to run while `common/frontdoor` is not built from
@@ -266,7 +267,7 @@ Each mutant is applied to the source and seen red.
 
 | | What | Mutants |
 |---|---|---|
-| T264 | The start. Room, and the engine is started with today's arguments. No room at three looks: `start` says `no-room`, nothing is started, and the wait is `sleep 60`. High at the first look alone: no `no-room`. After `no-room`, one look with room is not enough and two in a row are, and between them the record is not written again. A look that fails during the wait is no room. The edges: 5,900 starts and 5,901 does not with the development Mac's numbers; 3,072 and 3,073 with L = N + 1,024. A figure that cannot be had at the start, and a `builds/mac` that does not read, start as today | (a) no room taken for room; (b) one look with room enough; (c) the 3,072 left out; (d) an unreadable figure at the start taken for no room; (e) a failed look in the wait starts the engine; (f) one look enough for no room; (g) `no-room` written at a look with room |
+| T264 | The start. Room, and the engine is started with today's arguments. No room at three looks: `start` says `no-room`, nothing is started, and the wait is `sleep 60`. High at the first look alone: no `no-room`. After `no-room`, one look with room is not enough and two in a row are, and between them the record is not written again. A look that fails during the wait is no room. The edges: 5,900 starts and 5,901 does not with the development Mac's numbers; 3,072 and 3,073 with L = N + 1,024. A figure that cannot be had at the start, and a `builds/mac` that does not read, start as today; after the first, figures over the line still step aside | (a) no room taken for room; (b) one look with room enough; (c) the 3,072 left out; (d) an unreadable figure at the start taken for no room; (e) a failed look in the wait starts the engine; (f) one look enough for no room; (g) `no-room` written at a look with room; (h) no line when the first figure failed |
 | T265 | The watcher, against stand-ins for the engine. Figures over the line, one after the other: `+500, low` nothing; `+1, +1` steps aside; `+1,024, low` nothing; `+1,025, low` steps aside. With L = N + 1,024: N + 5,120 at five looks nothing, N + 5,121 at two steps aside. Stepping aside is SIGTERM to the engine and nothing else, with `start` at `no-room` by then; an engine that ignores it is killed. Each of the engine's two phrases for a break, with the figure low and 20,000 bytes of log after it; the same words from before this start, nothing; after the log is cut short, still found. The watcher's own wait is `sleep 1`, read as T76 reads `sleep 60`. The watcher is gone once the engine is | (a) one look enough near the line; (b) the log's older lines read; (c) no SIGKILL; (d) the watcher left behind; (e) a second look asked for however far over; (f) the line is L alone; (g) a look every 2 s; (h) `start` written after the signal |
 | T266 | The check: `no-room` is not `down`; an engine that goes in the middle of the check's question is `no-room` and no notification says `open`; a server that answers with no credential is `open` even with `start` at `no-room`; nothing told at one run, one notification at the second and none after, with a speed of 0 as well. `status`, `start` and `restart` say the sentence, `start` in under ten seconds; `status` of a stopped server does not. An update met by `no-room` before it begins changes nothing, and one with the server stopped goes on; one that meets it during says the sentence. `auster rollback` goes back with `start` at `no-room`. `auster report` takes `no-room` | (a) told at the first run; (b) told at every run; (c) the code not taken by `au_start_read`; (d) not taken by the check's `start_read`; (e) `no-room` believed over an answer without a credential; (f) the 180 s waited out, its bound lowered in the mutant; (g) a rollback refused |
 | T267 | The front door: `no-room` of this boot gives 503, the header and its words for `/health`, a question and `/props`; another code, another boot, no `--boot`, no record, a link in its place and a record of 5 KiB give 502 as today, without the header; nothing is read while the engine answers. One case's record is one that the job wrote. `whoami` has the Mac's name, one with a curly apostrophe, an accent and a space included, and none for a name of 41 characters or with a line break; the name is in no header and no 503. `common/auster-door` hands over both | (a) another boot's record believed; (b) the record read in place of asking the engine; (c) no header; (d) the rule for names not applied; (e) `--boot` not handed over |
@@ -351,13 +352,15 @@ Four lenses on Fable, at `b55b370`; each finding read against the code before it
 | The stand-in for `ioreg` must give a sequence and the real form; nothing held the one-second look | Section 11, T265 (g) |
 | Not needed for v0.2.0: the figure for an update's candidate, `paused` for two engines side by side, `auster open`'s sentence, the name in the 503 | Section 9; cut from 5, 6 and 7 |
 
+**The fold, read and run the same day** by a fifth reader (Fable, at `7af0e6e`): a first look that fails left the engine beside a
+game with no watcher of the sum (section 4, T264 (h)); the rest was wording.
+
 Not taken: ending the job's exit after 30 minutes (it is what ends a wait whose figure never comes back).
 
 ## Appendix A. The job's new code
 
-A start for the builder, not a contract: sections 4 and 5 are. It ran in a scratch copy on 2026-12-15; the changes of the second
-pass (the constants in place of the quiet level, the look that fails, the record kept, a look a second, one look when far over)
-are written in and not run yet. `read_serving` keeps `weights=${F[7]} buffers=${F[8]} cache=${F[10]}`, and `mac_read` keeps
+A start for the builder, not a contract: sections 4 and 5 are. It ran on 2026-12-16 as it stands here, under bash 3.2 with
+stand-ins: twenty cases of T264 and sixteen of T265, all as specified. `read_serving` keeps `weights=${F[7]} buffers=${F[8]} cache=${F[10]}`, and `mac_read` keeps
 `MAC_GPU`.
 
 ```bash
@@ -377,13 +380,14 @@ was_no_room() { # -> 0 when the last start of this boot was no-room
   [ -n "$BOOT" ] && [ -f "$B/start" ] && [ ! -L "$B/start" ] && [ "$(size "$B/start")" -le 1024 ] &&
     [ "$(head -n 4 "$B/start")" = "auster-record 1"$'\n'"code${T}no-room"$'\n'"address$T-"$'\n'"boot$T$BOOT" ]
 }
-room_rule() { # -> ROOM, LINE and HELD, and 0; 1 when there is no rule
+room_rule() { # -> ROOM and LINE, then HELD, and 0; 1 when there is nothing to wait by
   local need
-  mac_read && gpu_held || return 1
+  mac_read || return 1
   need=$((weights + buffers + (cache * people * context + 1048575) / 1048576))
   ROOM=$((MAC_GPU - need - 2048)) LINE=$MAC_GPU
   [ "$ROOM" -ge "$ROOM_MIN" ] || ROOM=$ROOM_MIN
   [ "$LINE" -ge $((need + LINE_OVER)) ] || LINE=$((need + LINE_OVER))
+  gpu_held   # without it there is no wait, and the watcher has its line all the same
 }
 wait_for_room() {
   local in=0 want=1 looks=0 said=
@@ -452,6 +456,7 @@ log0=$(size "$DATA/logs/engine.log"); watch_engine "${log0:-0}" &
 |---|---|---|---|---|---|---|
 | 2026-12-15 | 1 | A builder's simulation, with T264, T265 and their mutants run | One agent in a scratch copy; its findings read against the code before the fold | Opus 5.5 | `9908bbc` and the chat page's change | Two faults in the rule and nine corrections, folded in |
 | 2026-12-16 | 2 | The rule and the job; how it fits the rest; the words, privacy and the app; the tests | Four agents; findings read against the code before the fold | Fable 5.2 | `b55b370` | Build-ready with fixes, by each of the four; folded in |
+| 2026-12-16 | 3 | The fold alone, with appendix A run | One agent | Fable 5.2 | `7af0e6e` | Build-ready with fixes; folded in |
 
 Key paths: `common/auster-engine`, `common/auster-check`, `common/auster`, `common/auster-door`, `common/driver.sh`,
 `door/engine.go`, `door/main.go`, `door/routes.go`, `phone/Auster/Chat.swift`, `phone/Auster/Model.swift`, `docs/api.md`,
