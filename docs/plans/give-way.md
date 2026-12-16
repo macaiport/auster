@@ -184,6 +184,8 @@ The header is for the app, which never sees the body of a refused page. 503 alon
   It exits as it does for `not-home`.
 - **`docs/report-fields.tsv`:** `no-room` in the fields `probe` and `start`. The field `probe` lacks `door` as well, a result
   the check has written since the front door: added with it.
+- **`auster stop` is refused while another run of `auster` is at work,** nine seconds long when the temporary guard met it behind
+  an `auster start` (2026-12-15). The watcher ends the engine itself and never goes through the command, so it has no such wait.
 - **An update, a change of setting and a rollback** (`common/driver.sh`):
   - **Before anything is changed,** a `start` at `no-room` in this boot ends the run with the sentence: close the program and
     run it again. That is the ordinary case.
@@ -231,7 +233,8 @@ One line goes to `SPEC.md`'s "After v0.2.0": sleeping when idle, and a smaller m
 6. Documents: `SPEC.md`, `CHANGELOG.md`, `v0.1.md` (B4's steps, BD19, D3.5's sentences), `front-door.md` section 9,
    `phone-app.md` section 5, `docs/phase-4.md` (GM1 to GM3), and the guide's Help page (item 5): "Auster stopped while a game
    was open".
-7. GM5.
+7. The development Mac's temporary guard removed (`CLAUDE.md`, "Places outside the repo"), or it acts before this build does.
+   Then GM5.
 
 ## 11. Tests
 
