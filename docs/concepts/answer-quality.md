@@ -16,7 +16,13 @@ a budget, and without the person having to ask each time: "I wouldn't want to ha
    Mac a person has 8,192 tokens in all.
 3. **Another Mac in the house** (owner: "routing to the larger server when we exceed model capacity"). Rules first, which
    need no model: a photo to the Mac whose build sees, a conversation too long for one Mac to the one with more room, the
-   other Mac when one is down.
+   other Mac when one is down. **The last one first** (owner, 2026-12-15, with a game open on the household's Mac and its model
+   stepped aside: "what if the shell kept running and could route to the imac instead?"). The step-aside build already keeps
+   the front door up while the engine is away (`docs/plans/give-way.md`), so the phone has someone to ask. What it would
+   need: the two Macs paired with each other, over the same encryption and credentials a phone uses; the answer marked with
+   the Mac it came from; a word when a conversation is too long for the smaller Mac, where a person has 8,192 tokens; and
+   the second Mac stepping aside for its own user in turn. The page sends the whole conversation with each question, so a
+   second Mac can carry one on.
 4. **A provider outside the house,** for the person who chose it, each time or once for a gate, and within caps of money.
 
 Each answer says where it came from. Where: `SPEC.md`, "After v0.2.0"; `docs/plans/agents-and-escalation.md`, sections R

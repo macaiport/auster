@@ -72,7 +72,7 @@ pressure level did not: it stayed at its lowest through a later game.
 ioreg -r -d 1 -w 0 -c IOAccelerator     "PerformanceStatistics" = {… "Alloc system memory"=<bytes> …}
 ```
 
-It needs no permission and takes 17 ms (GM1), about 1 % of one core at a look every 2 s. The name stands a second time in
+It needs no permission and takes 17 ms (GM1), about 2 % of one core at a look every second. The name stands a second time in
 the same output without its `=`, so the reader is anchored on both, and takes the figure only when there is exactly one
 accelerator and one such line. "Alloc" counts what programs have set aside, "In use" what is in memory at this
 moment. The rule reads **Alloc**: an idle engine's memory may be moved out, and "In use" then looks free until the next
@@ -88,7 +88,8 @@ In MiB, rounded down:
   its quiet level, starts the engine beside it, and sets the line where nothing reaches it. Without the lower one, a Mac
   whose build just fits keeps the engine out all evening because the morning was quieter. Both were seen when this was run.
 - **Room to start:** figure ≤ the larger of `L − N − 2048` and `quiet + 1024`.
-- **Step aside:** figure > the larger of `L` and `N + quiet + 3072`, at two looks in a row.
+- **Step aside:** figure > the larger of `L` and `N + quiet + 3072`, at two looks in a row a second apart, or at one look when
+  it is more than 1,024 over that.
 
 What that gives, with an engine that takes 900 more than its sum (GM1), in MiB held by other programs:
 
@@ -99,9 +100,11 @@ What that gives, with an engine that takes 900 more than its sum (GM1), in MiB h
 | The same | 4,000 | 5,024 | 6,172 |
 
 The game of 2026-12-15 took other programs to 10,435 (GM2): over the first Mac's line, and over its line for a start, so the
-engine goes and stays away until it is closed. At the speed it grew, two looks and the stop let the whole pass L by about
-1,300 for a second or two. The same excess, and more, stood for five minutes that day and nothing failed until a question
-came, so the line stays at L.
+engine goes and stays away until it is closed. **It can climb far faster than the first measurement showed:** that evening, beside the engine, the whole went from 53,498 to
+56,849 in one second and to 58,290 in the next, 5,200 over L, before a guard with the rule of two looks, 2 s apart, had ended
+the engine, four seconds after the line was passed (GM5). So the watcher looks **every second**, and **one look is enough when
+the figure is more than 1,024 over the line**; two are asked for only nearer to it. An excess of the same size stood for
+minutes that afternoon and nothing failed until a question came, so the line itself stays at L.
 
 On the second kind of Mac the line lies 2,848 to 6,144 above L, so the engine can break before the sum says so. There the
 break itself is the sign (section 5).
@@ -131,7 +134,7 @@ minutes, with the Mac usable throughout.
 **While it runs,** a watcher, a loop in the same file, started directly before the `exec` (two faults can still end the job
 after `caffeinate` is started):
 
-1. Every 2 s it takes the figure. Over the line twice in a row: it steps aside.
+1. Every second it takes the figure. Over the line twice in a row, or once by more than 1,024: it steps aside.
 2. At each look it also reads what `logs/engine.log` gained since the last one, with 64 bytes before it, from this start on,
    and from the file's beginning when the check has cut it short. It looks for the engine's own words for a break, `command
    buffer <n> failed with status` and `backend is in error state`, which came in the same millisecond on 2026-12-15. Found:
@@ -207,7 +210,7 @@ The header is for the app, which never sees the body of a refused page. 503 alon
 it was at 6,500 for moments: over the line for a start, which only delays it, and under the one for stepping aside. **If a longer record of ordinary use passes a line,** the line moves before the build |
 | GM3 | The built job, with a limit in `builds/mac` of a test data root set low, and a small program that sets GPU memory aside in steps: stepping aside, the wait, coming back, and the times. The figure with order 2 as well, since only order 1's 900 over its sum is known, and a build that takes 2,048 or more over it would start and step aside for ever | By tool. **The whole never passes 48 GiB,** so nothing on the Mac can run out. Order 2 where its model file is: here, or the second Mac at item 4's session | At the build |
 | GM4 | Whether the engine still goes within 5 s when it is broken | Only as part of GM5: breaking it on purpose is what preceded the freeze | With GM5 |
-| GM5 | The real thing: the game of 2026-12-15 opened while the engine answers a question on a phone, then closed. The Mac stays usable; the phone's words; the engine back | **The owner, at the Mac, with their work saved,** ten minutes. Their yes on the day | Last, with item 4's session if it can be the same day |
+| GM5 | The real thing: the game of 2026-12-15 opened while the engine answers a question on a phone, then closed. The Mac stays usable; the phone's words; the engine back | **The owner, at the Mac, with their work saved,** ten minutes. Their yes on the day | Last, with item 4's session if it can be the same day. **A first half made 2026-12-15** with a temporary guard in the watcher's place, the owner opening the game: 51,178 MiB as it started, over L nine seconds later, 58,290 at the most, the engine gone 4 s after L was passed, and the Mac usable throughout. The game then held the whole at 12,400 to 13,400. No question was asked while it loaded |
 
 ## 9. What is left out, and why
 
@@ -243,7 +246,7 @@ Each mutant is applied to the source and seen red.
 | | What | Mutants |
 |---|---|---|
 | T264 | The start, against an `ioreg` stub: room, and the engine is started with today's arguments; no room, and `start` says `no-room`, nothing is started, and the wait is `sleep 60`; after `no-room`, one look with room is not enough and two in a row are; a figure high at the first look alone is no `no-room`; a Mac whose build just fits starts at 3,000 after a morning at 800; a boot's first start with 30,000 held does not start; a new boot forgets the old `quiet`; a figure that cannot be had, and a `builds/mac` that does not read, start as today | (a) no room taken for room; (b) one look with room enough; (c) the quiet level left out of the rule; (d) an unreadable figure taken for no room; (e) `quiet` kept over a boot; (f) no upper bound for `quiet`; (g) one look enough for no room |
-| T265 | The watcher, against stand-ins for the engine: over the line at one look, nothing; at two, SIGTERM to the engine and nothing else, `start` at `no-room` first; an engine that ignores SIGTERM is killed; each of the engine's two phrases for a break, with the figure low and 20,000 bytes of log after it; the same words from before this start, nothing; after the log is cut short, still found; `builds/paused` live, nothing; the watcher gone once the engine is | (a) one look enough; (b) the log's older lines read; (c) no SIGKILL; (d) `paused` not asked; (e) the watcher left behind |
+| T265 | The watcher, against stand-ins for the engine: a little over the line at one look, nothing; at two, or at one by more than 1,024, SIGTERM to the engine and nothing else, `start` at `no-room` first; an engine that ignores SIGTERM is killed; each of the engine's two phrases for a break, with the figure low and 20,000 bytes of log after it; the same words from before this start, nothing; after the log is cut short, still found; `builds/paused` live, nothing; the watcher gone once the engine is | (a) one look enough; (b) the log's older lines read; (c) no SIGKILL; (d) `paused` not asked; (e) the watcher left behind; (f) a second look asked for however far over |
 | T266 | The check: `no-room` is not `down`; an engine that goes in the middle of the check's question is `no-room` and no notification says `open`; a server that answers with no credential is `open` even with `start` at `no-room`; nothing told at one run, one notification at the second and none after. `status`, `start`, `restart` and `open` say the sentence, `start` in under ten seconds. An update met by `no-room` before it begins changes nothing; one that meets it during keeps the build, names no rollback, and writes nothing in `failed/`. `auster report` takes `no-room` and `door` | (a) told at the first run; (b) told at every run; (c) the code not taken by `au_start_read`; (d) `failed/` written; (e) `start` not read again after the probe; (f) `no-room` believed over an answer without a credential; (g) the 180 s waited out |
 | T267 | The front door: `no-room` of this boot gives 503, the header and its words for `/health`, a question and `/props`; another code, another boot, no record, a link in its place and a record of 5 KiB give 502 as today, without the header; nothing is read while the engine answers | (a) another boot's record believed; (b) the record read in place of asking the engine; (c) no header |
 | T70, T76, T77, T103 | Unchanged and green: the engine's arguments, the other faults' wait, the probe's other results, the Mac kept awake | |
@@ -308,11 +311,13 @@ the code again before they were folded in.
 | Readers not named: `auster open`, `au_probe_words`, the report's fields | Section 7 |
 | One look at a start can count the engine that is going; "the last 8 KiB" of the log can miss the words | Section 5, T264, T265 |
 | The test stand-in must not read the real Mac | Section 11 |
+| *After the pass, from GM5's first half:* a game climbs faster than two looks 2 s apart can follow | Sections 4 and 5, T265 |
 
 ## Appendix A. The job's new code, as it ran in the scratch copy
 
 A start for the builder, not a contract: sections 4 and 5 are. `read_serving` keeps `weights=${F[7]} buffers=${F[8]}
-cache=${F[10]}`, and `mac_read` keeps `MAC_GPU`. The second phrase for a break is added here and not run yet.
+cache=${F[10]}`, and `mac_read` keeps `MAC_GPU`. The second phrase for a break is added here and not run yet. The watcher below
+still looks every 2 s and always twice, as it ran: section 5 has since changed both.
 
 ```bash
 ROOM_SECS=60 ROOM_LOOKS=30 QUIET_LOW=2048 QUIET_HIGH=4096 WATCH_SECS=2
