@@ -170,7 +170,14 @@ credential, so any device on the network can learn that much, as it can learn to
 The header is for the app, which never sees the body of a refused page. 503 alone would not do: the engine itself answers
 `/health` with 503 while it loads.
 
-`docs/api.md` gains the 503. A program that reads only the status is served as before: 502 and 503 both mean "not now".
+**The Mac is called by the name its household gave it** (owner, 2026-12-15: "we should also refer to the devices by their given
+names, a home may have 2 imacs for example"): "Kitchen iMac is busy", "Another program on Kitchen iMac, such as a game, …". That
+is the name in its System Settings (`scutil --get ComputerName`), which nothing of Auster's reads today; the app knows only the
+network's form of it, `<name>.local`. The door's job reads it at each start and the front door gives it in `whoami`, as `mac`, and in
+the 503's words to a device with a good credential. `/health` keeps the words "the Mac", since it answers anyone. The app keeps the last name it was
+given and says "your Mac" while it has none. It is a label, shown and never used to find or recognise a Mac, so it can be changed at any time.
+
+`docs/api.md` gains the 503, and `mac` in `whoami`. A program that reads only the status is served as before: 502 and 503 both mean "not now".
 
 ## 7. The check, the commands, updates and the install
 
@@ -248,7 +255,7 @@ Each mutant is applied to the source and seen red.
 | T264 | The start, against an `ioreg` stub: room, and the engine is started with today's arguments; no room, and `start` says `no-room`, nothing is started, and the wait is `sleep 60`; after `no-room`, one look with room is not enough and two in a row are; a figure high at the first look alone is no `no-room`; a Mac whose build just fits starts at 3,000 after a morning at 800; a boot's first start with 30,000 held does not start; a new boot forgets the old `quiet`; a figure that cannot be had, and a `builds/mac` that does not read, start as today | (a) no room taken for room; (b) one look with room enough; (c) the quiet level left out of the rule; (d) an unreadable figure taken for no room; (e) `quiet` kept over a boot; (f) no upper bound for `quiet`; (g) one look enough for no room |
 | T265 | The watcher, against stand-ins for the engine: a little over the line at one look, nothing; at two, or at one by more than 1,024, SIGTERM to the engine and nothing else, `start` at `no-room` first; an engine that ignores SIGTERM is killed; each of the engine's two phrases for a break, with the figure low and 20,000 bytes of log after it; the same words from before this start, nothing; after the log is cut short, still found; `builds/paused` live, nothing; the watcher gone once the engine is | (a) one look enough; (b) the log's older lines read; (c) no SIGKILL; (d) `paused` not asked; (e) the watcher left behind; (f) a second look asked for however far over |
 | T266 | The check: `no-room` is not `down`; an engine that goes in the middle of the check's question is `no-room` and no notification says `open`; a server that answers with no credential is `open` even with `start` at `no-room`; nothing told at one run, one notification at the second and none after. `status`, `start`, `restart` and `open` say the sentence, `start` in under ten seconds. An update met by `no-room` before it begins changes nothing; one that meets it during keeps the build, names no rollback, and writes nothing in `failed/`. `auster report` takes `no-room` and `door` | (a) told at the first run; (b) told at every run; (c) the code not taken by `au_start_read`; (d) `failed/` written; (e) `start` not read again after the probe; (f) `no-room` believed over an answer without a credential; (g) the 180 s waited out |
-| T267 | The front door: `no-room` of this boot gives 503, the header and its words for `/health`, a question and `/props`; another code, another boot, no record, a link in its place and a record of 5 KiB give 502 as today, without the header; nothing is read while the engine answers | (a) another boot's record believed; (b) the record read in place of asking the engine; (c) no header |
+| T267 | The front door: `no-room` of this boot gives 503, the header and its words for `/health`, a question and `/props`; another code, another boot, no record, a link in its place and a record of 5 KiB give 502 as today, without the header; nothing is read while the engine answers; `whoami` and a paired device's 503 have the Mac's name, one with an apostrophe, an accent and a space included, and `/health` does not | (a) another boot's record believed; (b) the record read in place of asking the engine; (c) no header; (d) the name given to a device with no credential |
 | T70, T76, T77, T103 | Unchanged and green: the engine's arguments, the other faults' wait, the probe's other results, the Mac kept awake | |
 | `phone/test` | `/health` 503 with the header, and the page itself refused so: the screen and the line say busy; plain 503 and 502 still say starting; back by itself | the header not read |
 
@@ -281,6 +288,7 @@ is read by nothing older and harms nothing left behind. An older check reads `no
 | GW7 | The status code | 503 with a type and a header | 502 stays "cannot say why"; the app sees no body |
 | GW8 | `/health` says "busy" to a device with no credential | Yes | It already says that the engine is away; a paired phone whose page is gone needs the reason too |
 | GW9 | Bounds for the quiet level | 2,048 and 4,096 | Section 4: a game taken for the quiet level, and a morning quieter than the evening |
+| GW10 | What the Mac is called | The name its household gave it, in this plan's words; the app's other sentences follow when a second Mac answers | Owner, 2026-12-15 |
 
 ## 14. Not settled here
 

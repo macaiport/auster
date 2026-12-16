@@ -27,7 +27,8 @@ a budget, and without the person having to ask each time: "I wouldn't want to ha
    important first so that it can be cut from the end; kept on the first Mac, which adds it to the question, so the second
    stores nothing. What has to be cut is a long conversation, its oldest part. A short notice when the Mac changes and when it
    changes back, in the app's own line and never in the conversation, since the page sends the conversation to the model
-   again.
+   again. Both Macs go by the names their household gave them (owner, the same day: "a home may have 2 imacs for example"):
+   "Studio is busy, so Kitchen iMac is answering." (`docs/plans/give-way.md`, section 6).
 4. **A provider outside the house,** for the person who chose it, each time or once for a gate, and within caps of money.
 
 Each answer says where it came from. Where: `SPEC.md`, "After v0.2.0"; `docs/plans/agents-and-escalation.md`, sections R
