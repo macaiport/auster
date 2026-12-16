@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# an engine that does not end is left
+/^    kill -KILL \$\$ 2>\/dev\/null$/d

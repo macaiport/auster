@@ -35,12 +35,14 @@
 #                 `modalities`. Unset, true when it was started with --mmproj and none otherwise, as the engine does
 #   props         401, 500 or not-json: /props answers that instead (with the key checked first); unset, /props
 #                 answers as above
+#   term          ignore: SIGTERM does not end it, as an engine stuck in the GPU might not (docs/plans/give-way.md)
 #
 # What it records, under STUB_ENGINE_DIR:
 #   starts/NNNN/  one folder per start: args (one argument a line, escaped as in tests/stub-lib.sh),
 #                 env (NAME=value, sorted; bash's own PWD, SHLVL and OLDPWD left out), cwd, program,
 #                 pid, started (epoch), behaviour, keyfile (absolute), keys (the keys it read: it reads
-#                 the file once, at start, as the real engine does), stopped (epoch and signal, at exit)
+#                 the file once, at start, as the real engine does), stopped (epoch and signal, at exit), and at
+#                 SIGTERM at-term, the job's `start` record as it was when the signal came
 #   ports/PORT    while it runs: pid, start, port, hosts, model, alias, ctx, np, behaviour, open, rate,
 #                 answers, secs, load, started, keys, vision, props; one key=value a line. The stub curl reads it.
 #                 tests/helpers.sh engine_live changes a value while it runs.
@@ -220,7 +222,7 @@ stopped() { # signal name -> written once, when the engine ends
 }
 
 # settings: the last matching line of the config wins
-behaviour= rate=10.0 answers= secs=0 load=0 listdev= vision= props=
+behaviour= rate=10.0 answers= secs=0 load=0 listdev= vision= props= term=
 mbase=${model##*/}
 if [ -f "$E/config" ]; then
   while IFS= read -r line || [ -n "$line" ]; do
@@ -249,6 +251,7 @@ if [ -f "$E/config" ]; then
       list-devices) listdev=${F[2]} ;;
       vision) case "${F[2]}" in true|false|none) vision=${F[2]} ;; *) stub_untold "vision ${F[2]} is not understood" ;; esac ;;
       props) case "${F[2]}" in 401|500|not-json) props=${F[2]} ;; *) stub_untold "props ${F[2]} is not understood" ;; esac ;;
+      term) case "${F[2]}" in ignore) term=${F[2]} ;; *) stub_untold "term ${F[2]} is not understood" ;; esac ;;
       *) stub_untold "setting ${F[1]} is not understood" ;;
     esac
   done < "$E/config"
@@ -295,7 +298,8 @@ unregister() {
   rm -f "$E/pids/$$"
 }
 on_signal() { stopped "$1"; unregister; [ -z "$sleeper" ] || kill "$sleeper" 2>/dev/null; exit "$2"; }
-trap 'on_signal TERM 143' TERM
+at_term() { cat ../builds/r*/start > "$start/at-term" 2>/dev/null; [ "$term" = ignore ] || on_signal TERM 143; }
+trap at_term TERM
 trap 'on_signal INT 130' INT
 trap 'on_signal HUP 129' HUP
 mkdir -p "$E/pids" "$E/ports"

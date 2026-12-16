@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the watcher stays once the engine is gone
+s/^  while sleep "\$WATCH_SECS" && kill -0 \$\$ 2>\/dev\/null; do$/  while sleep "$WATCH_SECS"; do/

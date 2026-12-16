@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the 3,072 MiB that room never goes under left out
+/^  \[ "\$ROOM" -ge "\$ROOM_MIN" \] || ROOM=\$ROOM_MIN$/d

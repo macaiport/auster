@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# no room taken for room
+s/^    if \[ "\$HELD" -le "\$ROOM" \]; then in=\$((in + 1)); else in=0 want=2; fi$/    in=$((in + 1))/

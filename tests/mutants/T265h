@@ -1,0 +1,9 @@
+# file: common/auster-engine
+# start written after the signal
+/^    start_record no-room -$/{
+h
+d
+}
+/^    kill -TERM \$\$ 2>\/dev\/null$/{
+G
+}

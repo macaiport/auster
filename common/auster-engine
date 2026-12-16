@@ -30,6 +30,9 @@
 #      and exits 1. It is checked after the wait, since the run that held `paused` may have changed the root;
 #   2. reads serving after the wait, every field matched against its pattern (A3, A5);
 #   3. checks door/engine.keys and reads the engine's port from door/ports: `keys`;
+#      Then, before the files are checked, it waits for room (docs/plans/give-way.md, sections 4 and 5): macOS's count of
+#      GPU memory for all programs is compared with builds/mac's limit and the build's need, and while another program,
+#      such as a game, holds what the engine needs, `start` says `no-room` and it looks again every 60 s;
 #   4. checks the engine's files against its list, and the template and the system prompt against their
 #      sha256s in the build line (AD13), and that the model and its vision part are there (docs/plans/photos.md,
 #      section 6): `engine-hash`. An unreadable serving is `engine-hash` too;
@@ -39,12 +42,15 @@
 #      a private address and a route of its own, whatever its router is;
 #   6. writes builds/<recipe id>/start: `starting`, the address, the boot session and the time;
 #   7. keeps the Mac awake while the engine runs, on the household's yes in builds/mac (BD10);
-#   8. writes the UI config and execs the engine with an empty environment and a fixed set of options.
+#   8. writes the UI config and execs the engine with an empty environment and a fixed set of options, with a watcher
+#      beside it, started just before: when all programs' GPU memory passes the line, or the engine's log says that the
+#      GPU failed it, the watcher writes `no-room` and stops the engine, and launchd starts this job again, which waits
+#      for room. An engine that stays is broken for everyone and puts the Mac at risk (give-way.md, section 2).
 # A fault (steps 3 to 5) writes its code into `start`, waits 60 s and exits 1, so that launchd, which keeps
 # the job alive, starts it at most once a minute (T76).
 #
 # The `start` record, read by `auster status` and the check job: `auster-record 1`, then four lines, each a
-# key, a tab and a value: `code` (starting, keys, engine-hash, not-home, no-network), `address` (the address
+# key, a tab and a value: `code` (starting, keys, no-room, engine-hash, not-home, no-network), `address` (the address
 # under the rule, the home network's or, under the rule `any`, another network's, where the front door serves; or -
 # when the job stopped before it found one), `boot` (kern.bootsessionuuid) and `time` (seconds since 1970).
 # Written to a temporary file and renamed.
@@ -54,6 +60,10 @@ T=$'\t'
 ENGINE_PATH=/usr/bin:/bin:/usr/sbin:/sbin   # B4: the only variable the engine is given
 FAULT_SECS=60                               # B4 steps 3 to 5: the wait before a fault exits
 PAUSE_SECS=1800                             # B4 step 1, D3.1: the longest wait on `paused`, and its age limit
+ROOM_SECS=60 ROOM_LOOKS=30                  # give-way.md, section 5: seconds between two looks for room, and the looks before it exits
+ROOM_MIN=3072 LINE_OVER=5120 LINE_FAR=1024  # section 4, MiB: room is never less than the first; the line is at least the need and
+                                            # the second; past the line by more than the third, one look is enough
+WATCH_SECS=1                                # section 5: the watcher's wait between two looks
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
 DATA=${here%/jobs}
 [ "$DATA" != "$here" ] || { echo "auster-engine: not in a data root's jobs folder" >&2; exit 1; }
@@ -172,6 +182,7 @@ read_serving() { # FILE -> the descriptor (A5), every field matched, or 1. Five 
     vision=${F[18]}
   fi
   build=${F[1]} b_engine=${F[2]} b_model=${F[3]} template=${F[4]} system=${F[5]} temp=${F[11]} topp=${F[12]}
+  weights=${F[7]} buffers=${F[8]} cache=${F[10]}
   split "${lines[2]}"
   [ "${#F[@]}" -ge 8 ] && [ "${F[0]}" = engine ] && [ "${F[1]}" = "$b_engine" ] && [ "${F[2]}" = macos-arm64 ] || return 1
   [[ ${F[3]} =~ ^b[0-9]{4,7}$ ]] && [[ ${F[4]} =~ ^llama-b[0-9]{4,7}-bin-macos-arm64\.(tar\.gz|zip)$ ]] || return 1
@@ -192,12 +203,12 @@ read_serving() { # FILE -> the descriptor (A5), every field matched, or 1. Five 
   people=${F[1]} context=${F[2]} port=${F[3]} list=${F[4]}
 }
 
-mac_read() { # -> MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whole record reads as capability-lib.js's
+mac_read() { # -> MAC_GPU, MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whole record reads as capability-lib.js's
   # auCapParseMac reads it (its header gives the form): `auster-record 1`, then six lines, these keys in this order,
   # one tab before each value, each value matched whole, every line ending in a newline; bound 1,024 bytes. 1
   # otherwise: the record counts as absent (D3.1), and so does one of a newer format
-  local f="$DATA/builds/mac" l n=0 router= awake=
-  MAC_ROUTER= MAC_AWAKE=
+  local f="$DATA/builds/mac" l n=0 gpu= router= awake=
+  MAC_GPU= MAC_ROUTER= MAC_AWAKE=
   [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 1024 ] || return 1
   [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
   while IFS= read -r l; do
@@ -206,7 +217,7 @@ mac_read() { # -> MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whol
     split "$l"
     [ "${#F[@]}" -eq 2 ] || return 1
     case "$n:${F[0]}" in
-      2:gpu-mib) [[ ${F[1]} =~ $RE_NUM ]] && [ "${F[1]}" -le 1048576 ] || return 1 ;;
+      2:gpu-mib) [[ ${F[1]} =~ $RE_NUM ]] && [ "${F[1]}" -le 1048576 ] || return 1; gpu=${F[1]} ;;
       3:memory-bytes) [[ ${F[1]} =~ $RE_SIZE ]] || return 1 ;;
       4:macos) [[ ${F[1]} =~ ^[1-9][0-9]?\.(0|[1-9][0-9]?)(\.(0|[1-9][0-9]?))?$ ]] || return 1 ;;
       5:measured) [[ ${F[1]} =~ $RE_DATE ]] || return 1 ;;
@@ -216,7 +227,7 @@ mac_read() { # -> MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whol
     esac
   done < "$f"
   [ "$n" = 7 ] || return 1
-  MAC_ROUTER=$router MAC_AWAKE=$awake
+  MAC_GPU=$gpu MAC_ROUTER=$router MAC_AWAKE=$awake
 }
 
 network_any() { # -> 0 when builds/network sets the rule `any` (docs/plans/home-network.md, 2.2): any Wi-Fi or wired
@@ -304,6 +315,97 @@ ports_read() { # -> EPORT, the engine's port from door/ports (docs/plans/front-d
   EPORT=${v[2]}
 }
 
+gpu_held() { # -> HELD, the GPU memory all programs together have set aside, in MiB rounded down, and 0; 1 when it cannot be
+  # had. It is macOS's own count (docs/plans/give-way.md, section 4), taken only when there is exactly one accelerator
+  # and one such line. The name stands a second time elsewhere in the output without its `=`
+  local o
+  HELD=
+  o=$(ioreg -r -d 1 -w 0 -c IOAccelerator 2>/dev/null | awk '
+    /^\+-o / { chips++ }
+    /"PerformanceStatistics" = [{]/ && match($0, /"Alloc system memory"=[0-9]+/) { n++; v = substr($0, RSTART + 22, RLENGTH - 22) }
+    END { if (chips == 1 && n == 1) print v }')
+  [[ $o =~ $RE_SIZE ]] || return 1
+  HELD=$((o / 1048576))
+}
+
+was_no_room() { # -> 0 when the last start of this boot was no-room
+  [ -n "$BOOT" ] && [ -f "$B/start" ] && [ ! -L "$B/start" ] && [ "$(size "$B/start")" -le 1024 ] &&
+    [ "$(head -n 4 "$B/start")" = "auster-record 1"$'\n'"code${T}no-room"$'\n'"address$T-"$'\n'"boot$T$BOOT" ]
+}
+
+room_rule() { # -> ROOM, the most other programs may hold for the engine to start, and LINE, the most all programs may hold
+  # while it runs; then HELD, and 0. 1 when there is nothing to wait by: builds/mac does not read, and there is no LINE,
+  # or this look gave no figure, and the watcher has its LINE all the same
+  local need
+  mac_read || return 1
+  need=$((weights + buffers + (cache * people * context + 1048575) / 1048576))   # C2's sum on the GPU (v0.1.md)
+  ROOM=$((MAC_GPU - need - 2048)) LINE=$MAC_GPU
+  [ "$ROOM" -ge "$ROOM_MIN" ] || ROOM=$ROOM_MIN
+  [ "$LINE" -ge $((need + LINE_OVER)) ] || LINE=$((need + LINE_OVER))
+  gpu_held
+}
+
+wait_for_room() { # -> returns when the engine may start. No room is believed at the third look, a second apart, since a
+  # restart can still count the engine that is going. After no-room it takes two looks with room in a row. `no-room` is
+  # written at a look that finds none, never at one that finds room, so that `auster start` blames no program that is closed
+  local in=0 want=1 looks=0 said=
+  was_no_room && want=2
+  while [ "$HELD" -gt "$ROOM" ] && [ "$looks" -lt 2 ]; do looks=$((looks + 1)); sleep 1; gpu_held || HELD=$((ROOM + 1)); done
+  looks=0
+  while :; do
+    if [ "$HELD" -le "$ROOM" ]; then in=$((in + 1)); else in=0 want=2; fi
+    [ "$in" -lt "$want" ] || return 0
+    if [ "$in" = 0 ] && [ "$said" != none ]; then
+      start_record no-room -
+      say "no-room: other programs hold $HELD MiB of GPU memory, and the engine starts at $ROOM MiB or less. It looks again every $ROOM_SECS s."
+      said=none
+    elif [ "$in" != 0 ] && [ -z "$said" ]; then
+      say "there is room again: the engine starts if there still is in $ROOM_SECS s."
+      said=room
+    fi
+    looks=$((looks + 1))
+    if [ "$looks" -gt "$ROOM_LOOKS" ]; then say "no-room: half an hour of looks, so it exits, and launchd starts it again."; exit 1; fi
+    sleep "$ROOM_SECS"
+    gpu_held || HELD=$((ROOM + 1))   # a look that fails is no room: the engine never starts beside a game for want of one
+  done
+}
+
+watch_engine() { # LOG-SIZE -> beside the engine, until it is gone. Over LINE at two looks in a row, or at one by more than
+  # LINE_FAR, or with the engine's own words for a GPU that failed it in the log since LOG-SIZE, which is the log's size
+  # before the engine started: `start` says no-room, and the engine is told to end, and killed if it is there 5 s later.
+  # $$ is the engine: this is a subshell of the job that becomes it. Its start time is compared before it is told, so that
+  # a number used again is not taken for it
+  local from=$1 seen=$1 f="$DATA/logs/engine.log" over=0 born s i why
+  born=$(ps -p $$ -o lstart= 2>/dev/null)
+  while sleep "$WATCH_SECS" && kill -0 $$ 2>/dev/null; do
+    why=
+    if [ -n "$LINE" ] && gpu_held && [ "$HELD" -gt "$LINE" ]; then
+      over=$((over + 1))
+      [ "$HELD" -le $((LINE + LINE_FAR)) ] || over=2
+    else
+      over=0
+    fi
+    [ "$over" -lt 2 ] || why="all programs hold $HELD MiB of GPU memory, over the line of $LINE MiB"
+    s=$(size "$f"); s=${s:-0}
+    [ "$s" -ge "$seen" ] || from=0 seen=0   # cut short by the check job
+    if [ "$s" -gt "$seen" ]; then           # what is new, and 64 bytes before it, for words cut in two by the last look
+      [ $((seen - 64)) -le "$from" ] || from=$((seen - 64))
+      if tail -c +$((from + 1)) "$f" | grep -aqE 'command buffer [0-9]+ failed with status|backend is in error state'; then
+        why="the GPU failed the engine, which does not recover"
+      fi
+      seen=$s
+    fi
+    [ -n "$why" ] || continue
+    [ "$(ps -p $$ -o lstart= 2>/dev/null)" = "$born" ] || return 0
+    start_record no-room -
+    say "no-room: $why, so the engine steps aside."
+    kill -TERM $$ 2>/dev/null
+    for ((i = 0; i < 10; i++)); do sleep 0.5; kill -0 $$ 2>/dev/null || return 0; done
+    kill -KILL $$ 2>/dev/null
+    return 0
+  done
+}
+
 # 1. Wait while builds/paused names a live process of this boot (D3.1), at most 30 minutes.
 deadline=$(( $(date +%s) + PAUSE_SECS )) n=0
 while paused_live; do
@@ -341,6 +443,10 @@ n=0
 while IFS= read -r k; do n=$((n + 1)); [[ $k =~ $RE_KEY ]] || fault keys "door/engine.keys holds a line that is not a key."; done < "$kf"
 [ "$n" -ge 1 ] && [ "$n" -le 64 ] && [ "$ks" = $((n * 33)) ] || fault keys "door/engine.keys is not one key a line."
 ports_read || fault keys "door/ports does not name the engine's port."
+
+# Room on the GPU (docs/plans/give-way.md, section 5), before the files are checked, since it may wait for hours.
+LINE=
+if room_rule; then wait_for_room; fi
 
 # 4. The engine and the template: the engine's file list is made again and must be the one the launch line
 # names (every file by its sha256), and the template and the system prompt must have the build line's.
@@ -403,6 +509,8 @@ cd "$DATA/store" || fault engine-hash "store/ cannot be entered."
 vis=()
 [ -z "$vision" ] || vis=(--mmproj "$vision")
 say "starting build $build on 127.0.0.1, port $EPORT, behind the front door at $ADDR"
+logged=$(size "$DATA/logs/engine.log")
+watch_engine "${logged:-0}" &
 exec env -i PATH="$ENGINE_PATH" "$root/$program" -m "$model" ${vis[@]+"${vis[@]}"} --alias "Assistant" \
   -c $((people * context)) -np "$people" --host 127.0.0.1 --port "$EPORT" \
   --api-key-file ../door/engine.keys --offline --no-slots --no-webui-mcp-proxy --cors-origins "$cors" \

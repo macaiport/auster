@@ -1,0 +1,4 @@
+# file: common/auster-engine
+# no-room written at a look with room
+s/^      say "there is room again: the engine starts if there still is in /      start_record no-room -\
+&/

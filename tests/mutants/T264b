@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# one look with room enough after no-room
+s/want=2/want=1/

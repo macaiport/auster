@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# a figure that cannot be had at the start taken for no room
+s/^  gpu_held$/  gpu_held || HELD=$((ROOM + 1))/

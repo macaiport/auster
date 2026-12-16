@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# a look every 2 s
+s/^WATCH_SECS=1 /WATCH_SECS=2 /

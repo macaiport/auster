@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# a look that fails during the wait starts the engine
+s/^    gpu_held || HELD=\$((ROOM + 1))   # a look that fails is no room.*$/    gpu_held || return 0/

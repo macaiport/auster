@@ -1,0 +1,30 @@
+#!/bin/bash
+# Stub ioreg: `ioreg -r -d 1 -w 0 -c IOAccelerator`, macOS's account of the graphics chip, whose "Alloc system memory" is
+# the GPU memory all programs together have set aside (docs/plans/give-way.md, section 4). No test reads the Mac it runs on.
+#   STUB_IOREG   a file, one answer a line, each used once, in order: a figure in MiB; `fail`, nothing and exit 1; `two`,
+#                two accelerators of 2,081 MiB; `bare`, one accelerator with no such figure. Empty, absent or unset: 2081
+# It prints what ioreg prints (macOS 27.3): the figure inside "PerformanceStatistics", a few bytes over the MiB, and the
+# same name a second time, with no `=` after it, in the list of what the chip reports. It leaves no line in STUB_LOG, since
+# the engine job's watcher asks once a second.
+. "$(dirname "$0")/../stub-lib.sh"
+[ "$*" = "-r -d 1 -w 0 -c IOAccelerator" ] || stub_untold "ioreg $* is not answered"
+v=2081
+if [ -n "${STUB_IOREG:-}" ] && [ -s "$STUB_IOREG" ]; then
+  IFS= read -r v < "$STUB_IOREG"
+  tail -n +2 "$STUB_IOREG" > "$STUB_IOREG.new.$$" && mv -f "$STUB_IOREG.new.$$" "$STUB_IOREG"
+fi
+chip() { # [MIB]
+  local a=
+  [ -z "${1:-}" ] || a="\"Alloc system memory\"=$(($1 * 1048576 + 4096)),"
+  printf '%s\n' "+-o AGXAcceleratorStub  <class AGXAcceleratorStub, id 0x100000abc, registered, matched, active, busy 0 (0 ms), retain 99>" \
+    "    {" \
+    "      \"PerformanceStatistics\" = {\"In use system memory (driver)\"=0,$a\"Tiler Utilization %\"=1,\"recoveryCount\"=0,\"In use system memory\"=1048576}" \
+    "      \"IOReportLegend\" = ({\"IOReportChannels\"=((1,2,\"Alloc system memory\"),(3,4,\"In use system memory\"))})" \
+    "    }" ""
+}
+case "$v" in
+  fail) exit 1 ;;
+  two) chip 2081; chip 2081 ;;
+  bare) chip ;;
+  *) [[ $v =~ ^[0-9]+$ ]] || stub_untold "STUB_IOREG's line $v is not understood"; chip "$v" ;;
+esac

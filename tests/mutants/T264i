@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the job waits for room for ever
+/^    if \[ "\$looks" -gt "\$ROOM_LOOKS" \]; then say /d

@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# one look enough for no room
+/^  while \[ "\$HELD" -gt "\$ROOM" \] && \[ "\$looks" -lt 2 \]; do/d

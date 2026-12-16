@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# no line for the watcher when the first figure failed
+s/^  gpu_held$/  gpu_held || { LINE=; return 1; }/

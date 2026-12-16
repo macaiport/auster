@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# a second look asked for however far over
+/^      \[ "\$HELD" -le \$((LINE + LINE_FAR)) \] || over=2$/d

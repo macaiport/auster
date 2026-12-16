@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the log's lines from before this start read too
+s/^watch_engine "\${logged:-0}" &$/watch_engine 0 \&/

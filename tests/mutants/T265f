@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the line is the limit alone
+/^  \[ "\$LINE" -ge \$((need + LINE_OVER)) \] || LINE=\$((need + LINE_OVER))$/d
