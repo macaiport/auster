@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the engine's memory outside the GPU left out of the sum
+s/^  STORE=\$((MAC_BYTES \/ 1048576 - need - outside - REST))$/  STORE=$((MAC_BYTES \/ 1048576 - need - REST))/

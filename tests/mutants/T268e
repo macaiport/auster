@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# no most
+/^  \[ "\$STORE" -le "\$STORE_MAX" \] || STORE=\$STORE_MAX$/d

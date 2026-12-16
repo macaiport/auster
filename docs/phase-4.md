@@ -18,6 +18,7 @@ stopped.
 | Section 11's two, by tool | **Measured 2026-12-05**, below: a delete frees the slot; `.svg` joins the page's patterns |
 | ML1 (`docs/plans/mac-download.md`) | **Measured 2026-12-14**, below, by tool: the launcher, signed ad hoc with the hardened runtime, runs `open.sh` under its fixed environment, its build names an SDK, and opened with `open` its dialog is in front and a `.command` file reaches Terminal |
 | GM1 to GM3 (`docs/plans/give-way.md`) | **Measured 2026-12-15 and 16**, below and in the plan's section 8: the engine is gone one to three seconds after another program takes the memory, and back by itself a minute after it is free |
+| GM6 (the same plan) | **Measured 2026-12-16**, below: the engine's store of earlier conversations grows to 8 GB by itself, a limit holds, and 2,048 MiB is the least that still works |
 | ML3 (`docs/plans/mac-download.md`) | **Measured 2026-12-15**, below: accepted, under the key's Developer role. The second image is stapled and pinned; the first, lost, was never decided on while asked |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
@@ -442,6 +443,34 @@ by the sum, the limit was set 8,000 above that, and nothing brought the whole ab
 **A fault in the instrument, found before it was used:** the first `hold.swift` gave nothing back until it ended, so its bound
 was none. It was tried once, at 1 GiB, beside the household's engine, with 52,296 of the limit's 53,084 MiB in use at the time.
 Nothing failed, and it should not have been: since then it runs only with that engine stopped, and the script refuses otherwise.
+
+## The engine's store of earlier conversations (GM6, 2026-12-16)
+
+Asked for by [`docs/plans/give-way.md`](plans/give-way.md), section 8, before a Mac of 32 GB is installed. The script is
+`scripts/give-way/gm6.sh`. The real engine, b12359, with order 2 and its vision part at 4 x 8,192, as that Mac would run it; on the
+development Mac, the household's engine stopped three times for two to five minutes. Twelve made-up conversations of about 5,500
+tokens, one after another, so four are open and eight are not; then back to the last, to the eighth and to the first. "Memory" is
+the engine's footprint, which counts its part of the GPU's memory too: 6,277 MiB before the first question.
+
+| The options | In the store | Memory at the most | Back to the eighth |
+|---|---|---|---|
+| `--cache-ram 8192`, the engine's own default | 9 conversations, 7,765 MiB | 15 GB | 1 token read, 0.04 s |
+| 2,048 | 2, 1,718 MiB | 11 GB | 5,340 read, 6.1 s |
+| 2,048 and `--no-cache-idle-slots` | 2, 1,709 MiB | 10 GB | 1 read, 0.03 s |
+| 1,536 and `--no-cache-idle-slots` | 1, 855 MiB | 8,915 MiB | 5,340 read, 6.2 s |
+| 1,408 and 1,200 | 1, 858 MiB | 7,963 MiB | 5,340 read, 6.4 and 6.3 s |
+
+- **The limit holds, and the store must have room for two.** The engine's source says why: it stores the conversation it leaves
+  before it takes the other one out, making room first, so a store of one throws out the very one that was asked for. One larger than
+  the limit is never stored. A token of order 2 takes 160 KiB, so 2,048 MiB do for two conversations of some 6,500 tokens.
+- **By its default the engine also stores a copy of each open conversation** at every new question, though that one keeps its
+  place. A small store then holds nothing but copies, which is why 2,048 alone found nothing.
+- **The engine's memory grew by more than the store holds,** by about 2 GB with the limit of 2,048. Not looked into; memory that
+  was freed and not yet taken back by macOS would look the same.
+- Six seconds are the development Mac's, an M5 Max. An M6 reads more slowly; how much is not measured.
+
+**A mistake put right:** earlier that day 3,034 MB of "ordinary memory" in the household's engine were taken for this store. That
+figure counts the engine's part of the GPU's memory, which is more than that by itself.
 
 ## Removals (section 4 asks for each)
 

@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# a builds/mac that does not read gives the most
+s/^  STORE=\$STORE_MIN$/  STORE=$STORE_MAX/

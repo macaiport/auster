@@ -42,7 +42,8 @@
 #      a private address and a route of its own, whatever its router is;
 #   6. writes builds/<recipe id>/start: `starting`, the address, the boot session and the time;
 #   7. keeps the Mac awake while the engine runs, on the household's yes in builds/mac (BD10);
-#   8. writes the UI config and execs the engine with an empty environment and a fixed set of options, with a watcher
+#   8. writes the UI config and execs the engine with an empty environment and a fixed set of options, its store of earlier
+#      conversations limited by this Mac's memory (docs/plans/v0.1.md, C3), with a watcher
 #      beside it, started just before: when all programs' GPU memory passes the line, or the engine's log says that the
 #      GPU failed it, the watcher writes `no-room` and stops the engine, and launchd starts this job again, which waits
 #      for room. An engine that stays is broken for everyone and puts the Mac at risk (give-way.md, section 2).
@@ -64,6 +65,8 @@ ROOM_SECS=60 ROOM_LOOKS=30                  # give-way.md, section 5: seconds be
 ROOM_MIN=3072 LINE_OVER=5120 LINE_FAR=1024  # section 4, MiB: room is never less than the first; the line is at least the need and
                                             # the second; past the line by more than the third, one look is enough
 WATCH_SECS=1                                # section 5: the watcher's wait between two looks
+REST=12288                                  # v0.1.md, C3, MiB: the memory left for the rest of the Mac, beside the build
+STORE_MIN=2048 STORE_MAX=8192               # C3, MiB: the engine's store of earlier conversations is never less, or more
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
 DATA=${here%/jobs}
 [ "$DATA" != "$here" ] || { echo "auster-engine: not in a data root's jobs folder" >&2; exit 1; }
@@ -182,7 +185,7 @@ read_serving() { # FILE -> the descriptor (A5), every field matched, or 1. Five 
     vision=${F[18]}
   fi
   build=${F[1]} b_engine=${F[2]} b_model=${F[3]} template=${F[4]} system=${F[5]} temp=${F[11]} topp=${F[12]}
-  weights=${F[7]} buffers=${F[8]} cache=${F[10]}
+  weights=${F[7]} buffers=${F[8]} outside=${F[9]} cache=${F[10]}
   split "${lines[2]}"
   [ "${#F[@]}" -ge 8 ] && [ "${F[0]}" = engine ] && [ "${F[1]}" = "$b_engine" ] && [ "${F[2]}" = macos-arm64 ] || return 1
   [[ ${F[3]} =~ ^b[0-9]{4,7}$ ]] && [[ ${F[4]} =~ ^llama-b[0-9]{4,7}-bin-macos-arm64\.(tar\.gz|zip)$ ]] || return 1
@@ -201,14 +204,15 @@ read_serving() { # FILE -> the descriptor (A5), every field matched, or 1. Five 
   [[ ${F[3]} =~ ^[1-9][0-9]{0,4}$ ]] && [ "${F[3]}" -le 65535 ] || return 1
   [[ ${F[4]} =~ $RE_SHA ]] && [[ ${F[5]} =~ $RE_SPEED ]] || return 1
   people=${F[1]} context=${F[2]} port=${F[3]} list=${F[4]}
+  need=$((weights + buffers + (cache * people * context + 1048575) / 1048576))   # C2's sum on the GPU (v0.1.md)
 }
 
-mac_read() { # -> MAC_GPU, MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whole record reads as capability-lib.js's
+mac_read() { # -> MAC_GPU, MAC_BYTES, MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when the whole record reads as capability-lib.js's
   # auCapParseMac reads it (its header gives the form): `auster-record 1`, then six lines, these keys in this order,
   # one tab before each value, each value matched whole, every line ending in a newline; bound 1,024 bytes. 1
   # otherwise: the record counts as absent (D3.1), and so does one of a newer format
-  local f="$DATA/builds/mac" l n=0 gpu= router= awake=
-  MAC_GPU= MAC_ROUTER= MAC_AWAKE=
+  local f="$DATA/builds/mac" l n=0 gpu= bytes= router= awake=
+  MAC_GPU= MAC_BYTES= MAC_ROUTER= MAC_AWAKE=
   [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 1024 ] || return 1
   [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
   while IFS= read -r l; do
@@ -218,7 +222,7 @@ mac_read() { # -> MAC_GPU, MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when
     [ "${#F[@]}" -eq 2 ] || return 1
     case "$n:${F[0]}" in
       2:gpu-mib) [[ ${F[1]} =~ $RE_NUM ]] && [ "${F[1]}" -le 1048576 ] || return 1; gpu=${F[1]} ;;
-      3:memory-bytes) [[ ${F[1]} =~ $RE_SIZE ]] || return 1 ;;
+      3:memory-bytes) [[ ${F[1]} =~ $RE_SIZE ]] || return 1; bytes=${F[1]} ;;
       4:macos) [[ ${F[1]} =~ ^[1-9][0-9]?\.(0|[1-9][0-9]?)(\.(0|[1-9][0-9]?))?$ ]] || return 1 ;;
       5:measured) [[ ${F[1]} =~ $RE_DATE ]] || return 1 ;;
       6:router) [[ ${F[1]} =~ $RE_ROUTER ]] || return 1; router=${F[1]} ;;
@@ -227,7 +231,7 @@ mac_read() { # -> MAC_GPU, MAC_ROUTER and MAC_AWAKE from builds/mac, and 0, when
     esac
   done < "$f"
   [ "$n" = 7 ] || return 1
-  MAC_GPU=$gpu MAC_ROUTER=$router MAC_AWAKE=$awake
+  MAC_GPU=$gpu MAC_BYTES=$bytes MAC_ROUTER=$router MAC_AWAKE=$awake
 }
 
 network_any() { # -> 0 when builds/network sets the rule `any` (docs/plans/home-network.md, 2.2): any Wi-Fi or wired
@@ -328,6 +332,17 @@ gpu_held() { # -> HELD, the GPU memory all programs together have set aside, in 
   HELD=$((o / 1048576))
 }
 
+store_limit() { # -> STORE, the most the engine may keep of earlier conversations in the Mac's ordinary memory, in MiB: what this
+  # Mac has beside the build and the rest of the Mac (v0.1.md, C3), from STORE_MIN to STORE_MAX, the engine's own default.
+  # The engine puts the conversation it leaves in the store before it takes the other one out, so the store must hold both:
+  # STORE_MIN does for two of some 6,500 tokens with the smaller model (give-way.md, GM6). Without builds/mac it is STORE_MIN
+  STORE=$STORE_MIN
+  mac_read || return 0
+  STORE=$((MAC_BYTES / 1048576 - need - outside - REST))
+  [ "$STORE" -ge "$STORE_MIN" ] || STORE=$STORE_MIN
+  [ "$STORE" -le "$STORE_MAX" ] || STORE=$STORE_MAX
+}
+
 was_no_room() { # -> 0 when the last start of this boot was no-room
   [ -n "$BOOT" ] && [ -f "$B/start" ] && [ ! -L "$B/start" ] && [ "$(size "$B/start")" -le 1024 ] &&
     [ "$(head -n 4 "$B/start")" = "auster-record 1"$'\n'"code${T}no-room"$'\n'"address$T-"$'\n'"boot$T$BOOT" ]
@@ -336,9 +351,7 @@ was_no_room() { # -> 0 when the last start of this boot was no-room
 room_rule() { # -> ROOM, the most other programs may hold for the engine to start, and LINE, the most all programs may hold
   # while it runs; then HELD, and 0. 1 when there is nothing to wait by: builds/mac does not read, and there is no LINE,
   # or this look gave no figure, and the watcher has its LINE all the same
-  local need
   mac_read || return 1
-  need=$((weights + buffers + (cache * people * context + 1048575) / 1048576))   # C2's sum on the GPU (v0.1.md)
   ROOM=$((MAC_GPU - need - 2048)) LINE=$MAC_GPU
   [ "$ROOM" -ge "$ROOM_MIN" ] || ROOM=$ROOM_MIN
   [ "$LINE" -ge $((need + LINE_OVER)) ] || LINE=$((need + LINE_OVER))
@@ -493,6 +506,8 @@ if mac_read && [ "$MAC_AWAKE" = yes ]; then caffeinate -i -w $$ > /dev/null 2>&1
 # `--mmproj` and its sha256 straight after `-m` (docs/plans/photos.md, section 6), held in an array, which bash 3.2
 # under set -u takes as unset when empty. `--alias` is the name the chat page shows under each answer and by the box a
 # question is typed in, so it is the assistant's, for people to read; the build is named in the line this job says.
+# `--cache-ram` is store_limit's; --no-cache-idle-slots, so that the store holds the conversations that have no place any
+# more, and not a second copy of each one the engine still has open, which fills a small store (give-way.md, GM6).
 osascript -l JavaScript -e '
 function run(a) {
   var d = $.NSData.dataWithContentsOfFile(a[0]);
@@ -509,6 +524,7 @@ cors="http://127.0.0.1:$EPORT"   # its own loopback origin alone: the front door
 cd "$DATA/store" || fault engine-hash "store/ cannot be entered."
 vis=()
 [ -z "$vision" ] || vis=(--mmproj "$vision")
+store_limit
 say "starting build $build on 127.0.0.1, port $EPORT, behind the front door at $ADDR"
 logged=$(size "$DATA/logs/engine.log")
 watch_engine "${logged:-0}" &
@@ -516,4 +532,4 @@ exec env -i PATH="$ENGINE_PATH" "$root/$program" -m "$model" ${vis[@]+"${vis[@]}
   -c $((people * context)) -np "$people" --host 127.0.0.1 --port "$EPORT" \
   --api-key-file ../door/engine.keys --offline --no-slots --no-webui-mcp-proxy --cors-origins "$cors" \
   --jinja --chat-template-file "$template" --ui-config-file "../builds/$recipe/ui-config.json" \
-  --temp "$temp" --top-p "$topp" --fit off -ngl all
+  --temp "$temp" --top-p "$topp" --fit off -ngl all --no-cache-idle-slots --cache-ram "$STORE"

@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# no least
+/^  \[ "\$STORE" -ge "\$STORE_MIN" \] || STORE=\$STORE_MIN$/d

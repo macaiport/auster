@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# the engine left to copy every open conversation into its store
+s/ --no-cache-idle-slots --cache-ram/ --cache-ram/

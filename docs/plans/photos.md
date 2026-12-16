@@ -629,7 +629,7 @@ that holds the engine's key can still ask the engine anything on 127.0.0.1, as i
   failed" (`door/engine.go:159`); and, for plain HTTP sent to its port, the method, path and status (`door/net.go:125`).
   None holds a body, a question or anything of a photo. The guard's refusals are not logged.
 - **The engine** holds the photo in memory while it answers. What it made of it stays in the prompt cache, which is one
-  cache for everyone, up to 8,192 MiB of ordinary memory (`--cache-ram`'s default), with no part of it set aside for
+  cache for everyone, up to 8,192 MiB of ordinary memory (`--cache-ram`; less on a smaller Mac since 2026-12-16, `give-way.md`, GW12), with no part of it set aside for
   each person. It stays until other conversations replace it or the engine restarts. The engine writes none of it to a
   file; macOS may swap memory to disk, as for any program. The engine is given no `--slot-save-path` and no
   `--media-path` (`common/auster-engine:384-388`), so it has nowhere to keep a conversation on disk. Its log held

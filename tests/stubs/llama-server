@@ -188,9 +188,9 @@ while [ $# -gt 0 ]; do
   case "$o" in
     --list-devices) list=1 ;;
     --offline|--no-slots|--slots|--no-webui-mcp-proxy|--jinja|--no-webui|--metrics|--props|--verbose|-v|\
-    --log-disable|--no-mmap|--mlock|--cont-batching|--no-cont-batching|--log-colors|--log-prefix|--log-timestamps) ;;
+    --log-disable|--no-cache-idle-slots|--no-mmap|--mlock|--cont-batching|--no-cont-batching|--log-colors|--log-prefix|--log-timestamps) ;;
     -m|--model|-a|--alias|-c|--ctx-size|-np|--parallel|--host|--port|--api-key-file|--api-key|--cors-origins|\
-    --chat-template-file|--chat-template|--ui-config-file|--temp|--top-p|--top-k|--min-p|--fit|-ngl|--n-gpu-layers|\
+    --chat-template-file|--chat-template|--ui-config-file|--temp|--top-p|--top-k|--min-p|--fit|-ngl|--n-gpu-layers|--cache-ram|\
     --gpu-layers|--mmproj|--media-path|--slot-save-path|--tools|--mcp-config|--mcp-server|--connect|-t|--threads|\
     --seed|-fa|--flash-attn|--reasoning-format|--reasoning-budget|-lv|--log-verbosity|--log-file|-n|--n-predict|\
     --timeout|--threads-http|-b|--batch-size|-ub|--ubatch-size|--cache-type-k|--cache-type-v|-ctk|-ctv)

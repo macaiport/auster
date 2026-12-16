@@ -20,7 +20,7 @@ list() { # [VISION SHA256] -> T70's list, with --mmproj after -m when a part is 
   printf '%s\n' -m "$SB" ${1:+--mmproj "$1"} --alias "Assistant" -c 65536 -np 2 --host 127.0.0.1 --port "$EP" \
     --api-key-file ../door/engine.keys --offline --no-slots --no-webui-mcp-proxy \
     --cors-origins "http://127.0.0.1:$EP" --jinja --chat-template-file "$t2" \
-    --ui-config-file "../builds/$IR/ui-config.json" --temp 0.7 --top-p 0.95 --fit off -ngl all
+    --ui-config-file "../builds/$IR/ui-config.json" --temp 0.7 --top-p 0.95 --fit off -ngl all --no-cache-idle-slots --cache-ram 8192
 }
 UI='{"systemMessage":"You are the household assistant for a family. Answer briefly and plainly.\n","showMessageStats":false,"customJson":"{\"tools\":[]}","maxImageMPixels":1}'
 

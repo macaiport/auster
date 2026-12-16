@@ -35,6 +35,9 @@ and no release names yet is under "Unreleased", which a release's commit turns i
   cuts short an answer being written, and is there again a minute or two after the other program is closed. Meanwhile
   the app says "Kitchen iMac is busy", by the name the Mac was given, and why; `auster status` says it too, and so does the
   question of an update started at such a moment.
+- **Auster leaves a smaller Mac more of its memory.** The engine keeps recent conversations in the Mac's ordinary memory, so
+  that going back to one is quick, and it could take 8 GB for that on any Mac. Now the limit follows the Mac: about 2 GB on one
+  of 32 GB. Going back to a conversation it no longer keeps takes some seconds more before the answer starts.
 - **A chat request through the front door may carry text and pictures inside it, and nothing else.** A picture given by
   an address, a video and a sound are refused with the reason, and the engine never fetches anything for a chat. The
   chat page runs scripts from the Mac alone. What a program with a key of its own may send is in `docs/api.md`.
