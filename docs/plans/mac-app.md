@@ -295,6 +295,9 @@ front, whose interval MM3 sets. Never while the window is closed: the check job 
 - **Source in this repo, in `mac/`,** in Swift 6, with Apple's own frameworks and nothing else, as `phone/` is
   (`phone-app.md`, section 9), with two of `phone/`'s files compiled in (section 6). No team, certificate or host name in the
   repo; the team is given when building.
+- **The jobs move into the app** (2026-12-16, from [`start-with-mac.md`](start-with-mac.md), sections 3 and 5): with `SMAppService`, which Apple
+  recommends since macOS 13, or at least with a starter signed by the owner's LLC, so that System Settings lists them as Auster and
+  not as "bash". The window's settings also take over "start with this Mac". To be planned when this plan is checked.
 - **The chat's store** is the app's own, under its identifier, and a test build's is apart. An update leaves it; `auster
   remove` is to delete it with the app, from the place MM5 records, where it is also settled whether Time Machine leaves it
   out, as the phone's backup does (`phone-app.md`, PD4). If MM5 finds that macOS asks about the local network, the app carries

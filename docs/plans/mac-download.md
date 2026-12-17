@@ -404,6 +404,25 @@ ML1 is made by tool before any code. ML3 to ML5 need the certificate, so the cod
 (section 12), and what they find is folded before the download's trial. Since the app runs `install.sh <recipe id>`, ML4 and
 ML5 work against `release` at v0.1.4, before the release.
 
+**Seen meanwhile in 1launcher** (2026-12-16, its `docs/plans/signed-app.md`, SP1 to SP3: the same kind of download, signed by the same
+LLC, macOS 27). For the second review of this plan; nothing here is changed by it yet.
+
+- **ML4, its first half.** On a Mac that had never had the app, in an administrator's account, fetched with Brave and not Safari: the drag
+  asked for no password; the first open asked one question, "… is an app downloaded from the Internet. Are you sure you want to open it?",
+  with "Apple checked it for malicious software and none was detected."; a second open asked nothing. Opened from the image first, the app
+  asks the same question there, and once more from Applications. Not seen there either: Safari, a standard account, a first open with the
+  network off. **Still ML4's own:** whether the `.command` file carries a mark, and whether Terminal runs it with no prompt.
+- **ML5, in part.** An app opened from the mounted image does start. That its install runs the same from there is still to be seen.
+- **The notary's log is read there after every submission,** accepted ones too, and any issue in it stops the run. `tools/sign-download`
+  reads it only after a refusal, so what the notary noted about the accepted image has not been looked at.
+- **A name in what is built.** Their tool searches the built program itself for the Mac's and the account's names. Done by hand here the same
+  day for a bundle built from these sources: none found.
+- **One key for both.** The keychain holds one Developer ID identity, so "Always Allow", answered in either project's run, opens the key
+  for both, and their tool suggests it where section 9 forbids it. Who may use the key is looked at before the next run (Keychain Access, the
+  private key, Access Control).
+- **An app that replaces itself** can, in both Applications folders, from its own process and with no question from macOS (their SP3). Auster's
+  needs none (section 6); if it ever should, the way is measured.
+
 **Not measured, because no answer changes this build:** `app.md`, section 12's measurements 1, 2 and 4 (what stops a program
 replacing a notarized app), since nothing replaces it (section 6); measurement 3 (permissions through the launcher), since
 nothing needs one (section 3); measurement 5 (a changed identifier), since it does not change; how a dialog from a script in
