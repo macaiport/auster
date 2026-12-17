@@ -5,7 +5,7 @@
 > 15 test passes, each mutant seen red (`tests/run.sh --mutants`), the whole suite green; the release gate's questions
 > 9 to 12 passed on a clean archive of the branch (on the tag at the release); `docs/api.md` written, and the test
 > client (`tests/door-client.sh`) uses only what it says. Criteria 5 (the ease check, **the app's since 2026-12-09, and
-> v0.2.0 waits for it:** section 1), 6 (the guide, rewritten before
+> made with the App Store's app after v0.2.0 since 2026-12-17:** section 1), 6 (the guide, rewritten before
 > the release and published after it) and 7 (the release) are to come. M9 was measured on 2026-12-09 (section 6a).
 > **Found by it, and built the same day:** a narrow window or a line spacing above 1 broke the codes `auster pair` drew,
 > so at the Mac they come in a window of their own, and as text only where they fit (section 7, "How both codes are
@@ -117,7 +117,8 @@ and the plan reworked.
 though if we are going to a dedicated app from the app store? i feel like this could be a rabbit hole", then "Yes, go to
 the app". Under way A it would have held the release for a way in that only the owner uses before the app, over steps of
 iOS's own that Auster cannot shorten. So the ease check is the app's alone, at its full bar; **v0.2.0 is held until the
-app passes it,** since v0.2.0 without the app makes adding a phone harder than v0.1 does; the app is built against the
+app passes it** (changed 2026-12-17: it is made with the App Store's app, after v0.2.0, and no other household is invited before it
+passes; `phone-app.md`, section 12, criterion 5), since v0.2.0 without the app makes adding a phone harder than v0.1 does; the app is built against the
 development Mac, which has the front door already (section 13, "The trial"); and way A stays for devices that cannot run
 the app.
 
@@ -894,7 +895,7 @@ comes back here before the build.
 | FD1 | The front door's language | Go, standard library only, built reproducibly (section 5); not Swift with SwiftNIO, not the Apache macOS ships with bash behind it |
 | FD2 | Signing with the Apple Developer account in phase 4 | No: ad hoc by Go's linker, as the engine is; signing with the app |
 | FD3 | How a device comes to trust the Mac | **Decided (owner, 2026-12-04):** A now, the Mac's own authority trusted once a device; D, the app, in the near term (section 6a) |
-| R1 | The ease check under A | **Decided (owner, 2026-12-04): (a),** restated (section 1); the full bar is the app's. **Since 2026-12-09 there is none under A:** the check is the app's, and v0.2.0 waits for it |
+| R1 | The ease check under A | **Decided (owner, 2026-12-04): (a),** restated (section 1); the full bar is the app's. **Since 2026-12-09 there is none under A:** the check is the app's, made since 2026-12-17 with the App Store's app, after v0.2.0 |
 | FD4 | The certificate's names; the lasting origin | Auster's own `.local` address alone, which keeps cookies and conversations through a new IP address and, since 2026-12-16, a new name for the Mac ([`own-address.md`](own-address.md)); the trust code uses the IP address |
 | FD5 | The credential in a browser | The cookie of section 7: `__Host-auster`, `SameSite=Lax` (changed from `Strict` at the second check, which is not sent on a navigation from another site), 400 days, renewed at most once an hour (changed 2026-12-05 from every use, after M3); `auster-local` on the loopback listener |
 | FD6 | A device several people share | Paired to the household account; telling people apart on it waits for memory |
@@ -979,7 +980,8 @@ among them T70, T72, T73, T81 to T84, T131 and T134, whose 37 mutants target cod
    questions pass on the tag.
 4. `docs/api.md` written, and the test client using only what it says.
 5. **The ease check, the last gate, is the app's** (owner, 2026-12-09, section 1): its full bar, run and counted as the
-   app's own plan says (`phone-app.md`, section 12). v0.2.0 is not released before it. **No one is
+   app's own plan says (`phone-app.md`, section 12). v0.2.0 was not to be released before it; since
+   2026-12-17 it is, and the check follows with the App Store's app (the same criterion 5). **No one is
    asked to add an iPhone or iPad through the browser as a check.** What that check was to find out about way A is
    settled so: its screens and words stand as built and as M2 recorded them; the Web Clip, which was to be opened on a
    device and to come out of the profile if it was not already paired, has been opened on none, so it came out

@@ -2,7 +2,8 @@
 
 > **Status: Triple-checked 2026-12-09 — build-ready-with-fixes,** the fixes folded the same day (Review log). Apple's review is
 > not designed yet (section 10). It is the plan that `front-door.md`, section 6a, names. The owner put it ahead of v0.2.0 on
-> 2026-12-09 ("Yes, go to the app"; `front-door.md`, section 1): v0.2.0 waits until the app passes its ease check.
+> 2026-12-09 ("Yes, go to the app"; `front-door.md`, section 1): v0.2.0 waits until the app passes its ease check. **Changed 2026-12-17:**
+> the check is made with the App Store's app, and v0.2.0 goes out before it (section 12, criterion 5; PD1).
 > Tracking: `SPEC.md`, Next, item 10. Code is cited as it stands at `5af1720`.
 >
 > **🔧 As-built (2026-12-10): built, in Apple's simulator only.** All of sections 4 to 7 is in `phone/`, with the icon and Scan a code
@@ -34,8 +35,8 @@ front door needs fifteen actions of iOS's own before a device trusts the Mac. A 
 `docs/phase-4.md`): 1.7 s from the first code to the chat page, and one question from iOS, about the camera.
 
 **What decides is the ease check** (section 12, criterion 5): someone in the household other than the owner adds an iPhone
-and an iPad from what the screens say, in fewer than ten actions each, with nothing typed on the device and no trap. An app
-that passes every test and fails this is not released.
+and an iPad from what the screens say, in fewer than ten actions each, with nothing typed on the device and no trap. Until the app
+passes it, no other household is invited (since 2026-12-17; before that day, v0.2.0 itself was held for it).
 
 ## 2. What it is
 
@@ -381,15 +382,17 @@ The simulator for iOS 27.2 is on the development Mac since 2026-12-10 (PD6): bui
    neither v0.2.0 nor the App Store has it, before this.
 4. **A second Mac.** The household's devices registered, with the app on them (section 10, stage 2), and the front door installed on
    a second Mac; one device moved from one Mac to the other by its code (section 6).
-5. **The ease check.** Someone in the household other than the owner, with an iPhone and an iPad that have never been paired and have
-   the app, starts at the Mac and adds each from what the screens say alone. Fewer than ten actions each, the App Store's three and
+5. **The ease check, with the App Store's app** (owner, 2026-12-17: "how soon can we get an app store version for an actual test? I don't really think this test is telling us something useful if does not use our actual final install process", then "Yes, move it"). A device that had the app put on it by cable skips six of section 4's nine
+   actions. So it runs once the app is in the store and a release of Auster carries the trust page's link
+   ([`app-store.md`](app-store.md), criterion 10, the same check), and v0.2.0 goes out before it. Someone in the household other than the
+   owner, with an iPhone and an iPad that don't have Auster, starts at the Mac and adds each from what the screens say alone. Fewer than ten actions each, the App Store's three and
    the way to it counted in as section 4 has them (PD1); nothing typed on the device but its own passcode; no choice that leads
    somewhere wrong; no help. Then both devices ask at once, one is revoked, the other's answer finishes, and the first one's
    screen says what happened. A screen recording on each device is the count's source.
 6. The guide's Phones and iPads page is written for the app first (`front-door.md`, criterion 6).
-7. This plan's header turned as-built. v0.2.0 can then go out on the owner's word.
+7. This plan's header turned as-built. v0.2.0 goes out on the owner's word once criteria 3, 4 and 6 are met; criterion 5 follows it.
 
-**After v0.2.0, another household:** one the owner knows installs it by the usual line, its devices registered beforehand. The app
+**After the ease check, another household:** one the owner knows installs it by the usual line, its devices registered beforehand. The app
 needs the front door, so this can't come before the release.
 
 **Then the App Store** ([`app-store.md`](app-store.md)): Apple's review planned (section 10), that plan checked and built, the buttons' tests and Apple's
@@ -404,7 +407,7 @@ Decided on 2026-12-09, but for PD1's second half.
 
 | | Question | Decided |
 |---|---|---|
-| PD1 | How people get the app before the App Store has it, and what v0.2.0 waits for | **No TestFlight:** registered devices, then the App Store (section 10). **Open, recommended:** v0.2.0 goes out once the app passes the ease check on registered devices, and the App Store follows. The cost: until then a household the owner doesn't know has only the browser's way |
+| PD1 | How people get the app before the App Store has it, and what v0.2.0 waits for | **No TestFlight:** registered devices, then the App Store (section 10). **What v0.2.0 waits for, decided 2026-12-17 ("Yes, move it"):** not the ease check, which is made with the App Store's app after it; v0.2.0 goes out after the devices' session (criteria 3 and 4). The cost: v0.2.0 is public some weeks before anyone new has added a device with it, so no other household is invited until the check passes |
 | PD2 | Children under 13 | Their devices registered with the LLC's account, Developer Mode on, until the app is in the App Store ("ok") |
 | PD3 | The credential in the web view's store, not the Keychain | Yes: deleting the app then removes everything (recommended, not objected to) |
 | PD4 | The conversations and the credential in the device's own backup (iCloud's included) | **Left out, for now** ("i think this is fine until we are further along"): what is asked stays on the device and the Mac. The cost: a new phone starts with no conversations and pairs again. Looked at again before the App Store |

@@ -7,6 +7,12 @@
 > section 10, names, as a document of its own. Tracking: `SPEC.md`, "After v0.2.0, not before", first entry. Code is cited as
 > it stands at `ae3dade`, and the re-check read it at `9e669d1`. Apple's pages were read on 2026-12-14 and are listed under Sources; a claim marked **unverified**
 > was not read there.
+>
+> **Moved up 2026-12-17:** built now, beside v0.2.0's last items, not after them (owner, asked to ready spare devices for an ease check by
+> cable: "how soon can we get an app store version for an actual test? I don't really think this test is telling us something
+> useful if does not use our actual final install process", then "Yes, move it"). So the Mac's half goes out in v0.2.0 itself, which
+> is the release before submission, and the ease check is made with the store's app (section 13, "The order"; criterion 10;
+> `SPEC.md`, item 8). Where a section below still speaks of a release after v0.2.0 and before the submission, v0.2.0 is meant.
 
 ## 1. Why, and what decides
 
@@ -32,8 +38,8 @@ The app of `phone-app.md` as built, version 1.0, with these additions and nothin
    thinking levels"): section 5.
 2. **What Apple's rules need in the app:** a link to the privacy page inside it, words for someone who has no Mac yet, the
    privacy manifest, the encryption answer and truer sentences for the camera and the microphone: sections 7, 8 and 12.
-3. **On the Mac:** what section 5 needs of the front door and of `auster`, which reach households in a release of Auster
-   before the app is submitted; and, after Apple approves, the trust page's link to the store (`phone-app.md`, section 8,
+3. **On the Mac:** what section 5 needs of the front door and of `auster`, which reach households in v0.2.0, before
+   the app is submitted; and, after Apple approves, the trust page's link to the store (`phone-app.md`, section 8,
    change 1), in the release after that (section 13).
 4. **On auster.build:** a privacy page, and the store's link on Phones and iPads. Help and the site's launch are on v0.2.0's
    list already (`SPEC.md`, items 5 and 7).
@@ -261,6 +267,13 @@ app asks `whoami` already (`Chat.swift`, `ask`), each time the sheet opens.
 
 ### Friendly names
 
+> **Since this was written (2026-12-17):** the page and the front door's answers call the model `Assistant`, for everyone (owner,
+> 2026-12-15: "Remove recipe name or change to a friendly name", "users don't care"; `docs/api.md`, section 6; `SPEC.md`, item 2b). That is the
+> friendly name AS1 asked for, and a publisher's "Magistral Small 2509" in a bar over it would bring back what was taken out. So **AS20,
+> recommended: all of this section is left out of 1.0:** no path, no reader of the descriptor, no name file, no command, no label in the bar,
+> and with them section 14's rows "The model's name" and "An older Mac" and the Mac's suite's first four bullets. What follows is
+> kept for the day a household can choose between models.
+
 Today the engine's page shows the model by the recipe's public id, which the front door puts in place of the engine's own
 name for it (`docs/api.md`, section 6; `door/engine.go:307`, `byRecipe`). The owner wants names a person can read.
 
@@ -419,9 +432,8 @@ to Help for what happens to a message; and, if AS15 is decided as recommended, t
 another account removes the conversations kept on the device.
 
 **When it is written (AS17, decided (owner, 2026-12-14: "Yes, in v0.2.0")).** The store asks for the address at submission, and the app links to it.
-It is written `/privacy/` with v0.2.0's item 5 (`SPEC.md`), limited to what v0.2.0's app does, and amend it in the release before
-submission for what this plan adds (the mail to support, the store, the clearing of AS15). That widens v0.2.0's item 5 by
-one page. The other way, writing it whole in the release before submission, was not chosen.
+`/privacy/` is written with v0.2.0's item 5 (`SPEC.md`), which it widens by one page. **Since 2026-12-17 it is written whole,** with what
+this plan adds (the mail to support, the store, the clearing of AS15), because v0.2.0 is the release before the submission.
 
 **Support.** Apple's rule for the Support URL: it "must lead to actual contact information (legal address, email address,
 telephone number), as may be required by local law" (the Platform version information page). It is
@@ -596,6 +608,9 @@ The words of the listing are the owner's to approve; the final ones are recorded
 
 **The order.**
 
+**Since 2026-12-17 the two lists below run side by side:** the steps numbered 1, 2, 4 and 5 are done before v0.2.0, and step 3's release is
+v0.2.0.
+
 *Now, before v0.2.0, the owner's alone, and none of it code* (each can wait without harm; the first two shorten what follows):
 - Confirm the bundle identifier (AS18), then make the app's record: the name, the identifier, a SKU, English. It shows
   whether "Auster" is free and gives the address the trust page needs. Whether a record with no build keeps its name for
@@ -603,16 +618,15 @@ The words of the listing are the owner's to approve; the final ones are recorded
 - Ask for an App Review appointment, with section 4's question and section 8's.
 - Settle AS3, AS4, AS11 and AS15 at leisure. AS17 is settled: `/privacy/` is written with v0.2.0's item 5.
 
-*After v0.2.0, with auster.build launched and Help live (`SPEC.md`, items 5 to 7):*
+*The build, the release and the submission* (steps 6 on need auster.build launched and Help live; `SPEC.md`, items 5 to 7):
 1. This rework checked (one fitted pass, then the builder-simulation lens against the code as it then stands), and Apple's
    pages read again if four weeks have passed.
 2. The bar looked at in the simulator over the engine's page, and AS9 decided by its measure. Then section 12 built, each
    test and mutant with it: the Mac's half first, since the app's tests need it.
-3. **A release of Auster, the one before submission,** on the owner's word (`docs/release.md`): it carries the front door's
-   new path, `auster model rename`, the pairing page's change if AS15 is taken, and the guide's pages as they then are,
-   `/privacy/` amended among them. The site's production upload is from `release` (`site.md`, SD2), so this is also the only
-   way the privacy page's final words go live. The app as submitted works with a Mac still on the release before it
-   (section 14), since households update when they choose.
+3. **v0.2.0,** on the owner's word (`docs/release.md`): it carries the pairing page's change if AS15 is taken (and the front
+   door's new path, if AS20 is not), and the guide's pages, `/privacy/` whole among them. The site's production upload is from
+   `release` (`site.md`, SD2). No release with a front door is older than it, so no household's Mac lacks what the app
+   expects; the development Mac's and the second Mac's are updated with it.
 4. The whole of `phone/test` run once on the oldest iOS simulator Xcode offers at or above 17. If it cannot be run there, the
    app's minimum is raised to the oldest system it was run on, and the listing says that system.
 5. `phone/store pictures`; then, on the owner's yes, `phone/store upload` once, to learn whether it needs a key.
@@ -623,7 +637,8 @@ The words of the listing are the owner's to approve; the final ones are recorded
 9. Review. A rejection is answered in App Store Connect first; what it asks is weighed as `CLAUDE.md` weighs a gate.
 10. Approved: the owner releases the app; the store's page is seen to load. Then the trust page's link and Phones and iPads'
     link are merged and go out in **the next release of Auster,** on the owner's word, with the site uploaded from it.
-11. The ease check's first steps, once, from the Camera on (section 16, criterion 10), on a Mac with that release.
+11. **The ease check, whole** (section 16, criterion 10; `phone-app.md`, section 12, criterion 5), on a Mac with that release. Until it
+    passes, no other household is invited.
 
 ## 14. Tests
 
@@ -761,7 +776,7 @@ below.
    new pairing.
 5. After a code for another Mac, no `__Host-auster` cookie of the old Mac is left on the device, and the stored
    conversations are as AS15 decided, the question having said so; a "Pair it" pressed on an expired code removes nothing.
-6. The release of Auster before submission is out; `/privacy/` and `/help/` are live at auster.build from it, with the
+6. v0.2.0, the release of Auster before submission, is out; `/privacy/` and `/help/` are live at auster.build from it, with the
    outside check green.
 7. The store's record is complete: the privacy answers published, the age rating as AS3 decided, the trader status, the
    Content Rights declaration, the App Review contact, price, countries, the listing with its pictures (the scan or pairing
@@ -772,7 +787,8 @@ below.
 9. Apple approves, and the owner releases the app.
 10. **From the Camera on:** a device that has never had the app reads the Mac's first code with its Camera, follows "Get the
     Auster app" to the store, installs, and reaches the chat, in the nine actions `phone-app.md`, section 4, counts. Run
-    once, on a Mac with the released Auster that carries the link.
+    on a Mac with the released Auster that carries the link, **by someone in the household other than the owner, with no
+    help: since 2026-12-17 this is the ease check** (`phone-app.md`, section 12, criterion 5, which says how it is counted).
 11. `phone-app.md`'s and this plan's headers turned to say what was built, with the listing as submitted and the notes with
     no address, code or name in them; `SPEC.md` updated.
 
@@ -796,9 +812,10 @@ below.
 | AS14 | Where the video for App Review is kept | **Open. Recommended:** an attachment in App Store Connect if it takes a film of that size; else a private link of the owner's choosing, taken down after review. Either way by section 4's rules |
 | AS15 | The conversations left in the device's store after a code for another Mac, or for another account on the same Mac | **Open. Recommended:** clear them, the question the person already answers saying so first: the app clears on Go on, once its view has left the old page; the pairing page after its replace has answered and before it goes to the chat. Keeping them shows one person's words under another's name |
 | AS16 | The thinking level's name in 1.0 | **Open. Recommended:** left out of 1.0's bar and of the path's answer, since no build has more than one level and nothing on the Mac knows them; "Quick" and "Thorough" kept as the words for when levels are built (section 18) |
-| AS17 | When `/privacy/` is written | **Decided 2026-12-14:** "Yes, in v0.2.0". Written with v0.2.0's item 5, limited to what v0.2.0's app does, and amended in the release before submission |
+| AS17 | When `/privacy/` is written | **Decided 2026-12-14:** "Yes, in v0.2.0". Written with v0.2.0's item 5, whole since 2026-12-17, as v0.2.0 is the release before the submission |
 | AS19 | `auster model rename` in 1.0, or the computed name alone ("Does it ship?") | **Open. Recommended:** the computed default alone for 1.0, and the rename after the App Store. Neither Apple nor AS1 asks for a rename: the computed name is already one a person can read. Waiting leaves out the names file for a model, the command and its tests, the update test and its mutants, the `au_usage` entry and Daily use's line; what stays is the path, the descriptor's reader and the bar. Keeping it gives a household its own word for the model at the cost of all of those before the first submission |
 | AS18 | The bundle identifier, permanent from the first upload | **Open. Recommended:** confirm `local.auster.mobile` (PD5) before the record is made. If the owner would rather it follow a domain the project holds, now is the only cheap time; devices already registered for the present one would be installed again |
+| AS20 | The model's own name in the app (section 5, "Friendly names"), now that the page says "Assistant" | **Open (2026-12-17). Recommended:** left out of 1.0, with the front door's new path and everything behind it; AS11 and AS19 then fall with it. The owner's words of 2026-12-15 are later than AS1's. It takes about half of the Mac's work out, and Apple asks for none of it |
 
 ## 18. After the App Store, and not in this plan
 
