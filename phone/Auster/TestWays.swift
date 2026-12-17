@@ -79,22 +79,31 @@
       take("answer", path).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) }
     }
 
-    // `ask`: a question typed into the engine's page and sent, as a person would; `asked` is said once the answer is whole
-    // (the store's pictures, phone/store).
+    // `ask`: a question typed into the engine's page and sent, as a person would; `asked` says `done` once the answer is
+    // whole and on the page, and otherwise what went wrong (the store's pictures, phone/store).
     private static func ask(_ q: String, _ web: WKWebView) async {
       let js = #"""
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         const name = (b) => (b.getAttribute('aria-label') ?? b.innerText).trim(), all = () => [...document.querySelectorAll('button')].map(name);
-        [...document.querySelectorAll('.cm-content')].pop().focus();
+        const box = () => [...document.querySelectorAll('.cm-content')].pop();
+        for (let i = 0; !box(); i++) { if (i > 120) throw new Error('no message box in a minute'); await wait(500); }   // the page still loading
+        box().focus();
         document.execCommand('insertText', false, q);
         await wait(500);
         [...document.querySelectorAll('button')].filter((b) => name(b) === 'Send').pop().click();
         await wait(2000);
         while (all().some((n) => n.startsWith('Stop')) || !all().includes('Send')) await wait(500);
         document.activeElement?.blur();
+        const after = document.body.innerText.split(q);
+        return after.length < 2 ? 'the question is not on the page' : after.pop().length < 100 ? 'no answer under the question' : 'done';
         """#
-      _ = try? await web.callAsyncJavaScript(js, arguments: ["q": q], contentWorld: .page)
-      write("asked\tdone\n")
+      do {
+        let said = try await web.callAsyncJavaScript(js, arguments: ["q": q], contentWorld: .page) as? String
+        write("asked\t\(said ?? "nothing")\n")
+      } catch {
+        let why = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription
+        write("asked\t\(why.replacingOccurrences(of: "\n", with: " "))\n")
+      }
     }
 
     private static func take(_ file: String, _ key: String) -> String? {

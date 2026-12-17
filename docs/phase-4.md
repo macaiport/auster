@@ -444,6 +444,12 @@ by the sum, the limit was set 8,000 above that, and nothing brought the whole ab
 was none. It was tried once, at 1 GiB, beside the household's engine, with 52,296 of the limit's 53,084 MiB in use at the time.
 Nothing failed, and it should not have been: since then it runs only with that engine stopped, and the script refuses otherwise.
 
+**In ordinary use, 2026-12-17,** the installed engine (order 1) on the development Mac, read from its log: it stepped aside seven times between
+10:10 and 13:56, each time while the iPhone and iPad app was being built and tried in Apple's simulator. The whole was 53,193 to 53,378 MiB at each,
+over the line of 53,084 by 109 to 294. The first six times it came back by itself, after 4 to 44 minutes, 107 in all. Nothing on the Mac stopped or
+slowed. So a game is not the only thing that passes the line, as GM2 had it: where ordinary programs already hold 5,000 to 6,000, some
+1,500 more do.
+
 ## The engine's store of earlier conversations (GM6, 2026-12-16)
 
 Asked for by [`docs/plans/give-way.md`](plans/give-way.md), section 8, before a Mac of 32 GB is installed. The script is

@@ -1,0 +1,3 @@
+# file: Auster/TestWays.swift
+# the question typed before the page has its message box
+s/for \(let i = 0; !box\(\); i\+\+\) \{.*\}   \/\/ the page still loading$//

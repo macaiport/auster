@@ -54,7 +54,7 @@ for r in json.load(sys.stdin)["runtimes"]:
 
 build() { # SOURCE CONFIGURATION OUT
   xcodebuild -project "$1/Auster.xcodeproj" -target Auster -configuration "$2" -sdk iphonesimulator -arch arm64 \
-    SYMROOT="$3/out" OBJROOT="$3/obj" CODE_SIGN_IDENTITY=- build > "$3/build.log" 2>&1 ||
+    SYMROOT="$3/out" OBJROOT="$3/obj" CODE_SIGN_IDENTITY=- ${STORE:+INFOPLIST_KEY_CFBundleDisplayName=Auster} build > "$3/build.log" 2>&1 ||
     { grep -E 'error:' "$3/build.log" | sort -u >&2; return 1; }
 }
 
@@ -642,6 +642,7 @@ t_page() { # the engine's own page, to be looked at
 
 t_shots() { # the store's pictures (phone/store): every name in them is made up here
   local n
+  same "$(plutil -extract CFBundleDisplayName raw "$APP/Info.plist")" Auster "the app goes by its own name, which an iPad shows at the top"
   shot() { sleep 1.5; xcrun simctl io "$UDID" screenshot "$DW/shot.png" > /dev/null 2>&1 &&
     sips -s format jpeg -s formatOptions best "$DW/shot.png" --out "$LOOK/$STORE-$1.jpg" > /dev/null && ok "$STORE-$1"; }   # a JPEG has no transparency
   xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
@@ -649,12 +650,25 @@ t_shots() { # the store's pictures (phone/store): every name in them is made up 
   xcrun simctl ui "$UDID" appearance light; xcrun simctl ui "$UDID" content_size large
   DOOR_MORE=(--mac "Kitchen iMac"); door_down; mac_again; door_account Ann > /dev/null
   [ -z "${MODEL:-}" ] || model_up
-  [ -n "${MODEL:-}" ] || echo '<!doctype html><meta name=viewport content="width=device-width"><body style="font: 20px system-ui; padding: 2em"><p>How do I keep bread fresh?<p>This page is the tests&#8217; own.<div class=cm-content contenteditable></div><button onclick="this.innerText = &quot;Send&quot;">Send</button>' > "$ER/page"
+  [ -n "${MODEL:-}" ] || cat > "$ER/page" <<'P'
+<!doctype html><meta name=viewport content="width=device-width"><body style="font: 20px system-ui; padding: 2em"><p>This page is the tests' own, not the engine's.<div id=said></div>
+<script>
+setTimeout(() => {   // late, as the engine's page is
+  said.insertAdjacentHTML('afterend', '<div class=cm-content contenteditable style="border: 1px solid; min-height: 1.5em"></div><button>Send</button>');
+  const box = document.querySelector('.cm-content');
+  document.querySelector('button').onclick = () => {
+    said.append(Object.assign(document.createElement('p'), { textContent: box.innerText })); box.textContent = '';
+    setTimeout(() => said.append(Object.assign(document.createElement('p'), { textContent: 'An answer of the tests, long enough to be one. '.repeat(4) })), 500);
+  };
+}, 3000);
+</script>
+P
   xcrun simctl privacy "$UDID" grant camera $ID
   app_open; shows 'scan(Auster.Screen.Scan.first)' 30; shot 2-scan
   paired Ann "Ann's $DEVICE"
   tell ask "How do I keep bread fresh for a week? Answer in three short points."; n=0
-  until [ "$(noted asked)" = done ]; do n=$((n + 1)); [ $n -le 3000 ] || { bad "no answer in 10 minutes"; break; }; sleep 0.2; done
+  until [ -n "$(noted asked)" ]; do n=$((n + 1)); [ $n -le 3000 ] || break; sleep 0.2; done
+  same "$(noted asked)" done "the question is answered on the page"
   shot 1-chat
   do_ settings; note "the profile is the made-up one" profile "Ann|Ann's $DEVICE|$DEVICE|Kitchen iMac|"; shot 3-settings; do_ done
   xcrun simctl status_bar "$UDID" list > "$LOOK/.status_bar"

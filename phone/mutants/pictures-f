@@ -1,0 +1,3 @@
+# file: test
+# the tests' build named in the store's pictures
+s/ \$\{STORE:\+INFOPLIST_KEY_CFBundleDisplayName=Auster\}//

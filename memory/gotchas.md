@@ -295,6 +295,13 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **The real Mac's answer took the place of a test's (2026-12-17).** `phone/test`'s `labels` hands the app one made-up `whoami`,
   but the app asks the Mac again every 10 s, so on a slow run the made-up Mac's name was gone before it was read. Prevention: a
   test that hands the app an answer makes the Mac say the same.
+- **A step that says `done` whatever happened (2026-12-17).** The store's chat picture was an empty chat, and its test said ok: the question
+  was typed before the page had its message box, the script's error was dropped (`try?`), and `asked done` was said all the same.
+  Nobody saw it until the pictures were looked at. Prevention: a step says what it found (the answer is on the page), and an error is
+  what it says when there is one; a tool that makes pictures is not finished until someone has looked at them.
+- **The app's tests take the household's assistant away on the development Mac (2026-12-17).** Builds and simulators add some 1,500 MiB of
+  GPU memory, enough for the engine to step aside (`docs/phase-4.md`). It comes back by itself. Prevention: a long run of `phone/test`
+  goes where nobody needs the assistant, and `grep 'steps aside'` in the engine's log says how often it happened.
 
 ## Deployment
 
