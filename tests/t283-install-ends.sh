@@ -68,4 +68,5 @@ route_drop https://cdn.example.test/a; curl_route GET https://cdn.example.test/a
 run_install $'no\nyes\nipad\n' "$IR"
 same "$RC" 0 "opened again: installed"
 says "On this Mac, the app Auster opens the chat page from now on: open it again when this is done." "  ...and it says what the app does now"
+unlink "$W/tty"   # the tests of one run share a folder for temporary files, and T189 looks for pipes in it
 done_

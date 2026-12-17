@@ -94,4 +94,5 @@ same "$(grep -cxF -- "$line" "$W/out")" 2 "remove: it prints the line to take ou
 cmp -s "$W/zshrc-elsewhere" "$W/zshrc-target-before" && ok "remove: its target is unchanged" || bad "remove: the target changed"
 [ -L "$H/.zprofile" ] && ok "remove: ~/.zprofile is still a link" || bad "remove: ~/.zprofile is no longer a link"
 cmp -s "$W/zprofile-elsewhere" "$W/zprofile-target-before" && ok "remove: its target is unchanged too" || bad "remove: the ~/.zprofile target changed"
+unlink "$W/tty"   # the tests of one run share a folder for temporary files, and T189 looks for pipes in it
 done_
