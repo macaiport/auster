@@ -79,8 +79,9 @@ plan's older nevers are weighed against this when the plan is next checked.
   (`docs/plans/mac-download.md`, section 9, and `docs/release.md`). T257 to T262 test them.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
   T145 to T150 test it. Deploying is done from the website's repository, never from here.
-- **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/`, `scripts/history/`, `scripts/photos/` and `scripts/give-way/` (see
-  `docs/phase-1.md`, `docs/phase-2.md`, `docs/phase-4.md`, `docs/history.md`, `docs/plans/photos.md` section 11, `docs/plans/give-way.md` section 8).
+- **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/`, `scripts/history/`, `scripts/photos/`, `scripts/give-way/` and `scripts/start-with-mac/` (see
+  `docs/phase-1.md`, `docs/phase-2.md`, `docs/phase-4.md`, `docs/history.md`, `docs/plans/photos.md` section 11, `docs/plans/give-way.md` section 8,
+  `docs/plans/start-with-mac.md` section 6; the last is run with the owner's own `sudo`, never by a tool).
   Whatever sets GPU memory aside runs only with the household's engine stopped, and after a look at the figure; `scripts/phase-4/devices.sh` runs the session with the devices, and `scripts/phase-4/m9.sh` the
   throwaway app's (M9). `scripts/phase-4/codes.sh` shows `auster pair`'s codes on the real screen, with made-up links, and
   reads them back: run it, at an unlocked Mac, when `AU_WIN_JS` or `AU_QR_JS` changes, since no test opens a window.
@@ -131,6 +132,10 @@ plan's older nevers are weighed against this when the plan is next checked.
   (`docs/plans/mac-download.md`, DL10; recorded 2026-12-14, made by the first real `tools/sign-download`, the owner's
   yes). Outside the repo because it is a large generated artifact and `*.dmg` is never tracked. It holds the image
   and nothing secret: the signing key stays in the keychain. Keep it while a release may still carry its image.
+- **`~/Library/Application Support/Auster-probe/`**, on the second Mac only (`docs/plans/start-with-mac.md`, section 6; recorded
+  2026-12-17): the log of what that Mac does between its start and a login, written by a job of its own, with the script beside it. Outside
+  the repo because launchd runs it there as the account, before anyone has logged in. It holds no key, name or address. The two job
+  files in `/Library/LaunchDaemons` delete themselves twenty minutes after the restart; the folder is deleted once the log is read.
 
 ## Deliberate deviations from sibling-repo practice
 - **No phases, no SPEC.md** (from 1launcher, declined 2026-11-25). The work here is phased, and

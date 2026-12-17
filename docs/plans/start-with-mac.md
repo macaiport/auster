@@ -210,28 +210,32 @@ nobody logged in is STM1's to show.
 | STM6 | macOS's password dialog raised from a standard account, and from a script the downloaded app started: its words, and whether an administrator's name and password are taken. And what Login Items calls the jobs | At the build, on the development Mac's second account, with `mac-download.md`'s ML4. **No:** `sudo` alone, and a standard account is told to ask an administrator to run one line |
 | STM7 | The real build on the second Mac: restarted, nobody logged in, a paired phone answers; macOS's firewall on | At the build. **Blocked:** the question says that the firewall must allow Auster, with the place in System Settings |
 
-**STM1 to STM5 are one script, run once: `scripts/start-with-mac/probe.sh`,** to be written before the devices' session of
-Friday 2026-12-18 and run there on the second Mac. The owner's part: one line with `sudo` in Terminal, restart, leave the Mac
+**STM1 to STM5 are one script, run once: `scripts/start-with-mac/probe.sh`,** written 2026-12-17 and to be run at the devices'
+session of Friday 2026-12-18 on the second Mac. Tried on the development Mac with a stand-in engine, as an ordinary agent: the
+answer timed, the engine ended within a second of the account's return, and launchd starting the job again 24 s after it ended
+itself (30 s after its last start, as `ThrottleInterval` says), the child it left gone. The owner's part: one line with `sudo` in Terminal, restart, leave the Mac
 at its login window for ten minutes, log in. With FileVault on, they unlock with another account if the Mac has one, which
 is the owner's own case; otherwise with their own, then **log out** and leave it for the ten minutes: nobody is logged in
 then either, and only STM2's time before a first login is not learnt.
 
-- **With `sudo` it writes two job files** under a label of its own, `local.auster-probe.run` and `.clean`, and a folder
-  `~/Library/Application Support/Auster-probe` (recorded in `CLAUDE.md` when the script is written). It refuses on a Mac
+- **With `sudo` it writes two job files** under a label of its own, `local.auster-probe.run` and `.clean`, and loads neither, so nothing
+  runs before the restart; the folder `~/Library/Application Support/Auster-probe` (recorded in `CLAUDE.md`) is made by the account
+  and not by root. It refuses on a Mac
   with no Auster installed, reads Auster's engine and model where they are and writes nothing in Auster's folder.
 - **`run`** has `UserName`, `KeepAlive` and no log path, as section 3's files. At each start it appends to one log: the
-  time, who is at the screen (the owner of `/dev/console`), `id`, `HOME`, `TMPDIR`, `fdesetup status`, `pmset -g`. Its first
-  run after a restart ends its own process once, to time STM4. Then every ten seconds for fifteen minutes: each port's
-  address, `pmset -g assertions`, the GPU figure. Once, while the installing account has no session (`launchctl print gui/<uid>`) and no engine of
-  Auster's runs: the engine's `--list-devices`; the engine on `127.0.0.1` at a port of its own, one person, a context of 2,048, one answer of 16 tokens,
+  time, whose session has the screen (the owner of `/dev/console`: nobody, this account or another, with no name), the group,
+  `HOME`, `TMPDIR`, `fdesetup status`, `pmset -g`. Once the answer below is in, or five minutes after the Mac's start, it ends its own
+  process once, for STM4. Every ten seconds, until the second job takes it away: which ports have an address (by kind, no address
+  kept), `pmset -g assertions`, the GPU figure. Once, while the installing account has no session (no `loginwindow` of its own) and no program of its
+  Auster runs, and at most 4,096 MiB of GPU memory is in use: the engine's `--list-devices`; the engine on `127.0.0.1` at a port of its own, one person, a context of 2,048, one answer of 64 tokens,
   timed from its start; `osascript`'s JSON; `dns-sd -P` of a made-up name for a minute, which the session on the development
   Mac listens for by tool. It holds `caffeinate -i` throughout. **Its engine and Auster's are never in memory together,** since
   the second Mac has no room for two models and a Mac whose graphics memory is overfilled can freeze, with unsaved work lost.
   That Auster's port is silent is not enough to go by: at a login its engine loads for a minute before it answers. So the
   probe's engine is looked after every second and ended the moment that account has a session, and
   the answer is then tried again after the next logout.
-- **`clean`** is root's and holds one fixed line and no file: in a boot other than the one it was written in, it waits
-  twenty minutes, unloads both jobs and deletes both files. So nothing of root's is left and the owner types nothing more.
+- **`clean`** is root's and holds one fixed line and no file: it waits twenty minutes from the restart, deletes both files and
+  unloads both jobs. `probe.sh remove`, with `sudo`, does it at once. So nothing of root's is left and the owner types nothing more.
   The folder, a log of some hundred lines with no key and no conversation in it, is read and then deleted by hand.
 - **In the tree it is never run with `sudo` by a tool.** `tests/run.sh` does not run it.
 
