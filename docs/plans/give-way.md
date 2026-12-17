@@ -344,6 +344,11 @@ leaves no file of its own behind. An older check reads `no-room` as an absent re
   older rule would have kept the engine waiting for about three quarters of it. **It is installed as planned,** with 223 to spare for a start
   and 1,646 before a running engine steps aside. 223 is little: a busier evening than this one can make a start wait, so the same
   reading is taken there again in the first days of use, with the engine's own words in `auster status` beside it.
+  **What the Mac was doing** (owner, the same evening): "that included me installing and testing the 1launcher app but not launching a
+  game". So it may be more than an ordinary evening holds, how much more was not read, and it says nothing about a game.
+  **A game there is not measured.** GM5's first half was made on the development Mac, whose whole passed L by about 5,200 for a few
+  seconds before the engine was gone. The same on this Mac would be some 30,800 MiB in a Mac of 32 GB, so if games are to be
+  played there, GM5 is made there too, with work saved, before the household relies on it.
   **A sign that they may not do (2026-12-16):** on the development Mac, with no game open and the engine off, ordinary
   programs held 4,543 to 5,189 over half an hour, where on 2026-12-15 they had held as little as 2,081. A Mac with no room to spare
   by the sum starts its engine at 3,072 or less: at such a time it would not have started at all, and every device would
