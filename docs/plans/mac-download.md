@@ -375,12 +375,12 @@ TAB the sha256 of the sources it was built from (`tools/build-download --src`) T
 
 No program on a household's Mac reads it: a browser fetches the image, and Gatekeeper refuses a modified one (not a wholly
 different notarized one, which is why the gate checks the pin and the signer). The pin is for the gate, the guide and anyone
-who wants to compare (`shasum -a 256`). **Nothing keeps the attached file from being swapped after step 7's check:** whoever
+who wants to compare (`shasum -a 256`). **The pin does not keep the attached file from being swapped after step 7's check:** whoever
 holds the project's GitHub credential could put any developer's notarized image in its place, and only a household that compares
 would notice. GitHub's immutable releases close that (its documentation, read 2026-12-17): once such a release is published, its
 files cannot be changed or deleted, nor its tag moved, by anyone, while its text can still be edited; the five releases so far
-are not immutable and hold no file. It is a setting of the repo's, so it is the owner's to turn on before v0.2.0 is
-published (DL15).
+are not immutable and hold no file. It is a setting of the repo's, turned on 2026-12-17 on the owner's word (DL15), and it holds for
+releases published after that.
 
 **The image is kept** between its signing and each release in `~/Library/Developer/Auster/download/`, a new place outside the
 repo (a signed release file, not part of the tree), which needs the owner's yes and a line in `CLAUDE.md` before it is made
@@ -400,7 +400,7 @@ repo (a signed release file, not part of the tree), which needs the owner's yes 
   identity given. Without `--image` it fails, saying the image must be shown.
 - **Step 7, the release page:** the kept file, named `Auster.dmg` (the asset's name, and so its address, is the file's own;
   `gh`'s `#` sets only a label), is attached with `gh release create` to a draft, compared with the pin there, and only then published (a published file
-  cannot be replaced once DL15 is a yes; changed 2026-12-17, untried before v0.2.0). Then the published file is fetched with `curl` from
+  cannot be replaced, DL15; changed 2026-12-17, untried before v0.2.0). Then the published file is fetched with `curl` from
   `https://github.com/macaiport/auster/releases/download/vX.Y.Z/Auster.dmg` and its sha256 compared with the pin. Every
   release carries the image, the same bytes while what `--src` hashes has not changed, so that the guide's link, which names
   the version, always answers.
@@ -556,7 +556,7 @@ at the build and recorded, since the mutant runner builds only `door/`. By hand,
 ## 14. Exit criteria, phase, and going back
 
 1. DL1 to DL14 decided by the owner: done 2026-12-14, DL5 and DL13 by their own answers and the other twelve as
-   recommended (section 15). DL15 is open, and is decided before v0.2.0 is published.
+   recommended (section 15). DL15 decided and done 2026-12-17.
 2. This plan checked (`check it`), with a platform-facts lens for section 16 and the builder's lens, and its fold re-checked:
    done 2026-12-14 and 2026-12-17.
 3. ML1, ML3, ML4 and ML5 made and recorded in `docs/phase-4.md`; what they found is folded here, in the tables as well as the
@@ -617,7 +617,7 @@ here, the owner answering "All 3" to starting the build "taking the twelve decis
 | DL12 | The disk image's look | Plain: the app and the shortcut, no picture; the page shows the drag. A picture only if the ease check stops there |
 | DL13 | How the download is tried before the guide is launched | **Decided 2026-12-14: "After publish".** Item 4's second Mac is installed as `photos.md`'s VD7; the download's trial is after "publish" and before item 7, on that Mac after a full removal (section 12, step 9). No rehearsal file and no early tag |
 | DL14 | The app's version | The version of Auster whose release first carried that image (`0.2.0`), in `CFBundleShortVersionString` and `CFBundleVersion`, equal to the pin's, unchanged until what `--src` hashes changes |
-| DL15 | Whether GitHub keeps a published release's files from being changed | **Open** (2026-12-17). Recommended: yes, "immutable releases" turned on in the repo's settings before v0.2.0, the first release with a file. The file households download can then not be swapped by anyone, the project's own credential included. What it costs: a release published with a wrong file cannot be mended, only followed by the next version; step 7 of `docs/release.md` then attaches and compares before it publishes |
+| DL15 | Whether GitHub keeps a published release's files from being changed | **Decided 2026-12-17: "Yes, turn it on".** "Immutable releases" is on in the repo's settings since that day (off before it; read back as on after it), before v0.2.0, the first release with a file. The file households download can then not be swapped by anyone, the project's own credential included. What it costs: a release published with a wrong file cannot be mended, only followed by the next version; step 7 of `docs/release.md` then attaches and compares before it publishes |
 
 **The owner's steps, in plain words:**
 
@@ -732,7 +732,7 @@ changed:
   closed; the Desktop for an account with no administrator's password, in place of a folder that is not there; the eject at the end.
 - **The key** (sections 9 and 11, criterion 11): who may use it is looked at before each run, since the same key signs another
   download whose tool suggested Always Allow.
-- **The published file** (section 9, DL15): nothing keeps it from being swapped; the owner's to decide.
+- **The published file** (section 9, DL15): nothing kept it from being swapped. Decided and turned on the same day.
 - **Going back** had no form that could be built: `site/build --no-download`.
 - **The gate** took the pin's word for what the image was made from; it now compares the app in the image with the commit (T39aa).
 - **The notary's log** is read for an accepted image too; the pinned image's was read, and it notes nothing.

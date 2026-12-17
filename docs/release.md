@@ -169,19 +169,21 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
    ```
 
    The last two lines printed must be the same. If they differ, the draft's file is replaced (`gh release upload vX.Y.Z
-   ~/Library/Developer/Auster/download/Auster.dmg --clobber`) and compared again. Then it is published, and what the page gives is
-   fetched as a household's browser would fetch it, and compared in the same way:
+   ~/Library/Developer/Auster/download/Auster.dmg --clobber`) and compared again. GitHub then keeps a published release as it is,
+   the file and the tag (immutable releases, on since 2026-12-17: `docs/plans/mac-download.md`, DL15), so this is the last moment to
+   mend it. The first line below must print `true`, or it is not published. Then it is, the third line must print `true` as well, and
+   what the page gives is fetched as a household's browser would fetch it, and compared in the same way:
 
    ```bash
+   gh api repos/macaiport/auster/immutable-releases --jq .enabled
    gh release edit vX.Y.Z --draft=false
+   gh release view vX.Y.Z --json isImmutable --jq .isImmutable
    curl -fsSL https://github.com/macaiport/auster/releases/download/vX.Y.Z/Auster.dmg | shasum -a 256 | cut -c1-64
    git show vX.Y.Z:download/pin.tsv | cut -f 6
    ```
 
-   If they differ now, the file is taken off the page at once (`gh release delete-asset vX.Y.Z Auster.dmg`), and the kept one
-   attached again (`gh release upload`) and compared. With immutable releases turned on (`docs/plans/mac-download.md`, DL15: the
-   owner's to decide before v0.2.0) GitHub refuses both: the guide is then built with no download, and the next version carries
-   the image.
+   If they differ now, the file can be neither taken off the page nor replaced: the guide is built with no download
+   (`site/build --no-download`), and the next version carries the image.
 
 8. **After the move:** one installed Mac is looked at within the day (D3.9); after the first move, UL11 as well.
    On `main`, a new `## Unreleased` heading goes back on top for the next changes.
