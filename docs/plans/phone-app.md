@@ -12,7 +12,7 @@
 > link, the menu for attachments, an export, dark mode. Each button pressed once.
 > Deviations: a button back to the chat and words for a second code from another Mac (section 5); "Open in new tab" opens in the app's own
 > page (section 6); the tests call what a button does, not the button (section 11, "Cut for v0.2.0"). `phone/test`'s 17 tests pass on an
-> iPhone 17 and a 9th-generation iPad, and each of its 45 mutants was seen red. **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
+> iPhone 17 and a 9th-generation iPad, and each of its 45 mutants was seen red (since 2026-12-17, with `app-store.md`'s build: 30 tests and 99 mutants). **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
 >
 > **On the owner's iPhone and iPad (2026-12-12, iOS 27.2.1 and 26.7.2),** a release build signed with the owner's own Apple
 > account (section 10, stage 1), paired with the household's Mac as installed, which is older than section 8's changes. The camera read

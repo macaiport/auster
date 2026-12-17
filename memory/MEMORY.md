@@ -10,7 +10,8 @@ local memory for this project, which is never committed.
 - Stack (v0.1 plan): llama.cpp's `llama-server` as the engine; bash 3.2 and JavaScript for Automation on the
   household's Mac, nothing else installed; tests in `tests/run.sh` with mutants. US English spelling (2026-11-30)
 - Phase: v0.1.0 to v0.1.4 released (2026-12-02 to 12-06). Phase 4, the front door, is on `main`, unreleased: it will be
-  v0.2.0, which waits for the iPhone and iPad app (`phone/`, built 2026-12-10, in the simulator only).
+  v0.2.0. The iPhone and iPad app (`phone/`, built 2026-12-10) is on the owner's devices, signed by the LLC's team; its App Store
+  version is built in the simulator and its record made as "Auster AI" (2026-12-17, `docs/plans/app-store.md`), submitted after v0.2.0.
   Then a person's history kept on the Mac (SPEC, Next, 12; plan `docs/plans/history.md`, reviewed and every decision made
   2026-12-11, measurements and one check still before its build), then phase 3's coding recipe (context 32K to 128K decided) — see [SPEC.md](../SPEC.md)
 - Required from the first release: a built-in update, for Auster itself and for its models

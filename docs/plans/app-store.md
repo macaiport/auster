@@ -4,7 +4,7 @@
 > The findings and where each landed are under "Review corrections", near the foot. The builder-simulation lens ran
 > 2026-12-17, as the build itself (Review log, pass 3). The build was to come after v0.2.0 (owner, 2026-12-14: "Let's push toward the App Store then and avoid this
 > madriguera de conejo"; asked to plan it now, while v0.2.0 waits: "Yes please"). It is the addition that `phone-app.md`,
-> section 10, names, as a document of its own. Tracking: `SPEC.md`, "After v0.2.0, not before", first entry. Code is cited as
+> section 10, names, as a document of its own. Tracking: `SPEC.md`, the way to v0.2.0, item 8 (until 2026-12-17, "After v0.2.0, not before", first entry). Code is cited as
 > it stands at `ae3dade`, and the re-check read it at `9e669d1`. Apple's pages were read on 2026-12-14 and are listed under Sources; a claim marked **unverified**
 > was not read there.
 >
@@ -18,9 +18,9 @@
 > their reasons: "Accept all six"). AS11, AS16 and AS19 fall with AS20. Where a section below still builds the model's
 > name or its rename, that part is left out of 1.0. The rest of section 17 stays as recommended there until the owner says otherwise.
 
-> **🔧 As-built (2026-12-17): the code is built, in Apple's simulator only; nothing has gone to Apple.** Section 12's items 1 to 7 and the
+> **🔧 As-built (2026-12-17): the code is built, in Apple's simulator only; no build has gone to Apple.** The app's record is made, as "Auster AI" (AS5). Section 12's items 1 to 7 and the
 > pairing page's half of item 8 (`9fa82a9` to `a961d81`, and the commit that carries this header). Left: item 9 (the trust page's link, once the app is live), item 10 (`/privacy/`, with
-> v0.2.0's guide), the oldest iOS (section 13, step 4), and everything of the owner's in section 13. Deviations, each marked where it belongs:
+> v0.2.0's guide), the oldest iOS (section 13, step 4), and the rest of the owner's in section 13. Deviations, each marked where it belongs:
 > a device revoked before it is paired for someone else is asked too (section 5, the second row of its table); a code of another Mac
 > ends the old pairing at Go on, finished or not; the store's pictures are taken at both iPhone sizes; Apple's audit passes over more than the web view. **Verify against:** `phone/Auster/Settings.swift`, `Chat.swift`
 > (`forget`), `door/pair.js`, `door/routes.go` (`pair`), `phone/store`, `phone/test` (`newcode`, `another`, `buttons`, `audit`), T171, T176, T284.
