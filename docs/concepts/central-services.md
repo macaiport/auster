@@ -133,6 +133,11 @@ Proton publishes an API.
 
 ## 7. Open questions
 
+- **Named by the owner on 2026-12-17, not read here:** attested inference services that exist today (Tinfoil, Privatemode) and a
+  protocol for private access to models (OpenPCC), which the owner judges need broader adoption; helping them toward one
+  standard for private access to larger models, perhaps through the IETF, is one of the targets in `SPEC.md` ("The targets
+  beyond"). Each is read, and its claims checked, before a plan leans on it.
+
 - Whether Auster ever runs a central service, and which role first: a collector of figures, a way
   through to data centers, or neither while privacy-minded providers fill the second.
 - Which providers' terms allow one account to serve many households; which run an Oblivious HTTP

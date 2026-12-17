@@ -652,7 +652,9 @@ v0.2.0.
 7. One short session at the devices: the store's build on the owner's iPhone and iPad, the taps of section 5 counted, and
    the video, by section 4's rules.
 8. The owner fills in App Store Connect and submits, choosing to release by hand.
-9. Review. A rejection is answered in App Store Connect first; what it asks is weighed as `CLAUDE.md` weighs a gate.
+9. Review. **Apple's holiday week:** in 2024 Apple kept taking submissions but warned that reviews from December 20 to 26 could
+   take longer (as reported by MacRumors, 2024-12-02); no notice for 2026 was found on 2026-12-17, so a submission that week may
+   wait (**unverified** for 2026). A rejection is answered in App Store Connect first; what it asks is weighed as `CLAUDE.md` weighs a gate.
 10. Approved: the owner releases the app; the store's page is seen to load. Then the trust page's link and Phones and iPads'
     link are merged and go out in **the next release of Auster,** on the owner's word, with the site uploaded from it.
 11. **The ease check, whole** (section 16, criterion 10; `phone-app.md`, section 12, criterion 5), on a Mac with that release. Until it

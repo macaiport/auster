@@ -1,6 +1,6 @@
 # Contributing
 
-Auster is at the planning stage and is mostly one person's working notes. Corrections are welcome,
+Auster is an alpha, in daily use in one household, and much of the repository is one person's working notes. Corrections are welcome,
 especially:
 
 - **A fact that is wrong or out of date.** Model sizes, licenses, access rules and engine behavior in

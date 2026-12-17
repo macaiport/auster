@@ -99,7 +99,7 @@ plan's older nevers are weighed against this when the plan is next checked.
 ## Conventions
 - `.claude/`, `CLAUDE.local.md` and `private/` are never tracked. Personal rules sync into
   `.claude/rules/` on session start; notes about accounts go in `CLAUDE.local.md`.
-- **Internal notes live in `private/`:** funding, naming, the original concept note, and a bundle of
+- **Internal notes live in `private/`:** funding, naming, the roadmap with its dates (`private/roadmap.md`), the original concept note, and a bundle of
   the history from before it was restarted. Nothing from there goes into a tracked file, and tracked
   files do not name the owner's other projects. `private/` exists only on the Studio.
 - Tracking: SPEC.md build-status table is the roadmap; discrete work items go in GitHub Issues on
