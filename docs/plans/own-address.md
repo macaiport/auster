@@ -110,7 +110,7 @@ plan makes the address a thing that does not move, so that until then nothing is
 | OM1 | A background job of this kind announces a name of its own, on macOS 27.3 | **2026-12-16:** registered 0.7 s after it started, with no refusal; looked up on the same Mac, and asked of it over its network address, it gave the right address. No window of macOS's was looked for |
 | OM2 | A second claim on the same name | **The same day, on one Mac with two addresses:** `Name in use, please choose another`, and the first claim stood |
 | OM3 | How soon the name is gone when the job ends | **5 s or less** |
-| OM4 | A real phone or tablet finds it | To be done: one link opened on the owner's phone |
+| OM4 | A real phone or tablet finds it | **2026-12-16, 19:18:** the owner's iPhone, on the home Wi-Fi and not in Safari, opened the trust page's port by the new name and got the front door's "Refused.", its answer to a name that isn't its own |
 | OM5 | What the app is told when the name is not found, and when it is found and nothing answers | In the simulator, at the build |
 | OM6 | Two Macs claiming it; the Mac asleep and awake again; from cable to Wi-Fi and back, with a phone in use, timed | With the second Mac and a cable, on the day of item 4 |
 | OM7 | A name announced by a Mac on a cable is found by a phone on Wi-Fi | The same day. On 2026-12-16 the development Mac is on Wi-Fi, so OM4 does not show it |
@@ -144,7 +144,7 @@ other household.
 
 | | Question | Recommended |
 |---|---|---|
-| OA1 | Before the devices' session of 2026-12-18, or after it | **Before:** whatever is paired that day would otherwise pair again |
+| OA1 | Before the devices' session of 2026-12-18, or after it | **Decided (owner, 2026-12-16): "Yes before the install".** Whatever is paired that day would otherwise pair again. That holds for the address, the announcement, following the Mac's connection, and the words; OA4's question at the Mac may follow the session, before v0.2.0 |
 | OA2 | Auster's address | `auster-` and six random characters, never typed by anyone: the codes carry it |
 | OA3 | Whether a device says that the Mac has a new name | No: it shows the new one, and nothing has changed for the person |
 | OA4 | A new router | Asked at the Mac, with a button; never taken for home by itself, since a network that isn't home is a stranger's |
