@@ -43,6 +43,10 @@ files_for() { # root, numbers... -> test files
   for n in "$@"; do ls "$r"/tests/t"$n"-*.sh "$r"/tests/t0"$n"-*.sh 2>/dev/null; done   # t00 is T0
 }
 
+for n in "$@"; do   # a list passed as one word would otherwise run nothing of it, and end green
+  [ "$n" = --mutants ] || [ -n "$(files_for "$ROOT" "$n")" ] || { echo "no test file for [$n]" >&2; exit 2; }
+done
+
 if [ "${1:-}" = --mutants ]; then
   shift; red=0; other=0
   for m in "$ROOT"/tests/mutants/T*; do

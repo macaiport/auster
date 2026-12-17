@@ -62,6 +62,9 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Root cause:** zsh does not split an unquoted variable into words, and treats `$B:c` as `$B` with zsh's `:c`
   modifier.
 - **Prevention:** list paths literally (or `${=F}`), and write `${B}:path` around a colon.
+- **Again, 2026-12-17, and silent:** `tests/run.sh $L 39 145`, with `L` holding a hundred numbers, ran the ten named beside it and
+  ended green, since a number with no file was passed over. `run.sh` now refuses one ("no test file for [...]", exit 2). Count the
+  `== ` lines of a run before calling it green; `xargs tests/run.sh < list` splits as meant.
 
 ## Data
 
