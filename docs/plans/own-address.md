@@ -1,7 +1,7 @@
 # An address of Auster's own
 
-> **Status: drafted 2026-12-16, built the same day in a scratch copy and read by four lenses, all folded in (section 11); the fold
-> is to be read once more; nothing here is built in the repo.** `SPEC.md`, item 2d, on the way to v0.2.0. Asked for by
+> **Status: Triple-checked 2026-12-16 — build-ready with fixes, folded in** (a build in a scratch copy, four lenses, and a reader of the
+> fold; section 11). It is being built, from that copy. `SPEC.md`, item 2d, on the way to v0.2.0. Asked for by
 > the owner that day, after both Macs had been given new names in System Settings and the app on a phone had "failed to
 > connect": "Why would the prior convos be tied to the network name and not the user. We keep the name and we found a fault we
 > need to design for. The system needs to be able to handle a change like this in the wild and detect it an explain what's going
@@ -49,7 +49,7 @@ sentence alone, "… is busy" (`Model.called`), which takes the new name once th
 
 **The address**
 - **`door/name`**, two lines as `door/`'s other records have: `auster-record 1`, then `name`, a tab, the name without `.local`. Written
-  once by the installer with the rest of `door/` (`au_door_prepare`), from `tools/mint-id`. Since `door/` is left out of backups, a
+  once by the installer with the rest of `door/` (`au_door_prepare`), from six characters of what `tools/mint-id` gives. Since `door/` is left out of backups, a
   Mac restored from one gets a new address together with its new authority, and pairs again, as today.
 - **It does not join `AU_DOOR_FILES`:** a `door/` that isn't whole is deleted and made again, and with it the authority and every
   device. A whole `door/` without a readable `door/name` stops the install or update before anything is changed, and the words
@@ -66,7 +66,7 @@ sentence alone, "… is busy" (`Model.called`), which takes the new name once th
   once its check has passed.
 
 **The announcement**
-- It is Apple's `dns-sd -i <device> -P <the name> _auster._tcp local <https port> <name>.local <address>`, started by the front door's
+- It is Apple's `dns-sd -i <device> -P <name> _auster._tcp local <https port> <name>.local <address>`, started by the front door's
   program as its child once its listeners are open. `-i` keeps it to the network device the Mac is served on (`en0` or another), and
   counts only as the first argument. `home_address` gives that device with the address it chose, and the job hands it on. The
   service's own name is the address too, so that two Austers in one home do not claim one. `-P` always announces a service with
@@ -85,15 +85,17 @@ sentence alone, "… is busy" (`Model.called`), which takes the new name once th
 - **This changes FD2's "no Bonjour"** for an announcement only; the front door still looks nothing up.
 
 **Following the Mac**
-- **The program looks at the Mac's addresses every ten seconds.** When its own is gone at two looks in a row **and another port has a
-  private one**, it ends, and launchd starts the job again, which finds the Mac's address on the home network by the rule of today
-  (`home_address`). Only the ports the job would walk count, and the job hands their devices to the program: a virtual machine's
-  bridge, Internet Sharing's and a tunnel are no place to go. With no other address it stays: ending would only put the job
+- **The program looks at the Mac's addresses every ten seconds.** When its own is gone at two looks in a row **and a port the
+  job would walk, the same one or another, has a private address**, it ends, and launchd starts the job again, which finds the Mac's address on the home network by the rule of today
+  (`home_address`). The job hands the program the devices of every port it walks, with an address or
+  without (`--ports`), and the one it chose (`--device`): a virtual machine's bridge, Internet Sharing's and a tunnel are no place to go. With no other address it stays: ending would only put the job
   into its wait of 60 s while a router starts again. While its own address is there it stays too, so a cable plugged in
   beside Wi-Fi moves nothing, and an answer under way is not cut.
-- **A port that has just come up** can have an address before its route and router are known. So the job looks up to eight times,
-  a second apart, while any port with a private address has no router seen yet and none is the recorded one, whatever another
-  port shows.
+- **A port that has just come up** can have an address before its route and router are known. A port has **no router seen**
+  when it has a private address and the walk did not reach a router's hardware address. The job looks again, eight times at most and a second
+  apart, while there is such a port and no port shows the recorded router, whatever another port shows, and under `any` too, before
+  it takes the first address. After the eighth it is `other-router` if any router was seen, else `not-home`. With no private address at
+  all there is no wait.
 - **The engine is not moved:** it listens on `127.0.0.1`, and one that runs stays loaded. One that starts with no network waits and
   looks once a minute, as today.
 - **`S_ADDRESS`** ("has changed … `auster restart`") stays for a front door that did not follow. The check job compares with
@@ -101,10 +103,17 @@ sentence alone, "… is busy" (`Model.called`), which takes the new name once th
 
 **Another router**
 - `not-home`, as today, says that no network here is known. **`other-router`, a new code in `door/start`,** says that a router was seen and it
-  is not the recorded one. Nothing is served in either, since a Mac carried to a cafe must not serve there by itself.
-- On the change to `other-router` the door job has the check job look at once. It says the new-router sentence at that first look, whether
-  the engine answers or not, and once for both. **On a Mac with a battery** there is no look at once, and it is said at the second of
-  the check job's own looks in a row, so a few hours in a cafe say nothing. `S_NOT_HOME` stays for `not-home` and `no-network`.
+  is not the recorded one; under `any` it is never written. Each reader of the code (`au_door_start_read`, `au_door_why`, `auster open`, `auster status`
+  and the server check in `common/auster`; `door_code_read` in `common/auster-check`) knows it and `name`. Nothing is served in either, since a Mac carried to a cafe must not serve there by itself.
+- **On the change to `other-router` the door job has the check job look at once,** on every Mac. A start refused because the check job is
+  running is left: the next look says it.
+- **The check job says the new-router sentence by `door/start`'s code and not by its probe:** under the home rule, with `other-router` of
+  this boot and the server not stopped, before the probe's sentences, which that run then leaves out, `S_NOT_HOME` among them. So it
+  is said whether the engine answers or not, and during an update too. `told-probe` remembers it: `other-` and the
+  time it was first seen, then `other-router` once it is said; a look that finds another code sets it back to `-`.
+- **Without a battery it is said at the first look. With one** (`pmset -g batt` names `InternalBattery`, as `common/driver.sh` reads it), it is said
+  at the first look three hours or more after it was first seen: looks in a row can be minutes apart, when the Mac wakes. So a few hours in a cafe say nothing.
+- **`S_NOT_HOME`** stays for `not-home`, without its sentence on a new router, which is `other-router`'s now.
 - **The Auster app on the Mac asks** when it is opened at `other-router` (section 4 has the words), each time, until it is answered yes or
   the Mac is home. Yes records the router as `auster network` does, under its lock, after looking once more that it is still the one
   asked about; both jobs start by themselves. `No` is the default button. A closed window, an error and no answer are no.
@@ -130,7 +139,8 @@ no new screens, and no look-up of its own, which `phone-app.md` rules out so tha
 
 - **`in-use` and `failed`** are said in three places: a notification from the check job at its next run, once for each change; `auster
   status`; and an alert when Auster is opened on the Mac, before the page, since that is where the phone sends people. They are read only while
-  `door/start` says `serving`, the program `door/bound` names is running, and the address served is still the Mac's: during a
+  `door/start` says `serving`, the program `door/bound` names is running (its process alive, and its command the data root's `jobs/frontdoor`; the job removes
+  the record before each start), and the address served is still the Mac's: during a
   router's outage "restart this Mac" would be wrong.
 - `auster status`, `auster open` in Terminal and the check job give **one** way on from another router: open Auster on the Mac, or `auster network`.
 - **In the guide, with v0.2.0:** put both on one network; a renamed Mac needs nothing; and "Auster's address is a made-up name ending .local.
@@ -179,27 +189,28 @@ again, macOS and the front door claim one name: then its devices pair anew inste
 |---|---|---|
 | T269 | The installer writes `door/name` once; an update and a second run leave it; two installs differ; a whole `door/` without it is refused, by an update and by a second paste, and keeps its authority and devices | Made again at an update; made from the Mac's name; the folder made anew |
 | T270 | With another LocalHostName the door job starts with the same name, and the certificate's own name is `door/name`'s, also after that is written by hand; with no `door/name` the fault is said | Reads `scutil`; the certificate made again each time; never made again |
-| T271 | The stub answers as macOS 27.3's `dns-sd` does, its first lines among it. The arguments are `-i`, the device, `-P`, the name, the type, the port, the name and **the address served**. Its first lines alone, and nothing at all, are each `failed` after the limit, which tests shorten; a working one's silence is not. `yes` and then `in-use` is told; a `yes` starts the count again; the second asking comes 4 to 8 s after the first. TERM, INT, HUP and a listener that fails each end the child. A record that can't be written is logged, and it serves on. No `dns-sd` is `failed` | The child left behind, at each way out; no wait between starts; the words not read; its first lines taken for an answer; no limit; the first `in-use` told; the count never begun again; asked again after 50 s; no `-i`; `-i` after `-P`; another address; ended by the record; the service's line read for the address's |
-| T272 | Its address gone at two looks and another port there: it ends, and the job starts it at that port's address and device with the same name and certificate. Gone at one look, at two not in a row, with no other address, or with only a bridge's or a tunnel's: it stays. A second port gaining an address: it stays. The home port's router seen only at the eighth look, while another port shows another router: served at home. After a move the check job says nothing. The looks are told by the program's log and not by sleeping | One look enough; never; two looks ever; moved by a new port; ended with nowhere to go; a bridge counted; seven looks; another router believed at once; compared with the engine's address |
+| T271 | The stub answers as macOS 27.3's `dns-sd` does, its first lines among it. The arguments are `-i`, the device, `-P`, the name, the type, `local`, the port, the name with `.local` and **the address served**. Its first lines alone, and nothing at all, are each `failed` after the limit, which tests shorten; a working one's silence is not. `yes` and then `in-use` is told; a `yes` starts the count again; the second asking comes 4 to 8 s after the first. TERM, INT, HUP and a listener that fails each end the child. A record that can't be written is logged, and it serves on. No `dns-sd` is `failed` | The child left behind, at each way out; no wait between starts; the words not read; its first lines taken for an answer; no limit; the first `in-use` told; the count never begun again; asked again after 50 s; no `-i`; `-i` after `-P`; another address; ended by the record; the service's line read for the address's |
+| T272 | Its address gone at two looks and another port there: it ends, and the job starts it at that port's address and device with the same name and certificate; the same for another address on the same port. Gone at one look, at two not in a row, with no other address, or with only a bridge's or a tunnel's: it stays. A second port gaining an address: it stays. The home port's router seen only at the eighth look, while another port shows another router: served at home, under `any` too, with the trust page. After a move the check job says nothing. The looks are told by the program's log and not by sleeping | One look enough; never; two looks ever; the same port not counted; moved by a new port; ended with nowhere to go; a bridge counted; seven looks; another router believed at once; compared with the engine's address |
 | T273 | `auster status`, the check job's notification and the app's alert for `in-use` and `failed`, once and not every time; nothing while the front door doesn't serve, its program is gone, or its address has left the Mac; `--any`'s words name the announcement | Each sentence left out; said at every run; read when not serving; a program gone believed; `failed` said in an outage |
-| T274 | Another router: nothing is served; `door/start` says `other-router` before the check job is told; it says so at that look, with the engine up or down, once; with a battery at its second own look. The Mac's app asks; yes records the router under the lock and the server starts; `No`, a closed window, an error, another router by then, and an update under way record nothing. Under the rule `any` nothing is asked | Served before the answer; no answer taken for yes; the check job told first; said at the next look only; said at once with a battery; recorded without the lock |
+| T274 | Another router: nothing is served; `door/start` says `other-router` before the check job is told; it says so at that look, with the engine up or down and with no probe made, once, and `S_NOT_HOME` is not said after it; with a battery, a second look ten minutes on says nothing, one three hours on does, and a time at home between starts it again. The Mac's app asks; yes records the router under the lock and the server starts; `No`, a closed window, an error, another router by then, and an update under way record nothing. Under the rule `any` nothing is asked | Served before the answer; no answer taken for yes; the check job told first; said at the next look only; said at once with a battery; at any second look; twice, as the front door's and then the engine's; recorded without the lock |
 | `phone/test` | Every fault of the network gives the one new text; the scan's silence names a guest network; the app's source holds no look-up of its own (`getaddrinfo`, `CFHost`, `NWBrowser`, `NetService`) | The old text kept; a look-up added |
 
 Tests never run the real `dns-sd`. **Done when:** these are green with every mutant seen red, and the whole suite; the Mac is renamed
 in System Settings, and moved from Wi-Fi to a cable and back, with a paired phone in hand, and the phone goes on with its conversations there; the guide and `docs/api.md` say what is true: `site/pages/devices.html` and `use.html` change with v0.2.0's guide, since they are right for v0.1.4.
 
-**Going back:** an older door job passes over `door/name`, makes the certificate for the Mac's name with the same key, and serves there. Devices paired since lose it until the next update brings the address back. That is why it comes before the first
+**Going back:** an older door job passes over `door/name`, makes the certificate for the Mac's name with the same key, and serves there. Devices paired since lose it until the next update brings the address back. An older `auster` and check job take `other-router`, `name` and the new values in
+`_update/engine` for records that don't read, and say the general words, until the older door job's next start, within a minute, writes its own. That is why it comes before the first
 other household.
 
 ## 10. Decisions
 
 | | Question | Recommended |
 |---|---|---|
-| OA1 | Before the devices' session of 2026-12-18, or after it | **Decided (owner, 2026-12-16): "Yes before the install".** Whatever is paired that day would otherwise pair again. That holds for the address, the announcement, following the Mac's connection, and the words; OA4's question at the Mac may follow the session, before v0.2.0 |
+| OA1 | Before the devices' session of 2026-12-18, or after it | **Decided (owner, 2026-12-16): "Yes before the install".** Whatever is paired that day would otherwise pair again. OA4's question goes with it, since the notification sends people to it |
 | OA2 | Auster's address | `auster-` and six random characters, never typed by anyone: the codes carry it |
 | OA3 | Whether a device says that the Mac has a new name | No: nothing has changed for the person |
 | OA4 | A new router | Asked at the Mac, with a button; never taken for home by itself, since a network that isn't home is a stranger's |
-| OA5 | A portable Mac at a cafe | Said at the check job's second look in a row, some hours on, and asked whenever Auster is opened; a Mac without a battery says it at once |
+| OA5 | A portable Mac at a cafe | Said at a look three hours or more after the first, and asked whenever Auster is opened; a Mac without a battery says it at once |
 
 ## 11. Review corrections (a build in a scratch copy, 2026-12-16)
 
@@ -240,7 +251,12 @@ trial build. Every verdict was build-ready with fixes, and no path was found tha
 of the first fold). **Declined:** `Strict-Transport-Security`, which holds for every port of a name and so would close the plain page where a
 browser's first steps are, for a way in that the app replaces; an authority kept to the one name, since an older door job makes its
 certificate for the Mac's own; the engine's job looking eight times, since a minute's wait there is today's. **Known and left:**
-`auster pair` under way while the Mac moves shows a code with the old IP address, and is begun again.
+`auster pair` under way while the Mac moves shows a code with the old IP address, and is begun again; a network drive on a cable of its own costs a start away from home eight seconds; a port
+added to the Mac while the front door runs is followed from its next start; and under `any`, away from home, the app's words still
+speak of home.
+
+**The reader of the fold** (the same evening) found two blockers in its text, a new address on the same port left out, and a rule for the
+check job that its own order could not keep, and gave the rules of section 3 that stand there now.
 
 **Texts that change with the build:** `front-door.md` (FD2, FD4, the records of section 9a), `home-network.md` (2.3), `phone-app.md` (section 5's words, and
 section 6 on a new name), `docs/conventions.md`, `docs/api.md`.
@@ -252,6 +268,7 @@ section 6 on a new name), `docs/conventions.md`, `docs/api.md`.
 | 2026-12-16 | 0, the draft | none yet | written from the code; OM1 to OM3 measured | Opus 5.5 | Auster `096f5da` | drafted, not checked |
 | 2026-12-16 | 1a, a builder | the plan built whole in a scratch copy, its tests and mutants run | one agent; its three blockers checked in the code, folded the same evening; OM5 and OM8 measured | Opus 5.5 | Auster `885a49d` | build-ready with fixes, folded in section 11 |
 | 2026-12-16 | 1b, four lenses | correctness and architecture; security and network facts; words and ease; the test plan | four agents, each on its own; OM9 and OM10 measured at the fold; the choices among their corrections made at the fold | Fable; the fold Opus 5.5 | Auster `0f4bd0c` | build-ready with fixes, folded in section 11 |
+| 2026-12-16 | 1c, the fold read | one reader, as the builder would | one agent; its blockers checked in the code and folded | Fable; the fold Opus 5.5 | Auster `03c7430` | build-ready with fixes, folded in section 3 |
 
 Key paths: `common/auster-door`, `common/auster`, `common/auster-check`, `common/auster-engine`, `common/driver.sh`, `common/frontdoor.src`, `door/main.go`,
 `door/pages.go`, `door/routes.go`, `phone/Auster/Model.swift`, `tests/stubs/`, `site/pages/devices.html`, `docs/api.md`.
