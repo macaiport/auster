@@ -1,7 +1,7 @@
 # An address of Auster's own
 
 > **🔧 As-built (2026-12-16): built, with its tests, in `5c88ab2`; installed on the development Mac 2026-12-17** (section 8). Tracked by `SPEC.md`,
-> item 2d. Left: a phone paired before it seen to come back; OM6 and OM7, with the second Mac and a
+> item 2d. Left: OM6 and OM7, with the second Mac and a
 > phone (2026-12-18); the guide, with v0.2.0.
 > Deviations: **(1)** a front door whose `dns-sd` is missing says `failed`, as for one that does not answer, and never falls back
 > to another path; **(2)** the stub of `ps` in the tests answers with a process's own command, cut as macOS cuts it, since both readers of
@@ -198,7 +198,9 @@ again, macOS and the front door claim one name: then its devices pair anew inste
 one in the old record `builds/local-name`, from the first install: the front door's own last `door/start` already held the Mac's
 new name, which the devices don't know. Then, by tool: the server check passed at 77 tokens a second; the front door announced the
 old name and said `announced yes`; the network resolved it to this Mac; the new certificate carries that name alone, under the
-authority the devices hold, made 2026-12-09 and unchanged; and the five pairings were kept. A phone has not been seen yet.
+authority the devices hold, made 2026-12-09 and unchanged; and the five pairings were kept. **A quarter of an hour later an iPhone
+paired on 2026-12-14 came back by itself,** with no new pairing, and was answered at 76 tokens a second. Its page still had the settings it had
+kept since before 2026-12-15, so the phone's own store came through too.
 
 ## 9. Tests, and done when
 
