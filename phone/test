@@ -7,24 +7,31 @@
 #   phone/test --ipad ...         any of these on an iPad
 #   phone/test --look DIR         a picture of each screen in DIR: light, dark, and at the largest text
 #   phone/test --page MODEL       the app paired with the engine's own page and a real model, on the CPU, until it is told to end
+#   phone/test --pictures DIR [MODEL]   phone/store's: the pictures of the store's page, on a simulator of the store's size
 #   phone/test --mutants [NAME]   each mutant (phone/mutants/<test>-<letter>) applied to a copy of the app's source; its
 #                                 test must turn red
 #
 # The Mac's side is real: the committed front door (tests/door-helpers.sh, no launchd) and `auster pair`, in front of the
 # suite's stub engine. Everything is on 127.0.0.1: the test Mac's name is in no DNS, and a proxy (net.pl) leads there. The
-# simulated iPhone and iPad are its own, `Auster test iPhone` and `Auster test iPad`, made when missing; no other is touched.
+# simulated iPhone and iPad are its own, `Auster test iPhone` and `Auster test iPad`, made when missing, and for the store's
+# pictures `Auster store iPhone`, `Auster store iPhone, large` and `Auster store iPad`, deleted afterwards; no other is touched.
 set -u
 PHONE=$(cd "$(dirname "$0")" && pwd -P)
-export ROOT=${PHONE%/*} TESTS="${PHONE%/*}/tests"
+export ROOT=${AUSTER_ROOT:-${PHONE%/*}}; export TESTS="$ROOT/tests"   # AUSTER_ROOT: a mutant's copy of phone/ has no repo around it
 ID=local.auster.phonetest
 export DEVICE=${DEVICE:-iPhone}
 [ "${1:-}" != --ipad ] || { DEVICE=iPad; shift; }
 SIM="Auster test $DEVICE" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
 [ $DEVICE = iPhone ] || TYPE=com.apple.CoreSimulator.SimDeviceType.iPad-9th-generation
+case "${STORE:-}" in   # the store's sizes (phone/store)
+iPhone) SIM="Auster store iPhone" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro ;;
+iPhone-large) SIM="Auster store iPhone, large" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max ;;
+iPad) SIM="Auster store iPad" TYPE=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB ;;
+esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -65,7 +72,7 @@ app_kill() { xcrun simctl terminate "$UDID" $ID > /dev/null 2>&1; }
 tell() { printf '%s\n' "$2" > "$BOX/Documents/test/$1.t" && mv "$BOX/Documents/test/$1.t" "$BOX/Documents/test/$1"; }
 see() { tell code "$1"; }
 do_() { local n=0; while [ -e "$BOX/Documents/test/do" ] && [ $n -lt 25 ]; do n=$((n + 1)); sleep 0.1; done; tell do "$1"; }   # once the one before is done
-said() { grep -vE '^(sheet|profile|open|mail)	' "$BOX/Documents/test/said" 2> /dev/null | tail -n 1; }   # the screen
+said() { grep -vE '^(sheet|profile|open|mail|asked)	' "$BOX/Documents/test/said" 2> /dev/null | tail -n 1; }   # the screen
 noted() { grep "^$1	" "$BOX/Documents/test/said" 2> /dev/null | tail -n 1 | cut -f 2-; }   # sheet|profile|open|mail
 hush() { : > "$BOX/Documents/test/said"; }
 shows() { # SCREEN [SECONDS] -> 0 once the app's last screen is SCREEN
@@ -490,6 +497,108 @@ t_profile() {
   same "$(cut -f 1,2 "$BOX/Documents/test/said" | head -n 1 | tr '\t' ' ')" "sheet closed" "over nothing"
 }
 
+# The hand (AusterUITests/Hand.swift): it finds a button as VoiceOver names it and presses it, which no test way can tell of.
+hand_up() { # on the app as it stands
+  if [ ! -e "$B/ui/built" ]; then
+    xcodebuild build-for-testing -project "$PHONE/Auster.xcodeproj" -scheme Auster -configuration Test \
+      -destination 'generic/platform=iOS Simulator' -derivedDataPath "$B/ui" ARCHS=arm64 CODE_SIGN_IDENTITY=- > "$B/ui.log" 2>&1 ||
+      { grep -E 'error:' "$B/ui.log" | sort -u >&2; bad "the hand does not build"; done_; }
+    touch "$B/ui/built"
+  fi
+  HAND="$DW/hand"; mkdir "$HAND"
+  TEST_RUNNER_HAND="$HAND" TEST_RUNNER_APP_ID=$ID xcodebuild test-without-building -xctestrun "$(ls "$B"/ui/Build/Products/*.xctestrun)" \
+    -destination "id=$UDID" -derivedDataPath "$B/ui" -resultBundlePath "$DW/hand.xcresult" > "$DW/hand.out" 2>&1 &
+  UI=$!; disown $UI
+  wait_file "$HAND/answer" 1200 || { bad "the hand did not come: $(tail -n 5 "$DW/hand.out")"; done_; }
+}
+hand() { # ORDER [WHAT] -> its answer
+  local i
+  rm -f "$HAND/answer"; printf '%s\n' "$*" > "$HAND/order.t"; mv "$HAND/order.t" "$HAND/order"
+  for i in $(seq 600); do [ -s "$HAND/answer" ] && { cat "$HAND/answer"; return; }; sleep 0.1; done
+  echo "no answer in 60 s"
+}
+press() { local a; a=$(hand press "$1"); [ "$a" = ok ] || bad "$1${2:+, $2}: $a"; }
+big() { local s; s=$(hand size "$1"); set -- "$1" $s; [ "$2" = ok ] && [ "$3" -ge 44 ] && [ "$4" -ge 44 ] && ok "$1 is $3 by $4 points" || bad "$1 is too small to press: $s"; }
+opens() { # SCREEN SECTIONS: Settings on that screen
+  hush; big Settings; press Settings "$1"; note "Settings, $1" sheet "$2"; press Done "$1"; note "Done" sheet closed
+}
+
+t_buttons() { # each button there, by the name VoiceOver gives it, and wired to what it says
+  local f none="No Mac yet, Email support, Help, Privacy, About"
+  f=$(printf 'A%.0s' $(seq 43))
+  cat > "$ER/page" <<'P'
+<!doctype html><body><button id=later onclick="setTimeout(() => alert('Later.'), 1500)">x</button>
+P
+  xcrun simctl privacy "$UDID" grant camera $ID
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30; hand_up
+  big "About Auster"; do_ cameraRefused; shows noCamera; big "About Auster"; do_ scan; shows 'scan(Auster.Screen.Scan.first)'
+  press "About Auster"; note "About Auster, on the scan of a device with no Mac" sheet "$none"
+  press Help; note "Help" open https://auster.build/help/
+  press Privacy; note "Privacy" open https://auster.build/privacy/
+  hush; press "Email support"; sleep 1; case "$(noted open)" in mailto:support@auster.build\?*) ok "Email support" ;; *) bad "Email support opened [$(noted open)]" ;; esac
+  tell fail open; press "Email support"; note "with no mail app, the address" mail support@auster.build
+  case "$(hand text support@auster.build)" in "ok "*) ok "is on the screen" ;; *) bad "the address is not on the screen" ;; esac
+  echo none | xcrun simctl pbcopy "$UDID"; press "Copy the address"; sleep 1; same "$(xcrun simctl pbpaste "$UDID")" support@auster.build "and Copy copies it"
+  press Done; note "Done" sheet closed; same "$(hand names Settings)" "ok 0" "and nothing there is called Settings"
+  pair_start; see "$(link http)"; see2; shows 'chat(nil)' 20 || bad "it did not pair"; wait $PAIR
+  opens "over the chat" "$KEPT"
+  press Settings; note "opened again" sheet "$KEPT"; same "$(hand swipe)" ok "pulled down"; note "closes it too" sheet closed
+  sleep 1; hand key , > /dev/null; note "Command and comma opens it" sheet "$KEPT"; hand key . > /dev/null; note "and Command and full stop, which is Esc's other form, closes it" sheet closed   # XCTest's own Esc never reaches the app
+  do_ later; press Settings; sleep 3; same "$(hand names OK)" "ok 0" "the page's alert waits behind the sheet"
+  press Done; press OK; want "and is there once it is closed" 'chat(nil)'
+  press Settings; press "Scan a new code"; want "Scan a new code" 'scan(Auster.Screen.Scan.first)'
+  opens "on the camera" "$KEPT"
+  see "https://other-mac.local:$HP/pair#$(printf '0%.0s' $(seq 32)).$f"; shows question; press Cancel; want "Cancel" 'scan(Auster.Screen.Scan.first)'
+  press "Back to the chat"; want "Back to the chat" 'chat(nil)' 20
+  do_ scan; do_ cameraRefused; shows noCamera; opens "with no camera" "$KEPT"; press "Back to the chat"; shows 'chat(nil)' 20
+  tell fail "chat WebKitErrorDomain 105"; shows blocked; opens "when the Mac is blocked" "$KEPT"; press "Try again"; want "Try again" 'chat(nil)' 20
+  engine_down; app_open; shows starting 20; opens "as the Mac starts" "$KEPT"; engine_up; door_down; mac_again; shows 'chat(nil)' 20
+  network refuse; app_open; shows unreachable 30; opens "when the Mac can't be reached" "$KEPT"
+  press "Scan a new code"; want "Scan a new code, there too" 'scan(Auster.Screen.Scan.first)'; network ok; do_ backToChat; shows 'chat(nil)' 20
+  rm "$(devices)"; shows refused 15; opens "once the Mac refuses it" "$KEPT"; press "Scan the code"; want "Scan the code" 'scan(Auster.Screen.Scan.first)'
+  door_down; other_key; mac_again; do_ backToChat; shows otherKey 30; opens "with another key" "$KEPT"
+  hand_down
+}
+hand_down() { printf 'end\n' > "$HAND/order"; wait_gone "$UI"; UI=; }
+wait_gone() { local i; for i in $(seq 300); do kill -0 "$1" 2> /dev/null || return 0; sleep 0.1; done; kill "$1"; }
+
+t_labels() { # what the Mac sends is shown as it is: never a link, on one line, and whole to VoiceOver
+  local long; long=$(printf 'Grandmother %.0s' $(seq 16))tablet   # 198 characters
+  xcrun simctl privacy "$UDID" grant camera $ID
+  paired; hand_up
+  tell answer "whoami {\"account\":{\"id\":\"a\",\"label\":\"[x](https://example.com)\"},\"device\":{\"id\":\"d\",\"label\":\"$long\",\"kind\":\"*iPhone*\"},\"mac\":\"_Mac_\"}"
+  do_ settings; note "the model has them as they came" profile "[x](https://example.com)|$long|*iPhone*|_Mac_|"
+  shown() { local a; a=$(hand text "$1"); set -- "$1" "$2" $a; [ "$3 ${5:-}" = "ok 0" ] && [ "$4" -lt 90 ] && ok "$2" || bad "$2: $a"; }   # a row's height: two lines at the most
+  shown "Name, [x](https://example.com)" "the account's, with no link made of it"
+  shown "This $DEVICE, $long" "the device's, whole to VoiceOver, on one line under its name"
+  shown "Kind, *iPhone*" "the kind"; shown "Mac, _Mac_" "the Mac's"
+  hand_down
+}
+
+t_audit() { # Apple's accessibility audit, on every screen of the app's own
+  local mode long; LOOKS=1
+  audit() { same "$(hand "audit ${2:-}")" ok "$mode: $1"; }   # SCREEN [KINDS]: contrast, where the words are on a material; clipped, where a name is cut on purpose, or a long text goes on below the screen
+  mkdir -p "$DDATA/builds/$RECIPE"; BOOT=$(sysctl -n kern.bootsessionuuid); DOOR_MORE=(--boot "$BOOT" --mac "Kitchen iMac"); door_down; mac_again
+  xcrun simctl privacy "$UDID" grant camera $ID
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30; hand_up
+  for mode in light dark large; do
+    case $mode in dark) xcrun simctl ui "$UDID" appearance dark ;; *) xcrun simctl ui "$UDID" appearance light ;; esac
+    long=; case $mode in large) long=clipped; xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large ;; esac
+    [ $mode = light ] || { app_fresh; xcrun simctl privacy "$UDID" grant camera $ID; app_open; shows 'scan(Auster.Screen.Scan.first)' 30; }
+    audit "the scan" contrast; do_ settings; sleep 1; tell fail open; do_ email; sleep 1; audit "About Auster, with no mail app"; do_ done
+    pair_start; see "$(link http)"; see2; shows 'chat(nil)' 20; wait $PAIR; audit "the chat"
+    do_ settings; sleep 1; audit "Settings" clipped; do_ done
+    engine_down; shows 'chat(Optional(Auster.Screen.Notice.starting))' 15; audit "the chat with a line over it" contrast
+    app_open; shows starting 20; audit "starting" $long; game; shows busy 20; audit "busy" $long; rm "$DDATA/builds/$RECIPE/start"
+    engine_up; door_down; mac_again; shows 'chat(nil)' 20
+    do_ scan; shows 'scan(Auster.Screen.Scan.first)'; audit "the scan, with a Mac" contrast; do_ cameraRefused; shows noCamera; audit "no camera" $long; do_ backToChat; shows 'chat(nil)' 20
+    tell fail "chat WebKitErrorDomain 105"; shows blocked; audit "blocked" $long
+    network refuse; app_open; shows unreachable 30; audit "out of reach" $long; network ok; shows 'chat(nil)' 30
+    rm "$(devices)"; shows refused 15; audit "refused" $long; rm -f "$DOOR"/devices/*
+  done
+  hand_down
+}
+
 t_email() {
   local u
   DOOR_MORE=(--mac "Kitchen iMac"); door_down; mac_again
@@ -504,15 +613,38 @@ t_email() {
   do_ copyAddress; sleep 1; same "$(xcrun simctl pbpaste "$UDID")" support@auster.build "and Copy copies it"
 }
 
-t_page() { # the engine's own page, to be looked at
+model_up() { # the engine's own page and a real model
   local i
   engine_down
   printf '%s\n' '{"showMessageStats":false,"customJson":"{\"tools\":[]}","maxImageMPixels":1}' > "$DW/ui.json"   # as the household's (common/auster-engine)
   "$LLAMA" -m "$MODEL" --alias "Assistant" -c 8192 -np 1 --device none -ngl 0 --host 127.0.0.1 --port "$EPORT" --api-key-file "$DOOR/engine.keys" \
     --chat-template-file "$TEMPLATE" --offline --no-slots --ui-config-file "$DW/ui.json" > "$DW/llama.log" 2>&1 & EPID=$!; disown $EPID
   for i in $(seq 600); do curl -s "http://127.0.0.1:$EPORT/health" | grep -q '"ok"' && break; sleep 0.5; done
-  paired; ok "paired; it ends once this file is there: $B/end"
+}
+
+t_page() { # the engine's own page, to be looked at
+  model_up; paired; ok "paired; it ends once this file is there: $B/end"
   until [ -e "$B/end" ]; do sleep 1; done
+}
+
+t_shots() { # the store's pictures (phone/store): every name in them is made up here
+  local n
+  shot() { sleep 1.5; xcrun simctl io "$UDID" screenshot "$DW/shot.png" > /dev/null 2>&1 &&
+    sips -s format jpeg -s formatOptions best "$DW/shot.png" --out "$LOOK/$STORE-$1.jpg" > /dev/null && ok "$STORE-$1"; }   # a JPEG has no transparency
+  xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
+    --operatorName "" --batteryState charged --batteryLevel 100
+  xcrun simctl ui "$UDID" appearance light; xcrun simctl ui "$UDID" content_size large
+  DOOR_MORE=(--mac "Kitchen iMac"); door_down; mac_again; door_account Ann > /dev/null
+  [ -z "${MODEL:-}" ] || model_up
+  [ -n "${MODEL:-}" ] || echo '<!doctype html><meta name=viewport content="width=device-width"><body style="font: 20px system-ui; padding: 2em"><p>How do I keep bread fresh?<p>This page is the tests&#8217; own.<div class=cm-content contenteditable></div><button onclick="this.innerText = &quot;Send&quot;">Send</button>' > "$ER/page"
+  xcrun simctl privacy "$UDID" grant camera $ID
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30; shot 2-scan
+  paired Ann "Ann's $DEVICE"
+  tell ask "How do I keep bread fresh for a week? Answer in three short points."; n=0
+  until [ "$(noted asked)" = done ]; do n=$((n + 1)); [ $n -le 3000 ] || { bad "no answer in 10 minutes"; break; }; sleep 0.2; done
+  shot 1-chat
+  do_ settings; note "the profile is the made-up one" profile "Ann|Ann's $DEVICE|$DEVICE|Kitchen iMac|"; shot 3-settings; do_ done
+  xcrun simctl status_bar "$UDID" list > "$LOOK/.status_bar"
 }
 
 t_look() {
@@ -525,9 +657,10 @@ t_look() {
     case $mode in dark) xcrun simctl ui "$UDID" appearance dark ;; *) xcrun simctl ui "$UDID" appearance light ;; esac
     case $mode in large) xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large ;; esac
     app_fresh; app_open; shows 'scan(Auster.Screen.Scan.first)' 30; pic 01-scan
-    do_ cameraRefused; shows noCamera; pic 02-no-camera
+    do_ settings; pic 15-about; do_ done; sleep 1; do_ cameraRefused; shows noCamera; pic 02-no-camera
     do_ scan; pair_start; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; pic 03-got
     L=$(link https); see "$L"; shows 'chat(nil)' 20; wait $PAIR; pic 04-chat
+    do_ settings; pic 16-settings; tell fail open; do_ email; pic 17-no-mail-app; do_ done; sleep 1
     do_ scan; shows 'scan(Auster.Screen.Scan.first)'; pic 05-scan-again
     see "https://other-mac.local:$HP/pair#$(printf '0%.0s' $(seq 32)).$f"; shows question; pic 06-question
     do_ cancel; shows 'scan(Auster.Screen.Scan.first)'; see "$L"; shows pairing; pic 07-pairing
@@ -700,6 +833,110 @@ t_backup() {
   app_open; shows 'chat(nil)' 20; same "$(marked)" 1 "and still after opening again"
 }
 
+SYMBOLS="creationDate modificationDate fileModificationDate contentModificationDateKey creationDateKey getattrlist getattrlistbulk
+  fgetattrlist stat fstat fstatat lstat getattrlistat systemUptime mach_absolute_time volumeAvailableCapacityKey
+  volumeAvailableCapacityForImportantUsageKey volumeAvailableCapacityForOpportunisticUsageKey volumeTotalCapacityKey systemFreeSize
+  systemSize statfs statvfs fstatfs fstatvfs activeInputModes"   # what Apple asks a reason for, but for UserDefaults (NSPrivacyAccessedAPIType, read 2026-12-17)
+
+t_plist() { # what App Store Connect and the device read of the build households get
+  local n p w all="UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+  build "$SRC" Release "$B/release" || { bad "the release build fails"; return; }
+  n="$B/release/out/Release-iphonesimulator/Auster.app"
+  v() { plutil -extract "$1" "${2:-raw}" -o - "$p" 2> /dev/null; }
+  p="$n/Info.plist"
+  same "$(v ITSAppUsesNonExemptEncryption)" false "it says that it has no encryption of its own"
+  same "$(v CFBundleDisplayName)" Auster "its name"
+  same "$(v NSCameraUsageDescription)" "To read the codes on your Mac's screen, and to take a photo or video you add to a chat." "why it asks for the camera"
+  same "$(v NSMicrophoneUsageDescription)" "For the sound of a video you take to add to a chat." "why it asks for the microphone"
+  v UILaunchScreen xml1 > /dev/null && ok "it has a launch screen" || bad "it has no launch screen"
+  o() { v "$1" json | tr -d '[]"' | tr ',' '\n' | sort | xargs; }
+  same "$(o "UISupportedInterfaceOrientations~iphone")" "$(echo $all | tr ' ' '\n' | sort | xargs)" "an iPhone's three ways up"
+  same "$(o "UISupportedInterfaceOrientations~ipad")" "$(echo $all UIInterfaceOrientationPortraitUpsideDown | tr ' ' '\n' | sort | xargs)" "an iPad's four"
+  p="$n/PrivacyInfo.xcprivacy"
+  same "$(v NSPrivacyTracking) $(v NSPrivacyTrackingDomains) $(v NSPrivacyCollectedDataTypes) $(v NSPrivacyAccessedAPITypes)" "false 0 0 1" "its privacy manifest: no tracking, nothing collected, one reason"
+  same "$(v NSPrivacyAccessedAPITypes.0.NSPrivacyAccessedAPIType) $(v NSPrivacyAccessedAPITypes.0.NSPrivacyAccessedAPITypeReasons json)" \
+    'NSPrivacyAccessedAPICategoryUserDefaults ["CA92.1"]' "for UserDefaults, its own settings"
+  w=$(grep -rnwE "$(echo $SYMBOLS | tr ' ' '|')" "$SRC/Auster" --include=*.swift)
+  same "$w" "" "and its source uses nothing else Apple asks a reason for"
+}
+
+t_archive() { # phone/store upload, with stand-ins for xcodebuild and Xcode's saved teams: nothing is signed or sent
+  local app="$DW/app" bin="$DW/bin" t
+  store_() { # ANSWER ARGUMENTS -> RC, what it said in $DW/out; xcodebuild's calls in $DW/calls
+    local a=$1; shift; : > "$DW/calls"; mkdir -p "$DW/tmp"
+    printf '%s\n' "$a" | PATH="$bin:$PATH" TMPDIR="$DW/tmp" FAKE="$DW" "$SRC/store" upload "$@" > "$DW/out" 2>&1; RC=$?
+    same "$(ls -A "$DW/tmp" | wc -l | tr -d ' ')" 0 "nothing is left on the disk"
+  }
+  calls() { cut -d' ' -f1 "$DW/calls" | xargs; }
+  refuses() { # WORDS WHY ARGUMENTS
+    local w=$1 why=$2; shift 2
+    store_ yes "$@"; grep -qF "$w" "$DW/out" && [ $RC != 0 ] && ! grep -q '^export' "$DW/calls" && ok "refused: $why" || bad "$why: exit $RC, [$(calls)], [$(cat "$DW/out")]"
+  }
+  known() { # TEAM NAME FREE ...: what Xcode has saved
+    local l=
+    while [ $# -ge 3 ]; do l="$l<dict><key>teamID</key><string>$1</string><key>teamName</key><string>$2</string><key>isFreeProvisioningTeam</key><$3/></dict>"; shift 3; done
+    printf '%s' "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>IDEProvisioningTeamByIdentifier</key><dict><key>x</key><array>$l</array></dict></dict></plist>" > "$DW/teams.plist"
+  }
+  mkdir "$bin"
+  printf '#!/bin/sh\ncat "$FAKE/teams.plist"\n' > "$bin/defaults"
+  cat > "$bin/xcodebuild" <<'S'
+#!/bin/bash
+for a in "$@"; do case $a in DEVELOPMENT_TEAM=*) team=${a#*=} ;; esac; done
+v() { while [ $# -gt 1 ]; do [ "$1" != "$k" ] || { echo "$2"; return; }; shift; done; }
+k=-archivePath; archive=$(v "$@")
+case " $* " in
+*" archive "*)
+  echo "archive $*" >> "$FAKE/calls"
+  mkdir -p "$archive/Products/Applications" && cp -R "$FAKE/app" "$archive/Products/Applications/Auster.app"
+  printf '<plist version="1.0"><dict><key>ApplicationProperties</key><dict><key>Team</key><string>%s</string></dict></dict></plist>' "$team" > "$archive/Info.plist" ;;
+*" -exportArchive "*)
+  echo "export $*" >> "$FAKE/calls"
+  k=-exportOptionsPlist; cp "$(v "$@")" "$FAKE/options.plist"; k=-exportPath; mkdir "$(v "$@")"; echo x > "$(v "$@")/x"
+  [ ! -e "$FAKE/fails" ] || { echo "error: the stand-in refuses"; exit 1; } ;;
+*) echo "other $*" >> "$FAKE/calls"; exit 1 ;;
+esac
+S
+  chmod +x "$bin"/*
+  build "$SRC" Release "$B/release" || { bad "the release build fails"; return; }
+  cp -R "$B/release/out/Release-iphonesimulator/Auster.app" "$app"
+  known PAID111111 "Example, LLC" false FREE111111 "A Person" true
+  store_ yes 1.0 1 --check; same "$RC $(calls)" "0 archive" "told to stop before sending, it archives, checks, and stops"
+  grep -q 'DEVELOPMENT_TEAM=PAID111111' "$DW/calls" && ok "with the paid team" || bad "the team is another: $(cat "$DW/calls")"
+  store_ no 1.0 1; same "$RC $(calls)" "1 archive" "without a yes nothing is sent"
+  store_ yes 1.0 1; same "$RC $(calls)" "0 archive export" "on a yes it is sent"
+  grep -q 'under the name of Example, LLC?' "$DW/out" && ok "having said under whose name" || bad "its question is [$(cat "$DW/out")]"
+  o() { plutil -extract "$1" raw -o - "$DW/options.plist"; }
+  same "$(o method) $(o destination) $(o teamID) $(o manageAppVersionAndBuildNumber)" "app-store-connect upload PAID111111 false" "to App Store Connect, its build number as it is"
+  touch "$DW/fails"; store_ yes 1.0 1; same "$RC" 1 "and says so when it is refused"; grep -q 'the stand-in refuses' "$DW/out" && ok "with Xcode's words" || bad "without Xcode's words"; rm "$DW/fails"
+  refuses "its version is [1.0], not [1.1]" "another version" 1.1 1
+  refuses "its build is [1], not [2]" "another build number" 1.0 2
+  TEAM=FREE111111 refuses "a personal team" "a personal team named" 1.0 1; same "$(calls)" "" "before anything is archived"
+  TEAM=PAID111111 store_ yes 1.0 1 --check; same "$RC" 0 "the paid team named"
+  known FREE111111 "A Person" true; refuses "no paid team" "a personal team alone" 1.0 1; same "$(calls)" "" "before anything is archived"
+  known PAID111111 "Example, LLC" false
+  plutil -replace CFBundleIdentifier -string local.auster.phonetest "$app/Info.plist"; refuses "the app's identifier" "another identifier" 1.0 1
+  plutil -replace CFBundleIdentifier -string local.auster.mobile "$app/Info.plist"
+  plutil -remove ITSAppUsesNonExemptEncryption "$app/Info.plist"; refuses "the encryption key" "no word about encryption" 1.0 1
+  plutil -insert ITSAppUsesNonExemptEncryption -bool false "$app/Info.plist"
+  mv "$app/PrivacyInfo.xcprivacy" "$DW/"; refuses "the privacy manifest" "no privacy manifest" 1.0 1; mv "$DW/PrivacyInfo.xcprivacy" "$app/"
+  cp "$APP/Auster" "$app/Auster"; [ ! -e "$APP/Auster.debug.dylib" ] || cp "$APP/Auster.debug.dylib" "$app/Auster"
+  refuses "a test way" "a build with a test way in it" 1.0 1
+}
+
+t_pictures() { # phone/store pictures, with the tests' own page
+  local d f n
+  AUSTER_ROOT="$ROOT" "$SRC/store" pictures "$DW/pics" --try > "$DW/out" 2>&1; same $? 0 "it takes them"
+  grep -E '^FAIL|is not as' "$DW/out"
+  n=$(ls "$DW/pics" | xargs); same "$n" "iPad-1-chat.jpg iPad-2-scan.jpg iPad-3-settings.jpg iPhone-1-chat.jpg iPhone-2-scan.jpg iPhone-3-settings.jpg iPhone-large-1-chat.jpg iPhone-large-2-scan.jpg iPhone-large-3-settings.jpg" "three for each size"
+  for d in iPhone:1206x2622 iPhone-large:1320x2868 iPad:2064x2752; do
+    f=$(for f in "$DW/pics/${d%:*}"-[1-9]*; do sips -g pixelWidth -g pixelHeight -g hasAlpha "$f" | awk '/:/ {print $2}' | xargs; done | sort -u)
+    same "$f" "$(echo "${d#*:}" | tr x ' ') no" "an ${d%:*}'s are ${d#*:}, with no transparency"
+  done
+  grep -q 'Time: 0*9:41' "$DW/pics/.status_bar" && grep -qi 'battery.*100' "$DW/pics/.status_bar" && ok "with the status bar Apple's own pictures have" ||
+    bad "the status bar is [$(cat "$DW/pics/.status_bar")]"
+  grep -q 'not for the store' "$DW/out" && ok "and it says that these are not for the store" || bad "it does not say what they are"
+}
+
 t_release() { # the build households get has none of the test's ways in
   local n
   build "$SRC" Release "$B/release" || { bad "the release build fails"; return; }
@@ -725,8 +962,9 @@ one() { # TEST, in a process of its own: B, APP, SRC and UDID are set
   cd "$TESTS" || exit 1
   . "$TESTS/lib.sh"
   DOOR_HOME=1 . "$TESTS/door-helpers.sh"
-  DNAME=Test-Mac.local PAIR= HOSTILE=
-  trap 'app_kill; [ -z "$PAIR" ] || kill $PAIR 2> /dev/null; [ -z "$HOSTILE" ] || kill $HOSTILE 2> /dev/null; proxy_down; door_cleanup' EXIT
+  [ -z "${MUTANT:-}" ] || bad() { printf 'FAIL  %s\n' "$1"; exit 1; }   # red once is red: the rest would only wait
+  DNAME=Test-Mac.local PAIR= HOSTILE= UI= LOOKS=
+  trap '[ -z "$LOOKS" ] || { xcrun simctl ui "$UDID" content_size large; xcrun simctl ui "$UDID" appearance light; }; [ -z "$UI" ] || kill $UI 2> /dev/null; app_kill; [ -z "$PAIR" ] || kill $PAIR 2> /dev/null; [ -z "$HOSTILE" ] || kill $HOSTILE 2> /dev/null; proxy_down; door_cleanup' EXIT
   door_fixture && engine_up && door_up && mac_records && proxy_up && app_fresh || { bad "the test Mac did not start"; done_; }
   "t_$1"
   done_
@@ -737,7 +975,7 @@ if [ "${1:-}" = --one ]; then one "$2"; fi
 export B UDID APP SRC
 B=$(mktemp -d "${TMPDIR:-/tmp}/auster-phone.XXXXXX")
 MINE=
-trap '[ -z "$MINE" ] || xcrun simctl shutdown "$UDID"; rm -rf "$B"' EXIT
+trap '[ -z "$MINE" ] || xcrun simctl shutdown "$UDID"; [ -z "${STORE:-}" ] || xcrun simctl delete "$UDID"; rm -rf "$B"' EXIT
 mkdir "$B/release"
 sim || exit 1
 
@@ -751,6 +989,7 @@ if [ "${1:-}" = --mutants ]; then
     f="$B/src/$(sed -n '1s/^# file: //p' "$m")"
     sed -E -i '' -f "$m" "$f"
     cmp -s "$f" "$PHONE/${f#"$B/src/"}" && { echo "NOT APPLIED  ${m##*/}"; bad=$((bad + 1)); continue; }
+    export AUSTER_ROOT=$ROOT MUTANT=1
     SRC="$B/src" APP="$B/m/out/Test-iphonesimulator/Auster.app"
     build "$B/src" Test "$B/m" || { echo "DOES NOT BUILD  ${m##*/}"; bad=$((bad + 1)); continue; }
     if /bin/bash "$PHONE/test" --one "$t" > "$B/mutant.out" 2>&1; then echo "SURVIVED  ${m##*/}: $(sed -n 2p "$m")"; bad=$((bad + 1))
@@ -761,6 +1000,7 @@ if [ "${1:-}" = --mutants ]; then
 fi
 
 [ "${1:-}" != --page ] || { export MODEL=${2:?a model file}; set -- page; }
+[ "${1:-}" != --pictures ] || { export LOOK=${2:?a folder for the pictures} MODEL=${3:-}; set -- shots; }
 [ "${1:-}" != --look ] || { export LOOK=${2:?a folder for the pictures}; mkdir -p "$LOOK"; LOOK=$(cd "$LOOK" && pwd -P); set -- look; }
 SRC=$PHONE APP="$B/out/Test-iphonesimulator/Auster.app"
 build "$PHONE" Test "$B" || exit 1

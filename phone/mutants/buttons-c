@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# the button with no name
+s/\.accessibilityLabel\("Settings"\)//

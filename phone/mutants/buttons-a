@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# Email support does nothing
+s/Button\(s\.rawValue\) \{ model\.email\(\) \}/Button(s.rawValue) {}/

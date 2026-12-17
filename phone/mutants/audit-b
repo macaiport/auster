@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# a button with nothing for VoiceOver to say
+s/\.accessibilityLabel\("Settings"\)/.accessibilityLabel("")/

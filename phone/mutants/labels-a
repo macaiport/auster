@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# the Mac's words taken for Markdown
+s/Text\(verbatim: value\)/Text(.init(value))/

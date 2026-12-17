@@ -6,8 +6,10 @@
 	objects = {
 		A50000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Auster.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A50000000000000000000002 = {isa = PBXFileSystemSynchronizedRootGroup; path = Auster; sourceTree = "<group>"; };
-		A50000000000000000000003 = {isa = PBXGroup; children = (A50000000000000000000002, A50000000000000000000004); sourceTree = "<group>"; };
-		A50000000000000000000004 = {isa = PBXGroup; children = (A50000000000000000000001); name = Products; sourceTree = "<group>"; };
+		A50000000000000000000018 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AusterUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A50000000000000000000019 = {isa = PBXFileSystemSynchronizedRootGroup; path = AusterUITests; sourceTree = "<group>"; };
+		A50000000000000000000003 = {isa = PBXGroup; children = (A50000000000000000000002, A50000000000000000000019, A50000000000000000000004); sourceTree = "<group>"; };
+		A50000000000000000000004 = {isa = PBXGroup; children = (A50000000000000000000001, A50000000000000000000018); name = Products; sourceTree = "<group>"; };
 		A50000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A50000000000000000000006 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A50000000000000000000017 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
@@ -23,6 +25,32 @@
 			productReference = A50000000000000000000001;
 			productType = "com.apple.product-type.application";
 		};
+		A50000000000000000000020 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A50000000000000000000021;
+			buildPhases = (A50000000000000000000022, A50000000000000000000023);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (A50000000000000000000019);
+			name = AusterUITests;
+			productName = AusterUITests;
+			productReference = A50000000000000000000018;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		A50000000000000000000022 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A50000000000000000000023 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A50000000000000000000021 = {isa = XCConfigurationList; buildConfigurations = (A50000000000000000000024); defaultConfigurationIsVisible = 0; defaultConfigurationName = Test; };
+		A50000000000000000000024 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = local.auster.phonetest.hand;
+				PRODUCT_NAME = AusterUITests;
+				SUPPORTED_PLATFORMS = iphonesimulator;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Test;
+		};
 		A50000000000000000000008 = {
 			isa = PBXProject;
 			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2720; };
@@ -35,7 +63,7 @@
 			productRefGroup = A50000000000000000000004;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (A50000000000000000000007);
+			targets = (A50000000000000000000007, A50000000000000000000020);
 		};
 		A50000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (A50000000000000000000011, A50000000000000000000012, A50000000000000000000013); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		A50000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (A50000000000000000000014, A50000000000000000000015, A50000000000000000000016); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };

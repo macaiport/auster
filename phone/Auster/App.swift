@@ -164,7 +164,7 @@ struct ScanScreen: View {
         marked(model.words.text).font(.title3)
         if !model.words.more.isEmpty { marked(model.words.more).font(.footnote) }
         Group {
-          if model.kept != nil { Button("Back to the chat") { model.backToChat() } } else { SettingsButton(model: model) }
+          if model.kept != nil { Button("Back to the chat") { model.backToChat() } } else { SettingsButton(model: model, bordered: true) }
         }
         .buttonStyle(.bordered).tint(.primary).padding(.top, 4)  // blue is hard to read on this grey
       }

@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# a long name over as many lines as it takes
+s/Text\(verbatim: value\)\.lineLimit\(1\)/Text(verbatim: value)/

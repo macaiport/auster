@@ -1,0 +1,3 @@
+# file: Auster/App.swift
+# words too pale to read
+s/\{ marked\(words\.text\) \}/{ marked(words.text).foregroundStyle(Color(white: 0.7)) }/

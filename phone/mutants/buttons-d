@@ -1,0 +1,3 @@
+# file: Auster/App.swift
+# the page's alert and the sheet both at once
+s/model\.alert != nil \&\& model\.settings == nil/model.alert != nil/

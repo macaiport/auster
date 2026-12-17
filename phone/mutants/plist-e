@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the time since the Mac's start read, which Apple asks a reason for
+s/^import UIKit$/&; private let since = ProcessInfo.processInfo.systemUptime/

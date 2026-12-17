@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# no Settings when the Mac can't be reached
+s/case \.noCamera, \.blocked, \.unreachable, /case .noCamera, .blocked, /; s/case \.opening, \.scan,/case .unreachable, .opening, .scan,/

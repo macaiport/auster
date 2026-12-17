@@ -1,0 +1,3 @@
+# file: Info.plist
+# the camera's old sentence, which leaves out the codes or the photos
+s/(NSCameraUsageDescription<\/key><string>)[^<]*/\1To read the codes on your Mac's screen./

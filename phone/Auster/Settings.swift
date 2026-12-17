@@ -94,15 +94,17 @@ extension Model {
 // At the top of every screen of the app's own but the scan of a device with no Mac, which says in words what it opens.
 struct SettingsButton: View {
   let model: Model
+  var bordered = false  // a border adds its own 14 points to the height
 
   var body: some View {
     if model.kept == nil {
-      Button { model.openSettings() } label: { Text("About Auster").frame(minHeight: 44) }
+      Button { model.openSettings() } label: { Text("About Auster").frame(minHeight: bordered ? 30 : 44).contentShape(.rect) }
     } else {
       Button { model.openSettings() } label: {
         Image(systemName: "gearshape").font(.title3).frame(width: 44, height: 44).contentShape(.rect)
       }
       .accessibilityLabel("Settings").keyboardShortcut(",")
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityShowsLargeContentViewer()  // a bar's button keeps its size, as iOS's do
     }
   }
 }
