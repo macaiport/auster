@@ -140,6 +140,8 @@ plan makes the address a thing that does not move, so that until then nothing is
 | OM6 | How long a device is cut off, in practice; two Macs claiming it; the Mac asleep and awake again; from cable to Wi-Fi and back, with a phone in use, timed | With the second Mac and a cable, on the day of item 4 |
 | OM7 | A name announced by a Mac on a cable is found by a phone on Wi-Fi | The same day. On 2026-12-16 the development Mac is on Wi-Fi, so OM4 does not show it |
 | OM8 | Whether an announcement can be kept to one network port | **2026-12-16, on the development Mac:** `dns-sd -i <port> -P …` registered in 0.7 s and resolved to the right address; it is a documented option (`dns-sd -H`). That a second network hears nothing was not seen, with none at hand |
+| OM9 | Whether macOS asks about, or refuses, an announcement started by a program signed as the front door is. Apple's TN3179 says that a launch agent needs the local network permission for it, and Apple's own tools, which OM1 ran through, may be let off | **2026-12-16, on the development Mac:** a program of Go, signed by its linker alone, started by launchd through `/bin/bash` as the front door's job is, started `dns-sd`. Registered in 0.7 s, heard on the network, no window of macOS's and no entry in its record of these permissions; the same with the program built anew. Killed outright, it left no `dns-sd` behind. One Mac, which has developer tools on it: the second Mac's install shows it on another |
+| OM10 | What devices are told when the name ends | **The same run:** its records last 240 s, and no word of its end was heard in the 10 s after. So a device that missed the new address can look for the old one for up to four minutes |
 
 ## 8. The development Mac's own devices
 
