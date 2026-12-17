@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the download says nothing until it ends
+/^  au_fetch_far "\$pid"/d

@@ -18,7 +18,8 @@
 #   3. Auster.app and a link to /Applications in a folder, made into Auster.dmg (UDZO, volume Auster);
 #   4. the image signed, with the identifier local.auster.app.dmg and a secure timestamp;
 #   5. the image moved to the kept folder's waiting/, submitted to Apple's notary, and the answer asked for every half
-#      minute for up to an hour, a question that gets no answer being asked again: a refusal prints the notary's log;
+#      minute for up to an hour, a question that gets no answer being asked again; the notary's log is printed either
+#      way, since an image it accepts may still have something noted in it;
 #   6. the ticket stapled to the image;
 #   7. checked with macOS's own tools: the image mounted read-only, the app in it verified (codesign --verify --strict),
 #      its link to /Applications there, and unmounted; the image's ticket (stapler validate) and Gatekeeper's answer (spctl);
@@ -121,7 +122,10 @@ for ((asked = 1; ; asked++)); do
   xcrun notarytool info "$id" --keychain-profile "$AUSTER_NOTARY_PROFILE" --output-format json > "$T/notary.json" 2> "$T/notary.err" &&
     status=$(answer status)
   case "$status" in
-    Accepted) break ;;
+    Accepted)
+      say "accepted. The notary's log, whose issues are to be null:"
+      xcrun notarytool log "$id" --keychain-profile "$AUSTER_NOTARY_PROFILE" || say "the log could not be read: xcrun notarytool log $id prints it"
+      break ;;
     Invalid|Rejected)
       say "the notary's log for submission $id:"
       xcrun notarytool log "$id" --keychain-profile "$AUSTER_NOTARY_PROFILE"

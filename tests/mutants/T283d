@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# a person with the downloaded app told to paste a line
+s/printf 'open Auster again'; else/printf 'paste the line again'; else/

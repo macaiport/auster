@@ -18,7 +18,7 @@
 # Mutants: tests/mutants/T262a (no runtime option), T262b (stapled after a refusal), T262c (a password as an argument),
 # T262d (a pin printed for an image not stapled), T262e (the pin written into the tree), T262f (no timestamp on the app),
 # T262g (--deep added), T262h (built from the working tree), T262i (the signer not compared), T262j (the image left mounted),
-# T262k (one question not answered ends the run), T262l (the signed image lost when it stops), T262m (another made while
+# T262o (the log of an accepted image not read), T262k (one question not answered ends the run), T262l (the signed image lost when it stops), T262m (another made while
 # one waits), T262n (sent again when resumed).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
@@ -97,6 +97,7 @@ hdiutil create -volname Auster -srcfolder T/image -format UDZO T/Auster.dmg
 codesign --timestamp -s <identity> -i local.auster.app.dmg T/Auster.dmg
 xcrun notarytool submit W/Auster.dmg --keychain-profile <profile> --output-format json
 xcrun notarytool info $SUB-000000000001 --keychain-profile <profile> --output-format json
+xcrun notarytool log $SUB-000000000001 --keychain-profile <profile>
 xcrun stapler staple W/Auster.dmg
 hdiutil attach -nobrowse -readonly -mountpoint T/mnt W/Auster.dmg
 codesign --verify --strict T/mnt/Auster.app
@@ -105,6 +106,7 @@ hdiutil detach T/mnt
 xcrun stapler validate W/Auster.dmg
 spctl -a -t open --context context:primary-signature W/Auster.dmg
 codesign -dvv W/Auster.dmg" "  ...by these calls, in this order"
+grep -qF '"status":"Accepted","issues":null' "$W/err" && ok "  ...the notary's log printed, though it accepted the image" || bad "  ...the log not printed"
 same "$(ls -A "$K")" Auster.dmg "  ...the kept folder holds Auster.dmg alone"
 mkdir "$W/c2"; g archive "$C2" | tar -x -C "$W/c2"; cp "$W/c2/download/open.sh" "$W/open.sh"
 V=$(plutil -extract CFBundleShortVersionString raw -o - "$W/c2/download/Info.plist")

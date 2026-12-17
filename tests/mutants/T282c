@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the time left worked out from all that is there, what an earlier run fetched included
+s|/ (now - from)))) left|/ now))) left|

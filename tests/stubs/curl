@@ -13,6 +13,7 @@
 #             sleep:N       nothing for N seconds, then an empty reply (exit 52); --max-time cuts it
 #                           short with exit 28
 #             hang          nothing, ever, whatever --max-time says: only a kill ends it
+#             slow:N        the answer a 200 gives (206 to a resume), its body in N equal parts, a second apart
 #             A,B,C         the first call gets A, the second B, and so on; the last one repeats
 #   BODYFILE  a file, relative to STUB_CURL_DIR unless absolute, or - for an empty body
 #   HEADER    a response header, "Name: value". Three directives are not sent:
@@ -471,6 +472,14 @@ while :; do
         /bin/sleep "$maxtime"; finish 28 "Operation timed out after ${maxtime}000 milliseconds with 0 bytes received"
       fi
       /bin/sleep "$s"; finish 52 "Empty reply from server" ;;
+    slow:*)
+      n=${r_status#slow:}; [ "$off" -gt 0 ] && code=206 || code=200
+      total=$(file_size "$r_body"); each=$(( (total - off + n - 1) / n ))
+      for ((i = 0; i < n; i++)); do
+        [ "$i" = 0 ] || /bin/sleep 1
+        tail -c +$((off + i * each + 1)) "$r_body" | head -c "$each" > "$work/part"; emit "$work/part"
+      done
+      size=$((total - off)); finish 0 ;;
     exit:*)
       spec=${r_status#exit:}; ec=${spec%%:*}; bytes=
       case "$spec" in *:*) bytes=${spec#*:} ;; esac

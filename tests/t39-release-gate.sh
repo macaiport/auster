@@ -15,7 +15,7 @@
 # fetched; and the app households download (docs/plans/mac-download.md, section 9): no pin or one not of its form, a file
 # that goes into the app changed with the old pin, go vet or go test failing on its launcher, and its disk image not
 # shown, not a file, its signer not given, of another size or sha256, an app in it that fails codesign --verify, no
-# ticket, Gatekeeper refusing it, or another signer, with the image unmounted every time. It passes the good commit
+# ticket, Gatekeeper refusing it, another signer, or an app that is not the commit's, with the image unmounted every time. It passes the good commit
 # before it is tagged but for the tag alone, and after; it reads the commit, not the working tree. The publishers and
 # go.dev are the stub curl's routes: no request leaves the Mac. Go is a stand-in in the test's folder (AUSTER_GO_HOME),
 # never the development Mac's. The image is made here with the stubs of macOS's signing tools (tests/stubs/codesign,
@@ -31,7 +31,7 @@
 # not compared) and T39q (a vision part not asked of its publisher); and for questions 13 to 15, T39r (the pin's sources
 # not compared), T39s (a malformed pin taken), T39t (the launcher not vetted or tested), T39u (no image asked for), T39v
 # (its size and sha256 not compared), T39w (Gatekeeper's refusal passed over), T39x (its signer not compared), T39y (the
-# image left mounted) and T39z (a failed codesign --verify passed over).
+# image left mounted), T39z (a failed codesign --verify passed over) and T39aa (the app in it not compared with the commit's).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -140,7 +140,9 @@ export AUSTER_SIGN_IDENTITY="Developer ID Application"": Example Signer ($TEAM)"
 IMG="$FX/Auster.dmg" SRC=$("$S/tools/build-download" --src "$S")
 image() { # FILE [LAUNCHER] -> a disk image signed, notarized and stapled there, whose app's launcher holds LAUNCHER
   rm -rf "$FX/img" "$1"; mkdir -p "$FX/img/Auster.app/Contents/MacOS"
-  cp "$S/download/Info.plist" "$FX/img/Auster.app/Contents/Info.plist"; printf '%s\n' "${2:-a launcher}" > "$FX/img/Auster.app/Contents/MacOS/Auster"
+  cp "$S/download/Info.plist" "$FX/img/Auster.app/Contents/Info.plist"
+  mkdir "$FX/img/Auster.app/Contents/Resources"; cp "$S/download/open.sh" "$FX/img/Auster.app/Contents/Resources/open.sh"
+  printf '%s\n' "${2:-a launcher}" > "$FX/img/Auster.app/Contents/MacOS/Auster"
   ln -s /Applications "$FX/img/Applications"
   { codesign -f --timestamp -o runtime -s "$AUSTER_SIGN_IDENTITY" "$FX/img/Auster.app"
     hdiutil create -volname Auster -srcfolder "$FX/img" -format UDZO "$1"
@@ -331,8 +333,12 @@ spctl -a -t open --context context:primary-signature IMAGE
 codesign -dvv IMAGE" "  ...by these calls, in this order"
 variant eval 'printf "# edited after the image\n" >> "$S/download/open.sh"'
 gate v0.1.0 --first-release
-gives "1:download/pin.tsv: the image was made from sources with the sha256 $SRC, and the commit's are $("$S/tools/build-download" --src "$S") (tools/build-download --src): a new image is needed (docs/release.md)" \
+gives "1:download/pin.tsv: the image was made from sources with the sha256 $SRC, and the commit's are $("$S/tools/build-download" --src "$S") (tools/build-download --src): a new image is needed (docs/release.md)
+the disk image: its app's open.sh is not the commit's, whatever the pin says" \
   "a file that goes into the app changed with the old pin: fails"
+variant eval 'printf "# edited after the image\n" >> "$S/download/open.sh"; pin "$IMG" "$("$S/tools/build-download" --src "$S")" > "$S/download/pin.tsv"'
+gate v0.1.0 --first-release
+gives "1:the disk image: its app's open.sh is not the commit's, whatever the pin says" "  ...and with the pin's sources edited by hand in place of a new image: fails"
 variant eval 'printf "// edited after the image\n" >> "$S/download/launcher/main_test.go"'
 gate v0.1.0 --first-release; gives "0:$PASS v0.1.0 names $V, and release may move to it." "the launcher's test changed with the old pin: passes, since no file of the app changed"
 variant rm "$S/download/pin.tsv"

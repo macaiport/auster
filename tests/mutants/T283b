@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the lock kept while the person is waited for
+/^  au_say ""$/{n;/^  au_lock_release$/d;}

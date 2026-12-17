@@ -45,7 +45,7 @@ rm -rf "$STUB_CURL_DIR/requests"
 run_install $'no\nyes\nipad\n' "$IR"
 same "$RC" 5 "the part's download cut off at 500 bytes: exit 5"
 says "The model is already on this Mac, and still the file the registry names." "  ...the model not fetched again"
-says "The model's vision part's download stopped (it answered 200, then the connection was cut) at 500 bytes of 1,050 bytes. Pasting the line again resumes it." \
+says "The model's vision part's download stopped (it answered 200, then the connection was cut) at 500 bytes of 1,050 bytes. To resume it, paste the line again." \
   "  ...it says where it stopped"
 same "$(stat -f %z "$P" 2>/dev/null)" 500 "  ...the part kept in store/ for a resume"
 cdn 200 "$FX/models/standin-v.gguf"

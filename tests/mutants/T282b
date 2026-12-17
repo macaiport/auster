@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# a line at each look
+s/last=\$SECONDS every=600$/last=$SECONDS every=1/

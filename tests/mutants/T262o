@@ -1,0 +1,3 @@
+# file: tools/sign-download
+# what the notary noted about an image it accepted is not read
+/^      xcrun notarytool log "\$id".*|| say/d

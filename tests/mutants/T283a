@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the code is shown without waiting for the person
+/^  ( trap .exit 130. INT; au_ask "Take the phone/d

@@ -105,7 +105,8 @@
 #
 # Test variables: those of section C (AU_GPU_MIB, AU_RAM_BYTES, AU_DISK_FREE_BYTES, AU_DISK_TOTAL_BYTES,
 # which common/capability.js reads), and common/auster's: AU_TTY, the file a test answers the questions in;
-# AU_SCREEN, the file the QR code is drawn on; AU_SERVER_CHECK_SECS, the server check's limit.
+# AU_SCREEN, the file the QR code is drawn on; AU_SERVER_CHECK_SECS, the server check's limit. AU_FETCH_FAR_SECS, how soon
+# a model's download first says how far it is (au_fetch_far).
 set -u
 export LC_ALL=C
 AU_TREE=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
@@ -160,12 +161,17 @@ au_refuse() { # SENTENCE... -> exit 1, leaving nothing of this run
   exit 1
 }
 
+au_again() { # -> how an install is gone on with, in the words of the way it was begun: the downloaded app opened again, when
+  # one is in an Applications folder (docs/plans/mac-download.md, section 8), or the line pasted again
+  if au_app_downloaded "$HOME/Applications/Auster.app" || au_app_system; then printf 'open Auster again'; else printf 'paste the line again'; fi
+}
+
 au_stop() { # SENTENCE... -> exit 5: what is left is listed, and how to remove it
   local s
   for s in "$@"; do au_say "$s"; done
   au_candidate_stop
   au_left
-  au_say "Paste the installer line again to go on from here, or remove all of it with: \"$AU_DATA/bin/auster\" remove"
+  au_say "To go on from here, $(au_again), or remove all of it with: \"$AU_DATA/bin/auster\" remove"
   exit 5
 }
 
@@ -459,7 +465,7 @@ au_step4_measure() {
     au_fetch "$AU_ENGINE_HOST/$e_nb/$e_file" "$AU_RUN/engine.archive" "$e_size"; got=$?
     secs=$(( $(date +%s) - secs ))
     [ "$got" = 0 ] && [ "$AU_CODE" = 200 ] ||
-      au_refuse "The engine could not be fetched from GitHub ($(au_fetch_said "$got" "$AU_CODE")). Check the network, then paste the line again."
+      au_refuse "The engine could not be fetched from GitHub ($(au_fetch_said "$got" "$AU_CODE")). Check the network, then $(au_again)."
     [ "$(au_size "$AU_RUN/engine.archive")" = "$e_size" ] && [ "$(au_sha "$AU_RUN/engine.archive")" = "$e_sha" ] ||
       au_refuse "The engine GitHub sent is not the one the registry names (its size or sha256 differs), so nothing was installed."
     [ "$secs" -ge 1 ] || secs=1
@@ -491,7 +497,7 @@ au_home_network() { # -> AU_ADDR and AU_ROUTER, the home network (BD9, B4 step 5
   AU_ADDR= AU_ROUTER=
   if ! au_router_now; then
     case "$AU_NET_FAIL" in
-      no-address) au_refuse "This Mac has no network connection now. Auster serves only on the home network it is installed on: connect to it, then paste the line again." ;;
+      no-address) au_refuse "This Mac has no network connection now. Auster serves only on the home network it is installed on: connect to it, then $(au_again)." ;;
       no-private) au_refuse "This Mac's address on its Wi-Fi or wired network is not the kind a home router gives out (a private address). Auster serves only on a home network, so nothing was installed." ;;
       *) au_refuse "This Mac cannot see its router's hardware address, which Auster records to know the home network. Nothing was installed." ;;
     esac
@@ -801,12 +807,30 @@ au_publisher_said() { # FILE HOST -> AU_PUB_WHY in words, with no full stop: why
   esac
 }
 
+au_fetch_far() { # PID PART BYTES -> while curl PID fetches PART, how far it is, so that a wait of hours does not look like one
+  # that has stopped (docs/plans/mac-download.md, section 8): a line after the first minute (AU_FETCH_FAR_SECS in a test),
+  # then at each tenth of BYTES, or when ten minutes have passed without one. The time left is worked out from what this
+  # run fetched, not from what a run before it left. It looks often in the first seconds, when a small file ends, and
+  # then once a second
+  local pid=$1 part=$2 size=$3 t0=$SECONDS last=$SECONDS every=${AU_FETCH_FAR_SECS:-60} n=0 from now tenth
+  from=$(au_size "$part") || from=0
+  tenth=$((from * 10 / size))
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$n" -lt 20 ]; then n=$((n + 1)); sleep 0.1; continue; fi
+    sleep 1
+    now=$(au_size "$part") && [ "$now" -gt "$from" ] && [ "$now" -lt "$size" ] || continue
+    [ "$((now * 10 / size))" -gt "$tenth" ] && [ "$every" = 600 ] || [ $((SECONDS - last)) -ge "$every" ] || continue
+    tenth=$((now * 10 / size)) last=$SECONDS every=600
+    au_say "  $(au_bytes "$now") of $(au_bytes "$size") so far, $(au_duration $(((size - now) * (SECONDS - t0) / (now - from)))) left."
+  done
+}
+
 au_step7_model() { # [vision] -> the model: the publisher asked first, then fetched, resumable, and checked (B3 step 7).
   # With `vision`, the model's vision part the same way, from the report's fields 34 to 38 in place of 26 to 30, and in
   # the model's sentences "The model's vision part" for "The model" (docs/plans/photos.md, section 5); nothing for a
   # build that has none. A failure is au_fail's: exit 5 at an install; on an update, 1 and this recipe stopped. A
   # download cut short is kept for a resume
-  local sha size repo commit file url code pid got again="Pasting the line again resumes it." at=26 what="The model"
+  local sha size repo commit file url code pid got again="To resume it, $(au_again)." at=26 what="The model"
   local fetching
   [ "$AU_UPDATING" = 0 ] || again="Updating again (\`auster update\`, or pasting the line) resumes it."
   [ "$AU_REPAIRING" = 0 ] || again="Pasting the installer line again resumes it."   # a repair's way in (D3.6, "The words")
@@ -825,10 +849,12 @@ au_step7_model() { # [vision] -> the model: the publisher asked first, then fetc
   fetching="$file ($(au_bytes "$size"))"
   [ "$at" = 26 ] || fetching="the model's vision part, $fetching"
   au_say "Fetching $fetching..."
+  [ "$at" != 26 ] || au_say "This window says now and then how far it is. Keep it open; the Mac can be used meanwhile."
   curl -q --proto =https --proto-redir =https --tlsv1.2 -sS -L -C - --speed-limit 10240 --speed-time 120 \
     --max-filesize "$size" -o "$AU_DATA/store/$sha.part" -w '%{http_code}' "$url" > "$AU_RUN/code" 2>/dev/null &
   pid=$!
   if [ "$AU_AWAKE" = yes ]; then caffeinate -i -w "$pid" > /dev/null 2>&1 & fi
+  au_fetch_far "$pid" "$AU_DATA/store/$sha.part" "$size"
   wait "$pid"; got=$?
   code=$(cat "$AU_RUN/code" 2>/dev/null)
   if [ "$got" != 0 ] || { [ "$code" != 200 ] && [ "$code" != 206 ] && [ "$code" != 416 ]; }; then
@@ -841,6 +867,7 @@ au_step7_model() { # [vision] -> the model: the publisher asked first, then fetc
     au_fail "$what's download is $(au_bytes "${got:-0}"), not the $(au_bytes "$size") the registry names. $again"
     return 1
   fi
+  au_say "All of it has arrived. Checking it..."
   if [ "$(au_sha "$AU_DATA/store/$sha.part")" != "$sha" ]; then
     rm -f "$AU_DATA/store/$sha.part"
     au_fail "$what that arrived is not the file the registry names (its sha256 differs), so it was deleted."
@@ -1244,7 +1271,7 @@ au_step13_check() { # the server check (B3 step 13), through the front door: pas
     *)
       au_unanswered
       au_say "Its jobs stay loaded, so they keep trying; \`auster status\` says how their last starts went."
-      au_say "No device is paired yet, and the install is not finished: paste the line again to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
+      au_say "No device is paired yet, and the install is not finished: $(au_again) to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
       exit 4 ;;
   esac
 }
@@ -1254,11 +1281,15 @@ au_pair_end() { # -> the first device paired at the end of an install or of the 
   # new bin/auster's `pair`, for the household account, labelled with the install's answer (AU_DEVICE) when there is one,
   # run in this window after everything else is done and said. Control-C ends the pairing, not the run: this run waits
   # for it under an INT handler of its own (one ignored at entry could not be trapped by the child bash), and says how to
-  # pair later. Its exit code never changes the run's
+  # pair later. Its exit code never changes the run's. The codes work for half an hour and a download can take hours, so
+  # the person is waited for first, with the lock given back, since the run's own work is done (docs/plans/mac-download.md,
+  # section 8): Return, or no more answers to read, goes on. The wait is a subshell's, so that Control-C ends it at once
   au_say ""
+  au_lock_release
   trap 'AU_PAIRED_RC=130' INT
   AU_PAIRED_RC=0
-  /bin/bash "$AU_DATA/bin/auster" pair "" "${AU_DEVICE:--}" || AU_PAIRED_RC=$?
+  ( trap 'exit 130' INT; au_ask "Take the phone or iPad that comes first, then press Return here to see the code it scans." )
+  [ "$AU_PAIRED_RC" != 0 ] || /bin/bash "$AU_DATA/bin/auster" pair "" "${AU_DEVICE:--}" || AU_PAIRED_RC=$?
   trap 'exit 130' INT
   [ "$AU_PAIRED_RC" = 0 ] || au_say "No device was paired now. \`auster pair\`, in Terminal at this Mac, pairs one whenever you like."
 }
@@ -1266,8 +1297,8 @@ au_pair_end() { # -> the first device paired at the end of an install or of the 
 au_step_app() { # [update] -> the app's step (docs/plans/app.md, section 5; the header's paragraph): this tree's common/app/
   # copied into the data root's app/ (au_put, skipped when equal), then the app written in ~/Applications by au_app_put,
   # with KIND install at a first install and update otherwise; with a downloaded app (docs/plans/mac-download.md, section
-  # 5) au_app_put writes none and says what it removed, and this says nothing more. A failure says one sentence and the
-  # run goes on: the server is the same either way
+  # 5) au_app_put writes none and says what it removed, and this says only, at an install, what that app does from now on.
+  # A failure says one sentence and the run goes on: the server is the same either way
   local p kind=${1:-install}
   if ! au_mkdir "$AU_DATA/app"; then
     au_say "$AU_DATA/app could not be made, so \`auster app\` has no app to write."
@@ -1281,6 +1312,7 @@ au_step_app() { # [update] -> the app's step (docs/plans/app.md, section 5; the 
   case "$AU_APP:$kind" in
     written:*|replaced:install|same:install)
       au_say "An app named Auster is in the Applications folder of your home folder: double-clicked, it opens the chat page on this Mac." ;;
+    downloaded:install) au_say "On this Mac, the app Auster opens the chat page from now on: open it again when this is done." ;;
     replaced:update) au_say "The app Auster in the Applications folder of your home folder is replaced by this version's." ;;
   esac
 }
@@ -1773,7 +1805,7 @@ au_repair_end() { # -> after a repair passed over or failed (D3.6, "Order agains
   [ "$AU_PROGRAMS_CHANGE" = 0 ] ||
     au_say "Auster's own programs of $AU_VERSION are not put in place while a file of the build this Mac serves cannot be fetched again."
   if [ "$AU_HAD_STAMP" = 0 ]; then
-    au_say "The install is not finished: paste the line again to fetch it again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
+    au_say "The install is not finished: $(au_again) to fetch it again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
   elif [ "$AU_RP_GONE" = 1 ]; then
     s="Pasting the installer line again will not fetch it either."
     if [ -n "$(ls -A "$AU_DATA/builds/$AU_RP_RECIPE/kept" 2>/dev/null)" ]; then
@@ -2414,7 +2446,7 @@ au_update_check() { # B3 step 13 before step 15, on a run that changed nothing o
 
 au_update_unfinished() { # RECIPE -> after a server check that failed, what is not done and the way on (B3 step 13)
   if [ "$AU_HAD_STAMP" = 0 ]; then
-    au_say "No device is paired yet, and the install is not finished: paste the line again to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
+    au_say "No device is paired yet, and the install is not finished: $(au_again) to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
   elif [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ]; then
     au_say "\`auster rollback\` puts Auster's previous programs back, with no download; pasting the line again checks again."
   elif [ -n "$(ls -A "$AU_DATA/builds/$1/kept" 2>/dev/null)" ]; then

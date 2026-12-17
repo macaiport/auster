@@ -46,7 +46,7 @@ files_for() { # root, numbers... -> test files
 if [ "${1:-}" = --mutants ]; then
   shift; red=0; other=0
   for m in "$ROOT"/tests/mutants/T*; do
-    id=${m##*/}; num=${id#T}; num=${num%[a-z]}
+    id=${m##*/}; num=${id#T}; num=${num%%[a-z]*}
     if [ $# -gt 0 ]; then case " $* " in *" $num "*) ;; *) continue ;; esac; fi
     file=$(sed -n 's/^# file: //p' "$m" | head -1)
     copy="$WORK/m-$id"; mkdir "$copy"

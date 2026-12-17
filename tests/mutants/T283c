@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# Control-C at the wait goes on to the pairing
+s/^  \[ "\$AU_PAIRED_RC" != 0 \] || \(.*auster" pair\)/  \1/

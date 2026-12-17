@@ -54,8 +54,9 @@ signed and notarized by tools/sign-download, is FILE:
  14. the launcher  go vet and go test pass on download/launcher/, with the Go of question 12;
  15. the image     FILE is shown (without --image this fails), and AUSTER_SIGN_IDENTITY names who signs it, as
                    for tools/sign-download; its size and sha256 are the pin's; mounted read-only, the app in it
-                   passes codesign --verify --strict; the image passes xcrun stapler validate and spctl; and
-                   both are signed by that identity. It is unmounted afterwards.
+                   passes codesign --verify --strict and holds the commit's open.sh and Info.plist; the image
+                   passes xcrun stapler validate and spctl; and both are signed by that identity. It is
+                   unmounted afterwards.
 It first fetches origin: its branches, pruned, so that origin/release is what origin holds now; then its
 tags, never forced, so that a tag here naming another commit than origin's tag of that name fails the fetch.
 
@@ -354,6 +355,9 @@ download() {
   if hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$image" > /dev/null 2>&1; then
     out=$(codesign --verify --strict "$MNT/Auster.app" 2>&1) || fail "the disk image: the app in it fails codesign --verify --strict (${out##*$'\n'})"
     s=$(signer "$MNT/Auster.app"); [ "$s" = "$AUSTER_SIGN_IDENTITY" ] || fail "the disk image: the app in it is signed by [$s], not the identity given"
+    for t in open.sh:Resources/open.sh Info.plist:Info.plist; do
+      cmp -s "$X/download/${t%%:*}" "$MNT/Auster.app/Contents/${t#*:}" || fail "the disk image: its app's ${t%%:*} is not the commit's, whatever the pin says"
+    done
   else
     MNT= ; fail "the disk image: it could not be mounted"
   fi

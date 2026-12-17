@@ -1,0 +1,3 @@
+# file: tools/release-gate
+# question 15: an app that is not the commit's passes
+s/^      cmp -s "\$X\/download.*$/      :/
