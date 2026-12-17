@@ -93,6 +93,7 @@ final class Hand: XCTestCase {
           if let e, sheet.exists, e.frame.maxY > sheet.frame.maxY - 60 { return true }
         }
         if issue.auditType == .sufficientElementDescription, name.contains("@") { return true }  // the address
+        if issue.auditType == .elementDetection, sheet.exists { return true }  // words behind the sheet, which an iPad shows round it
         found.append("\(issue.compactDescription) [\(name)]")
         return true
       }
