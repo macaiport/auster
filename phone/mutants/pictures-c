@@ -1,0 +1,3 @@
+# file: test
+# the status bar as it is
+/simctl status_bar "\$UDID" override/d

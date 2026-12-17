@@ -15,6 +15,7 @@ PHONE=$(cd "$(dirname "$0")" && pwd -P)
 ID=local.auster.mobile
 W=$(mktemp -d "${TMPDIR:-/tmp}/auster-install.XXXXXX") || exit 1
 trap 'rm -rf "$W"' EXIT
+. "$PHONE/team.sh"
 
 devices() { # -> one line a device: identifier, udid, kind, name
   xcrun devicectl list devices --json-output "$W/devices.json" > /dev/null 2>&1 || return 1
@@ -25,19 +26,8 @@ for d in json.load(open(sys.argv[1]))["result"]["devices"]:
         print(d["identifier"], h["udid"], h["deviceType"], d["deviceProperties"]["name"], sep="\t")' "$W/devices.json"
 }
 
-teams() { # -> one line a team Xcode has saved: id, name, 1 for a personal team or 0
-  defaults export com.apple.dt.Xcode - 2> /dev/null | /usr/bin/python3 -I -c 'import plistlib, sys
-seen = set()
-for l in plistlib.loads(sys.stdin.buffer.read()).get("IDEProvisioningTeamByIdentifier", {}).values():
-    for t in l:
-        if t["teamID"] not in seen:
-            free = t.get("isFreeProvisioningTeam") or t.get("teamType") == "Personal Team"
-            seen.add(t["teamID"]); print(t["teamID"], t.get("teamName", ""), 1 if free else 0, sep="\t")'
-}
-
 devices > "$W/devices" || { echo "devicectl could not list the devices: is Xcode installed?" >&2; exit 1; }
-teams > "$W/all"
-awk -F'\t' '$3 == 0' "$W/all" > "$W/teams"
+teams_read
 if [ $# = 0 ]; then
   echo "Paired with this Mac:"; awk -F'\t' '{print "  " $4 " (" $3 "), " $1}' "$W/devices"
   [ -s "$W/devices" ] || echo "  none: connect one by cable once, and trust this Mac on it"
@@ -46,20 +36,7 @@ if [ $# = 0 ]; then
   exit 0
 fi
 
-if [ -n "${TEAM:-}" ]; then
-  case $TEAM in
-  [A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]) ;;
-  *) echo "TEAM=$TEAM is not a team id: ten capital letters and digits" >&2; exit 1 ;;
-  esac
-  awk -F'\t' -v t="$TEAM" '$1 == t && $3 == 1 {f = 1} END {exit !f}' "$W/all" &&
-    { echo "TEAM=$TEAM is a personal team, which never signs this app" >&2; exit 1; }
-else
-  case $(wc -l < "$W/teams" | tr -d ' ') in
-  0) echo "Xcode has saved no paid team: give TEAM=<its id>. A personal team never signs this app." >&2; exit 1 ;;
-  1) TEAM=$(cut -f1 "$W/teams") ;;
-  *) echo "more than one paid team: give TEAM=<id> (phone/install, alone, lists them)" >&2; exit 1 ;;
-  esac
-fi
+team || exit 1
 
 rc=0
 for want in "$@"; do

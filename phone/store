@@ -1,0 +1,90 @@
+#!/bin/bash
+# What App Store Connect is given (docs/plans/app-store.md, sections 12 to 14).
+#
+#   phone/store pictures DIR MODEL               the pictures of the store's page in DIR, taken in Apple's simulator at the
+#                                                sizes Apple asks for: the app paired with the engine's own page and this
+#                                                model, on the CPU, every name in them made up
+#   phone/store pictures DIR --try               the same with a page of the tests' own: to try this script, never for the store
+#   phone/store upload VERSION BUILD             the app archived, signed by the LLC's team, checked, and sent to App Store
+#                                                Connect once the owner has typed yes. Each is the owner's decision: it sends a
+#                                                build under the LLC's name, and the first makes the app's identifier permanent
+#   phone/store upload VERSION BUILD --check     all of it but the sending
+#
+# VERSION and BUILD are the project's (MARKETING_VERSION and CURRENT_PROJECT_VERSION, for Release): named here so that what
+# is sent is what was meant. The team is chosen as phone/install chooses it, TEAM=<its id> and all. The archive, the export
+# and their options name the team, so they are made in a folder of their own and deleted however this ends.
+set -u
+PHONE=$(cd "$(dirname "$0")" && pwd -P)
+ID=local.auster.mobile
+fail() { echo "$1" >&2; exit 1; }
+usage() { sed -n 's/^#   phone/phone/p' "$0" | sed 's/   *.*//' >&2; exit 2; }
+
+if [ "${1:-}" = pictures ] && [ $# = 3 ]; then
+  mkdir -p "$2" && DIR=$(cd "$2" && pwd -P) || exit 1
+  [ -z "$(ls "$DIR")" ] || fail "$2 is not empty"
+  if [ "$3" = --try ]; then model=; else [ -f "$3" ] || fail "$3: no such model file"; model=$3; fi
+  for s in iPhone iPhone-large iPad; do STORE=$s DEVICE=${s%-large} "$PHONE/test" --pictures "$DIR" ${model:+"$model"} || exit 1; done
+  bad=0
+  for f in "$DIR"/*; do
+    is=$(sips -g pixelWidth -g pixelHeight -g hasAlpha "$f" | awk '/:/ {printf "%s ", $2}')
+    # Apple's Screenshot specifications, read 2026-12-17: an iPhone of the medium size is asked for at the top of that page, and
+    # in its table one of the large size, so there are both
+    case "${f##*/} $is" in
+      iPhone-large-*" 1320 2868 no " | iPhone-large-*" 1290 2796 no " | iPhone-large-*" 1260 2736 no ") ;;
+      iPhone-[1-9]*" 1206 2622 no " | iPhone-[1-9]*" 1179 2556 no ") ;;
+      iPad-*" 2064 2752 no " | iPad-*" 2048 2732 no ") ;;
+      *) echo "${f##*/} is not as Apple takes it: width, height and transparency are $is" >&2; bad=1 ;;
+    esac
+  done
+  [ $bad = 0 ] || exit 1
+  ls "$DIR"
+  [ -n "$model" ] || echo "Taken with the tests' page: not for the store."
+  exit 0
+fi
+
+[ "${1:-}" = upload ] && { [ $# = 3 ] || [ "$#.${4:-}" = 4.--check ]; } || usage
+VERSION=$2 BUILD=$3
+W=$(mktemp -d "${TMPDIR:-/tmp}/auster-store.XXXXXX") || exit 1
+trap 'rm -rf "$W"' EXIT
+trap 'exit 130' INT TERM HUP
+. "$PHONE/team.sh"
+teams_read
+team || exit 1
+
+echo "Archiving Auster $VERSION ($BUILD)..."
+xcodebuild -project "$PHONE/Auster.xcodeproj" -scheme Auster -configuration Release -destination generic/platform=iOS \
+  -derivedDataPath "$W/build" -archivePath "$W/Auster.xcarchive" -allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM" \
+  archive > "$W/log" 2>&1 || { grep 'error:' "$W/log" | sort -u >&2; fail "The archive failed."; }
+
+app="$W/Auster.xcarchive/Products/Applications/Auster.app"
+of() { plutil -extract "$2" raw -o - "$1" 2> /dev/null; }   # FILE KEY
+is() { [ "$(of "$1" "$2")" = "$3" ] || fail "Not sent: $4 is [$(of "$1" "$2")], not [$3]."; }
+is "$app/Info.plist" CFBundleIdentifier $ID "the app's identifier"
+is "$app/Info.plist" CFBundleShortVersionString "$VERSION" "its version"
+is "$app/Info.plist" CFBundleVersion "$BUILD" "its build"
+is "$app/Info.plist" ITSAppUsesNonExemptEncryption false "the encryption key"
+is "$W/Auster.xcarchive/Info.plist" ApplicationProperties.Team "$TEAM" "the team that signed it"
+[ -n "$(of "$app/Info.plist" NSCameraUsageDescription)" ] || fail "Not sent: the camera has no sentence."
+is "$app/PrivacyInfo.xcprivacy" NSPrivacyTracking false "the privacy manifest's tracking"
+for w in httpCONNECTProxy TestWays; do
+  ! { nm "$app/Auster"; strings - "$app/Auster"; } 2> /dev/null | grep -q "$w" || fail "Not sent: the build holds a test way, $w."
+done
+echo "It is $ID $VERSION ($BUILD), signed by $TEAM, with its manifest and no test way."
+[ $# = 3 ] || exit 0
+
+printf 'Send it to App Store Connect, under the name of %s? Type yes: ' "$(awk -F'\t' -v t="$TEAM" '$1 == t {print $2}' "$W/all" | grep . || echo "$TEAM")"
+read -r a || a=
+[ "$a" = yes ] || fail "Not sent."
+cat > "$W/options.plist" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>method</key><string>app-store-connect</string>
+<key>destination</key><string>upload</string>
+<key>teamID</key><string>$TEAM</string>
+<key>manageAppVersionAndBuildNumber</key><false/>
+</dict></plist>
+P
+xcodebuild -exportArchive -archivePath "$W/Auster.xcarchive" -exportPath "$W/export" -exportOptionsPlist "$W/options.plist" \
+  -allowProvisioningUpdates > "$W/log" 2>&1 || { grep -i 'error' "$W/log" | sort -u >&2; fail "It was not sent, or App Store Connect refused it."; }
+echo "Sent. App Store Connect takes a while to process a build; what it thinks of it comes by email."

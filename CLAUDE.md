@@ -70,10 +70,13 @@ plan's older nevers are weighed against this when the plan is next checked.
   `tests/mutants/` to a copy of the source and requires its test to turn red.
 - **The phone app's tests:** `phone/test` runs them in Apple's simulator, on an iPhone it makes for itself; `phone/test
   --mutants` proves each can fail; `phone/test --look DIR` takes a picture of every screen; `phone/test --page MODEL` pairs the app
-  with the engine's own page, to be looked at. `--ipad` before any of them does it on an iPad. They need Xcode, so they are
+  with the engine's own page, to be looked at. `--ipad` before any of them does it on an iPad. Its `buttons`, `labels` and
+  `audit` press and read the app's own screens with XCUITest (`phone/AusterUITests`). They need Xcode, so they are
   apart from `tests/run.sh`. Run them when `phone/`, `door/` or `auster pair` changes. `phone/install DEVICE` puts the
   app, signed by the LLC's team, on a real iPhone or iPad paired with the Mac, which registers it; alone, it lists the
   devices and the team. It never signs with a personal team, and putting the app on a real device is the owner's yes.
+  `phone/store pictures DIR MODEL` takes the App Store's pictures, with a real model; `phone/store upload VERSION BUILD` sends a
+  build to App Store Connect, each time the owner's yes, and `--check` stops before sending (`docs/plans/app-store.md`).
 - **The Mac download:** `tools/build-download` builds the app from `download/` (no certificate); `tools/sign-download`
   signs, notarizes and pins its disk image, each real run the owner's yes at this Mac's own screen
   (`docs/plans/mac-download.md`, section 9, and `docs/release.md`). T257 to T262 test them.

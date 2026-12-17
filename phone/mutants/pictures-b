@@ -1,0 +1,3 @@
+# file: test
+# an iPad whose pictures Apple does not take
+s/SimDeviceType\.iPad-Pro-13-inch-M5-12GB/SimDeviceType.iPad-9th-generation/

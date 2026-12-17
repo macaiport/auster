@@ -1,0 +1,3 @@
+# file: store
+# the archive, the export and their options left on the disk
+/^trap .rm -rf/d

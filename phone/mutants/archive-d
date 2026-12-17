@@ -1,0 +1,3 @@
+# file: store
+# sent without a yes
+s/^\[ "\$a" = yes \].*/:/

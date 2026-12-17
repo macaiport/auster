@@ -1,0 +1,3 @@
+# file: store
+# a build with a test way in it is sent
+s/^for w in httpCONNECTProxy TestWays; do/for w in; do/

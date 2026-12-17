@@ -1,0 +1,3 @@
+# file: test
+# pictures with transparency
+s/sips -s format jpeg -s formatOptions best/sips -s format png/

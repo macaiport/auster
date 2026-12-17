@@ -1,0 +1,3 @@
+# file: test
+# an iPhone whose pictures Apple does not take
+s/SimDeviceType\.iPhone-17-Pro /SimDeviceType.iPhone-SE-3rd-generation /

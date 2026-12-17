@@ -1,0 +1,3 @@
+# file: team.sh
+# a personal team signs it
+s/'\$3 == 0'/'$3 >= 0'/
