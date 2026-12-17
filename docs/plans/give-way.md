@@ -347,8 +347,11 @@ leaves no file of its own behind. An older check reads `no-room` as an absent re
   **What the Mac was doing** (owner, the same evening): "that included me installing and testing the 1launcher app but not launching a
   game". So it may be more than an ordinary evening holds, how much more was not read, and it says nothing about a game.
   **A game there is not measured.** GM5's first half was made on the development Mac, whose whole passed L by about 5,200 for a few
-  seconds before the engine was gone. The same on this Mac would be some 30,800 MiB in a Mac of 32 GB, so if games are to be
-  played there, GM5 is made there too, with work saved, before the household relies on it.
+  seconds before the engine was gone. The same on this Mac would be some 30,800 MiB in a Mac of 32 GB. No game is
+  on it yet (owner, 2026-12-16: "none currently but i can install some later for testing"), so GM5 stays on the development Mac on
+  2026-12-18 and is made here as the first game is opened, with work saved, **before v0.2.0**: other households with a 32 GB Mac
+  will open games. If that Mac does not stay usable, the line at which the engine steps aside is chosen again for such Macs, or
+  the release says to stop Auster before a game there.
   **A sign that they may not do (2026-12-16):** on the development Mac, with no game open and the engine off, ordinary
   programs held 4,543 to 5,189 over half an hour, where on 2026-12-15 they had held as little as 2,081. A Mac with no room to spare
   by the sum starts its engine at 3,072 or less: at such a time it would not have started at all, and every device would
