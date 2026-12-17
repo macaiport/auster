@@ -75,6 +75,7 @@ cp "$DW/job.kept" "$J/auster-door"
 
 behaves in-use
 job
+ann_pid > /dev/null; sleep 1
 same "$(said)" no "another device has the name: the first refusal is not told"
 serves && ok "  ...and the front door serves" || bad "  ...and the front door does not serve"
 until_said in-use 90 && ok "  ...the second is: in-use" || bad "  ...door/bound says $(said) after $(ann_starts) claims"

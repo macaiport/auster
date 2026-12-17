@@ -10,6 +10,8 @@
 #   launchd              the job started again each time it ends, as launchd's KeepAlive does, with DW/net's settings
 #   job_end              ends it
 #   field KEY, arg OPTION, said   door/start's value, the program's argument, and door/bound's `announced`
+#   ann_starts, ann_pid  how often dns-sd was started, and the last one's pid, waited for: the program says it serves
+#                        before it starts dns-sd, so a test that looks at once may look too soon
 #   log_has TEXT [TENTHS]   waits for a line of the program's log that holds TEXT
 #   go_tests RE          the program's own tests whose names match RE, with the Go tools/build-frontdoor names; without it,
 #                        left to the release gate, which runs them all
@@ -90,5 +92,5 @@ field() { sed -n "s/^$1	//p" "$DOOR/start" 2> /dev/null; }
 arg() { awk -v o="$1" 'f { print; exit } $0 == o { f = 1 }' "$DW/fd-args" 2> /dev/null; }
 said() { sed -n 's/^announced	//p' "$DOOR/bound" 2> /dev/null; }
 until_said() { local n=0; while [ "$(said)" != "$1" ]; do n=$((n + 1)); [ "$n" -le "${2:-60}" ] || return 1; sleep 0.1; done; }   # WORD [TENTHS]
-ann_starts() { wc -l < "$A/starts" 2> /dev/null | tr -d ' '; }
-ann_pid() { tail -n 1 "$A/starts" 2> /dev/null | cut -d' ' -f2; }
+ann_starts() { [ -f "$A/starts" ] || { echo 0; return; }; wc -l < "$A/starts" | tr -d ' '; }
+ann_pid() { wait_file "$A/starts" 50; tail -n 1 "$A/starts" 2> /dev/null | cut -d' ' -f2; }

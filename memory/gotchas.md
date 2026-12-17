@@ -281,6 +281,12 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   Prevention: a mutant captures the command's start (`s/^\(codesign ...\) .../\1 /`) and stops before the option; an expected
   command line stands alone on its line, in a here-document; a made-up certificate's name is put together when the test runs.
   The scan is not loosened for a test's sake.
+- **A record that says "serving" is not a record that everything has started (2026-12-17).** T271 took the pid of the front
+  door's `dns-sd` as soon as `door/bound` was there. The program writes `door/bound` first and starts `dns-sd` after it, so
+  an empty pid was read by turns: five checks red in a full suite, and three runs of three when the file was run alone, where the
+  day before it had passed. The program was right. Prevention: a test waits for the thing it is about to read (`ann_pid`
+  waits for the stub's own record), not for the step before it; a count that may have no file yet says 0, so that a
+  loop's `[ ... -lt 3 ]` does not end on an empty word.
 
 ## Deployment
 
