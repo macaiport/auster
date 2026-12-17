@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# a door/ without its name is made anew, as any that is not whole
+s/^AU_DOOR_FILES="\(.*\) ports"$/AU_DOOR_FILES="\1 ports name"/

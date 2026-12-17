@@ -1,0 +1,53 @@
+#!/bin/bash
+# Stub dns-sd (docs/plans/own-address.md, sections 3 and 9): `dns-sd -i DEVICE -P NAME _auster._tcp local PORT NAME.local
+# ADDRESS`, as the front door starts it and in no other form, in the words of macOS 27.3's. The front door's program
+# gives it an empty environment but PATH, so a test that sets it passes its state folder as the hidden leading option
+# --stub-dir DIR, in a wrapper of the test's own. Nothing is announced.
+#
+# Its setting, DIR/behaviour (ok when absent), a line for each start, the last of them kept for every later one:
+#   ok       registers, and runs in silence until it is ended
+#   in-use   another device has the name: says so and exits 255
+#   yes-then-in-use   registers, and loses the name after half a second: says so and exits 255
+#   error    macOS refuses the record: says so and runs on, as dns-sd does
+#   exit     registers, then exits 0 after half a second
+#   header   says its first lines, which are no answer, and runs on
+#   service  its service is registered, and of the address it says nothing; runs on
+#   mute     says nothing at all, and runs on
+# What it records in DIR: starts, a line a start: the epoch, its pid, and its arguments.
+# It ends by itself some seconds after the program that started it has gone, so that no test leaves one.
+S=
+[ "${1:-}" != --stub-dir ] || { S=$2; shift 2; }
+[ "$#" = 9 ] && [ "$1" = -i ] && [[ $2 =~ ^[a-z][a-z0-9]{0,15}$ ]] && [ "$3 $5 $6" = '-P _auster._tcp local' ] &&
+  [[ $7 =~ ^[1-9][0-9]{0,4}$ ]] && [[ $4 =~ ^[A-Za-z0-9-]{1,63}$ ]] && [ "$8" = "$4.local" ] && [[ $9 =~ ^[0-9.]{7,15}$ ]] ||
+  { echo "stub dns-sd: not told how to answer: $*" >&2; exit 99; }
+b=ok
+if [ -n "$S" ]; then
+  printf '%s %s %s\n' "$(/bin/date +%s)" "$$" "$*" >> "$S/starts"
+  b=$(head -n 1 "$S/behaviour" 2> /dev/null); b=${b:-ok}
+  if [ "$(wc -l < "$S/behaviour" 2> /dev/null || echo 0)" -gt 1 ]; then
+    tail -n +2 "$S/behaviour" > "$S/behaviour.new" && mv "$S/behaviour.new" "$S/behaviour"
+  fi
+fi
+now() { /bin/date +%H:%M:%S.000; }
+says() { printf '%s  Got a reply for record %s: %s\n' "$(now)" "$1" "$2"; }
+service() { printf '%s  Got a reply for service %s._auster._tcp.local.: Name now registered and active\n' "$(now)" "$1"; }
+if [ "$b" != mute ]; then
+  echo "Using interface 12"
+  echo "Registering Service $4._auster._tcp.local host $8 port $7"
+  echo "DATE: ---Wed 16 Dec 2026---"
+  echo "$(now)  ...STARTING..."
+fi
+case "$b" in
+  ok|exit|yes-then-in-use)
+    says "$8" "Name now registered and active"
+    service "$4"
+    case "$b" in
+      exit) /bin/sleep 0.5; exit 0 ;;
+      yes-then-in-use) /bin/sleep 0.5; says "$8" "Name in use, please choose another"; exit 255 ;;
+    esac ;;
+  in-use) says "$8" "Name in use, please choose another"; exit 255 ;;
+  error) says "$8" "Error -65570" ;;
+  service) service "$4" ;;
+  header|mute) ;;
+esac
+while [ "$(/bin/ps -p $$ -o ppid= | tr -d ' ')" != 1 ]; do /bin/sleep 15; done

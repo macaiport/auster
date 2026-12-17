@@ -1,0 +1,3 @@
+# file: door/follow.go
+# asked again after 50 s
+s/soon: min(5\*time.Second, again)/soon: min(50*time.Second, again)/

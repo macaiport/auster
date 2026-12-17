@@ -37,9 +37,8 @@ cd "$W" || exit 1
 cmd_install
 newer_of hold same "$DATA/builds/$IR/hold"
 newer_of noted field "$DATA/_update/noted"
-newer_of local-name big "$DATA/builds/local-name"
 newer_of network same "$DATA/builds/network"
-for f in "$DATA/builds/$IR/hold" "$DATA/_update/noted" "$DATA/builds/local-name" "$DATA/builds/network"; do
+for f in "$DATA/builds/$IR/hold" "$DATA/_update/noted" "$DATA/builds/network"; do
   before=$(snapshot "$DATA")
   for c in stop start restart network 'network --any' 'network --home' update 'people 2' pair 'account add sam' 'device rename ipad tablet' 'device revoke ipad'; do
     auster $c

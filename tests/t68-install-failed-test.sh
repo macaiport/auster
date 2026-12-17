@@ -55,7 +55,7 @@ rm -rf "$STUB_CURL_DIR/requests"
 run_install $'no\nyes\nipad\n' "$IR"
 same "$RC" 0 "a second run: installed"
 same "$(grep -c '^  Q[0-9][0-9] PASS' "$W/out")" 12 "it tested again"
-same "$(requests | grep ' https://' | grep -v ' https://test-mac\.local:' | cut -d' ' -f2 | tr '\n' ' ')" "$API/heads/release $CODELOAD/$COMMIT " \
+same "$(requests | grep ' https://' | grep -vE ' https://auster-[a-z2-7]{6}\.local:' | cut -d' ' -f2 | tr '\n' ' ')" "$API/heads/release $CODELOAD/$COMMIT " \
   "it downloaded nothing again: not the model, not the engine (its other requests are the server check's, to the front door)"
 same "$(ls -A "$DATA/builds/$IR/failed")" "" "the build that passed left failed/"
 [ -f "$DATA/builds/$IR/serving" ] && ok "serving is written" || bad "no serving"

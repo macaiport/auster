@@ -12,6 +12,7 @@
 #   open      answers requests with no credential, or an unknown one, as a broken front door might
 #   nolisten  starts and never registers: every request is refused
 #   exit:N    starts and exits N at once
+# And STUB_ENGINE_DIR/door-announced: what it records of the announcement (yes when absent; no, in-use or failed).
 # What it records, under the state folder:
 #   door-starts/NNNN/  one folder per start: args (one a line), env (sorted; PWD, SHLVL and OLDPWD left out), pid,
 #                      stopped (epoch and signal, at exit)
@@ -39,7 +40,7 @@ while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || die "usage: $1 needs a value" 2
   case "$1" in
     --data) data=$2 ;; --name) name=$2 ;; --https) https=$2 ;; --trust) trust=$2 ;; --loopback) loop=$2 ;;
-    --engine) engine=$2 ;; --recipe) recipe=$2 ;; --bound) bound=$2 ;; --boot|--mac) ;;
+    --engine) engine=$2 ;; --recipe) recipe=$2 ;; --bound) bound=$2 ;; --boot|--mac|--announcer|--device|--again|--silence|--look|--ports) ;;
     *) die "usage: $1 is not an option" 2 ;;
   esac
   shift 2
@@ -104,7 +105,7 @@ if [ "$behaviour" != nolisten ]; then
     mv "$E/doors/.new-${p%%:*}" "$E/doors/${p%%:*}"
   done
   tp=-; [ "$trust" = none ] || tp=${trust##*:}
-  ( umask 077; printf 'auster-record 1\nhttps\t%s\ntrust\t%s\nloopback\t%s\npid\t%s\n' "$hp" "$tp" "$lp" "$$" > "$bound.new" ) && mv -f "$bound.new" "$bound"
+  ( umask 077; printf 'auster-record 1\nhttps\t%s\ntrust\t%s\nloopback\t%s\npid\t%s\nannounced\t%s\n' "$hp" "$tp" "$lp" "$$" "$(cat "$E/door-announced" 2> /dev/null || echo yes)" > "$bound.new" ) && mv -f "$bound.new" "$bound"
 fi
 
 while :; do /bin/sleep 60 & sleeper=$!; wait "$sleeper"; done

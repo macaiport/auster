@@ -12,7 +12,7 @@
 # stops when they differ, so that no test runs a front door built from other sources.
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
-DENY="timeout jq git brew base32"   # and every python3*
+DENY="timeout jq git brew base32 dns-sd"   # and every python3*; dns-sd is the stub's alone
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/auster-tests.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 src_now=$("$ROOT/tools/build-frontdoor" --src "$ROOT") src_built=$(cat "$ROOT/common/frontdoor.src" 2> /dev/null)

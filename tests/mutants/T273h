@@ -1,0 +1,3 @@
+# file: common/auster-check
+# said while the address has left the Mac, as in a router's outage
+s/^if \[ -n "\$was" \] \&\& \[ "\$still" = yes \] \&\& door_said_read; then/if [ -n "$was" ] \&\& door_said_read; then/

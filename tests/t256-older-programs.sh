@@ -64,6 +64,9 @@ rm -rf "$DATA/keys"
 n0=$(starts)
 engine_job; engine_wait
 same "$EJ_CODE" engine-hash "the new programs back: the engine job says engine-hash"
+for i in 1 2 3 4 5 6 7 8 9 10; do   # the job writes its record, which engine_wait sees, a moment before its words
+  grep -qF engine-hash: "$W/engine-job.out" && break; sleep 0.3
+done
 grep -qF "engine-hash: the model's vision part is missing." "$W/engine-job.out" && ok "  ...for the missing part" ||
   bad "  ...its words: $(cat "$W/engine-job.out")"
 same "$(starts)" "$n0" "  ...and starts nothing"

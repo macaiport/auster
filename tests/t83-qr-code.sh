@@ -77,7 +77,7 @@ grep -qF "On the device, point the Auster app at this code and hold it there. No
 mark "$S" trusted time "$(date +%s)"
 on_screen "$W/scr" 'pair#' || bad "no pairing code was drawn once the session was marked trusted"
 C=$(grep -aEo 'pair#[0-9a-f]{32}' "$W/scr" | tail -n 1 | cut -c6-) PL=
-[ -n "$C" ] && PL="https://test-mac.local:8485/pair#$C.$FP"
+[ -n "$C" ] && PL="https://$(own_name):8485/pair#$C.$FP"
 same "$(qr_texts "$W/scr" | tail -n 1)" "$PL" "the pairing code reads back as https://<name>.local:<https port>/pair#<code>.<fingerprint>"
 grep -qxF "$PL" "$W/scr" && ok "its link is on the screen as text, on a line of its own" || bad "no line holding the pairing link alone"
 grep -qF "Now point the same device at this code." "$W/scr" &&

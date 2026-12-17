@@ -1,0 +1,3 @@
+# file: common/auster-check
+# said at any second look with a battery
+s/^AWAY_SECS=10800 /AWAY_SECS=60 /

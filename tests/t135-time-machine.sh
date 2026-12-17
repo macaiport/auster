@@ -181,7 +181,7 @@ says "  Backups     Time Machine could not be told to leave out the model and th
 says "              (about $SIZE)." "  ...with about the model's and the archive's size"
 says_not "Time Machine leaves out" "  ...and never that Time Machine leaves them out"
 same "$(grep -c 'Time Machine' "$W/out")" 1 "  ...said once, in the question alone"
-says "Auster is installed. A device pairs once, with \`auster pair\`, which starts now; after that it opens https://test-mac.local:8485/" "  ...and it goes on to its end"
+says "Auster is installed. A device pairs once, with \`auster pair\`, which starts now; after that it opens https://$(own_name):8485/" "  ...and it goes on to its end"
 quiet "  ..."
 
 # --- after another `auster remove`, a first install whose tmutil fails for every path: no key written

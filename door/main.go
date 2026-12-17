@@ -5,6 +5,8 @@
 //		frontdoor --data <data root> --name <name>.local --https <address>:<port> --trust <address>:<port>|none
 //		  --loopback <port> --engine 127.0.0.1:<port> --recipe <recipe id> --bound <file>
 //		  [--boot <this boot's session>] [--mac <the name the household gave the Mac>]
+//		  [--announcer <dns-sd> --device <network device> --again <seconds> --silence <seconds>]
+//		  [--look <seconds> --ports <device,device>] [--addresses <file, the tests'>]
 //
 //	  - HTTPS at the home address: the chat page, the API and pairing, for paired devices, with the certificate the
 //	    Mac's own authority signed (door/tls/server.crt); plain HTTP on its port gets a redirect or a refusal.
@@ -13,7 +15,12 @@
 //	  - The loopback listener, 127.0.0.1 at the old port: the Mac's own browser, by `auster open`.
 //
 // Each listener is bound to its own address, never every address, and answers only to its own names. Ports may be
-// 0 (the tests), and the ports bound are written to --bound as a record. It logs to the data root's logs/door.log,
+// 0 (the tests), and the ports bound are written to --bound as a record, with what the announcement has come to.
+// While it runs, its child, --announcer, announces the name at the HTTPS listener's address, on that address's network
+// device alone, and is started again --again seconds after it ends; with no word about the address --silence seconds
+// after its start it has failed. Every --look seconds the program looks for its address among those of the Mac's --ports,
+// and it ends when the address has gone and a port has another, so that the job finds the new one (follow.go).
+// It logs to the data root's logs/door.log,
 // capped, never a question, an answer, a code or a credential.
 package main
 
@@ -28,11 +35,13 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -68,9 +77,12 @@ func openLog(path string) *capWriter {
 	return &capWriter{f: f, size: fi.Size()}
 }
 
+var announcing *announcer // ended with the program, however it ends
+
 func fail(logf func(string, ...any), format string, a ...any) {
 	logf(format, a...)
 	fmt.Fprintf(os.Stderr, "frontdoor: "+format+"\n", a...)
+	announcing.end()
 	os.Exit(1)
 }
 
@@ -97,13 +109,23 @@ func main() {
 	bound := flag.String("bound", "", "the file where the ports bound are written")
 	boot := flag.String("boot", "", "this boot's session, as the engine's start record gives it")
 	mac := flag.String("mac", "", "the Mac's name in its System Settings")
+	announce := flag.String("announcer", "", "macOS's dns-sd, which announces the name; none when not given")
+	device := flag.String("device", "", "the network device the name is announced on, the HTTPS listener's")
+	again := flag.Int("again", 60, "the seconds from the announcer's end to its next start")
+	silence := flag.Int("silence", 30, "the seconds the announcer may take to its first word about the address")
+	every := flag.Int("look", 0, "the seconds between looks at the Mac's addresses; 0 for none")
+	portList := flag.String("ports", "", "the Mac's Wi-Fi and wired ports, by device, a comma between")
+	addrFile := flag.String("addresses", "", "a file of addresses in place of the Mac's own (the tests)")
 	flag.Parse()
 
 	stderr := func(format string, a ...any) { fmt.Fprintf(os.Stderr, "frontdoor: "+format+"\n", a...) }
 	if *data == "" || *bound == "" || !regexp.MustCompile(`^r[a-z2-7]{12}$`).MatchString(*recipe) ||
-		!regexp.MustCompile(`^[A-Za-z0-9-]{1,63}\.local$`).MatchString(*name) || *loopPort < 0 || *loopPort > 65535 {
+		!regexp.MustCompile(`^[A-Za-z0-9-]{1,63}\.local$`).MatchString(*name) || *loopPort < 0 || *loopPort > 65535 ||
+		*again < 1 || *silence < 1 || *every < 0 ||
+		(*announce != "" && !regexp.MustCompile(`^[a-z][a-z0-9]{0,15}$`).MatchString(*device)) {
 		stderr("usage: frontdoor --data DIR --name NAME.local --https ADDR:PORT --trust ADDR:PORT|none " +
-			"--loopback PORT --engine ADDR:PORT --recipe ID --bound FILE [--boot SESSION] [--mac NAME]")
+			"--loopback PORT --engine ADDR:PORT --recipe ID --bound FILE [--boot SESSION] [--mac NAME] " +
+			"[--announcer PATH --device DEVICE --again SECONDS --silence SECONDS] [--look SECONDS --ports DEVICE,DEVICE]")
 		os.Exit(2)
 	}
 	lw := openLog(filepath.Join(*data, "logs", "door.log"))
@@ -193,14 +215,64 @@ func main() {
 	if tl != nil {
 		trustRec = strconv.Itoa(d.trustPrt)
 	}
-	if err := writeRecord(*bound, "https", strconv.Itoa(d.httpsPort), "trust", trustRec, "loopback",
-		strconv.Itoa(loop), "pid", strconv.Itoa(os.Getpid())); err != nil {
+	record := func(announced string) error {
+		return writeRecord(*bound, "https", strconv.Itoa(d.httpsPort), "trust", trustRec, "loopback",
+			strconv.Itoa(loop), "pid", strconv.Itoa(os.Getpid()), "announced", announced)
+	}
+	if err := record(sayNot); err != nil {
 		fail(logf, "cannot write %s: %v", *bound, err)
 	}
 	logf("listening: HTTPS at %s port %d, trust page at %s, loopback port %d; the engine at %s",
 		httpsAddr, d.httpsPort, map[bool]string{true: trustAddr + " port " + trustRec, false: "nowhere"}[tl != nil],
 		loop, *engineAt)
 
+	if *announce != "" {
+		last := sayNot
+		announcing = newAnnouncer(*announce, announceArgs(*device, lname, httpsAddr, d.httpsPort),
+			time.Duration(*again)*time.Second, time.Duration(*silence)*time.Second, func(state string) {
+				if state != last {
+					last = state
+					logf("the announcement of %s at %s: %s", lname, httpsAddr, state)
+					if err := record(state); err != nil { // it serves all the same
+						logf("cannot write %s: %v", *bound, err)
+					}
+				}
+			}, logf)
+	}
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
+	go func() {
+		<-stop
+		announcing.end()
+		os.Exit(0)
+	}()
+	if announcing != nil {
+		go announcing.run()
+	}
+	if *every > 0 {
+		go func() {
+			f := follower{addr: httpsAddr}
+			for {
+				time.Sleep(time.Duration(*every) * time.Second)
+				all, err := addresses(strings.Split(*portList, ","), *addrFile)
+				if err != nil {
+					continue
+				}
+				was := f.gone
+				end := f.look(all)
+				if f.gone > 0 {
+					logf("%s is not among this Mac's addresses: look %d", httpsAddr, f.gone)
+				} else if was > 0 {
+					logf("%s is among this Mac's addresses again", httpsAddr)
+				}
+				if end {
+					logf("this Mac has another address: ending, for the job to start at it")
+					announcing.end()
+					os.Exit(0)
+				}
+			}
+		}()
+	}
 	go func() {
 		for {
 			st.sweepCodes(time.Now())

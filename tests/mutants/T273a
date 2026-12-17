@@ -1,0 +1,3 @@
+# file: common/auster-check
+# another Mac with the same address not notified
+s/then notify "\$S_IN_USE"; else/then :; else/

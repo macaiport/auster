@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the address made again at an update
+s/^  au_door_whole "\$d" \&\& return 0$/  au_door_whole "$d" \&\& { n=$(\/bin\/bash "$AU_MINT" d); printf 'auster-record 1\\nname\\tauster-%s\\n' "${n:1:6}" > "$d\/name"; return 0; }/

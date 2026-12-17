@@ -17,7 +17,7 @@
 cmd_install
 . "$TESTS/door-helpers.sh"
 trap 'door_cleanup; engine_job_end; install_cleanup' EXIT
-DDATA=$DATA DOOR=$DATA/door
+DDATA=$DATA DOOR=$DATA/door DNAME=$(own_name)
 mkdir -p "$ER"
 engine_up && door_up || { bad "the program did not start on the installer's door/: $(cat "$DW/door.out" 2>/dev/null)"; done_; }
 ok "the program starts on the door/ the installer made"

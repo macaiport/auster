@@ -1,0 +1,5 @@
+# file: door/follow.go
+# dns-sd's first lines taken for an answer
+s/^	case !strings.Contains(line, "Got a reply for record "):$/	case strings.Contains(line, "Using interface"):\
+		return sayYes\
+	case !strings.Contains(line, "Got a reply for record "):/

@@ -15,11 +15,14 @@
 #      same: nothing written;
 #   2. reads door/ports (section 9a): the HTTPS port, the old port (the trust page's and the loopback listener's)
 #      and the engine's port on 127.0.0.1: `ports`;
-#   3. the Mac's .local name (scutil's LocalHostName): `cert` when it has none a certificate can name;
+#   3. Auster's own address on the home network, from door/name (docs/plans/own-address.md, section 2), which the
+#      installer wrote once: `name` when it cannot be read. The Mac's own name is no part of it;
 #   4. the address under the rule of section 9, as the engine job finds it (BD9; docs/plans/home-network.md):
-#      `no-network`, `not-home`. On the recorded home network the trust listener is on that address; under
-#      builds/network's rule `any` away from it, the HTTPS listener takes the address the engine job would take, and
-#      there is no trust listener (no trust step and no pairing away from home);
+#      `no-network`, `not-home`, or `other-router` when a router was seen and it is not the recorded one
+#      (docs/plans/own-address.md, section 3), on the change to which the check job is asked to look at once. On the
+#      recorded home network the trust listener is on that address; under builds/network's rule `any` away from it,
+#      the HTTPS listener takes the address the engine job would take, and there is no trust listener (no trust step
+#      and no pairing away from home);
 #   5. makes the front door's certificate again when door/tls/server.crt is missing, cannot be read, names another
 #      name, or has 30 days or fewer left (FD4): the same key, door/tls/server.key, signed by the intermediate with
 #      sha256 for 397 days, followed by the intermediate, written by rename: `cert` when it cannot;
@@ -27,15 +30,17 @@
 #   7. sets logs/door.log aside as logs/door.log.old once it has reached the program's cap, and execs the program
 #      with an empty environment but PATH. It hands it this boot's session as well, by which the program knows an engine
 #      that waits for room (builds/<recipe>/start at no-room), and the name the household gave the Mac in its System
-#      Settings, which the program shows to paired devices (docs/plans/give-way.md, section 6).
+#      Settings, which the program shows to paired devices (docs/plans/give-way.md, section 6); macOS's dns-sd, by
+#      which it announces the address while it runs, on the network device it serves on; and every port walked at step 4,
+#      among which it looks every few seconds for the IP address it serves at.
 # A fault (steps 2 to 5) writes its code into door/start, waits 60 s and exits 1, so that launchd, which keeps the
 # job alive, starts it at most once a minute.
 #
 # The door/start record, read by `auster status`, `auster pair`, `auster open`, the server check and the check job:
-# `auster-record 1`, then six lines, each a key, a tab and a value: `code` (serving, not-home, no-network, cert,
-# ports), `address` (the HTTPS listener's, or -), `trust` (the trust listener's address, the recorded home network's,
-# or - when there is none), `name` (the .local name, or -), `boot` (kern.bootsessionuuid) and `time` (seconds since
-# 1970). Written to a temporary file and renamed.
+# `auster-record 1`, then six lines, each a key, a tab and a value: `code` (serving, not-home, other-router, no-network,
+# cert, ports, name), `address` (the HTTPS listener's, or -), `trust` (the trust listener's address, the recorded home
+# network's, or - when there is none), `name` (the address, ending .local, or -), `boot` (kern.bootsessionuuid) and
+# `time` (seconds since 1970). Written to a temporary file and renamed.
 set -u
 export LC_ALL=C
 T=$'\t'
@@ -44,6 +49,10 @@ FAULT_SECS=60                            # steps 2 to 5: the wait before a fault
 PAUSE_SECS=1800                          # step 1, D3.1: the longest wait on `paused`, and its age limit
 RENEW_SECS=$((30 * 86400))               # FD4: a certificate with this long left, or less, is made again
 CERT_DAYS=397                            # FD4: a certificate's lifetime
+AGAIN_SECS=60                            # the wait from the end of an announcement to its next start
+SILENCE_SECS=30                          # how long an announcement may take to its first word
+ROUTE_LOOKS=8                            # step 4: the looks, a second apart, for a router behind a port that has just come up
+LOOK_SECS=10                             # how often the program looks whether the Mac still has its IP address
 LOG_CAP=1048576                          # door/main.go's logCap: logs/door.log is set aside at this size
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
 DATA=${here%/jobs}
@@ -142,6 +151,17 @@ ports_read() { # -> HTTPS, OLD and ENGINE from door/ports (section 9a), and 0, w
   HTTPS=${v[0]} OLD=${v[1]} ENGINE=${v[2]}
 }
 
+name_read() { # -> NAME from door/name, and 0, when the whole record reads (section 9a): `auster-record 1`, then `name`,
+  # a tab and the name without its .local; bound 4,096 bytes. 1 otherwise, a record of a newer format among them
+  local f="$D/name" l
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 4096 ] || return 1
+  [ "$(wc -l < "$f" | tr -d ' ')" = 2 ] && [ "$(tail -c 1 "$f" | od -An -tx1 | tr -d ' \n')" = 0a ] || return 1
+  [ "$(head -n 1 "$f")" = 'auster-record 1' ] || return 1
+  l=$(tail -n 1 "$f"); split "$l"
+  [ "${#F[@]}" -eq 2 ] && [ "${F[0]}" = name ] && [[ ${F[1]} =~ $RE_NAME ]] || return 1
+  NAME=${F[1]}.local
+}
+
 mac_read() { # -> MAC_ROUTER from builds/mac, and 0, when the whole record reads. common/auster-engine's mac_read, copied
   local f="$DATA/builds/mac" l n=0 router=
   MAC_ROUTER=
@@ -175,12 +195,13 @@ network_any() { # -> 0 when builds/network sets the rule `any`. common/auster-en
   [ "$line" = "auster-record 1${T}any" ]
 }
 
-home_address() { # -> ADDR and AT_HOME (1 when ADDR is on the recorded home network); or, in WHY, the start code that says
-  # why there is none. common/auster-engine's home_address, copied, with AT_HOME added: the trust listener is on the home
-  # network alone
-  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router first=
+home_address() { # -> ADDR, its network device DEV, and AT_HOME (1 when ADDR is on the recorded home network); or, in WHY,
+  # the start code that says why there is none, `other-router` when a router was seen and none is the recorded one. And
+  # PORTS, every port walked, a comma between; and UNSEEN, 1 when a port with a private address showed no router's hardware
+  # address. common/auster-engine's home_address, copied, with these added (docs/plans/own-address.md, section 3)
+  local hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router first= first_dev= other=0
   local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
-  ADDR= AT_HOME=0
+  ADDR= DEV= AT_HOME=0 PORTS= UNSEEN=0
   WHY=no-network
   hw=$(networksetup -listallhardwareports 2>/dev/null)
   so=$(networksetup -listnetworkserviceorder 2>/dev/null)
@@ -190,7 +211,7 @@ home_address() { # -> ADDR and AT_HOME (1 when ADDR is on the recorded home netw
     case "$seen" in *" $dev "*) continue ;; esac
     seen+="$dev "
     printf '%s\n' "$hw" | grep -qxF "Device: $dev" || continue
-    devs+=("$dev")
+    devs+=("$dev"); PORTS+=${PORTS:+,}$dev
   done <<< "$so"
   for dev in ${devs[@]+"${devs[@]}"}; do
     a=$(ipconfig getifaddr "$dev" 2>/dev/null)
@@ -204,21 +225,22 @@ home_address() { # -> ADDR and AT_HOME (1 when ADDR is on the recorded home netw
     r=$(route -n get -ifscope "$dev" default 2>/dev/null)
     if_=$(printf '%s\n' "$r" | awk '$1 == "interface:" { print $2; exit }')
     gw=$(printf '%s\n' "$r" | awk '$1 == "gateway:" { print $2; exit }')
-    [ "$if_" = "$dev" ] || continue
-    [[ $gw =~ $RE_IPV4 ]] || continue
-    [ -n "$first" ] || first=$a
+    [ "$if_" = "$dev" ] && [[ $gw =~ $RE_IPV4 ]] || { UNSEEN=1; continue; }
+    [ -n "$first" ] || first=$a first_dev=$dev
     mac=$(arp -n -i "$dev" "$gw" 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "at") { print $(i + 1); exit } }')
     IFS=: read -r -a parts <<< "$mac"
-    [ "${#parts[@]}" -eq 6 ] || continue
+    [ "${#parts[@]}" -eq 6 ] || { UNSEEN=1; continue; }
     router=; ok=1
     for p in "${parts[@]}"; do
       [[ $p =~ ^[0-9a-fA-F]{1,2}$ ]] || { ok=0; break; }
       p=0$p; router+=${router:+:}$(printf '%s' "${p: -2}" | tr 'A-F' 'a-f')
     done
-    [ "$ok" = 1 ] || continue
-    if mac_read && [ "$MAC_ROUTER" = "$router" ]; then ADDR=$a AT_HOME=1; return 0; fi
+    [ "$ok" = 1 ] || { UNSEEN=1; continue; }
+    if mac_read && [ "$MAC_ROUTER" = "$router" ]; then ADDR=$a DEV=$dev AT_HOME=1; return 0; fi
+    other=1
   done
-  if [ "$ANY" = 1 ] && [ -n "$first" ]; then ADDR=$first; return 0; fi
+  if [ "$ANY" = 1 ] && [ -n "$first" ]; then ADDR=$first DEV=$first_dev; return 0; fi
+  [ "$other" = 0 ] || WHY=other-router
   return 1
 }
 
@@ -285,15 +307,28 @@ done
 # 2. The ports.
 ports_read || fault ports "door/ports does not hold three different ports."
 
-# 3. The .local name.
-n=$(scutil --get LocalHostName 2>/dev/null)
-[[ $n =~ $RE_NAME ]] || fault cert "this Mac has no local name that a certificate can name."
-NAME=$n.local
+# 3. Auster's own address.
+name_read || fault name "door/name does not hold the address this Mac's devices know."
 
-# 4. The address under the rule (section 9).
+# 4. The IP address under the rule (section 9). Just after a cable or Wi-Fi comes up, a port can have an address before
+# its route or its router's hardware address is there. So while a port shows no router and none shows the recorded one, the
+# walk is made again, at most ROUTE_LOOKS times, whatever another port shows, and before `any` takes a first address.
 ANY=0
 network_any && ANY=1
-if ! home_address; then
+was=$(sed -n -e 's/^code	//p' -e 's/^boot	//p' "$D/start" 2>/dev/null)
+n=1
+while ! { home_address && [ "$AT_HOME" = 1 ]; } && [ "$UNSEEN" = 1 ] && [ "$n" -lt "$ROUTE_LOOKS" ]; do
+  sleep 1
+  n=$((n + 1))
+done
+if [ -z "$ADDR" ]; then
+  if [ "$WHY" = other-router ]; then
+    if [ "$was" != "other-router"$'\n'"${BOOT:--}" ]; then
+      start_record other-router - -   # before the check job is asked, since it reads it
+      launchctl kickstart "gui/$ME/local.auster.check" > /dev/null 2>&1
+    fi
+    fault other-router "this Mac is on a network whose router is not the recorded one, and the front door listens at home alone."
+  fi
   [ "$ANY" = 0 ] || fault "$WHY" "this Mac has no Wi-Fi or wired network the front door can listen on."
   fault "$WHY" "this Mac is not on the home network Auster was installed on, and the front door listens nowhere else."
 fi
@@ -318,6 +353,9 @@ tl=none
 [ "$trust" = - ] || tl="$trust:$OLD"
 say "starting the front door at $ADDR port $HTTPS, the trust page $([ "$tl" = none ] && echo nowhere || echo "at $trust port $OLD"), loopback port $OLD"
 trap - EXIT
+rm -f "$D/bound"   # the program's, of its last run
+dns=$(command -v dns-sd) || dns=none   # not there: the program cannot start it, and says the announcement failed
 exec env -i PATH="$JOB_PATH" "$DATA/jobs/frontdoor" --data "$DATA" --name "$NAME" --https "$ADDR:$HTTPS" --trust "$tl" \
   --loopback "$OLD" --engine "127.0.0.1:$ENGINE" --recipe "$recipe" --bound "$D/bound" \
-  --boot "$BOOT" --mac "$(scutil --get ComputerName 2>/dev/null)"
+  --boot "$BOOT" --mac "$(scutil --get ComputerName 2>/dev/null)" \
+  --announcer "$dns" --device "$DEV" --again "$AGAIN_SECS" --silence "$SILENCE_SECS" --look "$LOOK_SECS" --ports "$PORTS"

@@ -26,7 +26,7 @@
 #      and the log says so;
 #   2. the probe: the engine on 127.0.0.1, then the front door's loopback listener (below);
 #   3. the address: the home address now, found as the engine job finds it (B4 step 5: the Mac's ports walked, the
-#      default route never read; docs/plans/home-network.md), against `start`'s. builds/network is read once
+#      default route never read; docs/plans/home-network.md), against door/start's. builds/network is read once
 #      before it: under the rule `any` (`auster network --any`) the address is, failing the home network, that of
 #      the first port with a private address and a route of its own, and the words of step 6 follow the rule;
 #   4. figures: whether the build served still fits this Mac (section C, common/capability.js) at its setting,
@@ -92,9 +92,10 @@
 # door/start's code (cert, ports, or any other); `no-room` on the second run in a row, while the speed is 0 too; `failed` or `down` on the second run in a row, or at once while the
 # speed is 0, in a sentence that names `auster rollback` when kept/ holds an entry and `auster status` when it does not,
 # or, in their place, one that says the Mac is not on its home network while that is why (S_NOT_HOME, at step 6;
-# docs/plans/home-network.md, 3.8); the address changed; the build no longer fits. Each once for each change of state:
-# `ok` or `slow` (and `stopped`) clear the probe's, an address equal to `start`'s clears the address's, a build that
-# fits clears the figures'.
+# docs/plans/home-network.md, 3.8); another router than the recorded one, by door/start's code and in place of all that
+# the probe would say (docs/plans/own-address.md, section 3); the address changed, or not found by devices; the build no
+# longer fits. Each once for each change of state: `ok` or `slow` (and `stopped`) clear the probe's, a front door that
+# serves and is announced at one of this Mac's addresses clears the address's, a build that fits clears the figures'.
 #
 # The rule file's recipe lines (U8): at step 6, after the exit for a newer `_update/engine`, not while builds/updating
 # names a live run, and only while `_update/updates.sh` is a regular file, `updates.sh --recipes` is asked once on every
@@ -143,8 +144,9 @@
 #   probe<TAB><result or ->        <TAB><speed or -><TAB><seconds since 1970, or ->   the last probe
 #   failures<TAB><n>               failed, down, door or no-room runs in a row
 #   address<TAB><address or ->     the home address the last run found
-#   told-probe<TAB><open|broken|failed|down|door|no-room|->   the probe's state already notified
-#   told-address<TAB><address or ->              the changed address already notified
+#   told-probe<TAB><open|broken|failed|down|door|no-room|other-router|other-SECONDS|->   the probe's state already
+#                                  notified, or another router's; or when that was first seen, not yet notified
+#   told-address<TAB><address, in-use, failed or ->   what of Auster's address is already notified
 #   told-fit<TAB><yes|no>          whether "no longer fits" is already notified
 # A record of a newer format is left as it is, and nothing is notified.
 #
@@ -158,6 +160,7 @@ if [[ ${AU_CHECK_LIMIT:-} =~ ^[1-9][0-9]{0,3}$ ]]; then
   L_HEALTH=$AU_CHECK_LIMIT L_QUESTION=$AU_CHECK_LIMIT L_NOKEY=$AU_CHECK_LIMIT L_UPDATE=$AU_CHECK_LIMIT SLACK=$AU_CHECK_LIMIT
 fi
 L_PROBE=$((2 * L_HEALTH + L_QUESTION + 2 * L_NOKEY + SLACK))
+AWAY_SECS=10800   # on a Mac with a battery, how long another router is there before it is said
 L_ADDRESS=30 L_FIT=60 L_LOGS=60 L_NOTIFY=30
 
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 0
@@ -193,7 +196,7 @@ S_OPEN="Auster's server on this Mac did not refuse a request that carried no cre
 S_BROKEN="Auster's server on this Mac is running but answers every question with an error. auster restart starts it again."
 S_FAILED="Auster's server on this Mac did not answer its check twice in a row. auster status says how the engine's last start went."
 S_NO_ROOM="Auster has been waiting for a while. Another program on this Mac is using the memory it needs. Close what you don't need, or restart this Mac, and Auster comes back by itself."
-S_NOT_HOME="Auster's server on this Mac is not running, because the Mac is not on its home network. It starts by itself once the Mac is back. If the router at home is new, auster network records it there."
+S_NOT_HOME="Auster's server on this Mac is not running, because the Mac is not on its home network. It starts by itself once the Mac is back."
 S_NEW_KEPT="Auster's server on this Mac has not answered since its last change, which has not passed a check yet. auster rollback goes back to what it served before."
 S_NEW_ALONE="Auster's server on this Mac has not answered since it was installed or changed, and has not passed a check yet. auster status says how the engine's last start went."
 S_ADDRESS="This Mac's address on the home network has changed, so devices cannot reach Auster's server. auster restart moves the server to the new address."
@@ -202,6 +205,9 @@ S_OPEN_ANY="Auster's server on this Mac did not refuse a request that carried no
 S_FIT="The build Auster serves no longer fits this Mac's memory. auster update chooses one that does."
 S_DOOR="Auster's front door on this Mac did not answer its check twice in a row, though its engine did, so devices cannot reach the server. auster restart starts it again, and auster status says how its last start went."
 S_DOOR_CERT="Auster's front door on this Mac is not running, because its certificate could not be made, so devices cannot reach the server. auster status says more."
+S_NEW_ROUTER="Auster is waiting, because this Mac is on a network it doesn't know. If you have a new router, open Auster on this Mac and choose Yes, this is home."
+S_IN_USE="Another device on this network is using Auster's address, so your devices can't find this Mac. If Auster was moved here from another Mac, shut that Mac down, or run auster stop there. Auster tries again every minute."
+S_NOT_SAID="Your devices can't find Auster, because macOS is not announcing its address. Auster tries again every minute. If this goes on for more than a few minutes, restart this Mac."
 S_DOOR_PORTS="Auster's front door on this Mac is not running, because its ports are not recorded as it needs them, so devices cannot reach the server. auster status says more."
 # A build withdrawn (U8; docs/plans/withdrawn.md, section 3): one sentence for each of the five alarming codes and one for
 # any other value, each in a form for no other build offered and one for a build waiting. The code in each is a literal.
@@ -390,12 +396,13 @@ ports_read() { # -> EPORT and OLD, the engine's port and the old port from door/
   OLD=${v[1]} EPORT=${v[2]}
 }
 
-door_code_read() { # -> DOOR_CODE, the code of door/start (the door job's last start; common/auster-door, start_record),
-  # when the whole record reads: seven lines, each ending in a newline, these keys in this order, one tab before each
-  # value, the code one the door job writes; bound 1,024 bytes. Empty otherwise. Only the code is used, and only to
-  # choose which fixed sentence names a front door that is down
-  local f="$DATA/door/start" l n=0 code= keys=(code address trust name boot time)
-  DOOR_CODE=
+door_code_read() { # -> DOOR_CODE, DOOR_ADDR and DOOR_BOOT, the code, the address and the boot session of door/start (the
+  # door job's last start; common/auster-door, start_record), when the whole record reads: seven lines, each ending in
+  # a newline, these keys in this order, one tab before each value, the code one the door job writes; bound 1,024
+  # bytes. Empty otherwise. The code chooses which fixed sentence names a front door that is down; the address is the
+  # one devices reach while the code is serving
+  local f="$DATA/door/start" l n=0 code= addr= boot= keys=(code address trust name boot time)
+  DOOR_CODE= DOOR_ADDR= DOOR_BOOT=
   [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 1024 ] && ends_in_newline "$f" || return 1
   while IFS= read -r l; do
     n=$((n + 1))
@@ -403,10 +410,29 @@ door_code_read() { # -> DOOR_CODE, the code of door/start (the door job's last s
     [ "$n" -le 7 ] || return 1
     split "$l"
     [ "${#F[@]}" -eq 2 ] && [ "${F[0]}" = "${keys[$((n - 2))]}" ] || return 1
-    [ "$n" != 2 ] || { [[ ${F[1]} =~ ^(serving|not-home|no-network|cert|ports)$ ]] || return 1; code=${F[1]}; }
+    [ "$n" != 2 ] || { [[ ${F[1]} =~ ^(serving|not-home|other-router|no-network|cert|ports|name)$ ]] || return 1; code=${F[1]}; }
+    case "$n" in 3) addr=${F[1]} ;; 6) boot=${F[1]} ;; esac
   done < "$f"
   [ "$n" = 7 ] || return 1
-  DOOR_CODE=$code
+  DOOR_CODE=$code DOOR_ADDR=$addr DOOR_BOOT=$boot
+}
+
+door_said_read() { # -> DOOR_SAID, what the announcement of Auster's address has come to, from door/bound, the front door's own
+  # record (door/main.go): no, yes, in-use or failed; empty when it does not read whole, or when the program it names does
+  # not run for this data root (docs/plans/own-address.md, section 4)
+  local f="$DATA/door/bound" l n=0 pid= keys=(https trust loopback pid announced)
+  DOOR_SAID=
+  [ -f "$f" ] && [ ! -L "$f" ] && [ "$(size "$f")" -le 1024 ] && ends_in_newline "$f" || return 1
+  while IFS= read -r l; do
+    n=$((n + 1))
+    if [ "$n" = 1 ]; then [ "$l" = 'auster-record 1' ] || return 1; continue; fi
+    [ "$n" -le 6 ] || return 1
+    split "$l"
+    [ "${#F[@]}" -eq 2 ] && [ "${F[0]}" = "${keys[$((n - 2))]}" ] || return 1
+    [ "$n" != 5 ] || pid=${F[1]}
+  done < "$f"
+  [ "$n" = 6 ] && [[ ${F[1]} =~ ^(no|yes|in-use|failed)$ ]] && [[ $pid =~ $RE_PID ]] || return 1
+  case "$(ps -ww -p "$pid" -o command= 2>/dev/null)" in *" --bound $DATA/door/bound "*) DOOR_SAID=${F[1]} ;; *) return 1 ;; esac
 }
 
 # --- the parts --------------------------------------------------------------------------------------------
@@ -486,12 +512,13 @@ network_any() { # -> 0 when builds/network sets the rule `any` (docs/plans/home-
   [ "$line" = "auster-record 1${T}any" ]
 }
 
-address() { # ANY -> the home address now (BD9), found as the engine job finds it (B4 step 5; docs/plans/home-network.md,
+address() { # ANY WAS -> the home address now (BD9), found as the engine job finds it (B4 step 5; docs/plans/home-network.md,
   # 2.1), or -. The Mac's Wi-Fi and wired ports are walked in macOS's service order, each by its own address, its own
   # route and its own router; the default route is never read, so a VPN that holds it changes nothing. With ANY 1 (the
   # rule `any`, read in the main shell), when no port is on the home network: the address of the first port that has a
-  # private address and a route of its own
-  local any=${1:-0} hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router first=
+  # private address and a route of its own. Then a tab, and yes when WAS, the address the front door serves at, is still one
+  # of those ports'; no otherwise
+  local any=${1:-0} was=${2:--} still=no hw so line dev devs=() seen=' ' a p ok parts=() r if_ gw mac router first=
   local re_svc='^\(Hardware Port: .*, Device: ([a-z][a-z0-9]{0,15})\)$'
   hw=$(networksetup -listallhardwareports 2>/dev/null)
   so=$(networksetup -listnetworkserviceorder 2>/dev/null)
@@ -502,6 +529,7 @@ address() { # ANY -> the home address now (BD9), found as the engine job finds i
     seen+="$dev "
     printf '%s\n' "$hw" | grep -qxF "Device: $dev" || continue
     devs+=("$dev")
+    [ "$(ipconfig getifaddr "$dev" 2>/dev/null)" != "$was" ] || still=yes
   done <<< "$so"
   for dev in ${devs[@]+"${devs[@]}"}; do
     # a. the port's address; none, or a self-assigned one, is a port with no address
@@ -530,10 +558,10 @@ address() { # ANY -> the home address now (BD9), found as the engine job finds i
     done
     [ "$ok" = 1 ] || continue
     # d. the router recorded at install
-    if mac_read && [ "$MAC_ROUTER" = "$router" ]; then printf '%s\n' "$a"; return; fi
+    if mac_read && [ "$MAC_ROUTER" = "$router" ]; then printf '%s\t%s\n' "$a" "$still"; return; fi
   done
-  if [ "$any" = 1 ] && [ -n "$first" ]; then printf '%s\n' "$first"; return; fi
-  echo -
+  if [ "$any" = 1 ] && [ -n "$first" ]; then printf '%s\t%s\n' "$first" "$still"; return; fi
+  printf -- '-\t%s\n' "$still"
 }
 
 figures() { # -> yes, no or unknown: whether the build served still fits this Mac at its setting (section C).
@@ -623,8 +651,8 @@ state_read() { # -> ST_* from _update/engine; absent gives the empty state; 1 wh
   done < "$f"
   [[ ${v[0]} =~ ^(ok|slow|open|broken|failed|down|door|no-room|stopped|-)$ ]] && { [ "${v[1]}" = - ] || [[ ${v[1]} =~ $RE_SPEED ]]; } || return 0
   { [ "${v[2]}" = - ] || [[ ${v[2]} =~ ^[1-9][0-9]{0,11}$ ]]; } && [[ ${v[3]} =~ ^(0|[1-9][0-9]{0,5})$ ]] || return 0
-  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|door|no-room|-)$ ]] || return 0
-  { [ "${v[6]}" = - ] || [[ ${v[6]} =~ $RE_IPV4 ]]; } && [[ ${v[7]} =~ ^(yes|no)$ ]] || return 0
+  { [ "${v[4]}" = - ] || [[ ${v[4]} =~ $RE_IPV4 ]]; } && [[ ${v[5]} =~ ^(open|broken|failed|down|door|no-room|other-router|other-[1-9][0-9]{0,11}|-)$ ]] || return 0
+  { [[ ${v[6]} =~ ^(-|in-use|failed)$ ]] || [[ ${v[6]} =~ $RE_IPV4 ]]; } && [[ ${v[7]} =~ ^(yes|no)$ ]] || return 0
   ST_RESULT=${v[0]} ST_SPEED=${v[1]} ST_TIME=${v[2]} ST_FAILURES=${v[3]} ST_ADDRESS=${v[4]}
   ST_TOLD_PROBE=${v[5]} ST_TOLD_ADDRESS=${v[6]} ST_TOLD_FIT=${v[7]}
 }
@@ -793,8 +821,11 @@ fi
 # 3. The address. The rule is read once, here, and handed to the part; step 6 uses the same reading.
 ANY=0
 network_any && ANY=1
-found=-
-part "$L_ADDRESS" address address "$ANY" && IFS= read -r found < "$PART_DIR/out" && [[ $found =~ $RE_IPV4 ]] || found=-
+door_code_read
+was=
+[ "$DOOR_CODE" = serving ] && [ -n "$BOOT_NOW" ] && [ "$DOOR_BOOT" = "$BOOT_NOW" ] && [[ $DOOR_ADDR =~ $RE_IPV4 ]] && was=$DOOR_ADDR
+found=- still=
+part "$L_ADDRESS" address address "$ANY" "${was:--}" && IFS="$T" read -r found still < "$PART_DIR/out" && [[ $found =~ $RE_IPV4 ]] || found=-
 ST_ADDRESS=$found
 
 # 4. The figures.
@@ -828,7 +859,25 @@ if [ "$ANY" = 0 ] && [ "$START_CODE" = not-home ] && mac_read; then
   [ -n "$BOOT_NOW" ] && [ "$START_BOOT" = "$BOOT_NOW" ] || NOT_HOME=0
   [ "$found" = - ] || NOT_HOME=0
 fi
-if [ "$probed" = 1 ]; then
+# Another router than the recorded one (docs/plans/own-address.md, section 3): said by the door job's code and not by the
+# probe, whose sentences this run then leaves out, since nothing serves there whatever the engine answers. On a Mac
+# with a battery, only three hours after it was first seen, so that an afternoon in a cafe says nothing.
+other=0
+if [ "$ANY" = 0 ] && [ "$DOOR_CODE" = other-router ] && [ -n "$BOOT_NOW" ] && [ "$DOOR_BOOT" = "$BOOT_NOW" ] &&
+   [ "$SERVING" = 1 ] && [ ! -e "$DATA/builds/stopped" ] && [ ! -L "$DATA/builds/stopped" ]; then
+  other=1 ST_FAILURES=0 now=$(date +%s)
+  log "this Mac is on a network whose router is not the recorded one"
+  if [ "$ST_TOLD_PROBE" != other-router ]; then
+    [[ $ST_TOLD_PROBE =~ ^other- ]] || ST_TOLD_PROBE=other-$now
+    if ! pmset -g batt 2>/dev/null | grep -q InternalBattery || [ $((now - ${ST_TOLD_PROBE#other-})) -ge "$AWAY_SECS" ]; then
+      notify "$S_NEW_ROUTER"
+      ST_TOLD_PROBE=other-router
+    fi
+  fi
+elif [[ $ST_TOLD_PROBE =~ ^other- ]]; then
+  ST_TOLD_PROBE=-
+fi
+if [ "$probed" = 1 ] && [ "$other" = 0 ]; then
   case "$ST_RESULT" in
     ok|slow|stopped) ST_FAILURES=0 ST_TOLD_PROBE=- ;;
     open|broken)
@@ -854,25 +903,34 @@ if [ "$probed" = 1 ]; then
     door)   # the engine answered and the front door did not: door/start's code chooses the sentence (front-door.md, 10)
       ST_FAILURES=$((ST_FAILURES + 1))
       if [ "$ST_FAILURES" -ge 2 ] && [ "$ST_TOLD_PROBE" != door ]; then
-        door_code_read
-        case "$DOOR_CODE" in
-          cert) notify "$S_DOOR_CERT" ;;
-          ports) notify "$S_DOOR_PORTS" ;;
+        case "$ANY:$DOOR_CODE" in
+          *:cert) notify "$S_DOOR_CERT" ;;
+          *:ports) notify "$S_DOOR_PORTS" ;;
+          0:not-home|0:no-network) notify "$S_NOT_HOME" ;;
           *) notify "$S_DOOR" ;;
         esac
         ST_TOLD_PROBE=door
       fi ;;
   esac
 fi
-was=
-[ "$START_CODE" = starting ] && [[ $START_ADDR =~ $RE_IPV4 ]] && was=$START_ADDR
-if [ "$found" != - ] && [ -n "$was" ] && [ "$found" != "$was" ]; then
-  log "this Mac's address for the server is now $found; the engine started on $was"
+# The address devices reach (docs/plans/own-address.md, sections 3 and 4): the front door follows the Mac by itself, so a
+# changed IP address is said only when the front door still serves at one that is no longer this Mac's. Then whether
+# the address is announced.
+said=
+if [ -n "$was" ] && [ "$still" = yes ] && door_said_read; then case "$DOOR_SAID" in in-use|failed) said=$DOOR_SAID ;; esac; fi
+if [ "$found" != - ] && [ -n "$was" ] && [ "$still" = no ]; then
+  log "this Mac's address for the server is now $found; the front door serves at $was"
   if [ "$ST_TOLD_ADDRESS" != "$found" ]; then
     if [ "$ANY" = 1 ]; then notify "$S_ADDRESS_ANY"; else notify "$S_ADDRESS"; fi
     ST_TOLD_ADDRESS=$found
   fi
-elif [ "$found" != - ] && [ "$found" = "$was" ]; then
+elif [ -n "$said" ]; then
+  log "the announcement of Auster's address: $said"
+  if [ "$ST_TOLD_ADDRESS" != "$said" ]; then
+    if [ "$said" = in-use ]; then notify "$S_IN_USE"; else notify "$S_NOT_SAID"; fi
+    ST_TOLD_ADDRESS=$said
+  fi
+elif [ -n "$was" ] && [ "$still" = yes ]; then
   ST_TOLD_ADDRESS=-
 fi
 case "$fits" in

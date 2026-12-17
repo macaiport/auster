@@ -7,10 +7,10 @@
 #   and the old port, the loopback listener at the old port, the engine at 127.0.0.1 at its port from door/ports, the
 #   recipe, the data root, door/bound, this boot's session and the Mac's name, and an environment of PATH alone; it starts, and the trust page answers on its
 #   trust listener. A certificate that is current is left as it is.
-# - Away from home: not-home, or no-network, and no program; under `--any` away from home, serving with no trust
+# - Away from home: other-router (docs/plans/own-address.md, section 3), or no-network, and no program; under `--any` away from home, serving with no trust
 #   listener (`--trust none`, and the program's bound record says none); under `--any` at home, the trust listener.
-# - Ports that do not read, or that repeat, give `ports`; a Mac with no name a certificate can name gives `cert`.
-# - Renewal: a new name, or 29 days left, gives a new certificate for the name alone, with the same key, signed with
+# - Ports that do not read, or that repeat, give `ports`; the address, door/name, is T270's.
+# - Renewal: another address in door/name, or 29 days left, gives a new certificate for the name alone, with the same key, signed with
 #   sha256 for 397 days, followed by the intermediate, which the root verifies; 31 days left keeps it. One that cannot
 #   be made gives `cert`, and the old certificate stays.
 # - door/ of another mode, or nothing serving: nothing written.
@@ -104,7 +104,7 @@ job_end
 
 # Away from home, and --any
 job STUB_NET_ROUTER_MAC=0:0:5e:0:53:2
-same "$(field code):$(field address):$(field trust)" not-home:-:- "on another network: not-home"
+same "$(field code):$(field address):$(field trust)" other-router:-:- "on another network: other-router"
 sleep 0.3; [ -e "$DW/fd-args" ] && bad "and the program started" || ok "and no program"
 job STUB_NET_ADDR=
 same "$(field code):$(field address)" no-network:- "with no network: no-network"
@@ -117,7 +117,7 @@ job
 same "$(field trust):$(arg --trust)" 10.0.0.5:10.0.0.5:8484 "under --any at home, the trust listener"
 rm -f "$DDATA/builds/network"
 
-# Ports and the name
+# Ports
 cp "$DOOR/ports" "$DW/ports"
 rm "$DOOR/ports"
 job
@@ -129,12 +129,12 @@ printf 'auster-record 2\nhttps\t8485\nold\t8484\nengine\t%s\n' "$EPORT" > "$DOOR
 job
 same "$(field code)" ports "ports of a newer format: ports"
 cp "$DW/ports" "$DOOR/ports"
-job STUB_LOCALHOSTNAME='not a name'
-same "$(field code):$(field name)" cert:- "a Mac with no name a certificate can name: cert"
 
 # Renewal
-job STUB_LOCALHOSTNAME=other-mac
-same "$(field code):$(field name):$(arg --name)" serving:other-mac.local:other-mac.local "a new name: serving under it"
+is_named() { printf 'auster-record 1\nname\t%s\n' "$1" > "$DOOR/name"; }
+is_named other-mac
+job
+same "$(field code):$(field name):$(arg --name)" serving:other-mac.local:other-mac.local "another address: serving under it"
 same "$(san)" DNS:other-mac.local "with a new certificate for that name alone"
 same "$(pub)" "$KEYPUB" "with the same key"
 crt -text | grep -q 'Signature Algorithm: ecdsa-with-SHA256' && ok "signed with sha256" || bad "not signed with sha256"
@@ -145,6 +145,7 @@ same "$(second)" "$(cat "$DOOR/tls/ca.crt")" "followed by the intermediate"
 $O verify -CAfile "$DOOR/tls/root.crt" -untrusted "$DOOR/tls/ca.crt" -purpose sslserver "$DOOR/tls/server.crt" > /dev/null 2>&1 &&
   ok "which the root verifies" || bad "which the root does not verify"
 job_end
+is_named test-mac
 short_cert 29 test-mac.local
 job
 crt -checkend $((396 * 86400)) > /dev/null && same "$(san):$(pub)" "DNS:test-mac.local:$KEYPUB" "29 days left: a new certificate, with the same key" ||
@@ -154,11 +155,13 @@ cp "$DOOR/tls/server.crt" "$DW/before.crt"
 job
 cmp -s "$DW/before.crt" "$DOOR/tls/server.crt" && ok "31 days left: kept" || bad "31 days left, and it was made again"
 mv "$DOOR/tls/ca.key" "$DW/ca.key"
-job STUB_LOCALHOSTNAME=third-mac
+is_named third-mac
+job
 same "$(field code)" cert "a certificate that cannot be made: cert"
 cmp -s "$DW/before.crt" "$DOOR/tls/server.crt" && ok "and the old one stays" || bad "and the old one changed"
 ls -a "$DOOR" | grep -q '^\.renew' && bad "and its folder is left in door/" || ok "with nothing left in door/"
 mv "$DW/ca.key" "$DOOR/tls/ca.key"
+is_named test-mac
 
 # Nothing written
 chmod 755 "$DOOR"

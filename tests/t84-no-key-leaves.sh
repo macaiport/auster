@@ -92,7 +92,7 @@ door=0 eng=0 other=0 hits=
 for d in "$STUB_CURL_DIR"/requests/*; do
   u=$(cat "$d/url") to=other
   case "$u" in
-    "http://127.0.0.1:$OP/"*|"https://test-mac.local:$HP/"*) to=door ;;
+    "http://127.0.0.1:$OP/"*|"https://$(own_name):$HP/"*) to=door ;;
     "http://127.0.0.1:$EP/"*) to=engine ;;
     http://127.0.0.1:1[0-9][0-9][0-9][0-9]/*) p=${u#http://127.0.0.1:}; p=${p%%/*}
       [ "$p" -ge 18484 ] && [ "$p" -le 18583 ] && to=engine ;;

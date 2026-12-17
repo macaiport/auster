@@ -1,0 +1,3 @@
+# file: common/auster-check
+# the announcement read when the front door does not serve
+s/^if \[ -n "\$was" \] \&\& \[ "\$still" = yes \] \&\& door_said_read; then/if door_said_read; then/

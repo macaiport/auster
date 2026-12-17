@@ -1,0 +1,3 @@
+# file: common/auster-door
+# another router believed at once
+s/^while ! { home_address \&\& \[ "\$AT_HOME" = 1 \]; } \&\& \[ "\$UNSEEN" = 1 \]/while ! { home_address \&\& [ "$AT_HOME" = 1 ]; } \&\& [ "$WHY" != other-router ] \&\& [ "$UNSEEN" = 1 ]/

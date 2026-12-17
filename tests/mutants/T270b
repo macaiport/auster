@@ -1,0 +1,3 @@
+# file: common/auster-door
+# the certificate made again at every start
+s/^if ! cert_current; then$/if true; then/

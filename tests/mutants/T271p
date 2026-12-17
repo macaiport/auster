@@ -1,0 +1,3 @@
+# file: door/main.go
+# HUP not heard
+s/, syscall.SIGHUP)$/)/

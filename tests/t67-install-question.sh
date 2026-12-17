@@ -31,7 +31,7 @@ says "  Download    standin-a.gguf from Hugging Face ($REPO_A): 3,400 bytes in a
 says "At the speed this Mac fetched the engine, that takes under a minute." "roughly how long it takes"
 says "The engine will hold 44.6 GB of this Mac's 64.0 GB of memory, 44.1 GB of it on the GPU." "the memory"
 says "  People      4 people at a time, each with a context of 32,768 tokens." "the people and their context"
-says "  Address     https://test-mac.local, at a port of its own, on the home network" "the address, by https:// and the .local name"
+says "  Address     an https:// address of Auster's own on the home network, at a port of its own" "the address, by https:// and the .local name"
 says "whose router is 00:00:5e:00:53:01. It listens nowhere else: not on another network, and not on a VPN this Mac uses." "the home network"
 says "  Devices     Each device pairs once, with \`auster pair\`, which starts when the install ends. What it sends" "each device pairs once"
 says "              is encrypted, and nobody else on the network can read it." "  ...and what it sends is encrypted"

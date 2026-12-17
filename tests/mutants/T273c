@@ -1,0 +1,3 @@
+# file: common/auster-check
+# said at every run
+s/^    ST_TOLD_ADDRESS=\$said$//

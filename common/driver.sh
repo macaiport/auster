@@ -20,8 +20,8 @@
 # of step 14. U1 (2026-11-27): step 15 copies common/updates.sh, the rule file, to _update/updates.sh
 # before the stamp (D3.1, T43). U2 (2026-11-27): the records written here are read back by common/auster's
 # readers (its header lists them); step 3 refuses when any record of D3.1 is of a newer format, and when any folder
-# in the data root is not this account's alone; the stamp is read by the one-line reader; builds/local-name is
-# written with builds/mac (T6, T33, T36, T54, T55, T95, T116). U3 (2026-11-27): step 3 also copies registry.js into
+# in the data root is not this account's alone; the stamp is read by the one-line reader
+# (T6, T33, T36, T54, T55, T95). U3 (2026-11-27): step 3 also copies registry.js into
 # jobs/, which the rule file runs for each recipe's line; and au_bytes and its kin moved to common/auster.
 # U4 (2026-11-27): `update`, and a second paste on a Mac that serves the recipe, run the update (D3.6, below "the
 # update"): step 3 takes the lock and writes no program, step 4 measures with the engine in engines/, each recipe is
@@ -292,12 +292,12 @@ common/auster-door:jobs/auster-door:644 common/frontdoor:jobs/frontdoor:755"
 au_step3_root() { # -> the data root (made at a first install), its folders, the lock, and no record of a newer format;
   # the same for an install and an update, which writes no program here (au_step3_programs is a first install's). Last,
   # AU_TM: Time Machine asked to leave out store/ and engines/ (docs/plans/backup.md, sections 1 and 4; T135), after the
-  # lock and the refusal of newer records, so that a run refused for either changes nothing, and once both folders
-  # exist, whether this run made them or not (tmutil refuses a folder that does not exist, exit 162). Asked at every
-  # run, since asking again for a folder already left out is harmless, so a Mac installed before this, and a Mac
-  # restored from a backup, which has neither folder, get it at their next run. tmutil's own output names the data root
-  # and is never shown; a failure stops nothing (au_facts and au_tm_said say it). `--check` asks nothing, its data root
-  # being a temporary one, and its question says what an install would
+  # lock and the refusals of newer records and of a door/ without its name, so that a run refused changes nothing, and
+  # once both folders exist, whether this run made them or not (tmutil refuses a folder that does not exist, exit
+  # 162). Asked at every run, since asking again for a folder already left out is harmless, so a Mac installed before
+  # this, and a Mac restored from a backup, which has neither folder, get it at their next run. tmutil's own output
+  # names the data root and is never shown; a failure stops nothing (au_facts and au_tm_said say it). `--check` asks
+  # nothing, its data root being a temporary one, and its question says what an install would
   local sub
   au_root_check "$AU_DATA" || exit 1
   if [ "$AU_ROOT_NEW" = 1 ]; then
@@ -312,6 +312,10 @@ au_step3_root() { # -> the data root (made at a first install), its folders, the
   if au_newer_records; then   # T95: every record of D3.1, the format first, and none rewritten
     au_refuse "${AU_NEWER[0]} was written by a newer version of Auster, so this one leaves it as it is." \
       "Paste the installer line from the guide to update, or remove Auster with: \"$AU_DATA/bin/auster\" remove"
+  fi
+  if au_door_whole "$AU_DATA/door" && ! au_door_name_read; then   # docs/plans/own-address.md, section 3: never made anew
+    au_refuse "The record of Auster's own address, $AU_DATA/door/name, is missing or cannot be read, and this Mac's devices know Auster by that address. Nothing was changed." \
+      "Put that file back, if you have a copy. Or remove Auster and install it again, after which every device pairs again: \"$AU_DATA/bin/auster\" remove"
   fi
   if [ "$AU_MODE" = check ]; then AU_TM=ok
   elif tmutil addexclusion "$AU_DATA/store" "$AU_DATA/engines" > /dev/null 2>&1; then AU_TM=ok
@@ -480,7 +484,7 @@ au_step4_measure() {
   au_port || au_refuse "No port from $AU_PORT_FIRST to $((AU_PORT_FIRST + 99)) is free on this Mac, so nothing was installed."
 }
 
-au_home_network() { # -> AU_ADDR, AU_ROUTER and AU_HOSTNAME, the home network (BD9, B4 step 5); recorded at
+au_home_network() { # -> AU_ADDR and AU_ROUTER, the home network (BD9, B4 step 5); recorded at
   # a first install only. Found by common/auster's au_router_now, as `auster network` finds it: the Mac's Wi-Fi and
   # wired ports walked, the default route never read (docs/plans/home-network.md, 2.1). A refusal when the Mac is not
   # on a home network now.
@@ -493,9 +497,6 @@ au_home_network() { # -> AU_ADDR, AU_ROUTER and AU_HOSTNAME, the home network (B
     esac
   fi
   AU_ADDR=$AU_NET_ADDR AU_ROUTER=$AU_NET_ROUTER
-  AU_HOSTNAME=$(scutil --get LocalHostName 2>/dev/null)
-  [[ $AU_HOSTNAME =~ ^[A-Za-z0-9-]{1,63}$ ]] ||   # the front door's certificate names it (front-door.md, FD4)
-    au_refuse "This Mac has no local network name, which Auster's front door needs (System Settings, General, Sharing, Local hostname). Nothing was installed."
 }
 
 au_port() { # -> AU_PORT: 8484 when nothing answers there, otherwise the next port nothing answers on
@@ -626,7 +627,7 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
   fi
   au_say "  Memory      The engine will hold $(au_memory "$AU_TOTAL") of this Mac's $(au_memory $((AU_MEMORY / 1048576))) of memory, $(au_memory "$AU_GPU") of it on the GPU."
   au_say "  People      $AU_PEOPLE people at a time, each with a context of $(au_commas "$AU_CONTEXT") tokens."
-  au_say "  Address     https://$AU_HOSTNAME.local, at a port of its own, on the home network"   # front-door.md, section 10
+  au_say "  Address     an https:// address of Auster's own on the home network, at a port of its own"   # own-address.md, section 2
   au_network_read
   if [ "$AU_NETWORK" = any ]; then   # section 9
     au_say "              whose router is $AU_ROUTER. The server is also set to answer on other Wi-Fi and wired networks this Mac joins, for the devices already paired there; pairing waits for home (\`auster network --home\` ends that)."
@@ -739,14 +740,11 @@ au_terminal_lines() { # -> the account's Terminal line (docs/plans/terminal.md, 
   esac
 }
 
-au_mac_record() { # -> builds/mac (au_mac_write); and builds/local-name, the `.local` name the question gave the household's
-  # devices (common/auster's header; B6, T116). A first install's only: an update records neither the router nor the name
-  # again, so that only `auster network` changes them (T100); it writes no `mac` before its yes, and after it, once
+au_mac_record() { # -> builds/mac (au_mac_write). A first install's only: an update does not record the router
+  # again, so that only `auster network` changes it (T100); it writes no `mac` before its yes, and after it, once
   # Auster's programs pass, writes `mac` with the router and keep-awake of the record it replaces (au_update_mac)
   [ -e "$AU_DATA/builds/mac" ] || au_made "$AU_DATA/builds/mac"
   au_mac_write || au_stop "This Mac's figures could not be written."
-  [ -e "$AU_DATA/builds/local-name" ] || au_made "$AU_DATA/builds/local-name"
-  au_localname_write "$AU_HOSTNAME" || au_stop "This Mac's name on the home network could not be recorded."
 }
 
 au_mac_write() { # -> builds/mac (C1, capability-lib.js's header gives its form) from AU_GPU_LIMIT, AU_MEMORY, AU_MACOS,
@@ -1122,14 +1120,16 @@ au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). 
   # line 2 the probe's), door/probe and its device, Auster's own probe of the household account, which is made too
   # (`reach network`: the server check asks over HTTPS at the home address, the check job on the loopback listener), and
   # door/ports: the old port (OLD-PORT, serving's), the front door's HTTPS port the next free one above it, and the
-  # engine's the first free one above that on 127.0.0.1; and renamed into place. 0 when door/ is whole; 1 with
+  # engine's the first free one above that on 127.0.0.1; and renamed into place. The certificate is for door/name, Auster's
+  # own address, made here once and never again (docs/plans/own-address.md, section 2), so step 3 refuses
+  # a door/ that is whole but for it (au_step3_root). 0 when door/ is whole; 1 with
   # AU_DOOR_WHY, the reason in words, and nothing of this step's left
   local d="$AU_DATA/door" n="$AU_DATA/.door.new.$$" name sub k1 k2 c h ha pd hp ep day
   AU_DOOR_WHY=
   au_door_whole "$d" && return 0
-  name=$(scutil --get LocalHostName 2>/dev/null)
-  [[ $name =~ ^[A-Za-z0-9-]{1,63}$ ]] || { AU_DOOR_WHY="this Mac has no local network name (System Settings, General, Sharing, Local hostname)"; return 1; }
-  name=$name.local
+  name=$(/bin/bash "$AU_MINT" d 2>/dev/null)
+  [[ $name =~ $AU_RE_DEVID ]] || { AU_DOOR_WHY="its address could not be made"; return 1; }
+  name=auster-${name:1:6}   # a kind's letter, then base32: six of its characters, 30 random bits
   if [ -e "$d" ] || [ -L "$d" ]; then rm -rf "$d" || { AU_DOOR_WHY="the door folder an earlier try left could not be deleted"; return 1; }; fi
   rm -rf "$n"
   AU_DOOR_NEW=$n
@@ -1140,7 +1140,7 @@ au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). 
     return 1
   fi
   for sub in $AU_DOOR_DIRS; do au_mkdir "$n/$sub" || { AU_DOOR_WHY="its folders could not be made"; break; }; done
-  [ -n "$AU_DOOR_WHY" ] || au_door_authority "$n/tls" "$name" || AU_DOOR_WHY="its certificate authority could not be made"
+  [ -n "$AU_DOOR_WHY" ] || au_door_authority "$n/tls" "$name.local" || AU_DOOR_WHY="its certificate authority could not be made"
   if [ -z "$AU_DOOR_WHY" ]; then
     k1=$(openssl rand -hex 16 2>/dev/null) k2=$(openssl rand -hex 16 2>/dev/null) c=$(openssl rand -hex 32 2>/dev/null)
     h=$(printf '%s' "$c" | openssl dgst -sha256 2>/dev/null); h=${h##* }
@@ -1150,6 +1150,7 @@ au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). 
        ! [[ $h =~ $AU_RE_SHA ]] || ! [[ $ha =~ $AU_RE_ACCOUNT ]] || ! [[ $pd =~ $AU_RE_DEVID ]]; then
       AU_DOOR_WHY="its keys could not be made"
     elif ! ( umask 077; printf '%s\n%s\n' "$k1" "$k2" > "$n/engine.keys" && printf '%s\n' "$c" > "$n/probe" ) 2>/dev/null ||
+         ! au_rec_write "$n/name" name "$name" ||
          ! au_rec_write "$n/names/$ha" label Household || ! au_rec_write "$n/accounts/$ha" kind household ||
          ! au_rec_write "$n/names/$pd" label 'Auster probe' ||
          ! au_rec_write "$n/devices/$h" id "$pd" account "$ha" kind auster paired "$day" probe 1 reach network; then
@@ -1306,7 +1307,7 @@ au_step15_stamp() { # the stamp (D3.1): the line followed, the version, the comm
 # `update` (install.sh update, which `auster update` runs) and a second paste of the installer line on a Mac that serves
 # the recipe (T65) run B3's steps for recipes already installed. Step 3 takes the lock and writes no program: Auster's
 # own programs change only after the yes (B3 step 6, BD18). Step 4 measures with the engine already in engines/ and
-# fetches nothing; it records neither the router nor the `.local` name, chooses no port and writes no `mac` (T65, T100).
+# fetches nothing; it records no router, chooses no port and writes no `mac` (T65, T100).
 # Every size and sha256 comes from the registry in this tree (AU_REG), never from _update/registry. Each recipe that has
 # `serving` is judged by section C with the household's number of people carried over (C4) and is OK (its build and
 # setting are the ones served), held, passed over (and why) or withdrawn, one line each; or its build or setting would
@@ -2269,6 +2270,7 @@ au_update_programs() { # -> B3 step 6 after the yes (BD18, T94), once a run, bef
     case "$AU_CHECK" in
       passed)
         au_say "The server answered through its front door, at $AU_CHECK_SPEED tokens a second, and refused a request with no credential: Auster's programs pass."
+        rm -f "$AU_DATA/builds/local-name"   # the Mac's own name, which nothing reads since own-address.md
         [ "$AU_MOVING" != 1 ] || AU_MOVED=1 ;;
       open)
         au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY. It stays stopped until \`auster rollback\` or \`auster start\`."

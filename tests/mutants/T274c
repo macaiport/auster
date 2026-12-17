@@ -1,0 +1,3 @@
+# file: common/auster
+# the router not compared with the one asked about
+s/^  \[ "\${1:-\$AU_NET_ROUTER}" = "\$AU_NET_ROUTER" \] || .*$//

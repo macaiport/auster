@@ -1,0 +1,3 @@
+# file: door/follow.go
+# no limit to its silence
+s/^	silent := time.AfterFunc(a.mute, func() {$/	silent := time.AfterFunc(time.Hour, func() {/

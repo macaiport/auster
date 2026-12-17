@@ -173,7 +173,7 @@ t_silent() {
   app_open; shows 'scan(Auster.Screen.Scan.first)' 30; see "$L"; shows 'scan(Auster.Screen.Scan.got)'
   sleep 12; same "$(said | cut -f 1)" 'scan(Auster.Screen.Scan.got)' "12 s without the Mac, it waits"
   want "15 s without it, it says so" 'scan(Auster.Screen.Scan.silent)' 6
-  words "The Mac isn't answering this iPhone. Check that it's on the home Wi-Fi, with any VPN off."
+  words "The Mac isn't answering this iPhone. Check that it's on the home Wi-Fi, not a guest network, with any VPN off."
   network ok
   L=$(link https) && ok "the Mac back, the page asks it again and the Mac moves on" && see "$L"
   want "and the pairing ends as ever" 'chat(nil)' 20; wait $PAIR
@@ -435,6 +435,10 @@ t_busy() { # another program holds the memory the engine needs (docs/plans/give-
   words "Your Mac is busy with another program"
 }
 
+# Every fault of the network, in one text: the app looks no name up by itself, so it cannot tell them apart
+# (docs/plans/own-address.md, section 4)
+OUT="Can't reach your Mac. Auster works at home, with this iPhone on the home Wi-Fi and any VPN off. If that's so, the Mac may be off or asleep, or waiting after a restart: ask whoever set up Auster to log in to the Mac and open Auster there. This iPhone keeps trying."
+
 t_gone() {
   paired
   n=$(requests_to /health | wc -l); for i in $(seq 75); do [ "$(requests_to /health | wc -l)" -gt "$n" ] && break; sleep 0.2; done
@@ -445,7 +449,7 @@ t_gone() {
   network ok; want "gone when the Mac answers" 'chat(nil)' 20
   network hang; hush; app_open; s=$(date +%s); want "at opening, its own screen" unreachable 30
   [ $(($(date +%s) - s)) -le 16 ] && ok "within 16 s" || bad "after $(($(date +%s) - s)) s"
-  words "Can't reach your Mac. It may be off or asleep, or this iPhone may not be on the home Wi-Fi. If a VPN is on, turn it off at home."
+  words "$OUT"
   network ok; want "back by itself when the Mac is" 'chat(nil)' 30
   network refuse; hush; app_open; want "the same when the name leads nowhere" unreachable 30
   network ok; want "and back" 'chat(nil)' 30
@@ -528,7 +532,7 @@ t_errors() { # errors nothing here gives, made by the test
   words "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time."
   app_fresh; paired
   for e in 105 106; do fail_ "chat WebKitErrorDomain $e"; want "error $e" blocked; app_open; shows 'chat(nil)' 20; done
-  for e in -1001 -1003 -1004 -1009; do fail_ "chat NSURLErrorDomain $e"; want "error $e" unreachable; shows 'chat(nil)' 20; done
+  for e in -1001 -1003 -1004 -1009; do fail_ "chat NSURLErrorDomain $e"; want "error $e" unreachable; words "$OUT"; shows 'chat(nil)' 20; done
   for e in "WebKitErrorDomain 102" "NSURLErrorDomain -999"; do
     hush; fail_ "chat $e"; sleep 1; [ ! -s "$BOX/Documents/test/said" ] && ok "$e says nothing" || bad "$e: [$(said)]"
   done
@@ -554,6 +558,7 @@ t_release() { # the build households get has none of the test's ways in
   for w in httpCONNECTProxy TestWays; do
     same "$( (nm "$n/Auster"; strings - "$n/Auster") 2> /dev/null | grep -c "$w")" 0 "it holds no $w"
   done
+  same "$(grep -rnE 'getaddrinfo|CFHost|NWBrowser|NetService|NWConnection|DNSService' "$SRC" --include=*.swift)" "" "its source looks for nothing on the network itself, which iOS would ask about"
   strings - "$APP"/Auster* 2> /dev/null | grep -q TestWays && ok "which a test build does hold" || bad "the test build shows no TestWays either"
   xcrun simctl uninstall "$UDID" local.auster.mobile 2> /dev/null
   xcrun simctl install "$UDID" "$n"; BOX=$(xcrun simctl get_app_container "$UDID" local.auster.mobile data)

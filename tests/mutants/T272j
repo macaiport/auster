@@ -1,0 +1,3 @@
+# file: door/follow.go
+# a device that is no port counted
+s/ ok \&\& contains(ports, d) {$/ ok \&\& d != "" {/

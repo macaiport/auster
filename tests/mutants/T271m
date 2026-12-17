@@ -1,0 +1,3 @@
+# file: door/main.go
+# the program ended by a record it cannot write
+/it serves all the same$/,/}/s/logf("cannot write/fail(logf, "cannot write/

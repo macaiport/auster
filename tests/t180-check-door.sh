@@ -37,7 +37,7 @@ same "$(probe_field probe 1)" ok "engine and front door up: ok"
 r=$(requests "127.0.0.1:$EP" | wc -l | tr -d ' ')
 [ "$r" -ge 1 ] && ok "the engine was asked at its own port ($r requests)" || bad "nothing asked of 127.0.0.1:$EP: $(requests)"
 same "$(requests 127.0.0.1:8484 | sort -u)" "GET http://127.0.0.1:8484/v1/models" "the front door was asked at its loopback listener, at the old port"
-same "$(requests 10.0.0.5:8484; requests 10.0.0.5:8485; requests test-mac.local:8485)" "" "nothing was sent to the home address or the .local name"
+same "$(requests 10.0.0.5:8484; requests 10.0.0.5:8485; requests "$(own_name):8485")" "" "nothing was sent to the home address or the .local name"
 told "up" 0
 
 launchctl bootout "gui/$UIDN/local.auster.door"

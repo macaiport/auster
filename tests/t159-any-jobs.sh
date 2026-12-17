@@ -120,22 +120,23 @@ S_ADDRESS_ANY="This Mac's network address has changed, so devices cannot reach A
 S_OPEN_ANY="Auster's server on this Mac did not refuse a request that carried no credential, so anyone on its network may be able to use it. auster restart checks it again, and stops it if it is still open."
 S_FAILED="Auster's server on this Mac did not answer its check twice in a row. auster status says how the engine's last start went."
 fresh() { job_reset; : > "$STUB_NOTIFY_LOG"; }
+door_at() { sed "s/^address	.*/address	$1/" "$DATA/door/start" > "$W/door-start" && cat "$W/door-start" > "$DATA/door/start"; }   # ADDRESS -> the front door serves there
 
 fresh
-engine_job "${ELSE[@]}"; engine_wait
+engine_job "${ELSE[@]}"; engine_wait; door_at 192.168.7.20
 same "$EJ_CODE" starting "behind another router, the rule any: the engine runs"
 check_job "${ELSE[@]}"
 same "$(probe_field probe)" ok "  ...the check job's probe is answered there"
 same "$(probe_field address)" 192.168.7.20 "  ...at the address the same rule finds"
 same "$(notes)" 0 "  ...and nothing is notified"
 check_job
-same "$(notes):$(last_note)" "1:$S_ADDRESS_ANY" "the Mac then at home, the engine still on the other address: one notification, S_ADDRESS_ANY"
+same "$(notes):$(last_note)" "1:$S_ADDRESS_ANY" "the Mac then at home, the front door still on the other address: one notification, S_ADDRESS_ANY"
 check_job
 same "$(notes)" 1 "  ...and once only"
 engine_job_end
 
 fresh
-engine_job; engine_wait
+engine_job; engine_wait; door_at 10.0.0.5
 check_job
 same "$(probe_field probe):$(probe_field address):$(notes)" ok:10.0.0.5:0 "at home, the rule any: the probe answered at the home address, nothing notified"
 check_job "${ELSE[@]}"
@@ -169,11 +170,11 @@ grep -q 'not on its home network' "$STUB_NOTIFY_LOG" && bad "the sentence for a 
 # --- auster restart, its check not answered
 fresh
 engine_up
-STUB_NET_GATEWAY= AU_SERVER_CHECK_SECS=3 auster restart
+STUB_NET_GATEWAY= AU_SERVER_CHECK_SECS=15 auster restart   # the door job looks for a router for 8 s
 same "$RC" 4 "auster restart with no network the server can answer on, the rule any: exit 4"
 outsays "Auster's server is restarting. Checking it on the network this Mac is on..." "  ...its first line says where the check is made, and not \"on the home network\""
 same "$(grep -c 'on the home network\.\.\.' "$W/out" | tr -d ' ')" 0 "  ...the home rule's line is not said"
-outsays "The server did not answer its check within 3 s: this Mac had no Wi-Fi or wired network that the server could answer on, so the door job did not start the front door (not-home)." \
+outsays "The server did not answer its check within 15 s: this Mac had no Wi-Fi or wired network that the server could answer on, so the door job did not start the front door (not-home)." \
   "  ...3.2's reason for the rule any, the code after it"
 outsays "\`auster status\` says how the engine's last start went." "  ...and it names auster status"
 

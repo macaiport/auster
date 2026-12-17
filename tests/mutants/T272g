@@ -1,0 +1,3 @@
+# file: common/auster-door
+# the check job asked at every try
+s/^    if \[ "\$was" != "other-router"\$.*; then$/    if true; then/

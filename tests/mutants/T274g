@@ -1,0 +1,3 @@
+# file: common/auster
+# Yes the default button
+s/ default button "No" cancel button "No"/ default button "Yes, this is home" cancel button "No"/

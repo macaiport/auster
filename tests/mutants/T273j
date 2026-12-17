@@ -1,0 +1,3 @@
+# file: common/auster-check
+# another router said at the next look only
+s/^    if ! pmset -g batt .*then$/    if [ "$ST_TOLD_PROBE" != "other-$now" ]; then/

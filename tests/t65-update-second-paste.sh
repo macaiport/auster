@@ -70,7 +70,7 @@ same "$RC" 0 "the line pasted again, the engine answering: exit 0"
 says "The recipe household: OK." "  ...it prints OK for the recipe"
 says "The server answered through its front door, at 36.9 tokens a second, and refused a request with no credential." \
   "  ...it checks the server through its front door, since serving's speed was 0"
-says "Each device pairs once, with \`auster pair\`, which starts now; after that it opens https://test-mac.local:8485/" \
+says "Each device pairs once, with \`auster pair\`, which starts now; after that it opens https://$(own_name):8485/" \
   "  ...it says the install is finished and pairing starts"
 fp=$(/usr/bin/openssl x509 -in "$DATA/door/tls/server.crt" -noout -pubkey | /usr/bin/openssl pkey -pubin -outform DER |
   /usr/bin/openssl dgst -sha256 -binary | base64 | tr '+/' '-_' | tr -d '=')

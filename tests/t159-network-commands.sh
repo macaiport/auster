@@ -1,7 +1,7 @@
 # T159, the commands (docs/plans/home-network.md, 2.2, 3.6 and 3.7). `auster network --any` says what it opens, asks,
 # and on a yes writes builds/network: `auster-record 1`, a tab, `any` and a newline, mode 600. A no, and no terminal to
-# ask at, say "Nothing was changed.", exit 1, and write nothing. The yes is given behind another router: builds/mac and
-# builds/local-name stay byte for byte, and no launchctl call is made. It works with no network at all; a second
+# ask at, say "Nothing was changed.", exit 1, and write nothing. The yes is given behind another router: builds/mac
+# stays byte for byte, and no launchctl call is made. It works with no network at all; a second
 # `--any` says "already" and asks nothing; while stopped it does not say that the server starts by itself. `auster status` then says 3.7's line, once, and plain `auster network`
 # records the router, leaves the record, and says after every outcome that the setting is still on.
 # `auster network --home` removes the record and says its two sentences, with no network too, and the engine job's
@@ -25,7 +25,7 @@ cmd_install
 N="$DATA/builds/network"
 OTHER=STUB_NET_ROUTER_MAC=0:0:5e:0:53:99
 A1="This lets Auster's server answer on other Wi-Fi and wired networks this Mac joins, not only at home."
-A2="There, the devices already paired are served, and nobody on such a network can read what they send; anyone on it can still see that a server runs. Pairing waits for home: \`auster pair\` works only on the home network."
+A2="There, the devices already paired are served, and nobody on such a network can read what they send. Auster's address is announced there too, so anyone on it can see that Auster runs on this Mac. Pairing waits for home: \`auster pair\` works only on the home network."
 AQ="Let the server answer on other networks too? [yes/no] "
 A_NO="Nothing was changed."
 A_Y1="It takes hold when the server next starts: \`auster restart\` does that now (\`auster start\` if it is stopped)."
@@ -43,7 +43,7 @@ record() { printf 'auster-record 1\tany\n' > "$N"; chmod 600 "$N"; }
 is_any() { [ -f "$N" ] && [ ! -L "$N" ] && printf 'auster-record 1\tany\n' | cmp -s - "$N"; }
 nothing_there() { [ ! -e "$N" ] && [ ! -L "$N" ]; }
 temps() { ls -A "$DATA/builds" | grep -c '^\.network' | tr -d ' '; }
-mac=$(cat "$DATA/builds/mac") name=$(cat "$DATA/builds/local-name")
+mac=$(cat "$DATA/builds/mac")
 
 # --- an argument it does not know
 auster network --all
@@ -76,7 +76,6 @@ $A_Y2" "network --any, answered yes behind another router: exit 0, and when it t
 is_any && ok "  ...builds/network is auster-record 1, a tab, any and a newline" || bad "  ...builds/network holds: $(od -c "$N" 2>&1 | head -3)"
 same "$(stat -f %Lp "$N")" 600 "  ...its mode is 600"
 same "$(cat "$DATA/builds/mac")" "$mac" "  ...builds/mac is as it was"
-same "$(cat "$DATA/builds/local-name")" "$name" "  ...builds/local-name is as it was"
 same "$(grep -c '^launchctl' "$STUB_LOG" | tr -d ' ')" 0 "  ...and no launchctl call was made"
 same "$(temps)" 0 "  ...and no temporary file is left in builds/"
 

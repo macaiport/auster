@@ -38,6 +38,12 @@ and no release names yet is under "Unreleased", which a release's commit turns i
 - **Auster leaves a smaller Mac more of its memory.** The engine keeps recent conversations in the Mac's ordinary memory, so
   that going back to one is quick, and it could take 8 GB for that on any Mac. Now the limit follows the Mac: about 2 GB on one
   of 32 GB. Going back to a conversation it no longer keeps takes some seconds more before the answer starts.
+- **Auster has an address of its own on your network, so you can rename the Mac.** Your devices used to reach Auster by the Mac's
+  own name, so a new name cut every one of them off and hid their earlier conversations. Now Auster makes itself an
+  address when it is installed, and keeps it. It also follows the Mac by itself from Wi-Fi to a cable and back, and to a new IP
+  address. After a new router, open Auster on the Mac: it asks whether this is your home network, and on a yes your devices
+  find it again without pairing. If another device has Auster's address, or macOS does not announce it, a notification on
+  the Mac, the app there and `auster status` say so.
 - **A chat request through the front door may carry text and pictures inside it, and nothing else.** A picture given by
   an address, a video and a sound are refused with the reason, and the engine never fetches anything for a chat. The
   chat page runs scripts from the Mac alone. What a program with a key of its own may send is in `docs/api.md`.

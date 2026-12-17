@@ -82,8 +82,7 @@ How Auster speaks to a person, in Terminal, in a notification, in an alert or in
   way back when there is one, and only when it would work (`docs/plans/v0.1.md` D3.6, "The words after it").
 - **Never in a notification, an alert or a report:** an address, the `.local` name, a device's name, a key, a
   path in the home folder. In Terminal the home address appears only where the person needs it: the
-  install's question and its last line, `auster network`, and `auster status` when macOS has changed the
-  Mac's `.local` name.
+  install's last line and `auster network`.
 - **Logs** (the data root's `logs/`) may hold the home address and the data root's path: they are Auster's
   own record, inside the data root, never notified and never put into a report.
 - **Names found in the data root** (a folder's or an entry's name) are printed as found: only this account

@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# a door/ without its name is not refused
+s/^  if au_door_whole "\$AU_DATA\/door" \&\& ! au_door_name_read; then .*$/  if false; then/

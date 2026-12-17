@@ -1,0 +1,3 @@
+# file: common/auster-door
+# the check job not asked
+/^      launchctl kickstart /d

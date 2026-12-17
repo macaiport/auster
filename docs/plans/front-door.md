@@ -219,9 +219,9 @@ launchd every day (read 2026-12-04). Go's linker signs darwin/arm64 binaries wit
 linkerSigned`, read in Go's source, `cmd/internal/codesign`), and the front door reaches the Mac inside the tree
 that `curl` fetches, so it carries no quarantine either. What a Developer ID signature would add is a name on the
 program; the tag and a reproducible build already say where it came from. **The front door makes no outgoing
-connection on the local network** (no Bonjour, no `.local` lookups of its own; an announcement of its own address is planned,
-[`own-address.md`](own-address.md), 2026-12-16): macOS asks a launch agent's
-permission for those (Apple's TN3179: "The exception for launchd daemons doesn't apply to launchd agents"), and an
+connection on the local network** (no Bonjour and no `.local` lookups of its own; since 2026-12-16 its address is announced by
+macOS's own `dns-sd`, run as its child, for which macOS asked nothing: [`own-address.md`](own-address.md), OM9): macOS asks a
+launch agent's permission for those (Apple's TN3179: "The exception for launchd daemons doesn't apply to launchd agents"), and an
 ad hoc identity is tracked unreliably; listening and answering need no permission. **Measured (M6):** the
 prototype started under launchd with the linker's signature alone (2026-12-04), and macOS's firewall, turned on
 for the test by the owner, asked nothing when the test front door started on the home address or after it was
@@ -270,12 +270,13 @@ trust step again on every device, when the household changes router. A Mac resto
 and makes a new one, and every device takes the trust step again, as the rewritten guide is to tell (section 16,
 criterion 6).
 
-**FD4, the certificate's names.** The front door's certificate names the Mac's `.local` name alone
-(`subjectAltName=DNS:<name>.local`), for `serverAuth`, with a lifetime of 397 days, inside Apple's limit of 825 for
+**FD4, the certificate's names.** The front door's certificate names Auster's own `.local` address alone
+(`subjectAltName=DNS:<name>.local`; the Mac's network name until 2026-12-16, which changed whenever the Mac was renamed:
+[`own-address.md`](own-address.md), OA1), for `serverAuth`, with a lifetime of 397 days, inside Apple's limit of 825 for
 a certificate under an authority a person added (Apple's support article 103769; measured on macOS, section 4, M1);
 `server.crt` holds it followed by the intermediate, since iOS fetches no missing intermediate of a private
 authority; its key stays the same across renewals, so the fingerprint an app keeps is not broken (section 6a). The
-door job makes a new certificate at its start when the Mac's name has changed or 30 days remain (section 9).
+door job makes a new certificate at its start when `door/name` holds another name or 30 days remain (section 9).
 
 ## 6a. The app, next (near term, its own plan)
 
@@ -517,12 +518,13 @@ run today, so a MacBook does not hold the model in memory away from home; `auste
   the name has changed or 30 days remain (section 6, with `openssl`, before the program starts, so the program never
   holds the intermediate's key), and starts the program with its listeners: HTTPS on the address the rule gives
   (under `--any`, the address the engine job would take), the trust page on the recorded home address only, and the
-  loopback listener always. Like the engine, a running front door does not follow the Mac to another network:
-  devices reach it there after `auster restart`, which now restarts both jobs.
+  loopback listener always. A running front door follows the Mac from cable to Wi-Fi and to a new IP address since
+  2026-12-16: its program ends when its address has left the Mac and another is there, and launchd starts the job again, which
+  finds the new one by the rule ([`own-address.md`](own-address.md), section 3).
 - **Under `--any`,** the front door serves paired devices only on a network that is not the recorded home: no trust
   page and no pairing there, and `auster pair` refuses, saying why. With credentials that pairing alone gives, and
   TLS, the warning of `--any` changes: devices already paired work there, and nobody there can read what they send;
-  anyone there can still see that a server runs, and pairing waits for home.
+  anyone there can see that Auster runs on this Mac, since its address is announced there too, and pairing waits for home.
 - A range of addresses, several networks and an office's needs wait for the office profile; nothing in this plan
   makes them harder.
 
@@ -541,12 +543,13 @@ the ownership rule and the newer-format rule. As D3.1 exempts what the engine re
 |---|---|---|
 | `door/tls/root.crt` | The authority's root, the profile's payload; its key deleted when it was made | The installer, or the move |
 | `door/tls/ca.crt`, `ca.key` (0600) | The intermediate: permitted DNS `local`, every address excluded, path length 0, `serverAuth` (FD13) | The installer, or the move |
-| `door/tls/server.crt`, `server.key` (0600) | The front door's certificate, followed by `ca.crt`; 397 days; its key kept across renewals | The installer; the door job when the name changes or 30 days remain |
+| `door/tls/server.crt`, `server.key` (0600) | The front door's certificate, followed by `ca.crt`; 397 days; its key kept across renewals | The installer; the door job when `door/name` changes or 30 days remain |
 | `door/engine.keys` (0600) | The engine's key file, in the format the engine job checks today: line 1 the front door's key, line 2 Auster's own probe key | The installer, or the move |
 | `door/probe` (0600) | Auster's own credential through the front door, for the update's and the check job's probes: a device of the household account, marked as Auster's own in its record, and good on the network as well as on the loopback listener (`reach network`), since the server check asks over HTTPS. `auster status`, `auster device` and the report pass over it, and the household account cannot be removed | The installer, or the move |
 | `door/ports` | The HTTPS port; the old port, serving's (the trust page and the loopback listener); the engine's port on `127.0.0.1` | The installer, or the move |
-| `door/start` | At each start of the door job: a code (`serving`, `not-home`, `no-network`, `cert`, `ports`), the address, the boot session, the time. Read by `au_server_check`, `auster status` and the check job, to say why the front door is not serving | The door job |
-| `door/bound` | The ports the program bound (port 0 in the tests) | The program |
+| `door/name` (0600) | Auster's own address on the network, `auster-` and six characters, without `.local`: made once at the install and kept, whatever the Mac is called ([`own-address.md`](own-address.md)). Without it neither the door job nor the installer goes on, since the paired devices know no other | The installer |
+| `door/start` | At each start of the door job: a code (`serving`, `not-home`, `other-router`, `no-network`, `cert`, `ports`, `name`), the address, the boot session, the time. Read by `au_server_check`, `auster status` and the check job, to say why the front door is not serving | The door job |
+| `door/bound` | The ports the program bound (port 0 in the tests), its process, and `announced`: what came of its address's announcement (`no`, `yes`, `in-use`, `failed`) | The program |
 | `door/accounts/a<id>` | An account: household or person | `auster account`, the installer |
 | `door/names/<id>` | The label of an account or a device | `auster account`, `auster device rename`; the program at pairing, from the code's label or the kind and the time |
 | `door/devices/<sha256 of the credential>` | A device: its id, its account, its kind, the day it paired, and whether it is Auster's own probe | The program at pairing; the installer and the move, for the probe; deleted by `auster device revoke`, `auster account remove`, and a pairing that replaces it (section 7) |
@@ -892,7 +895,7 @@ comes back here before the build.
 | FD2 | Signing with the Apple Developer account in phase 4 | No: ad hoc by Go's linker, as the engine is; signing with the app |
 | FD3 | How a device comes to trust the Mac | **Decided (owner, 2026-12-04):** A now, the Mac's own authority trusted once a device; D, the app, in the near term (section 6a) |
 | R1 | The ease check under A | **Decided (owner, 2026-12-04): (a),** restated (section 1); the full bar is the app's. **Since 2026-12-09 there is none under A:** the check is the app's, and v0.2.0 waits for it |
-| FD4 | The certificate's names; the lasting origin | The `.local` name alone, which keeps cookies and conversations through a new address; the trust code uses the address |
+| FD4 | The certificate's names; the lasting origin | Auster's own `.local` address alone, which keeps cookies and conversations through a new IP address and, since 2026-12-16, a new name for the Mac ([`own-address.md`](own-address.md)); the trust code uses the IP address |
 | FD5 | The credential in a browser | The cookie of section 7: `__Host-auster`, `SameSite=Lax` (changed from `Strict` at the second check, which is not sent on a navigation from another site), 400 days, renewed at most once an hour (changed 2026-12-05 from every use, after M3); `auster-local` on the loopback listener |
 | FD6 | A device several people share | Paired to the household account; telling people apart on it waits for memory |
 | FD7 | The admin's commands | Section 8's: `pair` to the household account by default, `device` with numbered lists, `account` for later; the `key` commands go |

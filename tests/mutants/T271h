@@ -1,0 +1,3 @@
+# file: door/follow.go
+# the count of refusals never begun again
+s/^		if had || v != sayInUse {$/		if had \&\& false || v != sayInUse {/

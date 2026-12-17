@@ -1,0 +1,3 @@
+# file: door/follow.go
+# announced on every network device
+s/return \[\]string{"-i", device, "-P"/return []string{"-P"/

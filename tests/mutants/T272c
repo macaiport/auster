@@ -1,0 +1,3 @@
+# file: door/follow.go
+# moved by another port's address
+s/^		if a == f.addr {$/		if a == f.addr \&\& len(all) == 1 {/

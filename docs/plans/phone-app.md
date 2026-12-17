@@ -110,13 +110,13 @@ Everything but these is the chat page, edge to edge, with no bar around it.
 |---|---|---|
 | Scan | First opening, and from the others | "Point this iPhone at the code on the Mac's screen." Under it: "No code there? Ask whoever runs the Mac to run `auster pair`." |
 | | The first code read | "Got it. Keep pointing: a second code is coming." |
-| | No second code 15 s later | "The Mac isn't answering this iPhone. Check that it's on the home Wi-Fi, with any VPN off." It goes on trying, and goes on reading codes |
+| | No second code 15 s later | "The Mac isn't answering this iPhone. Check that it's on the home Wi-Fi, not a guest network, with any VPN off." It goes on trying, and goes on reading codes |
 | | The Mac that answers the first code has another key | "The Mac that answered isn't the one that showed this code. Tell whoever runs the Mac." |
 | | The second code is from another Mac than the first | "That code is from another Mac. Point this iPhone at the Mac you started with." (Added in the build, 2026-12-10) |
 | | Opened while the app belongs to a Mac | Button: Back to the chat, on No camera too; without it, a scan begun by mistake had no way out. (Added in the build, 2026-12-10) |
 | No camera | The camera was refused | "Auster needs the camera to read the Mac's code." Button: Open Settings. Under it: "On a child's device, Screen Time may have turned the camera off." |
 | Blocked | iOS's filter refused the Mac's page (105, 106) | Written from PM1. Until then: "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time." |
-| Can't reach the Mac | The page did not load: no such name, no answer, no network | "Can't reach your Mac." Then: "It may be off or asleep, or this iPhone may not be on the home Wi-Fi. If a VPN is on, turn it off at home." The app tries again by itself. Buttons: Try again, Scan a new code |
+| Can't reach the Mac | The page did not load: no such name, no answer, no network | "Can't reach your Mac." Then: "Auster works at home, with this iPhone on the home Wi-Fi and any VPN off. If that's so, the Mac may be off or asleep, or waiting after a restart: ask whoever set up Auster to log in to the Mac and open Auster there. This iPhone keeps trying." One text for all of them, since the app looks nothing up by itself and cannot tell them apart ([`own-address.md`](own-address.md), section 4, 2026-12-16). The app tries again by itself. Buttons: Try again, Scan a new code |
 | Starting | The front door answers and the engine does not, or not yet (502, 503) | "Auster is starting on your Mac." It tries again by itself |
 | Busy | The same, with the header `Auster-Reason: no_room`: another program, such as a game, holds the memory the engine needs (2026-12-16, [`give-way.md`](give-way.md), section 6) | "Kitchen iMac is busy", by the name the household gave that Mac, or "Your Mac is busy". Then: "Another program on it, such as a game, is using the memory Auster needs. Auster comes back by itself, a few minutes after that program is closed." It tries again by itself |
 | Pair again | The Mac refused the device | "This iPhone isn't paired with your Mac any more. Ask whoever runs the Mac to run `auster pair`, then scan the code." Button: Scan the code |
@@ -234,9 +234,8 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
 - One Mac. A second household or an office waits (section 14).
 - iOS and iPadOS 17 and later, since older iPads are what children are often given; only 27 has been measured, and the guide
   says so.
-- A Mac given a new name has a new address, so the app can't find it and says so; scanning a new code pairs it again, and the
-  conversations kept under the old name are no longer shown. It is the same in a browser. **To change before v0.2.0** (2026-12-16):
-  [`own-address.md`](own-address.md).
+- The Mac's name in System Settings is not its address: Auster has an address of its own, kept for good, so renaming the Mac
+  changes nothing on any device (2026-12-16, [`own-address.md`](own-address.md)).
 
 ## 7. What it protects, and what it does not
 

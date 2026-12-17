@@ -58,7 +58,7 @@ stopped|-|none was made, since the server is stopped
 EOF
 rm -f "$PROBE"
 
-# --- the door job's last start, each code (front-door.md, section 9a)
+# --- the door job's last start, each code (front-door.md, section 9a) but other-router, which is T273's
 DSTART="$DATA/door/start"; cp "$DSTART" "$W/door-start"
 door_is() { printf 'auster-record 1\ncode\t%s\naddress\t-\ntrust\t-\nname\ttest-mac.local\nboot\t-\ntime\t1764300000\n' "$1" > "$DSTART"; }
 while IFS='|' read -r code words; do
@@ -72,6 +72,7 @@ cert|the front door's certificate could not be made, so it did not start the fro
 ports|the front door's ports (door/ports) are not recorded as it needs them, so it did not start the front door
 not-home|this Mac is not on the home network Auster was installed on, so it did not start the front door
 no-network|this Mac had no network connection, so it did not start the front door
+name|the record of the front door's address (door/name) cannot be read, so it did not start the front door
 EOF
 cp "$W/door-start" "$DSTART"
 

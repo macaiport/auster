@@ -3,7 +3,7 @@
 # label and id, a device's label, id and credential's hash, a pairing code's label and session, Auster's own probe's
 # credential, and door/start's addresses, name, boot session and time), of which the report holds the devices' range
 # alone (docs/plans/front-door.md, section 15: The report; one device, Auster's own probe passed over); the
-# `.local` name (builds/local-name and the scutil stub); the computer's name; the router's address and hardware
+# `.local` names (door/name and the scutil stub); the computer's name; the router's address and hardware
 # address (builds/mac and the stubs); the Wi-Fi network's name (through STUB_CMD_DIR); the start record's address,
 # boot session and time; the probe record's two addresses and its time; mac's measured time; a day and a time of day in
 # kept/'s and failed/'s names, in tried and in stopped; the account's name (the id stub); the home folder's path; the
@@ -45,8 +45,8 @@ plant "ZQ Account Sentinel"; plant azqzqzqzqzqzq; plant "ZQ Device Sentinel"; pl
 plant "ZQ Code Sentinel"; plant ZQsentinel1; plant feedfacecafe0123; plant 1777777774; plant "$hh"; plant "$(cat "$D/probe")"
 plant "$probe"; plant 10.123.45.70; plant 10.123.45.71; plant zqdoorsentinel; plant ABCDEF12-3456-4789-8ABC-DEF0123456CC
 plant 1777777773; plant ipad
-# the .local name, as recorded and as macOS gives it now, and the computer's name
-rec "$DATA/builds/local-name" "auster-record 1	zqlocalsentinel	2026-11-25T08:41:37Z"
+# Auster's own address, the Mac's .local name, and the computer's name
+rec "$DATA/door/name" "auster-record 1" "name	zqlocalsentinel"
 export STUB_LOCALHOSTNAME=zqlocalnow STUB_COMPUTERNAME="ZQ Computer Sentinel"
 plant zqlocalsentinel; plant zqlocalnow; plant "ZQ Computer Sentinel"
 # the router, as recorded and as the network stubs give it; mac's measured time

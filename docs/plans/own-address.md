@@ -1,7 +1,18 @@
 # An address of Auster's own
 
+> **🔧 As-built (2026-12-16): built, with its tests; not yet installed on any Mac.** In the commit that carries this header. Tracked by `SPEC.md`,
+> item 2d. Left: section 8's hand step and the install on the development Mac; OM6 and OM7, with the second Mac and a
+> phone (2026-12-18); the guide, with v0.2.0.
+> Deviations: **(1)** a front door whose `dns-sd` is missing says `failed`, as for one that does not answer, and never falls back
+> to another path; **(2)** the stub of `ps` in the tests answers with a process's own command, cut as macOS cuts it, since both readers of
+> `door/bound` now ask whose process it is.
+> **Verify against:** `door/follow.go`, `door/main.go`, `common/auster-door` (`home_address`, the loop after it), `common/auster-check`
+> (`door_said_read`, the block before the probe's sentences), `common/auster` (`au_door_unfound`, `au_open_home`,
+> `au_network_record`), `common/driver.sh` (`au_step3_root`, `au_door_prepare`), `phone/Auster/Model.swift`, `tests/stubs/dns-sd`,
+> `tests/t269*` to `t274*`, `phone/test gone errors release`.
+
 > **Status: Triple-checked 2026-12-16 — build-ready with fixes, folded in** (a build in a scratch copy, four lenses, and a reader of the
-> fold; section 11). It is being built, from that copy. `SPEC.md`, item 2d, on the way to v0.2.0. Asked for by
+> fold; section 11). Built that evening, from that copy. `SPEC.md`, item 2d, on the way to v0.2.0. Asked for by
 > the owner that day, after both Macs had been given new names in System Settings and the app on a phone had "failed to
 > connect": "Why would the prior convos be tied to the network name and not the user. We keep the name and we found a fault we
 > need to design for. The system needs to be able to handle a change like this in the wild and detect it an explain what's going
@@ -135,11 +146,11 @@ no new screens, and no look-up of its own, which `phone-app.md` rules out so tha
 | **Another device has the address:** a copy of this Auster on another Mac, or a device that shouldn't | `announced` is `in-use` | The screen below, or the other Mac's Auster | "Another device on this network is using Auster's address, so your devices can't find this Mac. If Auster was moved here from another Mac, shut that Mac down, or run auster stop there. Auster tries again every minute." |
 | macOS doesn't announce the address | `announced` is `failed` | The screen below | "Your devices can't find Auster, because macOS is not announcing its address. Auster tries again every minute. If this goes on for more than a few minutes, restart this Mac." |
 | **The Mac and the device on two networks of one home:** the Mac by cable to the provider's box, the phones on a mesh system that is a router of its own; or a guest Wi-Fi | Neither side can tell it | At a scan (`.scan(.silent)`): "The Mac isn't answering this iPhone. Check that it's on the home Wi-Fi, not a guest network, with any VPN off." Later, the screen below | The guide's Help: put both on one network |
-| The device is away, on another Wi-Fi or on a VPN; the Mac is off, asleep or logged out; Auster has stopped | Nothing came | **"Can't reach your Mac."** "Auster works at home, with this iPhone on the home Wi-Fi and any VPN off. If that's so, the Mac may be off or asleep, or Auster may have stopped on it: ask whoever runs the Mac to open Auster on it. This iPhone keeps trying." | As today |
+| The device is away, on another Wi-Fi or on a VPN; the Mac is off, asleep or logged out; Auster has stopped | Nothing came | **"Can't reach your Mac."** "Auster works at home, with this iPhone on the home Wi-Fi and any VPN off. If that's so, the Mac may be off or asleep, or waiting after a restart: ask whoever set up Auster to log in to the Mac and open Auster there. This iPhone keeps trying." | As today |
 
 - **`in-use` and `failed`** are said in three places: a notification from the check job at its next run, once for each change; `auster
   status`; and an alert when Auster is opened on the Mac, before the page, since that is where the phone sends people. They are read only while
-  `door/start` says `serving`, the program `door/bound` names is running (its process alive, and its command the data root's `jobs/frontdoor`; the job removes
+  `door/start` says `serving`, the program `door/bound` names is running (a live process whose command names this data root; the job removes
   the record before each start), and the address served is still the Mac's: during a
   router's outage "restart this Mac" would be wrong.
 - `auster status`, `auster open` in Terminal and the check job give **one** way on from another router: open Auster on the Mac, or `auster network`.

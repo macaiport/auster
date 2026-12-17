@@ -1,0 +1,3 @@
+# file: door/follow.go
+# it never ends
+s/^	return f.gone >= 2 \&\& other$/	return false/

@@ -1,0 +1,3 @@
+# file: common/auster-check
+# the address compared with the engine job's
+s/^if \[ "\$found" != - \] \&\& \[ -n "\$was" \] \&\& \[ "\$still" = no \]; then$/if [ "$found" != - ] \&\& [ "$found" != "$START_ADDR" ]; then/

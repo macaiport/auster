@@ -38,6 +38,13 @@
 > `tests/t159-install-any.sh`, `tests/t160-not-home-words.sh`, and the line before the check in
 > `tests/t143-check-reason-words.sh` and `tests/t87-stop-start.sh`.
 
+> **Changed 2026-12-16 by [`own-address.md`](own-address.md):** behind another router the front door's job says `other-router`, and
+> opening Auster on the Mac asks whether this is the home network, so section 3's way on ("If the router at home is new,
+> ...") stands in `auster status`'s line on the engine alone (3.1), and has left 3.3's and `S_NOT_HOME`'s sentences. `auster
+> network` no longer records the Mac's own `.local` name, which no device uses any more, and `auster status` no longer
+> compares it. Under `any`, Auster's address is announced on the network the Mac is on (2.3). A running server follows
+> the Mac to another network by itself.
+
 Code is cited as it stands at `fa8573f` (the programs are those of v0.1.1).
 
 The plan has two parts, built in this order. **Part A** is scope items 1 to 3: the port walk and the words. It is
@@ -227,6 +234,9 @@ works at home too until `auster key revoke` ends it. As D3.10 says of the home n
 (`docs/plans/v0.1.md:1900`), a device that answers for the Mac's `.local` name can show its own page to a browser
 that asks for it, and read the key and the conversations that browser has saved. `auster network --any` says the first of this before it asks (3.6), `auster status` says the
 setting is on (3.7), and the guide's page on devices carries the whole (3.9).
+
+**Since the front door and Auster's own address** (2026-12-16): what devices send is encrypted, so nobody there can read it; the
+address is announced there too, so anyone there can see that Auster runs on this Mac, and the question of `--any` says both.
 
 ## 3. The words
 

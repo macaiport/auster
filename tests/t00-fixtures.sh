@@ -435,7 +435,6 @@ records_check() { # DATA -> one line for anything out of place; nothing when eve
       au_start_read "${s##*/}" || echo "${s##*/}: start unreadable"
     done
     au_mac_read; [ "$AU_MAC" = ok ] || echo "mac $AU_MAC"
-    au_localname_read; [ "$AU_LN" = ok ] || echo "local-name $AU_LN"
     AU_UID=$(id -u); e=$(au_own_tree "$1") || echo "ownership: $e" )
 }
 for n in two three; do

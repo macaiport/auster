@@ -22,7 +22,7 @@
 #   cases_of REC        T6's cases for REC, one a line
 #   newer_of REC CASE FILE   FILE as one of T95's: same (format 2, format 1's fields), field (format 2 with a field
 #                       more, a one-line record), big (format 2, beyond the bound)
-RECORDS="serving kept failed hold start mac updating paused stopped scripts offer tried noted engine local-name withdrawn network"
+RECORDS="serving kept failed hold start mac updating paused stopped scripts offer tried noted engine withdrawn network"
 HOSTILE='a[$(touch f)]'
 
 records_env() {
@@ -58,7 +58,7 @@ path_of() {
     serving|hold|start) printf '%s' "$D/builds/$IR/$1" ;;
     kept) printf '%s' "$D/builds/$IR/kept/2026-11-20T10:00:00Z-$IB1" ;;
     failed) printf '%s' "$D/builds/$IR/failed/2026-11-21T10:00:00Z-$IB1" ;;
-    mac|updating|paused|stopped|local-name|network) printf '%s' "$D/builds/$1" ;;
+    mac|updating|paused|stopped|network) printf '%s' "$D/builds/$1" ;;
     scripts|offer|tried|noted|engine|withdrawn) printf '%s' "$D/_update/$1" ;;
   esac
 }
@@ -82,7 +82,6 @@ good() {
     tried) printf 'auster-record 1\t1799999000\n' ;;
     noted) printf 'auster-record 1\tv0.2.0\t2\n' ;;
     engine) printf 'auster-record 1\nprobe\tok\t36.9\t1799999000\nfailures\t0\naddress\t10.0.0.5\ntold-probe\t-\ntold-address\t-\ntold-fit\tno\n' ;;
-    local-name) printf 'auster-record 1\ttest-mac\t2026-11-27T10:00:00Z\n' ;;
     withdrawn) printf 'auster-record 1\t%s\t1\n' "$IB1" ;;
     network) printf 'auster-record 1\tany\n' ;;
   esac > "$2"
@@ -103,7 +102,6 @@ readers_of() {
     tried) echo updates.tried ;;
     noted) echo updates.noted ;;
     engine) echo auster.probe check.state ;;
-    local-name) echo auster.localname ;;
     withdrawn) echo check.withdrawn ;;
     network) echo auster.network engine.network check.network ;;
   esac
@@ -135,7 +133,6 @@ read_with() {
       au_line_read "$f" 4 || rc=$?
       if [ "$rc" = 0 ]; then [ "${AU_LF[*]}" = "release v0.1.0 $COMMIT 2026-11-27T10:00:00Z" ] && echo ok || echo absent; else _tok $rc; fi ;;
     auster.probe) au_probe_read || rc=$?; [ "$rc:$AU_PR_RESULT:$AU_PR_SPEED" = 0:ok:36.9 ] && echo ok || _tok $rc ;;
-    auster.localname) au_localname_read; [ "$AU_LN:$AU_LN_NAME" = ok:test-mac ] && echo ok || echo "$AU_LN" ;;
     auster.network) au_network_read; case "$AU_NETWORK" in any) echo ok ;; *) echo absent ;; esac ;;
     engine.network|check.network) _job "${r%.*}" network_any || rc=1; _tok $rc ;;
     engine.serving|check.serving) _job "${r%.*}" read_serving "$f" || rc=1; _tok $rc ;;

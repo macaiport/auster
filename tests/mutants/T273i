@@ -1,0 +1,3 @@
+# file: common/auster
+# no alert before the page
+/^  ! au_door_unfound || au_open_say /d

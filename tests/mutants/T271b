@@ -1,0 +1,3 @@
+# file: door/follow.go
+# no wait before dns-sd is started again
+s/^		time.Sleep(wait)$/		_ = wait/

@@ -44,7 +44,7 @@ EP=$(au_ports engine)
 [ -f "$LA/local.auster.door.plist" ] && ok "the door job's file is written" || bad "no local.auster.door.plist"
 loaded local.auster.door && ok "  ...and the door job loaded" || bad "  ...the door job is not loaded"
 same "$(sed -n 's/^hosts=//p' "$STUB_ENGINE_DIR/ports/$EP" 2>/dev/null)" 127.0.0.1 "the engine restarted on 127.0.0.1 at the engine's port ($EP)"
-[ -n "$(requests test-mac.local:8485 | grep -F 'POST https://test-mac.local:8485/v1/chat/completions')" ] &&
+[ -n "$(requests "$(own_name):8485" | grep -F "POST https://$(own_name):8485/v1/chat/completions")" ] &&
   ok "the server check ran through the front door" || bad "no check through the front door: $(requests)"
 says "Auster's programs pass." "  ...and passed"
 [ -e "$DATA/jobs/previous" ] && bad "jobs/previous is left" || ok "jobs/previous is deleted"

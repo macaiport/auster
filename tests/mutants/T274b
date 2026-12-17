@@ -1,0 +1,3 @@
+# file: common/auster
+# asked under any as well
+s/^    if \[ "\$AU_NETWORK" = any \]; then$/    if [ "$AU_NETWORK" = any ] \&\& { [ "${AU_ALERTS:-0}" != 1 ] || ! au_open_home; }; then/

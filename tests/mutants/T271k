@@ -1,0 +1,3 @@
+# file: door/follow.go
+# the network device after -P, where dns-sd takes it for text
+s/return \[\]string{"-i", device, "-P", strings.TrimSuffix(name, ".local"), /return []string{"-P", strings.TrimSuffix(name, ".local"), "-i", device, /

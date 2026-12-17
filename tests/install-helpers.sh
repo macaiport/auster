@@ -233,6 +233,8 @@ requests() { # [HOST] -> the requests the stub curl has sent, `METHOD URL` a lin
   done | if [ -n "${1:-}" ]; then grep -F "://$1/" || true; else cat; fi
 }
 
+own_name() { printf '%s.local' "$(sed -n 's/^name	//p' "$DATA/door/name" 2>/dev/null)"; }   # -> Auster's own address, which the install made
+
 says() { # TEXT LABEL -> ok when the run's output holds TEXT
   if grep -qF -- "$1" "$W/out"; then ok "$2"; else bad "$2: [$1] not in: $(head -c 3000 "$W/out")"; fi
 }

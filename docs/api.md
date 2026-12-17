@@ -5,9 +5,9 @@ credential it then holds, and the paths it may ask for. It is the document phase
 written against this page and nothing else, and the suite's test client (`tests/door-client.sh`) uses only what it
 says. It describes the front door of phase 4 (`docs/plans/front-door.md`, section 11) as built in `door/`.
 
-Placeholders: `<name>` is the Mac's name on the home network (`<name>.local`), `<address>` its address there, `<https
-port>` the front door's HTTPS port and `<old port>` the port v0.1 served on. All four are the Mac's own; the codes
-`auster pair` shows carry them.
+Placeholders: `<name>.local` is Auster's own address on the home network, made at install and kept however the Mac is
+renamed (`docs/plans/own-address.md`), `<address>` the Mac's IP address there, `<https port>` the front door's HTTPS
+port and `<old port>` the port v0.1 served on. All four are the Mac's own; the codes `auster pair` shows carry them.
 
 ## 1. The three listeners
 

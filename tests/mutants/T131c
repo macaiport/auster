@@ -1,3 +1,3 @@
 # file: common/auster
-# open while not-home: only no-network refused
-/^au_cmd_open() {/,/^}/s/{ \[ "\$AU_DS_CODE" = not-home \] || \[ "\$AU_DS_CODE" = no-network \]; }/[ "$AU_DS_CODE" = no-network ]/
+# open while not-home: only other-router and no-network refused
+/^au_cmd_open() {/,/^}/s/\^(not-home|other-router|no-network)\$ \]\]/^(other-router|no-network)$ ]]/

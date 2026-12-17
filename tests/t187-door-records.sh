@@ -8,8 +8,8 @@
 #   record, each in `auster-record 2`, stop `auster account add`, which says how to update or remove, with nothing
 #   changed; `auster status` names the record.
 # - A device's record in `auster-record 2` beside one in format 1: `auster status` lists the first and not the second.
-# door/bound, the program's record of the ports it bound, is a record too, but none of Auster's commands reads it, so
-# the newer-format rule passes over it.
+# door/bound, the program's record of the ports it bound and of its announcement, is a record too, but it is made anew at
+# each start and nothing is written by it, so the newer-format rule passes over it.
 # Mutants: tests/mutants/T187a (the format number not compared by au_rec_read), T187b (door/ left out of
 # au_newer_records).
 . "$TESTS/lib.sh"
@@ -91,7 +91,7 @@ newer() { # PATH -> door/PATH in format 2 stops `auster account add`, and `auste
   outsays "door/$1 was written by a newer version of Auster, which this one does not read." "  ...and \`auster status\` names it"
   cp -p "$W/kept" "$f"
 }
-for p in start ports "accounts/$hh" names/daaaaaaaaaaab "devices/$(printf '%064x' 1)" "codes/$(printf '%064x' 2)" \
+for p in name start ports "accounts/$hh" names/daaaaaaaaaaab "devices/$(printf '%064x' 1)" "codes/$(printf '%064x' 2)" \
   sessions/AAAAAAAAAAA seen/daaaaaaaaaaab; do
   newer "$p"
 done

@@ -3,7 +3,7 @@
 # front door started, of the engine job, in a fixed sentence for each code the check matches, the code after it in
 # parentheses and never alone (as `auster status` says it, T142). `auster restart`, the stub launchctl starting both
 # jobs' real programs, meets each code in turn. The door job's, which the check reads first (docs/plans/front-door.md,
-# section 10): this Mac behind another router (not-home), with no port that has an address (no-network), and a `.local`
+# section 10): this Mac behind another router (other-router), with a port that shows none (not-home), with no port that has an address (no-network), and a `.local`
 # name no certificate can name (cert). The engine job's, the front door serving: the engine's key file emptied (keys),
 # the stub engine never listening at its port (starting: both started, the question not answered), and the template
 # changed in store/ (engine-hash); and behind another router with the door job held back (its stub hook taken away, so
@@ -30,14 +30,21 @@ why() { # CODE WORDS LABEL -> the check of the `auster restart` just run was not
 
 # --- the door job's codes, read first
 STUB_NET_ROUTER_MAC=0:0:5e:0:53:2 AU_SERVER_CHECK_SECS=3 auster restart
-why not-home "this Mac is not on the home network Auster was installed on, so the door job did not start the front door" "behind another router"
+why other-router "this Mac is on a network Auster doesn't know, so the door job did not start the front door" "behind another router"
 outsays "Auster's server is restarting. Checking it on the home network..." "  ...and its first line says where the check is made, the home rule's words"
 
 STUB_NET_IF= AU_SERVER_CHECK_SECS=3 auster restart
 why no-network "this Mac had no network connection, so the door job did not start the front door" "no port with an address"
 
-STUB_LOCALHOSTNAME=not_a_name AU_SERVER_CHECK_SECS=3 auster restart
-why cert "the front door's certificate could not be made, so the door job did not start the front door" "a .local name no certificate can name"
+mv "$DATA/door/name" "$W/name"
+AU_SERVER_CHECK_SECS=3 auster restart
+why name "the record of the front door's address cannot be read, so the door job did not start the front door" "door/name missing"
+mv "$W/name" "$DATA/door/name"
+
+mv "$DATA/door/tls/server.crt" "$W/server.crt"; mv "$DATA/door/tls/ca.key" "$W/ca.key"
+AU_SERVER_CHECK_SECS=3 auster restart
+why cert "the front door's certificate could not be made, so the door job did not start the front door" "no certificate, and no key to make one with"
+mv "$W/server.crt" "$DATA/door/tls/server.crt"; mv "$W/ca.key" "$DATA/door/tls/ca.key"
 
 # --- the engine job's codes, the front door serving
 cp -p "$kf" "$W/engine.keys"; : > "$kf"

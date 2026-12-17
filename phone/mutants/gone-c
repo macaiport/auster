@@ -1,0 +1,4 @@
+# file: Auster/Model.swift
+# the way on at the Mac left out
+s/: ask whoever set up Auster to log in to the Mac and open Auster "$/. "/
+s/^          \+ "there\. This "$/          + "This "/

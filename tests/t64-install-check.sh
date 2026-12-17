@@ -37,5 +37,5 @@ before=$(snapshot "$H")
 TMPDIR="$W/tmp/" run_install '' --check "$IR"
 checked "Auster serving"
 grep -qF "  Terminal    " "$W/out" && bad "Auster serving: the account shows a Terminal line" || ok "Auster serving: the line in ~/.zshrc, no Terminal line"
-says "  Address     https://test-mac.local, at a port of its own, on the home network" "Auster serving: it names the front door's address"
+says "  Address     an https:// address of Auster's own on the home network, at a port of its own" "Auster serving: it names the front door's address"
 done_

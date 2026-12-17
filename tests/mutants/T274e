@@ -1,0 +1,3 @@
+# file: common/auster
+# recorded without the lock
+s/^  if au_lock_take > \/dev\/null \&\& au_network_record /  if au_network_record /

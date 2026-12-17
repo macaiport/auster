@@ -1,0 +1,3 @@
+# file: door/follow.go
+# dns-sd's words not read: a child that runs is taken for a name announced
+s/^		v := words(s.Text())$/		v := sayYes/

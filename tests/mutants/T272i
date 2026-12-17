@@ -1,0 +1,3 @@
+# file: door/follow.go
+# a new address on the same port not counted
+s/^			if d, a, ok := strings.Cut(l, " "); ok \&\& contains(ports, d) {$/			if d, a, ok := strings.Cut(l, " "); ok \&\& contains(ports, d) \&\& (d != "en0" || a == "127.0.0.1") {/

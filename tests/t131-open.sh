@@ -113,7 +113,6 @@ for code in not-home no-network; do
   printf 'auster-record 1\ncode\t%s\naddress\t-\ntrust\t-\nname\ttest-mac.local\nboot\t%s\ntime\t%s\n' "$code" \
     "$(sysctl -n kern.bootsessionuuid)" "$(date +%s)" > "$S"
   words="This Mac is not on its home network, and Auster's server only runs there."
-  [ "$code" != not-home ] || words="$words If the router at home is new, \`auster network\`, run in Terminal at home, records it."
   refuses "$code" "$words"
 done
 cp -p "$W/start" "$S"

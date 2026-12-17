@@ -1,0 +1,4 @@
+# file: Auster/Chat.swift
+# a look-up of the app's own
+s/^  private func load\(_ url: URL\) \{$/&\
+    _ = CFHostCreateWithName(nil, (url.host() ?? "") as CFString)/

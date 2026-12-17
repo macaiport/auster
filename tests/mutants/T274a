@@ -1,0 +1,5 @@
+# file: common/auster
+# no answer taken for yes
+/^au_open_home() {/,/^}/{
+s/2> \/dev\/null) || return 0$/2> \/dev\/null) || answer="Yes, this is home"/
+}

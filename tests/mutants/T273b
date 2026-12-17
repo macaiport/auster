@@ -1,0 +1,3 @@
+# file: common/auster-check
+# the refused announcement not notified
+s/ else notify "\$S_NOT_SAID"; fi$/ fi/

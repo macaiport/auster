@@ -1,0 +1,3 @@
+# file: common/auster-door
+# seven looks for the router in place of eight
+s/^ROUTE_LOOKS=8 /ROUTE_LOOKS=7 /

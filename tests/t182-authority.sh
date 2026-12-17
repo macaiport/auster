@@ -3,7 +3,7 @@
 # under door/, and no folder of the authority's making is left; the intermediate carries a critical name constraint
 # (permitted DNS local, every IPv4 and IPv6 address excluded, which `openssl x509 -text` names), CA with path length 0,
 # and serverAuth, and is signed by the root with sha256; the certificate is signed with sha256, names only
-# test-mac.local, with serverAuth, lasts 397 days, and is followed in server.crt by the intermediate, byte for byte.
+# Auster's own address, door/name, with serverAuth, lasts 397 days, and is followed in server.crt by the intermediate, byte for byte.
 # `openssl verify`, with the root as its only trust, accepts it and refuses a certificate the intermediate signs for a
 # name outside .local, and one for an address. The stub tmutil's log shows door/'s exclusion, asked of the folder before
 # its rename, before the stub openssl's first genpkey; au_step3_root's own call names store/ and engines/ alone, and
@@ -40,7 +40,7 @@ same "$(ls "$W" | grep -c '^cert-')" 2 "server.crt holds two certificates"
 cmp -s "$W/cert-2.pem" "$T/ca.crt" && ok "the second is the intermediate, byte for byte" || bad "the second is not ca.crt"
 L=$W/cert-1.pem
 same "$(text "$L" | grep -c 'Signature Algorithm: ecdsa-with-SHA256')" 2 "the certificate is signed with sha256"
-same "$(text "$L" | grep -A 1 'Subject Alternative Name' | tail -n 1 | tr -d ' ')" "DNS:test-mac.local" "it names test-mac.local alone"
+same "$(text "$L" | grep -A 1 'Subject Alternative Name' | tail -n 1 | tr -d ' ')" "DNS:$(own_name)" "it names Auster's own address alone"
 has "$L" "TLS Web Server Authentication" "it carries serverAuth"
 d0=$(openssl x509 -in "$L" -noout -startdate | sed 's/^notBefore=//') d1=$(openssl x509 -in "$L" -noout -enddate | sed 's/^notAfter=//')
 e0=$(/bin/date -j -u -f '%b %e %T %Y GMT' "$d0" +%s) e1=$(/bin/date -j -u -f '%b %e %T %Y GMT' "$d1" +%s)

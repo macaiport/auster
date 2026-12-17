@@ -1,0 +1,5 @@
+# file: door/main.go
+# the child left behind at a fault
+/^func fail(/,/^}/{
+/announcing.end()/d
+}

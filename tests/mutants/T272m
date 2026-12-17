@@ -1,0 +1,3 @@
+# file: common/auster-door
+# the check job asked before the record is written
+/^      start_record other-router - - /d

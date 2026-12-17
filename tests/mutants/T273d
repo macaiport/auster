@@ -1,0 +1,3 @@
+# file: common/auster
+# status without the two sentences
+s/^      ! au_door_unfound || au_say .*$/      ;;/

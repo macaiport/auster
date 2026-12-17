@@ -15,7 +15,7 @@ HOME_LINE="whose router is 00:00:5e:00:53:01. It listens nowhere else: not on an
 printf 'auster-record 1\tany\n' > "$N"; chmod 600 "$N"; was=$(shasum -a 256 < "$N")
 run_install $'no\nno\n' "$IR"
 says "Install for 4 people? Type yes, another number of people (1 to 4), or no:" "the record there: the install came to its question"
-says "  Address     https://test-mac.local, at a port of its own, on the home network" "  ...with the home address"
+says "  Address     an https:// address of Auster's own on the home network, at a port of its own" "  ...with the home address"
 says "              $ANY" "  ...and the line that says it also answers on other networks"
 grep -qF 'It listens nowhere else' "$W/out" && bad "  ...yet it says it listens nowhere else" || ok "  ...and not that it listens nowhere else"
 same "$(shasum -a 256 < "$N" 2>/dev/null)" "$was" "  ...the question answered no: the record is as it was"

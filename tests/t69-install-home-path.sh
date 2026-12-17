@@ -32,7 +32,7 @@ export AU_PAIR_SECS=1
 kill "$WP" 2>/dev/null; wait "$WP" 2>/dev/null
 same "$RC" 0 "the install passes"
 says "Auster is installed. A device pairs once, with \`auster pair\`, which starts now; \
-after that it opens https://test-mac.local:8485/" \
+after that it opens https://$(own_name):8485/" \
   "it says how a device pairs, and the address it then opens"
 for l in local.auster.engine local.auster.door local.auster.check; do
   f="$H/Library/LaunchAgents/$l.plist"

@@ -332,7 +332,8 @@ extension Model {
     case .scan(.got): return Words(text: "Got it. Keep pointing: a second code is coming.")
     case .scan(.silent):
       return Words(
-        text: "The Mac isn't answering this \(device). Check that it's on the home Wi-Fi, with any VPN off.")
+        text: "The Mac isn't answering this \(device). Check that it's on the home Wi-Fi, not a guest network, "
+          + "with any VPN off.")
     case .scan(.otherKey):
       return Words(text: "The Mac that answered isn't the one that showed this code. Tell whoever runs the Mac.")
     case .scan(.mismatch):
@@ -348,8 +349,10 @@ extension Model {
     case .unreachable:
       return Words(
         title: "Can't reach your Mac.",
-        text: "It may be off or asleep, or this \(device) may not be on the home Wi-Fi. If a VPN is on, turn it off at "
-          + "home.")
+        text: "Auster works at home, with this \(device) on the home Wi-Fi and any VPN off. If that's so, the Mac may be "
+          + "off or asleep, or waiting after a restart: ask whoever set up Auster to log in to the Mac and open Auster "
+          + "there. This "
+          + "\(device) keeps trying.")
     case .starting: return Words(title: "Auster is starting on your Mac.")
     case .busy:
       return Words(

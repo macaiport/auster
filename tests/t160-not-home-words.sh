@@ -87,7 +87,7 @@ refuses() { # CODE SENTENCE
   same "$(wc -l < "$STUB_ALERT_LOG" | tr -d ' '):$(cut -f2- "$STUB_ALERT_LOG")" "1:$2" "  ...one alert, its argument the sentence"
   same "$(opens)" "" "  ...opens nothing"
 }
-refuses not-home "This Mac is not on its home network, and Auster's server only runs there. If the router at home is new, \`auster network\`, run in Terminal at home, records it."
+refuses not-home "This Mac is not on its home network, and Auster's server only runs there."
 refuses no-network "This Mac is not on its home network, and Auster's server only runs there."
 rm -f "$START"; cp -p "$W/door-start" "$DSTART"
 
@@ -100,7 +100,7 @@ same "$(cat "$DATA/builds/mac")" "$mac" "  ...and builds/mac as it was"
 
 # --- the check job
 SCRIPT='on run argv\ndisplay notification (item 1 of argv) with title "Auster"\nend run'
-S_NOT_HOME="Auster's server on this Mac is not running, because the Mac is not on its home network. It starts by itself once the Mac is back. If the router at home is new, auster network records it there."
+S_NOT_HOME="Auster's server on this Mac is not running, because the Mac is not on its home network. It starts by itself once the Mac is back."
 S_FAILED="Auster's server on this Mac did not answer its check twice in a row. auster status says how the engine's last start went."
 S_NEW_KEPT="Auster's server on this Mac has not answered since its last change, which has not passed a check yet. auster rollback goes back to what it served before."
 fresh() { job_reset; : > "$STUB_NOTIFY_LOG"; }

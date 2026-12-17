@@ -1,0 +1,3 @@
+# file: common/auster-door
+# a door/name that does not read passed over, for the Mac's own name
+s/^name_read || fault name .*$/name_read || NAME=$(scutil --get LocalHostName 2>\/dev\/null).local/

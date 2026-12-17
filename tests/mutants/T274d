@@ -1,0 +1,3 @@
+# file: common/auster
+# the yes not recorded
+s/ \&\& au_network_record "\$router" > \/dev\/null; then$/; then/

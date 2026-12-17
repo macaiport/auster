@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the address made from the Mac's own name
+s/^  name=auster-\${name:1:6} .*$/  name=$(scutil --get LocalHostName); name=${name\/\/[^A-Za-z0-9-]\/-}/

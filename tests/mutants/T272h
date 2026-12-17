@@ -1,0 +1,3 @@
+# file: door/follow.go
+# two looks ever are enough
+s/^			f.gone = 0$//
