@@ -338,8 +338,12 @@ leaves no file of its own behind. An older check reads `no-room` as an absent re
   **First reading, 2026-12-16 in the afternoon:** macOS 27.3, an M6, L 25,559, and 2,703 held by its programs (which were open is not
   recorded). By `capability.js` with these figures it gets order 2 with photos, 8,192 a person for four.
   **That afternoon, 14:37 to 17:40, a look every ten seconds, 1,088 in all:** 3,468 at the most, at the end, with the Mac in use.
-  The rule of that day started the engine at 3,523 or less, so it was changed (GW13): 4,148 now, with 680 to spare over that
-  highest, and it steps aside when the others pass about 5,571. The evening is still to come.
+  The rule of that day started the engine at 3,523 or less, so it was changed (GW13): 4,148 now, and it steps aside when the
+  others pass about 5,571.
+  **The evening of the same day, to 20:34, 1,041 looks more:** 3,925 at the most, at 20:33, and 764 of them over 3,523, so the
+  older rule would have kept the engine waiting for about three quarters of it. **It is installed as planned,** with 223 to spare for a start
+  and 1,646 before a running engine steps aside. 223 is little: a busier evening than this one can make a start wait, so the same
+  reading is taken there again in the first days of use, with the engine's own words in `auster status` beside it.
   **A sign that they may not do (2026-12-16):** on the development Mac, with no game open and the engine off, ordinary
   programs held 4,543 to 5,189 over half an hour, where on 2026-12-15 they had held as little as 2,081. A Mac with no room to spare
   by the sum starts its engine at 3,072 or less: at such a time it would not have started at all, and every device would
