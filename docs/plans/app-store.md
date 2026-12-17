@@ -1,8 +1,8 @@
 # The Auster app in Apple's App Store
 
 > **Status: check-it'd 2026-12-14 — build-ready-with-fixes (pass 2): four lenses, needs-rework; reworked; a fitted re-check of the rework found no blocker, and its corrections are folded.**
-> The findings and where each landed are under "Review corrections", near the foot. The builder-simulation lens is still to
-> run, at build time (Review log), and the build comes after v0.2.0 (owner, 2026-12-14: "Let's push toward the App Store then and avoid this
+> The findings and where each landed are under "Review corrections", near the foot. The builder-simulation lens ran
+> 2026-12-17, as the build itself (Review log, pass 3). The build was to come after v0.2.0 (owner, 2026-12-14: "Let's push toward the App Store then and avoid this
 > madriguera de conejo"; asked to plan it now, while v0.2.0 waits: "Yes please"). It is the addition that `phone-app.md`,
 > section 10, names, as a document of its own. Tracking: `SPEC.md`, "After v0.2.0, not before", first entry. Code is cited as
 > it stands at `ae3dade`, and the re-check read it at `9e669d1`. Apple's pages were read on 2026-12-14 and are listed under Sources; a claim marked **unverified**
@@ -17,6 +17,13 @@
 > **Six of the owner's decisions taken 2026-12-17:** AS2, AS3, AS4, AS15, AS18 and AS20, each as recommended (the owner, shown the six with
 > their reasons: "Accept all six"). AS11, AS16 and AS19 fall with AS20. Where a section below still builds the model's
 > name or its rename, that part is left out of 1.0. The rest of section 17 stays as recommended there until the owner says otherwise.
+
+> **🔧 As-built (2026-12-17): the code is built, in Apple's simulator only; nothing has gone to Apple.** Section 12's items 1 to 7 and the
+> pairing page's half of item 8 (`9fa82a9` to `a961d81`, and the commit that carries this header). Left: item 9 (the trust page's link, once the app is live), item 10 (`/privacy/`, with
+> v0.2.0's guide), the oldest iOS (section 13, step 4), and everything of the owner's in section 13. Deviations, each marked where it belongs:
+> a device revoked before it is paired for someone else is asked too (section 5, the second row of its table); a code of another Mac
+> ends the old pairing at Go on, finished or not; the store's pictures are taken at both iPhone sizes; Apple's audit passes over more than the web view. **Verify against:** `phone/Auster/Settings.swift`, `Chat.swift`
+> (`forget`), `door/pair.js`, `door/routes.go` (`pair`), `phone/store`, `phone/test` (`newcode`, `another`, `buttons`, `audit`), T171, T176, T284.
 
 ## 1. Why, and what decides
 
@@ -157,15 +164,17 @@ keeps the page to the Mac, exports through the share sheet, and Scan a code on t
 
 | Screen (`phone/Auster/App.swift`) | What is added | Not there |
 |---|---|---|
-| The chat, when the Mac's page shows | **The bar** (or one floating button, AS9): "Auster", since no model is named (AS20), and a Settings button | |
+| The chat, when the Mac's page shows | **The bar** (AS9, by its measure): "Auster", since no model is named (AS20), and a Settings button | |
 | The pairing page, and the first code's page | Nothing | The bar: the page is the Mac's question, and nothing sits over it |
-| Can't reach, Starting, Blocked (the covers) | A **Settings** button at the top, trailing | The bar, since no page shows |
+| Can't reach, Starting, Busy, Blocked, Refused, Another key, No camera (the covers) | A **Settings** button at the top, trailing; on No camera with no Mac kept, **About Auster** | The bar, since no page shows |
+| Opening, the moment before the page or a cover | Nothing | |
 | The scan, with a Mac kept | The same Settings button | |
 | The scan, with no Mac kept | An **About Auster** button in the scan's panel, a text button, opening the same sheet | |
 
 So Email support and Help are one tap away on the very screens where something has gone wrong, which the first draft left
 reachable only from a working chat. The notice the app shows over the chat (`App.swift:59-63`, a capsule at the top) is laid
-out under the bar, never over it; the Look pictures hold that (section 14).
+out under the bar, never over it; the Look pictures hold that (section 14). **What comes while the sheet is open waits under it:** a code the
+camera sees is passed over, and the page's alert or export shows once the sheet is closed.
 
 ### The sheet
 
@@ -217,7 +226,11 @@ what the page has stored, as the front door and the app have it at `ae3dade` (`d
 |---|---|---|---|---|
 | The same Mac, the same account | Nothing is made: the answer is `{"paired": true, "already": true}`, and the code is spent | The same credential stays | Nothing | The chat |
 | The same Mac, another account | The pairing page asks; on its yes the old device is forgotten (`"replace": true`) and a new one made | The new cookie replaces the old. **The page's stored conversations stay:** the pairing page clears nothing, so the previous account's conversations would show under the new account's name | AS15: on its yes the pairing page clears what the page has stored, and its question says so | The pairing page's question, then the chat |
+| The same Mac, another account, **the device revoked there first** (found by the trial build, 2026-12-17) | The revoked device's record is gone, so its cookie says nothing: the Mac paired it with no question | The same: the previous account's conversations would show under the new account's name, and nobody was asked | The pairing page keeps the account's id beside the conversations and sends it with the next code (`"was"`, `docs/api.md`, section 4); the Mac then asks as in the row above. Revoked and paired again for the **same** account: no question, and everything stays | The pairing page's question, then the chat |
 | Another Mac, or Auster installed again | Nothing: the old Mac is not told, and **keeps the device's record, with a credential that still works, until `auster device revoke` there** | Only the new host's cookie is deleted (`forgetCredential(mac.host)`): **the old Mac's cookie stays in the store,** and so do its conversations | **Every `__Host-auster` cookie is deleted** when the new code's fingerprint differs from the kept Mac's. AS15: the store's other data is cleared too, and the question says so | The question of `phone-app.md`, section 5, then the chat |
+
+**A pairing with another Mac that is left half done** leaves the device paired with neither: the old pairing and its conversations went at
+Go on, as the question says. The app still belongs to the old Mac, which answers with Pair again.
 
 The cookie change is not a choice: a credential for a Mac the app no longer talks to has no reason to stay on the device.
 What is left after it, in the third case, is the old Mac's record of the device, which that Mac's owner removes with
@@ -263,7 +276,8 @@ app asks `whoami` already (`Chat.swift`, `ask`), each time the sheet opens.
 
 - **Nothing of it is remembered.** The names live in the model for as long as the sheet shows them, and are dropped when a
   new code is scanned, so a profile of the previous pairing is never shown after another.
-- **When the Mac isn't answering:** the Mac's name, and "The Mac isn't answering, so your name can't be shown just now."
+- **When the Mac isn't answering:** the Mac's name, and "The Mac isn't answering, so your name can't be shown just now." On the covers where
+  the Mac does answer and something else is wrong (Starting, Busy, Refused, Another key): "Your name can't be shown just now."
 - **When the Mac refuses the device** (`whoami` answers 401) while the sheet is open: the sheet closes and the app shows its
   screen for a refused device, as it does today without a sheet.
 - **Not shown, since the front door does not tell a device:** the person's other devices, and when each was last used
@@ -380,7 +394,8 @@ households only in a release of Auster, which therefore comes before the app is 
   `rule`), and accepts that Mac's key alone (`Code.swift`, `answer`). The first code's view opens one page, on the home
   network, and stores nothing (`First.swift`).
 - **What leaves the device:** what a person types and attaches goes to their own Mac, encrypted, on the home network. A link
-  they tap opens in the device's browser. A conversation they export goes where the share sheet sends it. An email to support
+  they tap opens in the device's browser; WebKit itself opens a connection to that link's host as it is tapped, before the app sends it on,
+  and nothing is asked for over it (seen by the trial build; so in the app of 2026-12-10 too). A conversation they export goes where the share sheet sends it. An email to support
   goes by their own mail app. Nothing goes to the developer or to anyone else.
 - **What stays on the device:** the Mac's name, port and key fingerprint in the app's settings (`UserDefaults`, key `mac`);
   the credential and the conversations in the web view's store, left out of the device's backup (PD4); an exported file until
@@ -529,7 +544,7 @@ filings of their own, of which nothing was read.
 | Privacy Policy URL | `https://auster.build/privacy/` | Required |
 | Marketing URL | None (section 6) | Taken to be optional: Apple's page marks other fields required and not this one, which is an inference |
 | Copyright | The year and the owner's LLC | Required |
-| Screenshots | iPhone and 13-inch iPad, taken by tool (section 12): the chat with an answer on screen; the scan or the pairing; Settings with Profile. Made-up labels throughout, never a real account's, device's or Mac's name | At least one for each; PNG or JPEG with no transparency; in one of the sizes Apple lists (section 14) |
+| Screenshots | iPhone and 13-inch iPad, taken by tool (section 12): the chat with an answer on screen; the scan or the pairing; Settings with Profile. Made-up labels throughout, never a real account's, device's or Mac's name | At least one for each; PNG or JPEG with no transparency; in the sizes Apple lists (section 14). Apple's page says two things of the iPhone: its top asks for the medium size, its table for the large one (read 2026-12-17), so `phone/store` takes both |
 | Accessibility labels | None at 1.0 | Voluntary for now; each one claimed must hold for every common task |
 
 The screenshots carry part of the 4.2 case: a reviewer who sees only a chat page sees a web page, so the scan and Settings
@@ -542,7 +557,7 @@ for the name, and carries the name itself from step 10's release.
 The words of the listing are the owner's to approve; the final ones are recorded in this plan's header once it is built.
 
 **From April 2027** an app built with the iOS 27.1 SDK or later also needs screenshots of both displays of the iPhone Duo
-(Apple's Screenshot specifications). Xcode on the development Mac is 27.2. A first submission before then needs none.
+(Apple's Screenshot specifications). Xcode on the development Mac is 27.3. A first submission before then needs none.
 
 ## 12. What changes in the code
 
@@ -564,7 +579,7 @@ The words of the listing are the owner's to approve; the final ones are recorded
    LLC's name. Like `phone/install` (its lines 10 and 11), it makes its archive, its export folder and its options file in a
    folder of its own and deletes them on any exit, so nothing of the team is written into the repo. The iPad of
    `phone/test --look` is a 9th-generation one, whose pictures are not a size Apple takes.
-6. `.gitignore` gains `*.p8` (section 13).
+6. `.gitignore` holds `*.p8` (section 13); it was there already.
 7. **Test ways and fixtures** (section 14, "How each test is driven"): the test way that hands the model an answer. (Left out with AS20: the
    door fixtures of `tests/door-helpers.sh` and `phone/test`, which write `door/start` alone today, also write a
    `builds/<recipe>/serving` descriptor with a made-up model line.)
@@ -623,9 +638,9 @@ v0.2.0.
 - Assess the trader status (AS4); the countries, AS3, AS15 and AS20 are decided. AS17 is settled: `/privacy/` is written with v0.2.0's item 5.
 
 *The build, the release and the submission* (steps 6 on need auster.build launched and Help live; `SPEC.md`, items 5 to 7):
-1. This rework checked (one fitted pass, then the builder-simulation lens against the code as it then stands), and Apple's
+1. *Done 2026-12-17.* This rework checked (one fitted pass, then the builder-simulation lens against the code as it then stands), and Apple's
    pages read again if four weeks have passed.
-2. The bar looked at in the simulator over the engine's page, and AS9 decided by its measure. Then section 12 built, each
+2. *Done 2026-12-17.* The bar looked at in the simulator over the engine's page, and AS9 decided by its measure. Then section 12 built, each
    test and mutant with it: the Mac's half first, since the app's tests need it.
 3. **v0.2.0,** on the owner's word (`docs/release.md`): it carries the pairing page's change (AS15), and the guide's pages, `/privacy/` whole among them. The site's production upload is from
    `release` (`site.md`, SD2). No release with a front door is older than it, so no household's Mac lacks what the app
@@ -654,7 +669,7 @@ screen it shows (`phone/Auster/TestWays.swift:1-5`: "that the buttons are there 
 - **Their state lives in `Model`:** whether the sheet is open and with which sections; the bar's text; the profile's three
   strings or its "isn't answering" words; the address shown when no mail app opened. The views draw from it and hold no
   state of their own.
-- **`said` gains lines:** `bar <text>`; `sheet <its sections, in order>`; `profile <account>|<device>|<kind>|<mac>`;
+- **`said` gains lines:** `sheet <its sections, in order>`; `profile <account>|<device>|<kind>|<mac>`;
   `sheet closed`; `open <address>`.
 - **`do` gains verbs,** each the model's function a button calls: `settings`, `done`, `scanNew`, `email`, `help`,
   `privacy`, `copyAddress`.
@@ -681,7 +696,7 @@ screen it shows (`phone/Auster/TestWays.swift:1-5`: "that the buttons are there 
   job, and the only reason for it (AS8).
 
 **The XCUITest target** (`AusterUITests`, built by `xcodebuild build-for-testing` in the Test configuration and run by
-`phone/test --ui`): the app is launched once for each state it must show, set by the same files (a fresh app; a Mac kept
+`phone/test` as ordinary tests: `buttons`, `labels`, `audit`): the app is launched once for each state it must show, set by the same files (a fresh app; a Mac kept
 and the page showing; a Mac kept and unreachable; refused), and once for each appearance, set before launch with
 `xcrun simctl ui <device> appearance` and `content_size`; the camera is allowed first with `xcrun simctl privacy <device>
 grant camera`. It finds each button by its accessibility label and presses it. Its mutants name their buttons: Settings on
@@ -691,7 +706,7 @@ the bar, Settings on Can't reach, About Auster on the scan, Done, Scan a new cod
 
 As its other tests are (the committed front door, the simulator), each mutant seen red. `phone/test --mutants` copies only
 `phone/` (`phone/test:566`), so every mutant here is in the app's source; a mutant of the front door is in the Mac's suite
-below.
+below. `tests/run.sh --mutants` copies no `phone/`, so `phone/store`'s are here too.
 
 | Test | Driven by | Passes when | Mutants |
 |---|---|---|---|
@@ -702,7 +717,7 @@ below.
 | Hostile labels | the test way `answer`, `whoami <json>` | A device label that is Markdown, `[x](https://example.com)`, cannot be written at the Mac (the pattern refuses it), so the test hands the model a `whoami` answer holding it: the profile's line holds it character for character, and no link is made. A label of 200 characters shows cut, whole in the accessibility value | the Markdown initialiser used for a Mac's string |
 | Scan a new code: the same account | `do`, `code` | `scanNew` gives the scan with Back; a code for the same account: the Mac holds one device, the same, and the chat opens | Back missing from the scan |
 | Scan a new code: another Mac | `do`, `code`, the web view's cookie store read by the test way | After Go on, **the store holds no `__Host-auster` cookie for any host but the new Mac's,** and none at all before the new pairing answers. A conversation seeded in the store before is gone after, and the store was cleared only after the view had left the old page | only the new host's cookie deleted; the store left when AS15 says cleared; the store cleared while the old page still shows |
-| Scan a new code: another account | `do`, `code`, the page's button by its id | After the page's yes the chat opens as the new account. A conversation seeded before is gone after, and the page's question holds its sentence; **with a code that has expired, the page's yes ends in its "used" words and the seeded conversation is still there** | the page's storage left; the page clearing before the replace answers |
+| Scan a new code: another account | `do`, `code`, the page's button by its id | After the page's yes the chat opens as the new account. A conversation seeded before is gone after, and the page's question holds its sentence; **with a code that has expired, the page's yes ends in its "used" words and the seeded conversation is still there.** **Revoked at the Mac first:** a code for the same account pairs with no question and everything is still there; a code for the other is asked all the same, and nothing is left after its yes | the page's storage left; the page clearing before the replace answers. The second half's are the Mac's: T171g, T171h, T176j, T176k |
 | Email | `do`, `said` | `email` gives `open mailto:support@auster.build` with the subject and exactly the three lines; it holds neither the Mac's name, the account's, the device's, nor any text of the page. With `fail` set so that nothing opens, the sheet's state holds the address and `copyAddress` puts it on the pasteboard | the Mac's name added to the message; another address; nothing shown when nothing opened |
 | The model's name | `said`, the test Mac's descriptor | **Left out of 1.0 (AS20).** `bar` says the default made from the fixture's model line ("Test Model 1"); with the descriptor rewritten for another model and the app coming to the front, `bar` says the new one, with no new pairing. If AS19 keeps the rename: after `auster model rename` at the test Mac, the same | the recipe's id shown for the label; the label kept after it changed |
 | An older Mac | `v0.2.0`'s front door, from `git show v0.2.0:common/frontdoor` | **Left out of 1.0 (AS20).** `bar` says "Auster"; the chat works; **the refused screen is never shown;** `whoami` still answers 200. The same with the test way `answer`, `model 500` and `model 200` with a body that does not parse | a 401 on `/auster/v1/model` shows the refused screen |
@@ -711,9 +726,9 @@ below.
 | The plist | the Release build read | The encryption key false; the camera's and the microphone's new sentences; the name "Auster"; a launch-screen key (`UILaunchScreen`); the iPad's four orientations and the iPhone's as the project sets them | the key left out; the old camera sentence; the launch-screen key removed |
 | The manifest | the Release build read, the source searched | `PrivacyInfo.xcprivacy` is at the app's root, parses, with tracking false, no collected type, and `UserDefaults` with `CA92.1` alone. And `phone/Auster/` names none of Apple's other required-reason symbols, the list copied from Apple's page into the test: `creationDate`, `modificationDate`, `fileModificationDate`, `contentModificationDateKey`, `creationDateKey`, `getattrlist`, `getattrlistbulk`, `fgetattrlist`, `stat`, `fstat`, `fstatat`, `lstat`, `getattrlistat`; `systemUptime`, `mach_absolute_time`; `volumeAvailableCapacityKey`, `volumeAvailableCapacityForImportantUsageKey`, `volumeAvailableCapacityForOpportunisticUsageKey`, `volumeTotalCapacityKey`, `systemFreeSize`, `systemSize`, `statfs`, `statvfs`, `fstatfs`, `fstatvfs`; `activeInputModes` (read 2026-12-14 on `NSPrivacyAccessedAPIType`'s page) | the file left out of the target; `systemUptime` used in the source with no reason declared |
 | Buttons | XCUITest | Every button named above is found by its label on its screen and pressed, and what it does is seen (the sheet, the scan, the `said` line) | one button's action emptied (Email support); one button removed (Settings on Can't reach) |
-| Apple's audit | XCUITest, `performAccessibilityAudit` | It passes on each of the app's own screens and the sheet, in light, dark and at the largest text. Findings inside the chat's web view are left out by the audit's issue handler, which passes over an issue whose element is within the web view, and by nothing broader. **The contrast mutant is seen red before the row is relied on;** if the audit does not catch it, the row says so and contrast is looked at in the pictures | a button left without a label; a text given too little contrast |
+| Apple's audit | XCUITest, `performAccessibilityAudit` | It passes on each of the app's own screens and the sheet, in light, dark and at the largest text. Findings inside the chat's web view are left out by the audit's issue handler, which passes over an issue whose element is within the web view. **As built it passes over a little more,** each by name in `phone/AusterUITests/Hand.swift`: iOS's own controls (its Done, its blue and grey), which Apple's audit faults too; text on iOS's glass; words behind the sheet. **The contrast mutant is seen red before the row is relied on;** if the audit does not catch it, the row says so and contrast is looked at in the pictures | a button left without a label; a text given too little contrast |
 | Look | `phone/test --look`, with `--ipad` | Pictures of the bar over the chat with a notice showing, Settings, Profile, and About on the scan, on the iPhone and the iPad, in light, dark and at the largest text; looked at: nothing overlaps, nothing is cut without an ellipsis | none: it is looked at |
-| Store pictures | `phone/store pictures` | It leaves, for the iPhone, pictures of 1320 × 2868, 1290 × 2796 or 1260 × 2736 pixels (Apple's sizes for the large iPhone with Dynamic Island, read 2026-12-14; the simulator's iPhone 17 Pro Max gives the first), and for the iPad 2064 × 2752 or 2048 × 2732 (the 13-inch iPad Pro gives the first); the status bar fixed with `xcrun simctl status_bar <device> override` (9:41, full battery and signal); no transparency; among them the chat, the scan or pairing, and Settings; no label in them is a real one (each is one of the test's made-up strings) | the iPhone 17 used (1206 × 2622); the 9th-generation iPad used; the status bar left live |
+| Store pictures | `phone/store pictures` | It leaves, for the large iPhone, pictures of 1320 × 2868, 1290 × 2796 or 1260 × 2736 pixels (Apple's sizes for the large iPhone with Dynamic Island, read 2026-12-14; the simulator's iPhone 17 Pro Max gives the first), for the medium one 1206 × 2622 or 1179 × 2556 (asked for at the top of the same page, read 2026-12-17), and for the iPad 2064 × 2752 or 2048 × 2732 (the 13-inch iPad Pro gives the first); the status bar fixed with `xcrun simctl status_bar <device> override` (9:41, full battery and signal); no transparency; among them the chat, the scan or pairing, and Settings; no label in them is a real one (each is one of the test's made-up strings) | an iPhone of neither size used; the 9th-generation iPad used; the status bar left live |
 | The archive | `phone/store upload`, told to stop before sending | It refuses a personal team, a build with a test way in it, and a version or identifier other than the ones named; it leaves no archive, export folder or options file behind, on success and on failure | the test ways left in; the personal team taken; the export folder left |
 
 **Kept small on purpose:** the UI tests cover the app's own screens. The chat page is the engine's.
@@ -737,6 +752,9 @@ below.
 - **`whoami` across accounts:** with accounts A and B on the Mac and a device of each, `whoami` for A's device carries only
   A's account and device labels. Mutant: the label looked up by the wrong id. (This and the next were listed under
   `phone/test` in the first draft, where a front-door mutant cannot be applied.)
+- **A device revoked before it is paired for someone else** (T171, T176): posted with `was`, another account's, it is answered
+  `other-account` and the code is not taken; with this account's, it is paired. The page sends what it kept, and keeps the new account after
+  the clearing. Mutants: `was` passed over; asked whoever it was; not sent; kept before the clearing, and gone with it.
 - **Replace:** after a pairing with `"replace": true` the old device's record and its label are gone and its credential
   answers 401. Mutant: the old device left.
 - **The pairing page (AS15):** in the page's source the clearing (every database of `indexedDB.databases()`
@@ -805,8 +823,8 @@ below.
 | AS5 | The record made now; the name if "Auster" is taken; the subtitle, the category and the developer's name as shown | **Open. Recommended:** make the record now, after AS18; the rest as section 11. A second name is the owner's to give if the first is refused |
 | AS6 | An App Store Connect API key | **Open. Recommended:** none for now, with Xcode's own sign-in. If the upload proves to need one: one team key with the Developer role, its `.p8` file outside the repo, mode 0600 or in the Keychain, given by path; `*.p8` in `.gitignore`; revoked and remade if ever printed (section 13) |
 | AS7 | Conversations and the credential left out of the device's backup (PD4, "Looked at again before the App Store") | **Open. Recommended:** unchanged. A new phone pairs again and starts without conversations until history is kept on the Mac (`SPEC.md`, Next, 12); the privacy page states it |
-| AS8 | The tests that press buttons, and Apple's audit (`phone-app.md`, section 14) | **Open. Recommended:** kept, and small: the app's own screens only. `phone/test` cannot tell that a button is there and wired, and the new screens are mostly buttons |
-| AS9 | A bar over the chat, or one floating button | **Open. Recommended:** decided by a measure, in the simulator, on the smallest iPhone it offers, portrait, the keyboard up, default text: the lines of conversation left with the bar, with a floating button, and with neither. The bar is taken if it costs no more than two lines against the button and the engine's page shows no header of its own repeating the name; else the button. No model is named either way (AS20) |
+| AS8 | The tests that press buttons, and Apple's audit (`phone-app.md`, section 14) | **Built 2026-12-17 as recommended,** the owner's to drop: kept, and small: the app's own screens only. `phone/test` cannot tell that a button is there and wired, and the new screens are mostly buttons |
+| AS9 | A bar over the chat, or one floating button | **The bar, by the measure below, 2026-12-17;** the owner's to change on seeing it. On the iPhone SE (3rd generation) with the keyboard up, the engine's page shows 6 full lines above the message box with the bar, 7 with the button and 7 with neither. The button has nowhere to be: the page's own header has a control in each corner, and it covers one. **The rule was:** decided by a measure, in the simulator, on the smallest iPhone it offers, portrait, the keyboard up, default text: the lines of conversation left with the bar, with a floating button, and with neither. The bar is taken if it costs no more than two lines against the button and the engine's page shows no header of its own repeating the name; else the button. No model is named either way (AS20) |
 | AS10 | A way for a device to remove itself from a Mac it leaves | **Open. Recommended:** not for 1.0. With every cookie deleted the device holds no credential for the old Mac; the old Mac keeps the device's record, which still names a credential, until `auster device revoke` there. A way to remove it from the device would be a change to the API |
 | AS11 | The default name of each model, and where it comes from | **Falls with AS20** (2026-12-17). Was recommended: computed when asked, from the publisher's repository name ("Magistral Small 2509"), nothing stored; a household's own rename is AS19. The owner's own words for each model would need a registry line or a shipped file (section 5) |
 | AS12 | Submitting while auster.build's home page calls Auster on the Mac "an alpha" | **Open. Recommended:** submit, with no Marketing URL and the notes saying the app is a finished 1.0. The risk is a question from the reviewer under 2.2 |
@@ -849,10 +867,8 @@ Not in this plan: the Mac App Store (`app.md`); TestFlight (`phone-app.md`, sect
 - How a child on a system older than iOS 27 gets an app rated above their limit.
 - That the large iPhone's screenshots are the set Apple requires when no other iPhone size is given: the sizes were read on
   Apple's page, the requirement's wording through a summary. Read again before `phone/store pictures` is written.
-- What Apple's audit sees inside a web view, and whether it catches low contrast in SwiftUI text; which old iOS simulators
-  Xcode 27.2 offers.
+- Which old iOS simulators Xcode offers (27.3 on the development Mac since the build).
 - That `indexedDB.databases()` answers in the web views of every iOS the app claims: checked on the oldest simulator.
-- The builder-simulation lens has not been run on this plan: deferred to build time (Review log).
 
 Apple's guidelines page says "Last Updated: October 16, 2026", read 2026-12-14, and was read whole for the rules cited.
 
@@ -913,6 +929,22 @@ build-ready-with-fixes, with no blocker. Each finding, and where it landed:
 | R11 | The mutant's path misnamed; the Settings row's sections fixed against AS9's other outcome; `SPEC.md`'s link text | Section 14 (two rows); `SPEC.md`, "After v0.2.0, not before" |
 | R12 | The rename is more than Apple or AS1 asks | AS19 (left out with AS20, 2026-12-17); section 5, item 6; section 12, items 8 and 10; section 14 (the rows and bullets marked "if AS19 keeps"); criterion 4; section 18 |
 
+### Third pass: the builder's (2026-12-17)
+
+One agent built section 12 in a scratch copy at `88aa8bf`, each test and mutant with it. Its blocker was checked again in the code,
+fixed in `main` and tested there. What it found, and where it landed:
+
+| | Finding | Landed in |
+|---|---|---|
+| T1 | **Blocker, reproduced.** A device revoked at the Mac and then paired for someone else was asked nothing, and showed the first person's conversations: the Mac asks by the device's cookie, which a revoke makes unknown | Section 5 (the table's third row); `"was"` in `door/routes.go`, `door/pair.js` and `docs/api.md`; section 14 (the row and the Mac's suite); T171, T176, `newcode` |
+| T2 | After Go on, a pairing left half done has already ended the old Mac's; `phone-app.md` said otherwise | Section 5; `phone-app.md`, sections 5 and 11 |
+| T3 | Apple's page on screenshot sizes contradicts itself | Sections 11 and 14 |
+| T4 | Apple's audit faults iOS's own controls, so it can't pass over the web view's findings alone | Section 14 ("Apple's audit") |
+| T5 | WebKit connects to a tapped link's host before the app is asked | Section 7 |
+| T6 | Screens missing from "Where each part shows"; one sentence untrue where the Mac does answer; what arrives under the open sheet; `*.p8` already ignored; where `phone/store`'s mutants run | Section 5; section 14 |
+
+Line numbers cited above are as they stood at `ae3dade`; several had moved by the build.
+
 ## Sources
 
 Apple, read 2026-12-14: App Review Guidelines (`https://developer.apple.com/app-store/review/guidelines/`, "Last Updated:
@@ -940,10 +972,7 @@ Assistant's community forum, thread 1004385; Jellyfin's forum, "iOS app not conn
 |---|---|---|---|---|---|---|
 | 2026-12-14 | 1 | Apple's facts; security and privacy; architecture and correctness; design and tests | four agents; every blocker checked again in the code and on Apple's page | Fable 5.2 | `ae3dade` | needs-rework. Reworked the same day |
 | 2026-12-14 | 2, a fitted re-check of the fold | the fold's edits against the code | one agent | Fable 5.2 | `9e669d1` | build-ready-with-fixes, no blocker; its corrections folded |
-
-The builder-simulation lens is deferred to build time: the build is after v0.2.0, when the code will have moved, and a
-builder's pass against today's tree would be stale by then. It is run before the first commit of the build, with
-`git log 9e669d1..HEAD` over the key paths to say what moved.
+| 2026-12-17 | 3, the builder-simulation lens | section 12 built, with section 14's tests and mutants, in a scratch copy | one agent; its blocker reproduced and fixed, its code read and its tests run again before it came to `main` | Opus 5.5 | `88aa8bf` | build-ready-with-fixes: one blocker, folded and built |
 
 Key paths: `phone/` (`Auster/`, `Info.plist`, `Auster.xcodeproj`, `test`, `net.pl`, `install`), `door/` (`routes.go`, `pages.go`,
 `engine.go`, `main.go`, `trust.js`, `records.go`), `docs/api.md`, `common/auster` (`au_cmd_pair`, the `device` commands,

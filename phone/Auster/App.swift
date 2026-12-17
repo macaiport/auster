@@ -46,7 +46,12 @@ struct Root: View {
     ZStack {
       VStack(spacing: 0) {
         if case .chat = model.screen {  // over the page, which has a header of its own with no free corner (AS9)
-          SettingsButton(model: model).frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 8)
+          ZStack {
+            Text("Auster").font(.headline).accessibilityAddTraits(.isHeader)
+              .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityShowsLargeContentViewer()
+            SettingsButton(model: model).frame(maxWidth: .infinity, alignment: .trailing)
+          }
+          .padding(.horizontal, 8)
         }
         Page(web: model.chat.web).ignoresSafeArea(.container, edges: .bottom).overlay(alignment: .top) {
           if case .chat(.some) = model.screen {

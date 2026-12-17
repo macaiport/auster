@@ -359,7 +359,9 @@ func (l *listener) device(cred string) *device {
 	return d
 }
 
-// pair: POST /pair, JSON {"code", "touch", "replace"}: the code for a credential (section 7).
+// pair: POST /pair, JSON {"code", "touch", "was", "replace"}: the code for a credential (section 7). `was` is the account
+// the device was last paired for, as it remembers it: once its record here is gone, by `auster device revoke`, only the
+// device can say that what it keeps is another person's (docs/plans/app-store.md, AS15).
 func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string) {
 	now := l.d.now()
 	if !l.d.pairLimit.allow(remoteIP(r), now) {
@@ -373,6 +375,7 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 	var in struct {
 		Code    string `json:"code"`
 		Touch   bool   `json:"touch"`
+		Was     string `json:"was"`
 		Replace bool   `json:"replace"`
 	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in) != nil {
@@ -411,10 +414,10 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 		l.d.st.dropCode(h)
 		l.d.st.mark(c.session, "paired", "device", cur.id, "already", "1")
 		l.d.logf("pairing: device %s was already paired to account %s; the code died unused", cur.id, c.account)
-		writeJSON(w, http.StatusOK, map[string]any{"paired": true, "already": true})
+		writeJSON(w, http.StatusOK, map[string]any{"paired": true, "already": true, "account": c.account})
 		return
 	}
-	if cur != nil && !in.Replace {
+	if (cur != nil || in.Was != "" && in.Was != c.account) && !in.Replace {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "other-account"})
 		return
 	}
@@ -444,5 +447,5 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 	l.d.st.seen(d, now)
 	setCookie(w, cred, l.local())
 	l.d.logf("paired: device %s, account %s", d.id, c.account)
-	writeJSON(w, http.StatusOK, map[string]any{"paired": true})
+	writeJSON(w, http.StatusOK, map[string]any{"paired": true, "account": c.account})
 }

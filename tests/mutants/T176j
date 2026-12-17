@@ -1,0 +1,3 @@
+# file: door/pair.js
+# the account the device was last paired for not sent
+/^    if (was) body\.was = was;$/d

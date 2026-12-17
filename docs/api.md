@@ -76,20 +76,21 @@ Once the session is trusted, `auster pair` shows a second code holding
 POST /pair
 Content-Type: application/json
 
-{"code": "<code>", "touch": false, "replace": false}
+{"code": "<code>", "touch": false, "was": "", "replace": false}
 ```
 
-`touch` says whether the device has a touch screen (an iPad's Safari presents itself as a Mac); `replace` is the
-answer to `other-account` below. The body is at most 4,096 bytes. Each address may post 10 times at once and once more
+`touch` says whether the device has a touch screen (an iPad's Safari presents itself as a Mac); `was` is the account the
+device was last paired for, the `account` of the answer it had then, or nothing; `replace` is the answer to `other-account`
+below. The body is at most 4,096 bytes. Each address may post 10 times at once and once more
 every 6 seconds. The answers:
 
 | Status | Body | Meaning |
 |---|---|---|
-| 200 | `{"paired": true}` | A device is made for the code's account, and `Set-Cookie` carries its credential (section 5) |
-| 200 | `{"paired": true, "already": true}` | The request's cookie is already a device of that account: nothing is made, and the code is spent |
+| 200 | `{"paired": true, "account": "<id>"}` | A device is made for the code's account, and `Set-Cookie` carries its credential (section 5) |
+| 200 | `{"paired": true, "already": true, "account": "<id>"}` | The request's cookie is already a device of that account: nothing is made, and the code is spent |
 | 403 | `{"error": "unknown"}` | No such code, or it ran out, or `auster pair` ended, or it is not good on this listener |
 | 409 | `{"error": "used"}` | The code was used by another device; `auster pair` names that device |
-| 409 | `{"error": "other-account"}` | The request's cookie is a device of another account; posting again with `"replace": true` removes that device and pairs this one |
+| 409 | `{"error": "other-account"}` | The request's cookie is a device of another account, or `was` names another account; posting again with `"replace": true` removes that device, if there still is one, and pairs this one |
 | 429 | `{"error": "busy"}` | Too many tries from this address |
 | 415 | `{"error": "json"}` | The body is not `application/json` |
 | 400 | `{"error": "body"}` | The body does not parse |
@@ -97,7 +98,10 @@ every 6 seconds. The answers:
 
 **What a client keeps of a person goes with their pairing.** A client that keeps conversations on the device, as the chat
 page does, removes them once a `replace` has been answered 200 and before it shows anything to the new person, and says so
-before it asks. The pairing page does both for a browser: it removes every database and setting of the Mac's address.
+before it asks. **It keeps the `account` it was answered with, beside the conversations, and sends it as `was` with the next
+code:** a device that was revoked has no cookie the Mac knows, so without `was` the Mac can't tell that the conversations on
+it are another person's. The pairing page does all of this for a browser: it removes every database and setting of the Mac's
+address.
 
 The device's kind (iPhone, iPad, Android, Mac or browser) is read from its `User-Agent` and `touch`; its label is the
 one `auster pair` was given, or its kind and the time.

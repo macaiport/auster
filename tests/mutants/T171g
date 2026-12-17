@@ -1,0 +1,3 @@
+# file: door/routes.go
+# what the device says it was last paired for passed over
+s/^	if (cur != nil || in\.Was != "" \&\& in\.Was != c\.account) \&\& !in\.Replace {$/	if cur != nil \&\& !in.Replace {/

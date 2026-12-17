@@ -7,15 +7,16 @@
 //       the hash becomes T with no hashchange and the timer fires; both load; the hash becomes U and hashchange fires
 //   osascript -l JavaScript tests/door-js.js trust-ua SCRIPT CONFIG USER-AGENT
 //       the trust page loaded with session S in another browser, its probes left unanswered
-//   osascript -l JavaScript tests/door-js.js pair SCRIPT USER-AGENT HASH [ERROR]
-//       the pairing page loaded at /pair with HASH; the post answered {"paired":true}, or the first one refused with
+//   osascript -l JavaScript tests/door-js.js pair SCRIPT USER-AGENT HASH [ERROR [WAS]]
+//       the pairing page loaded at /pair with HASH, on a device last paired for WAS where it is given; the post
+//       answered {"paired":true,"account":"anew"}, or the first one refused with
 //       ERROR and, where the page then offers its button, the button pressed. What the chat page kept is there to be
 //       cleared: two databases, One and Two, the second held open by another window until the script has said so.
 //       ERROR `other-account,used` refuses the button's post too, as a code that has run out does
 //
 // It prints what the script did, a line each: `probe URL`, `shown STATE` (the one s-* section not hidden), `when
 // TEXT`, `href ID URL`, `timer MS`, `fetch METHOD URL BODY`, `replaceState URL`, `replace URL`, `msg TEXT`, `button
-// shown`, `storage cleared`, `delete DATABASE` and, for the one held open, `blocked MSG`.
+// shown`, `storage cleared`, `delete DATABASE`, for the one held open `blocked MSG`, and `keep KEY VALUE` for a setting written.
 ObjC.import('Foundation');
 var S = 'Ab3_dE-fGh1', T = 'Tt0_tT-tTt2', U = 'Uu9-uU_uUu3';
 var SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ' +
@@ -49,9 +50,12 @@ function run(argv) {
   globalThis.fetch = function (url, o) {
     say('fetch', o.method, url, o.body);
     var e = refusals.shift();
-    return thenable({ ok: !e, json: function () { return thenable(e ? { error: e } : { paired: true }); } });
+    return thenable({ ok: !e, json: function () { return thenable(e ? { error: e } : { paired: true, account: 'anew' }); } });
   };
-  globalThis.localStorage = { clear: function () { say('storage cleared'); } };
+  var kept = {};
+  globalThis.localStorage = { clear: function () { kept = {}; say('storage cleared'); },
+    getItem: function (k) { return k in kept ? kept[k] : null; },
+    setItem: function (k, v) { kept[k] = String(v); say('keep', k, v); } };
   var asked = [];   // the databases asked to go, each settled once the script has set what it waits for
   globalThis.indexedDB = {
     databases: function () { return thenable([{ name: 'One', version: 1 }, { name: 'Two', version: 1 }]); },
@@ -103,6 +107,7 @@ function run(argv) {
     loc.pathname = '/pair';
     loc.hash = argv[3];
     refusals = (argv[4] || '').split(',').filter(Boolean);
+    if (argv[5]) kept['auster.account'] = argv[5];
     (0, eval)(src);
     say('msg', el('msg').textContent);
     if (el('replace').onclick) { say('button', el('replace').hidden ? 'hidden' : 'shown'); el('replace').onclick(); settle(); }

@@ -13,11 +13,14 @@
 #   device, since the Auster app shows this page too, and posts again with replace only once its button is pressed.
 #   Its question says that the conversations kept on the device are removed, and they are (docs/plans/app-store.md,
 #   AS15): every database there is and the page's settings, once the Mac has answered the replace and before the chat
-#   page; not for a first pairing, and not when the Mac refuses the replace. The script names no database.
+#   page; not for a first pairing, and not when the Mac refuses the replace. The script names no database. It keeps the
+#   account the Mac names, after the clearing, and sends it with the next code: the one way the Mac learns, of a device
+#   that was revoked, that what it keeps is another person's.
 # Mutants: T176a (the session cached at load), T176b (the not-Safari branch left out), T176c (the pairing page posting
 # whatever the browser), T176d (the device paired for another person without being asked), T176e (nothing cleared),
 # T176f (cleared before the post), T176g (the chat page opened before the databases are gone), T176h (the databases
-# kept), T176i (the question without its sentence about the conversations).
+# kept), T176i (the question without its sentence about the conversations), T176j (the account it was paired for not
+# sent), T176k (the account kept before the clearing, and gone with it).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
@@ -75,21 +78,26 @@ same "$(grep '^fetch ' "$DW/p")" "fetch POST /pair {\"code\":\"$code\",\"touch\"
 grep -q '^replaceState /pair$' "$DW/p" && ok "having cleared it from the address" || bad "the code stays in the address"
 grep -q '^replace /$' "$DW/p" && ok "and goes to the chat page once paired" || bad "it does not go to the chat page"
 same "$(grep -cE '^(storage|delete) ' "$DW/p")" 0 "clearing nothing"
+same "$(grep '^keep ' "$DW/p")" "keep auster.account anew" "and keeps the account it is paired for"
 JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' "#$code" other-account > "$DW/p"
 same "$(sed -n '/^msg /,$d;/^fetch /p' "$DW/p")" "fetch POST /pair {\"code\":\"$code\",\"touch\":true}" "refused as another person's, it posts nothing more by itself"
-grep -q '^msg This device is already paired with this Mac for someone else\. ' "$DW/p" && ok "says it of the device" || bad "its words are [$(grep '^msg' "$DW/p")]"
+grep -q '^msg This device was last paired with this Mac for someone else\. ' "$DW/p" && ok "says it of the device" || bad "its words are [$(grep '^msg' "$DW/p")]"
 same "$(sed -n '/^button shown/,$p' "$DW/p" | grep '^fetch ')" "fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"replace\":true}" "and replaces the pairing once its button is pressed"
-grep -q '^msg .* The pairing it has now ends, and the conversations kept on this device are removed\.$' "$DW/p" &&
+grep -q '^msg .* Any pairing it has now ends, and the conversations kept on this device are removed\.$' "$DW/p" &&
   ok "its question says what is removed" || bad "its question is [$(grep -m 1 '^msg' "$DW/p")]"
-same "$(sed -n '/^button shown/,$p' "$DW/p" | grep -E '^(fetch|storage|delete|blocked|replace) ' | sed 's/ {.*//')" "fetch POST /pair
+same "$(sed -n '/^button shown/,$p' "$DW/p" | grep -E '^(fetch|storage|delete|blocked|keep|replace) ' | sed 's/ {.*//')" "fetch POST /pair
 storage cleared
 delete One
 delete Two
 blocked Close Auster's other windows on this device to go on.
+keep auster.account anew
 replace /" "then clears all that was kept, after the Mac's answer and before the chat page"
 JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' "#$code" other-account,used > "$DW/p"
-same "$(grep -c '^fetch ' "$DW/p") $(grep -cE '^(storage|delete|replace) ' "$DW/p")" "2 0" "a code that has run out by then: nothing is cleared, and no page is opened"
+same "$(grep -c '^fetch ' "$DW/p") $(grep -cE '^(storage|delete|keep|replace) ' "$DW/p")" "2 0" "a code that has run out by then: nothing is cleared, and no page is opened"
 grep '^msg ' "$DW/p" | tail -n 1 | grep -q '^msg This code was already used' && ok "and its words say why" || bad "its words are [$(grep '^msg' "$DW/p")]"
+JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' "#$code" other-account aold > "$DW/p"
+same "$(grep '^fetch ' "$DW/p")" "fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"was\":\"aold\"}
+fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"was\":\"aold\",\"replace\":true}" "a device paired before says for whom, each time"
 grep -qi 'llama' "$DW/pair.js" && bad "the script names the engine's database" || ok "the script names no database"
 JS pair "$DW/pair.js" 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15' "#nothex" > "$DW/p"
 same "$(grep -c '^fetch ' "$DW/p")" 0 "a link with no code posts nothing"

@@ -287,6 +287,14 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   day before it had passed. The program was right. Prevention: a test waits for the thing it is about to read (`ann_pid`
   waits for the stub's own record), not for the step before it; a count that may have no file yet says 0, so that a
   loop's `[ ... -lt 3 ]` does not end on an empty word.
+- **A question asked by what a record says is not asked once the record is gone (2026-12-17).** The Mac asked before it paired a
+  device for someone else, because the device's cookie named the first person. Revoked first, the cookie named nobody: no
+  question, and the next person saw the first one's conversations. The tests had a replace and a revoke, each alone.
+  Prevention: where an answer depends on a record, test it with the record removed by the product's own command; what only
+  the device still knows, the device says (`was`, `docs/api.md`, section 4).
+- **The real Mac's answer took the place of a test's (2026-12-17).** `phone/test`'s `labels` hands the app one made-up `whoami`,
+  but the app asks the Mac again every 10 s, so on a slow run the made-up Mac's name was gone before it was read. Prevention: a
+  test that hands the app an answer makes the Mac say the same.
 
 ## Deployment
 

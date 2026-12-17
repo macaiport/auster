@@ -1,3 +1,3 @@
 # file: door/pair.js
 # the question without its sentence about the conversations
-s/^          'this code is for instead? The pairing it has now ends, and the conversations kept on this device are ' +/          'this code is for instead? The pairing it has now ends, and so ' +/
+s/^          'this code is for instead? Any pairing it has now ends, and the conversations kept on this device are ' +/          'this code is for instead? The pairing it has now ends, and so ' +/

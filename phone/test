@@ -268,7 +268,7 @@ const write = () => Promise.all(['LlamaUi', 'LlamacppWebui'].map((d) => new Prom
 })));
 const put = () => { localStorage.setItem('LlamaUi.set', 'MARKKEPT'); return write(); };
 document.getElementById('seed').onclick = () => put().then(() => { if (live) setInterval(put, 100); tell('seeded'); });
-indexedDB.databases().then((d) => tell('holds-' + d.length + '-' + localStorage.length));
+indexedDB.databases().then((d) => tell('holds-' + d.length + '-' + Object.keys(localStorage).filter((k) => k.startsWith('LlamaUi')).length));
 </script>
 P
 }
@@ -337,6 +337,17 @@ t_newcode() { # Settings, Scan a new code: the same Mac's
   shows pairing; sleep 2; do_ replace; want "answered in time, the chat" 'chat(nil)' 20; wait $PAIR; sleep 1
   same "$(sed -n 's/^account	//p' "$(devices)")" "$b" "is the other person's"
   same "$(holds)" 0-0 "and nothing of the first person's is kept"
+  # revoked at the Mac first, so that the Mac no longer knows whose it was: the device does
+  do_ seed; sleep 1; rm "$(devices)"; shows refused 15
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)'; pair_start Bob; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; see2
+  want "revoked, and a code for the same person: the chat, with no question" 'chat(nil)' 20; wait $PAIR; sleep 1
+  same "$(holds)" 2-1 "with all that was kept"
+  rm "$(devices)"; shows refused 15
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)'; pair_start Ann; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; see2
+  want "revoked, and a code for someone else: asked all the same" pairing; sleep 2
+  do_ replace; want "then the chat" 'chat(nil)' 20; wait $PAIR; sleep 1
+  same "$(sed -n 's/^account	//p' "$(devices)")" "$a" "is that person's"
+  same "$(holds)" 0-0 "and nothing of the one before is kept"
 }
 
 t_icon() { # Scan a code, on the icon
@@ -541,6 +552,7 @@ P
   echo none | xcrun simctl pbcopy "$UDID"; press "Copy the address"; sleep 1; same "$(xcrun simctl pbpaste "$UDID")" support@auster.build "and Copy copies it"
   press Done; note "Done" sheet closed; same "$(hand names Settings)" "ok 0" "and nothing there is called Settings"
   pair_start; see "$(link http)"; see2; shows 'chat(nil)' 20 || bad "it did not pair"; wait $PAIR
+  case "$(hand text Auster)" in "ok "*) ok "the bar over the chat says Auster" ;; *) bad "the bar over the chat has no name" ;; esac
   opens "over the chat" "$KEPT"
   press Settings; note "opened again" sheet "$KEPT"; same "$(hand swipe)" ok "pulled down"; note "closes it too" sheet closed
   sleep 1; hand key , > /dev/null; note "Command and comma opens it" sheet "$KEPT"; hand key . > /dev/null; note "and Command and full stop, which is Esc's other form, closes it" sheet closed   # XCTest's own Esc never reaches the app
@@ -565,6 +577,7 @@ wait_gone() { local i; for i in $(seq 300); do kill -0 "$1" 2> /dev/null || retu
 t_labels() { # what the Mac sends is shown as it is: never a link, on one line, and whole to VoiceOver
   local long; long=$(printf 'Grandmother %.0s' $(seq 16))tablet   # 198 characters
   xcrun simctl privacy "$UDID" grant camera $ID
+  DOOR_MORE=(--mac _Mac_); door_down; mac_again   # the name the app is told every 10 s, too
   paired; hand_up
   tell answer "whoami {\"account\":{\"id\":\"a\",\"label\":\"[x](https://example.com)\"},\"device\":{\"id\":\"d\",\"label\":\"$long\",\"kind\":\"*iPhone*\"},\"mac\":\"_Mac_\"}"
   do_ settings; note "the model has them as they came" profile "[x](https://example.com)|$long|*iPhone*|_Mac_|"

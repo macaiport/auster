@@ -1,0 +1,3 @@
+# file: door/routes.go
+# asked whoever it was last paired for
+s/^	if (cur != nil || in\.Was != "" \&\& in\.Was != c\.account) \&\& !in\.Replace {$/	if (cur != nil || in.Was != "") \&\& !in.Replace {/

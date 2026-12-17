@@ -7,10 +7,13 @@
 #   unknown; of two devices posting one code at once, one alone pairs; the first device still works.
 # - Re-pairing: a browser with a good cookie that posts a code for the same account makes no device and the code
 #   dies unused; one that posts a code for another account is asked first, and after its yes its old device's
-#   record is gone and it has one device.
+#   record is gone and it has one device. A device that was revoked has no cookie the Mac knows: it is asked first all
+#   the same when it says it was last paired for another account (docs/plans/app-store.md, AS15), and not when it was for
+#   this one. Each answer names the account.
 # Mutants: T171a (the session's file made from the request), T171b (an unknown session refused), T171c (the code
 # read, not taken by rename), T171d (its end not compared), T171e (a new device for every code, cookie or not),
-# T171f (the old device's record kept).
+# T171f (the old device's record kept), T171g (what the device says it was paired for passed over), T171h (asked whoever it
+# was paired for).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
@@ -84,4 +87,19 @@ new=$(dc_cred "$DW/j1")
 same "$(devices)" "$before" "the browser has one device"
 same "$(sed -n 's/^account	//p' "$DOOR/devices/$(hash_of "$new")" 2> /dev/null)" "$E" "and it is the other account's"
 same "$(dc /v1/models -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $cred")" 401 "the old credential is refused"
+grep -q "\"account\":\"$E\"" "$DW/j1.answer" && ok "the answer names the account" || bad "its answer is $(cat "$DW/j1.answer")"
+
+# The same, the device revoked at the Mac first: its cookie says nothing any more
+rm "$DOOR/devices/$(hash_of "$new")"
+h1=$(door_code "$HA" - "$(door_session)")
+was="{\"code\":\"$h1\",\"was\":\"$E\"}" yes="{\"code\":\"$h1\",\"was\":\"$E\",\"replace\":true}"
+same "$(post "$DW/j1" "$was" -H "$O_HDR")" 409 "a revoked browser that was another account's is asked first too"
+case "$(cat "$DW/j1.answer")" in *'"error":"other-account"'*) ok "with the other-account answer" ;; *) bad "its answer is $(cat "$DW/j1.answer")" ;; esac
+[ -f "$DOOR/codes/$(hash_of "$h1")" ] && ok "and the code is not taken" || bad "the code was taken"
+same "$(post "$DW/j1" "$yes" -H "$O_HDR")" 200 "after its yes, the code is taken"
+same "$(sed -n 's/^account	//p' "$DOOR/devices/$(hash_of "$(dc_cred "$DW/j1")")" 2> /dev/null)" "$HA" "and it is the new account's"
+rm "$DOOR/devices/$(hash_of "$(dc_cred "$DW/j1")")"
+h2=$(door_code "$HA" - "$(door_session)")
+was="{\"code\":\"$h2\",\"was\":\"$HA\"}"
+same "$(post "$DW/j1" "$was" -H "$O_HDR")" 200 "a revoked browser that was this account's is paired with no question"
 done_

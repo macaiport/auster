@@ -162,8 +162,9 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
   port and the fingerprint: the app may have been closed between the two, or the Mac may have moved on already.
 - **Another Mac's code,** after Go on: the cookie kept for that name is deleted before anything loads, so the old credential
   never reaches the new key. The content rule and the accepted key are the new code's for this pairing, and the old ones are put
-  back if it does not finish; the Mac the app belongs to is replaced only once it has. When both Macs go by one name, the old
-  credential is gone at Go on, so a pairing left half done meets Pair again on the old Mac. Conversations are not deleted.
+  back if it does not finish; the Mac the app belongs to is replaced only once it has. **Since 2026-12-17** (`app-store.md`, AS15) everything
+  kept on the device goes at Go on, the old credential and the conversations with it, and the question says so first: a pairing left
+  half done meets Pair again on the old Mac, whatever its name.
 
 **The key and the failures**
 - The app answers every certificate question itself: the key whose fingerprint the code carried, and no other. A renewed
@@ -354,7 +355,7 @@ saying that nothing is collected; the privacy manifest; and the developer's name
 | Opened again | The chat page, with no scan; the app killed straight after pairing too | the Mac not kept; the web view made before the app runs, which ends it at the first touch |
 | Each refusal | Revoked, the engine down, no such name, no answer, each at opening and with the page up: its own words, and back by itself when the Mac is | a 401 taken for a page; `whoami` not asked; `/health` not asked |
 | Blocked | Errors 105 and 106, made by the test since nothing in the simulator gives them, get the Blocked screen | shown as "Can't reach" |
-| Another Mac's code | Cancel changes nothing. Go on: the old cookie never arrives at the new Mac, of the same name or another, and the new Mac's page opens. A pairing left half done keeps the old Mac: its chat page when the names differ, Pair again when they are the same | the cookie kept; the Mac replaced before the pairing; the old rule kept |
+| Another Mac's code | Cancel changes nothing. Go on: the old cookie never arrives at the new Mac, of the same name or another, and the new Mac's page opens. Nothing of the old pairing is left on the device. A pairing left half done still belongs to the old Mac, which answers with Pair again | the cookie kept; the conversations kept; cleared under the old page; the Mac replaced before the pairing; the old rule kept |
 | Scan a code by the icon | It opens the camera's screen, which the page loading behind it does not end, and a code for another person ends in that account | the page ending the scan; a scan under way begun again |
 | Kept to the Mac | The page's own blob pictures and workers load; a picture, `fetch`, WebSocket, beacon, form, frame and change of address to another server are never asked for | the rule left out; the blob line left out |
 | The page's calls | `alert` shown, and the page waiting for it; a link handed to the browser on a tap alone, not on a script's click, form or change of address; an export reaching the share sheet with the chat still there, and no copy of it left; a new tab opened in the app | each handler left out; a link opened without a tap; the copy kept |

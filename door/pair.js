@@ -2,12 +2,13 @@
 // run by the suite under osascript with stand-ins. The code travels only after `#`, so it is never in a request line,
 // a log or a Referer; this script reads it, clears it from the address and posts it as JSON. In a browser that names
 // itself as another than Safari it posts nothing, so the code is not spent where the pairing would not be kept. When
-// the device was paired for someone else, what the chat page kept there is that person's, and goes with their pairing
-// (docs/plans/app-store.md, AS15).
+// the device was paired for someone else, what the chat page kept there is that person's, and goes before the new
+// person's chat opens (docs/plans/app-store.md, AS15). Whose it was is remembered here, beside what was kept, since the
+// Mac forgets a device that was revoked.
 (function () {
   var msg = document.getElementById('msg');
   var code = String(location.hash || '').slice(1).split('.')[0];
-  var hist = window.history;
+  var hist = window.history, MINE = 'auster.account', was = null;
   if (hist && hist.replaceState) hist.replaceState(null, '', location.pathname);
   if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser|Brave/.test(navigator.userAgent || '')) {
     msg.textContent = 'This browser can\'t keep a pairing with this Mac. Make Safari this device\'s default ' +
@@ -18,6 +19,7 @@
     msg.textContent = 'There is no pairing code in this link. Scan the code on the Mac\'s screen again.';
     return;
   }
+  try { was = localStorage.getItem(MINE); } catch (e) {}
   // Every database there is, by what is there and not by name, and the page's settings; then on. A database another
   // window holds open goes once that window is closed.
   function clear(then) {
@@ -36,9 +38,9 @@
       }, done);
     } catch (e) { done(); }
   }
-  function home() { location.replace('/'); }
   function post(replace) {
     var body = { code: code, touch: (navigator.maxTouchPoints || 0) > 1 };
+    if (was) body.was = was;
     if (replace) body.replace = true;
     fetch('/pair', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body) }).then(function (r) {
@@ -46,13 +48,17 @@
     }).then(function (x) {
       var e = x.j && x.j.error;
       if (x.ok) {
+        var home = function () {
+          try { localStorage.setItem(MINE, x.j.account); } catch (e) {}
+          location.replace('/');
+        };
         if (replace) clear(home); else home();  // once the Mac has said yes, and not before
         return;
       }
       if (e === 'used') msg.textContent = 'This code was already used by another device. Tell whoever runs the Mac.';
       else if (e === 'other-account') {
-        msg.textContent = 'This device is already paired with this Mac for someone else. Pair it for the person ' +
-          'this code is for instead? The pairing it has now ends, and the conversations kept on this device are ' +
+        msg.textContent = 'This device was last paired with this Mac for someone else. Pair it for the person ' +
+          'this code is for instead? Any pairing it has now ends, and the conversations kept on this device are ' +
           'removed.';
         var b = document.getElementById('replace');
         b.hidden = false;

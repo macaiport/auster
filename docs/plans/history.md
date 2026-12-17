@@ -575,6 +575,9 @@ conversation goes on.
     for instead? It will then show that person's conversations in place of the ones it shows now."
   - Person to household: "Make this a shared device? The conversations it shows from its owner's other devices will
     leave it."
+- **Since 2026-12-17 the page's one text is another, and its yes clears the device** (`app-store.md`, AS15): "This device was last paired with this
+  Mac for someone else. … Any pairing it has now ends, and the conversations kept on this device are removed." It is asked too of a
+  device revoked first, by the account the page kept (`"was"`). Both are weighed again here before this is built.
 - **Another Mac, or Auster installed again,** is another store, with another `history/id`: nothing is taken off the device, and
   what it holds is sent to the new store as at a first confirmation (section 5a).
 - **A Mac whose `history/` alone went back** (the folder put back from a backup, with `door/` as it was) keeps its

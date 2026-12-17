@@ -55,9 +55,9 @@ and no release names yet is under "Unreleased", which a release's commit turns i
 - **A chat request through the front door may carry text and pictures inside it, and nothing else.** A picture given by
   an address, a video and a sound are refused with the reason, and the engine never fetches anything for a chat. The
   chat page runs scripts from the Mac alone. What a program with a key of its own may send is in `docs/api.md`.
-- **Pairing a device again for someone else removes the conversations kept on it.** When a device already paired with
-  this Mac scans a code for another account, the page that asks says so, and removes them once the Mac has paired the
-  device. Before, they stayed, under the new person's name. A question left unanswered, or a code that has run out, removes
+- **Pairing a device again for someone else removes the conversations kept on it.** When a device that was last
+  paired with this Mac for one account scans a code for another, the page that asks says so, and removes them once the Mac has
+  paired the device, also when the device was revoked in between. Before, they stayed, under the new person's name. A question left unanswered, or a code that has run out, removes
   nothing, and neither does a code for the same account.
 - **The app has Settings: who this device is paired for, a new code, and help.** A button at the top of the chat, and of the
   screens that say why the Mac can't be reached, opens it: the account's, the device's and the Mac's names, Scan a new code,

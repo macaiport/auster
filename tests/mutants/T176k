@@ -1,0 +1,3 @@
+# file: door/pair.js
+# the account kept before what was kept is cleared, and so gone with it
+s/^        if (replace) clear(home); else home();/        try { localStorage.setItem(MINE, x.j.account); } catch (e) {} if (replace) clear(function () { location.replace('\/'); }); else home();/

@@ -1,0 +1,3 @@
+# file: Auster/App.swift
+# no name on the bar over the chat
+s/Text\("Auster"\)/Text("")/
