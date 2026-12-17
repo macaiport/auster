@@ -1,0 +1,5 @@
+# file: Auster/Settings.swift
+# the last name there was shown until the Mac answers, across a pairing too
+s/^extension Model \{$/extension Model { static var was: Chat.Who?/
+s/^      self\.learn\(w\)$/      self.learn(w); if w.status == 200 { Model.was = w }/
+s/^    guard kept != nil else \{ return \}$/    guard kept != nil else { return }; if let w = Model.was { settings?.profile = .known(w) }/

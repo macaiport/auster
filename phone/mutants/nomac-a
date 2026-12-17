@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# a profile for a device with no Mac
+s/sections: kept == nil \?/sections: false ?/

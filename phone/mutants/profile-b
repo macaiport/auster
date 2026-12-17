@@ -1,0 +1,4 @@
+# file: Auster/Settings.swift
+# the last name there was shown with the Mac out of reach
+s/^extension Model \{$/extension Model { static var was: Chat.Who?/
+s/^      self\.settings\?\.profile = .*$/      if w.status == 200 { Model.was = w }; self.settings?.profile = Model.was.map { .known($0) } ?? .silent/

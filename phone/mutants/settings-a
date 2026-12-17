@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# the page loaded again as the sheet opens
+s/^    settings = Settings\(/    chat.again(); settings = Settings(/

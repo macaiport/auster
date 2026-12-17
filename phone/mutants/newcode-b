@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# the sheet left open over the scan
+/func scanNew\(\)/{n;d;}

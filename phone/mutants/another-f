@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# the credentials alone cleared, the conversations left
+s/WKWebsiteDataStore\.allWebsiteDataTypes\(\), modified/[WKWebsiteDataTypeCookies], modified/

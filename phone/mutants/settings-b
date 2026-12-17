@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# no Settings from Can't reach
+s/guard settings == nil, question/guard screen != .unreachable, settings == nil, question/

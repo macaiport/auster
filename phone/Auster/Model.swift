@@ -44,6 +44,13 @@ final class Model {
       #endif
     }
   }
+  var settings: Settings? {  // the sheet, while it is open (Settings.swift)
+    didSet {
+      #if AUSTER_TEST
+        TestWays.say(settings, was: oldValue, self)
+      #endif
+    }
+  }
   private(set) var first: First?
   private(set) var kept: Mac?  // the Mac this app belongs to: written only once its chat page has answered
   // A Mac's fingerprint and the name its household gave it, as it last said it (whoami): shown for that Mac alone, and never
@@ -51,9 +58,8 @@ final class Model {
   private var named = UserDefaults.standard.stringArray(forKey: "macName") ?? [] {
     didSet { if named != oldValue { UserDefaults.standard.set(named, forKey: "macName") } }
   }
-  private var called: String {
-    named.count == 2 && named[0] == (pending ?? kept)?.fingerprint ? named[1] : "Your Mac"
-  }
+  private var called: String { name(of: pending ?? kept) ?? "Your Mac" }
+  func name(of mac: Mac?) -> String? { named.count == 2 && named[0] == mac?.fingerprint ? named[1] : nil }
   let chat = Chat()
 
   @ObservationIgnored private var pending: Mac?
@@ -65,12 +71,13 @@ final class Model {
   @ObservationIgnored private var active = false
   @ObservationIgnored private var waiting: Task<Void, Never>?  // the one thing the present screen waits for
   @ObservationIgnored private var asking: Task<Void, Never>?
+  @ObservationIgnored var profiling: Task<Void, Never>?
 
   init() {
     kept = UserDefaults.standard.data(forKey: "mac").flatMap { try? JSONDecoder().decode(Mac.self, from: $0) }
     chat.on = { [weak self] in self?.heard($0) }
     chat.alert = { [weak self] in await self?.show(alert: $0) }
-    chat.link = { UIApplication.shared.open($0) }
+    chat.link = { [weak self] in self?.open($0) }
     chat.exported = { [weak self] in self?.export = $0 }
     try? FileManager.default.removeItem(at: Chat.exports)  // left when the app was killed over the share sheet
     if let kept { chat.open(kept, kept.home) } else { screen = .scan(.first) }
@@ -79,7 +86,7 @@ final class Model {
   // MARK: the camera
 
   func read(_ s: String) {
-    guard case .scan = screen, question == nil, s != last, let code = Code(s) else { return }
+    guard case .scan = screen, question == nil, settings == nil, s != last, let code = Code(s) else { return }
     last = s
     take(code)
   }
@@ -139,10 +146,8 @@ final class Model {
     closeFirst()
     pending = mac
     show(.pairing)
-    Task {
-      if kept?.fingerprint != mac.fingerprint { await chat.forgetCredential(mac.host) }
-      chat.open(mac, url)
-    }
+    if kept?.fingerprint == mac.fingerprint { return chat.open(mac, url) }
+    chat.forget { [weak self] in if self?.pending == mac { self?.chat.open(mac, url) } }
   }
 
   private func closeFirst() {
@@ -159,6 +164,7 @@ final class Model {
   }
 
   func scanFromIcon() {  // a scan already on goes on
+    closeSettings()
     if case .scan = screen { return }
     scan()
   }
@@ -224,7 +230,7 @@ final class Model {
       misses = 0
       leaveOutOfBackup()
       show(.chat(nil))
-    case .refused: show(.refused)
+    case .refused: refused()
     case .starting:
       show(.starting)
       wait(3) { $0.chat.again() }
@@ -237,6 +243,11 @@ final class Model {
       show(.unreachable)
       wait(5) { $0.chat.again() }
     }
+  }
+
+  func refused() {  // by the Mac: said at once, over nothing
+    closeSettings()
+    show(.refused)
   }
 
   private func show(_ s: Screen) {
@@ -278,11 +289,15 @@ final class Model {
 
   private func ask() async {
     guard case .chat = screen, let r = await chat.ask(), case .chat = screen else { return }
-    if r.whoami == 401 { return show(.refused) }
-    if r.whoami == 200, let kept { named = r.name.map { [kept.fingerprint, $0] } ?? [] }
-    misses = r.whoami == 0 && r.health == 0 ? misses + 1 : 0
+    if r.who.status == 401 { return refused() }
+    learn(r.who)
+    misses = r.who.status == 0 && r.health == 0 ? misses + 1 : 0
     if misses == 0 { screen = .chat(![502, 503].contains(r.health) ? nil : r.busy ? .busy : .starting) }
     if misses >= 2 { screen = .chat(.unreachable) }
+  }
+
+  func learn(_ w: Chat.Who) {
+    if w.status == 200, let kept { named = w.mac.map { [kept.fingerprint, $0] } ?? [] }
   }
 
   // MARK: the backup
@@ -316,10 +331,12 @@ struct Words: Equatable {
 extension Model {
   static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
 
-  static let question = Words(
-    title: "A different Mac",
-    text: "This code is from a different Mac, or Auster was installed again on yours. Go on only if whoever runs your Mac "
-      + "showed you this code.")
+  static var question: Words {
+    Words(
+      title: "A different Mac",
+      text: "This code is from a different Mac, or Auster was installed again on yours. Go on only if whoever runs your Mac "
+        + "showed you this code. The pairing this \(device) has now ends, and the conversations kept on it are removed.")
+  }
 
   var words: Words {
     let device = Model.device

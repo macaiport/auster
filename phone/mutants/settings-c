@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# a code the camera sees under the sheet taken
+s/question == nil, settings == nil, s != last/question == nil, s != last/

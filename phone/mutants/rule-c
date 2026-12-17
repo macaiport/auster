@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# one other host let through the rule
+s/"\^blob:https:\/\/\\\(at\)"\]/"^blob:https:\/\/\\(at)", "^https:\/\/picture.test\/"]/

@@ -24,7 +24,7 @@ SIM="Auster test $DEVICE" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another icon refused starting busy gone back errors rule calls backup release"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -64,8 +64,9 @@ app_open() { xcrun simctl launch --terminate-running-process "$UDID" $ID > /dev/
 app_kill() { xcrun simctl terminate "$UDID" $ID > /dev/null 2>&1; }
 tell() { printf '%s\n' "$2" > "$BOX/Documents/test/$1.t" && mv "$BOX/Documents/test/$1.t" "$BOX/Documents/test/$1"; }
 see() { tell code "$1"; }
-do_() { tell do "$1"; }
-said() { tail -n 1 "$BOX/Documents/test/said" 2> /dev/null; }
+do_() { local n=0; while [ -e "$BOX/Documents/test/do" ] && [ $n -lt 25 ]; do n=$((n + 1)); sleep 0.1; done; tell do "$1"; }   # once the one before is done
+said() { grep -vE '^(sheet|profile|open|mail)	' "$BOX/Documents/test/said" 2> /dev/null | tail -n 1; }   # the screen
+noted() { grep "^$1	" "$BOX/Documents/test/said" 2> /dev/null | tail -n 1 | cut -f 2-; }   # sheet|profile|open|mail
 hush() { : > "$BOX/Documents/test/said"; }
 shows() { # SCREEN [SECONDS] -> 0 once the app's last screen is SCREEN
   local n=0
@@ -76,6 +77,14 @@ words() { # the words, as they are on an iPhone
   local w=${1//iPhone/$DEVICE}
   case "$(said | cut -f 2)" in *"$w"*) ok "its words: $w" ;; *) bad "its words are [$(said | cut -f 2)], without [$w]" ;; esac
 }
+
+note() { # WORDS sheet|profile|open|mail VALUE [SECONDS]: the last such line is VALUE
+  local n=0
+  until [ "$(noted "$2")" = "$3" ]; do n=$((n + 1)); [ $n -le $((${4:-10} * 5)) ] || { bad "$1: its $2 is [$(noted "$2")], not [$3]"; return; }; sleep 0.2; done
+  ok "$1"
+}
+asked_of() { requests_to "$1" | wc -l | tr -d ' '; }
+until_asked() { local i; for i in $(seq $((${2:-10} * 5))); do [ "$(asked_of "$1")" -gt 0 ] && return; sleep 0.2; done; return 1; }
 
 proxy_up() { # [MODE]
   mkdir -p "$DW/proxy"
@@ -110,13 +119,14 @@ link() { # http|https -> the last such link on the Mac's screen, within 15 s
   echo "no $1 code on the Mac's screen: $(cat "$DW/pair.out")" >&2
   return 1
 }
-paired() { # the app paired, its chat page up
-  pair_start
+paired() { # [PERSON]: the app paired, its chat page up
+  pair_start "$@"
   app_open && shows 'scan(Auster.Screen.Scan.first)' 30 && see "$(link http)" && see2 && shows 'chat(nil)' 20 ||
     { bad "the app did not pair: it shows [$(said)]"; done_; }
   wait $PAIR
 }
 see2() { local l; l=$(link https) && see "$l"; }
+label() { sed -n 's/^label	//p' "$DOOR/names/$(sed -n 's/^id	//p' "$(devices)")"; }   # the one device's
 devices() { grep -L "^probe	1$" "$DOOR"/devices/* 2> /dev/null; }
 other_key() { mv "$DOOR/tls" "$DW/tls.was" && door_tls; }
 
@@ -240,30 +250,86 @@ t_again() {
   same "$(cut -f 1 "$BOX/Documents/test/said" | uniq | tr '\n' ' ')" "opening chat(nil) " "with no scan"
 }
 
+keeps() { # what the page keeps on the device, as the engine's does: two databases, held open, and settings. [live]: written anew all the time
+  cat > "$ER/page" <<P
+<!doctype html><body><button id=seed>x</button><button id=look>x</button><script>
+const tell = (w) => fetch('/_app/tell/' + w), live = '${1:-}';
+const write = () => Promise.all(['LlamaUi', 'LlamacppWebui'].map((d) => new Promise((ok) => {
+  const r = indexedDB.open(d, 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('messages', { keyPath: 'id' });
+  r.onsuccess = () => { const t = r.result.transaction('messages', 'readwrite'); t.objectStore('messages').put({ id: 1, text: 'MARKKEPT' }); t.oncomplete = ok; };
+})));
+const put = () => { localStorage.setItem('LlamaUi.set', 'MARKKEPT'); return write(); };
+document.getElementById('seed').onclick = () => put().then(() => { if (live) setInterval(put, 100); tell('seeded'); });
+indexedDB.databases().then((d) => tell('holds-' + d.length + '-' + localStorage.length));
+</script>
+P
+}
+holds() { # -> what the page last found kept: databases-settings
+  for r in "$ER"/req/*; do cat "$r/path"; echo; done 2> /dev/null | sed -n 's,^/_app/tell/holds-,,p' | tail -n 1
+}
+store() { find "$BOX/Library/WebKit" -iname 6B0C9E1D-5B2F-4B0E-9C57-2E1D3A7F4C86 -type d; }
+on_disk() { grep -rla "$1" "$BOX/Library/WebKit" 2> /dev/null | wc -l | tr -d ' '; }   # files of the web view's that hold it
+
 t_another() { # a code from another Mac
   local f code
   f=$(printf 'A%.0s' $(seq 43)) code=$(printf '0%.0s' $(seq 32))
-  paired
+  keeps live; paired; do_ seed; until_asked /_app/tell/seeded || bad "the page kept nothing"
   do_ scan; want "from the chat to the camera" 'scan(Auster.Screen.Scan.first)'
   : > "$DW/proxy/asked"; see "https://other-mac.local:$HP/pair#$code.$f"; want "another Mac's code: a question first" question
-  words "This code is from a different Mac, or Auster was installed again on yours. Go on only if whoever runs your Mac showed you this code."
+  words "This code is from a different Mac, or Auster was installed again on yours. Go on only if whoever runs your Mac showed you this code. The pairing this iPhone has now ends, and the conversations kept on it are removed."
   sleep 1; grep -q other-mac "$DW/proxy/asked" && bad "it asked the other Mac before Go on" || ok "and nothing asked of that Mac"
   do_ cancel; want "Cancel leaves the camera" 'scan(Auster.Screen.Scan.first)'
-  do_ backToChat; want "and the Mac it belongs to" 'chat(nil)' 20
+  do_ backToChat; want "and the Mac it belongs to" 'chat(nil)' 20; sleep 1
+  same "$(holds)" 2-1 "with all that was kept"
+  app_kill; sleep 1
+  [ "$(on_disk MARKKEPT)" -gt 0 ] && [ "$(on_disk __Host-auster)" -gt 0 ] && ok "the conversations and the credential are on the device" ||
+    bad "on the device: $(on_disk MARKKEPT) files with the conversations, $(on_disk __Host-auster) with the credential"
+  hush; app_open; shows 'chat(nil)' 20; do_ seed; sleep 1   # the page writes again, and goes on writing for as long as it is there
   do_ scan; shows 'scan(Auster.Screen.Scan.first)'; see "https://other-mac.local:$HP/pair#$code.$f"; shows question; do_ goOn
   want "Go on, and that Mac is not there" unreachable 30
-  hush; app_open; want "left half done, opened again: the Mac it belongs to" 'chat(nil)' 20
+  app_kill; sleep 1
+  same "$(on_disk __Host-auster)" 0 "no credential is left on the device"
+  same "$(on_disk MARKKEPT)" 0 "nor any conversation"
+  hush; app_open; want "left half done, opened again: the Mac it had refuses it" refused 20
+  pair_start; do_ scan; shows 'scan(Auster.Screen.Scan.first)'; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; see2
+  want "and a new code of that Mac's pairs it again, with no question" 'chat(nil)' 20; wait $PAIR
   # the same name, another key, as when Auster is installed again; its records kept, so that an old credential would tell
-  old=$(devices); door_down; other_key; mac_again; pair_start; want "its own Mac with another key" otherKey 30
+  old=$(devices); same "$(echo "$old" | wc -l | tr -d ' ')" 2 "the Mac keeps the record of the pairing that ended, until it is revoked there"
+  door_down; other_key; mac_again; pair_start; want "its own Mac with another key" otherKey 30
   do_ scan; shows 'scan(Auster.Screen.Scan.first)'; see "$(link http)"; want "its new code: the question" question; do_ goOn
   want "Go on" 'scan(Auster.Screen.Scan.got)'; see2; want "and it pairs, asked once" 'chat(nil)' 20; wait $PAIR
-  [ -e "$old" ] && same "$(devices | wc -l | tr -d ' ')" 2 "the old credential did not reach the new key" ||
+  [ -e "$(echo "$old" | tail -n 1)" ] && same "$(devices | wc -l | tr -d ' ')" 3 "the old credential did not reach the new key" ||
     bad "the old credential reached the new key: the Mac replaced the old pairing"
   # another name and another key
   door_down; DNAME=Other-Mac.local; rm -rf "$DW/tls.was"; other_key; mac_again; mac_records; network ok; pair_start; app_open; shows unreachable 30
   do_ scan; shows 'scan(Auster.Screen.Scan.first)'; see "$(link http)"; shows question; do_ goOn; shows 'scan(Auster.Screen.Scan.got)'; see2
   want "a Mac of another name: its page opens" 'chat(nil)' 20; wait $PAIR
   hush; app_open; want "and the app belongs to it" 'chat(nil)' 20
+}
+
+t_newcode() { # Settings, Scan a new code: the same Mac's
+  local a b was code
+  a=$(door_account Ann) b=$(door_account Bob)
+  keeps; paired Ann; do_ seed; until_asked /_app/tell/seeded || bad "the page kept nothing"; was=$(devices)
+  do_ settings; note "from Settings" sheet "$KEPT"; do_ scanNew; note "the sheet closes" sheet closed
+  want "on the camera" 'scan(Auster.Screen.Scan.first)'
+  pair_start Ann; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; see2; want "a code for the same person: the chat" 'chat(nil)' 20; wait $PAIR; sleep 1
+  same "$(devices)" "$was" "the Mac made no other device of it"
+  same "$(holds)" 2-1 "and what was kept is still there"
+  # someone else's, the code run out while the page's question is up
+  do_ settings; do_ scanNew; shows 'scan(Auster.Screen.Scan.first)'; pair_start Bob; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; see2
+  want "a code for someone else: the Mac asks" pairing; sleep 2
+  code=$(find "$DOOR/codes" -type f ! -name '*.used'); sed -i '' "s/^end	.*/end	1/" "$code"; hush; do_ replace; sleep 3
+  same "$(said)" "" "answered too late, no chat opens"
+  do_ scan; do_ backToChat; want "back to the chat" 'chat(nil)' 20; sleep 1
+  same "$(holds) $(devices)" "2-1 $was" "with the pairing and what was kept as they were"
+  kill $PAIR 2> /dev/null
+  # and in time
+  do_ settings; do_ scanNew; shows 'scan(Auster.Screen.Scan.first)'; pair_start Bob; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; see2
+  shows pairing; sleep 2; do_ replace; want "answered in time, the chat" 'chat(nil)' 20; wait $PAIR; sleep 1
+  same "$(sed -n 's/^account	//p' "$(devices)")" "$b" "is the other person's"
+  same "$(holds)" 0-0 "and nothing of the first person's is kept"
 }
 
 t_icon() { # Scan a code, on the icon
@@ -353,6 +419,89 @@ P
   for i in $(seq 25); do [ -n "$(requests_to /_app/tell/tab)" ] && break; sleep 0.2; done
   [ -n "$(requests_to /_app/tell/tab)" ] && ok "what the page opens in a new tab opens in the app" || bad "a new tab opened nothing"
   xcrun simctl terminate "$UDID" com.apple.mobilesafari 2> /dev/null; kill $HOSTILE
+}
+
+t_links() { # every address goes to the device, and none is loaded here
+  local n
+  echo '<!doctype html><body><a id=a target=_blank rel="noopener noreferrer" href="https://example.com/a?b=c#d">x</a>' > "$ER/page"
+  paired; n=$(asked_of /); : > "$DW/proxy/asked"
+  do_ settings; note "Settings" sheet "$KEPT"
+  do_ help; note "Help" open https://auster.build/help/
+  do_ privacy; note "Privacy" open https://auster.build/privacy/
+  do_ done; note "Done" sheet closed; do_ a
+  note "a link in an answer" open "https://example.com/a?b=c#d"
+  # WebKit connects to a link's host as it is clicked, before the app is asked (example.com is in asked): nothing is loaded
+  sleep 1; grep -q 'auster\.build' "$DW/proxy/asked" && bad "a web view asked for auster.build" || ok "no web view asked for auster.build"
+  same "$(said | cut -f 1) $(asked_of /)" "chat(nil) $n" "and the chat page is still there, as it was"
+}
+
+KEPT="Profile, Scan a new code, Email support, Help, Privacy, About"
+
+t_settings() {
+  local n
+  cat > "$ER/page" <<'P'
+<!doctype html><textarea id=box></textarea><button id=type onclick="box.value = 'half'">x</button>
+<button id=typed onclick="fetch('/_app/tell/typed-' + box.value)">x</button>
+P
+  paired; do_ type; sleep 1; n=$(asked_of /)
+  hush; do_ settings; note "Settings opens over the chat" sheet "$KEPT"
+  do_ done; note "Done closes it" sheet closed; do_ typed
+  until_asked /_app/tell/typed-half && ok "what was typed is still there" || bad "what was typed is gone"
+  same "$(asked_of /)" "$n" "and the page was not loaded again"
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)'; do_ settings; note "from the camera" sheet "$KEPT"
+  see "http://127.0.0.1:$TP/start#abcdefghijk.$(printf 'A%.0s' $(seq 43))"; sleep 1
+  same "$(said | cut -f 1)" 'scan(Auster.Screen.Scan.first)' "a code the camera sees under it is passed over"
+  do_ done; note "closed" sheet closed; do_ backToChat; shows 'chat(nil)' 20
+  do_ settings; note "open again" sheet "$KEPT"; do_ icon; note "Scan a code, on the icon, closes it" sheet closed; do_ backToChat; shows 'chat(nil)' 20
+  network refuse; app_open; shows unreachable 30; do_ settings; note "from Can't reach" sheet "$KEPT"
+  network ok; want "the Mac back, the chat opens under it" 'chat(nil)' 30; same "$(noted sheet)" "$KEPT" "and it stays open"; do_ done; note "until Done" sheet closed
+  tell fail "chat WebKitErrorDomain 105"; shows blocked; do_ settings; note "from Blocked" sheet "$KEPT"
+}
+
+t_nomac() {
+  app_open; shows 'scan(Auster.Screen.Scan.first)' 30; do_ settings
+  note "with no Mac yet, About Auster has neither a profile nor a new code to scan" sheet "No Mac yet, Email support, Help, Privacy, About"
+  sleep 1; same "$(noted profile)" "" "and asks for no profile"
+  do_ done; note "Done closes it" sheet closed; pair_start; see "$(link http)"; want "and the scan goes on" 'scan(Auster.Screen.Scan.got)'
+}
+
+t_profile() {
+  local label
+  door_account Ann > /dev/null; door_account Bob > /dev/null
+  DOOR_MORE=(--mac "Kitchen_i_Mac’s [é](x)"); door_down; mac_again
+  paired Ann; label=$(label)
+  do_ settings; note "who it is to the Mac" profile "Ann|$label|$DEVICE|Kitchen_i_Mac’s [é](x)|"; do_ done
+  engine_down; app_open; shows starting 20; hush; do_ settings
+  note "with no page to ask through, the Mac's name alone" profile "|||Kitchen_i_Mac’s [é](x)|Your name can't be shown just now."; do_ done
+  engine_up; door_down; mac_again; shows 'chat(nil)' 20
+  network refuse; app_open; shows unreachable 30; hush; do_ settings
+  note "with the Mac out of reach, it says so" profile "|||Kitchen_i_Mac’s [é](x)|The Mac isn't answering, so your name can't be shown just now."; do_ done
+  network ok; shows 'chat(nil)' 30
+  # for someone else: the first person is never shown again
+  do_ settings; do_ scanNew; shows 'scan(Auster.Screen.Scan.first)'; pair_start Bob; hush; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; see2
+  shows pairing; sleep 2; do_ replace; shows 'chat(nil)' 20; wait $PAIR
+  network hang; do_ settings; note "paired for someone else, and the Mac silent" profile "|||Kitchen_i_Mac’s [é](x)|The Mac isn't answering, so your name can't be shown just now." 15; do_ done
+  cp "$BOX/Documents/test/said" "$DW/said"
+  network ok; hush; app_open; shows 'chat(nil)' 30; do_ settings; label=$(label)
+  note "then that person" profile "Bob|$label|$DEVICE|Kitchen_i_Mac’s [é](x)|"
+  same "$(cat "$DW/said" "$BOX/Documents/test/said" | grep -c Ann)" 0 "and the first one nowhere"
+  # revoked while the sheet is open, and before it opens
+  hush; rm "$(devices)"; want "revoked while it is open, the app says so" refused 15
+  same "$(cut -f 1,2 "$BOX/Documents/test/said" | head -n 1 | tr '\t' ' ')" "sheet closed" "over nothing"
+}
+
+t_email() {
+  local u
+  DOOR_MORE=(--mac "Kitchen iMac"); door_down; mac_again
+  door_account Ann > /dev/null; paired Ann; do_ settings; do_ email; sleep 1
+  u=$(noted open)
+  same "${u%%\?*}" "mailto:support@auster.build" "a message to support"
+  same "$(echo "${u#*\?}" | /usr/bin/perl -pe 's/%([0-9A-Fa-f]{2})/chr(hex $1)/ge' | tr -d '\r' | tr '\n&' '|\n' | sed -E 's/(iOS|iPadOS) [0-9.]+[|]*$/\1 N/')" \
+    "$(printf 'subject=Auster on %s\nbody=|||Auster 1.0 (1)|%s|%s N' "$DEVICE" "$DEVICE" "$([ "$DEVICE" = iPad ] && echo iPadOS || echo iOS)")" \
+    "with the app's version, the kind of device and its system at the foot, and nothing else"
+  same "$(noted mail)" "" "it opened, so no address is shown"
+  tell fail "open"; do_ email; note "nothing on the device opens it: the address is shown" mail support@auster.build
+  do_ copyAddress; sleep 1; same "$(xcrun simctl pbpaste "$UDID")" support@auster.build "and Copy copies it"
 }
 
 t_page() { # the engine's own page, to be looked at
@@ -542,7 +691,6 @@ t_errors() { # errors nothing here gives, made by the test
 
 t_backup() {
   paired; sleep 1
-  store() { find "$BOX/Library/WebKit" -iname 6B0C9E1D-5B2F-4B0E-9C57-2E1D3A7F4C86 -type d; }
   marked() { xattr "$(store)" 2> /dev/null | grep -c com.apple.metadata:com_apple_backup_excludeItem; }
   same "$(store | wc -l | tr -d ' ')" 1 "the web view's store is one folder"
   app_kill; sleep 1

@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# what is kept cleared for a code of the same Mac and person
+/^    if kept\?\.fingerprint == mac\.fingerprint \{ return chat\.open\(mac, url\) \}$/d

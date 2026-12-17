@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# cleared with the first Mac's page still open
+s/^    web\.loadHTMLString\("", baseURL: nil\)$/    gone()/

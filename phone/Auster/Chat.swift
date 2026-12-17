@@ -8,7 +8,9 @@ let loadSeconds: TimeInterval = 10  // WebKit's own patience is 60
 @MainActor
 final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
   enum Event: Equatable { case up, pairing, refused, starting, busy, failed(Failure) }
-  struct Answers { var whoami = 0, name: String?, health = 0, busy = false }
+  // What whoami says of this device, as the Mac sent it: shown as it is, never as Markdown. Status 0 is no answer.
+  struct Who: Equatable { var status = 0, account = "", device = "", kind = "", mac: String? }
+  struct Answers { var who = Who(), health = 0, busy = false }
 
   // One store, one folder, which is left out of the device's backup. The identifier is the app's own and never changes.
   static let storeID = UUID(uuidString: "6B0C9E1D-5B2F-4B0E-9C57-2E1D3A7F4C86")!
@@ -25,6 +27,7 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
   private var keyRefused = false
   private var committed = false  // a page is here: what it asks for by itself fails without a word to the app
   private var turn = 0
+  private var left: (() -> Void)?  // what waits for the page of another Mac to be gone
 
   // A web view made before UIApplication is there looks right and ends the app at the first touch.
   override init() {
@@ -52,7 +55,7 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
   }
 
   func open(_ m: Mac, _ url: URL) {
-    (mac, target) = (m, url)
+    (mac, target, left) = (m, url, nil)
     turn += 1
     let mine = turn
     web.stopLoading()
@@ -96,11 +99,25 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
     return (try? await web.callAsyncJavaScript(js, arguments: a, contentWorld: .defaultClient) as? Bool) ?? false
   }
 
-  // Another Mac must never be sent the credential of the one before it. The cookie is the host's alone, for any port.
-  func forgetCredential(_ host: String) async {
-    for c in await store.httpCookieStore.allCookies() where c.name == "__Host-auster" && c.domain.lowercased() == host {
-      await store.httpCookieStore.deleteCookie(c)
+  // Another Mac must never be sent the credential of the one before it, nor may its conversations stay here unseen. The
+  // page is left first, since one still open would write again what is removed under it; then everything the store holds
+  // goes, for every Mac there was, the credentials with it.
+  func forget(_ then: @escaping @MainActor () -> Void) {
+    (committed, target) = (false, nil)
+    turn += 1
+    left = { [store] in
+      Task {
+        await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+        then()
+      }
     }
+    web.stopLoading()
+    web.loadHTMLString("", baseURL: nil)
+  }
+
+  private func gone() {
+    left?()
+    left = nil
   }
 
   // Once the page is up the app hears nothing of its requests, so it asks through the page, in a script world of its
@@ -108,23 +125,43 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
   // engine's (502 or 503: starting, or busy when the header says so: docs/plans/give-way.md, section 6). 0 is no answer.
   // nil when there is no page to ask through.
   func ask() async -> Answers? {
+    guard let r = await get(["/auster/v1/whoami", "/health"]) else { return nil }
+    return Answers(
+      who: who(r[0]), health: r[1]["status"] as? Int ?? 0, busy: r[1]["reason"] as? String == Chat.noRoom)
+  }
+
+  // For the profile, each time Settings opens. No page and no answer are the same to it.
+  func whoami() async -> Who {
+    #if AUSTER_TEST
+      if let a = TestWays.answer("whoami") { return who(["status": 200, "body": a]) }
+    #endif
+    return who(await get(["/auster/v1/whoami"])?[0] ?? [:])
+  }
+
+  private func who(_ r: [String: Any]) -> Who {
+    let body = r["body"] as? [String: Any]
+    func label(_ of: String, _ key: String = "label") -> String { (body?[of] as? [String: Any])?[key] as? String ?? "" }
+    let mac = body?["mac"] as? String ?? ""
+    return Who(
+      status: r["status"] as? Int ?? 0, account: label("account"), device: label("device"), kind: label("device", "kind"),
+      mac: mac.isEmpty ? nil : mac)
+  }
+
+  private func get(_ paths: [String]) async -> [[String: Any]]? {
     let js = """
       const ask = async (path) => {
         const c = new AbortController(), t = setTimeout(() => c.abort(), 5000);
         try {
           const r = await fetch(path, { cache: 'no-store', signal: c.signal });
-          const name = path !== '/health' && r.status === 200 ? (await r.json()).mac : null;
-          return { status: r.status, reason: r.headers.get('Auster-Reason') ?? '', name: typeof name === 'string' ? name : '' };
+          const body = path !== '/health' && r.status === 200 ? await r.json() : null;
+          return { status: r.status, reason: r.headers.get('Auster-Reason') ?? '', body };
         } catch (e) { return { status: 0 }; } finally { clearTimeout(t); }
       };
-      return await Promise.all([ask('/auster/v1/whoami'), ask('/health')]);
+      return await Promise.all(paths.map(ask));
       """
-    guard let r = try? await web.callAsyncJavaScript(js, contentWorld: .defaultClient) as? [[String: Any]], r.count == 2
-    else { return nil }
-    let name = r[0]["name"] as? String ?? ""
-    return Answers(
-      whoami: r[0]["status"] as? Int ?? 0, name: name.isEmpty ? nil : name, health: r[1]["status"] as? Int ?? 0,
-      busy: r[1]["reason"] as? String == Chat.noRoom)
+    let r = try? await web.callAsyncJavaScript(js, arguments: ["paths": paths], contentWorld: .defaultClient)
+    guard let r = r as? [[String: Any]], r.count == paths.count else { return nil }
+    return r
   }
 
   static let noRoom = "no_room"  // Auster-Reason, beside a 503: another program holds the Mac's memory (docs/api.md)
@@ -148,6 +185,7 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
   func webView(_ w: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
     guard let u = action.request.url else { return .cancel }
     let scheme = u.scheme ?? ""
+    if left != nil { return scheme == "about" && action.targetFrame?.isMainFrame == true ? .allow : .cancel }
     if action.shouldPerformDownload { return isMac(u) || ["blob", "data"].contains(scheme) ? .download : .cancel }
     if let frame = action.targetFrame, !frame.isMainFrame {
       return isMac(u) || ["about", "blob", "data"].contains(scheme) ? .allow : .cancel
@@ -162,6 +200,7 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
   }
 
   func webView(_ w: WKWebView, decidePolicyFor response: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+    guard left == nil else { return .cancel }
     guard response.isForMainFrame else { return response.canShowMIMEType ? .allow : .cancel }
     let http = response.response as? HTTPURLResponse
     switch http?.statusCode {
@@ -176,13 +215,14 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
 
   // The pairing page is a 200 too: the Mac counts as paired once its chat page is here.
   func webView(_ w: WKWebView, didCommit n: WKNavigation!) {
-    guard let u = w.url, isMac(u) else { return }
+    guard let u = w.url, isMac(u) else { return gone() }
+    guard left == nil else { return }
     committed = true
     on(u.path() == "/pair" ? .pairing : .up)
   }
 
   func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError error: Error) {
-    if let f = Failure(error, keyRefused: keyRefused) { on(.failed(f)) }
+    if let f = Failure(error, keyRefused: keyRefused) { left == nil ? on(.failed(f)) : gone() }
   }
 
   // Cut off halfway through the page.
@@ -198,7 +238,7 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
     return nil
   }
 
-  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { again() }
+  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { left == nil ? again() : gone() }
 
   func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame f: WKFrameInfo) async {
     await alert(message)

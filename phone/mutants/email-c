@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# nothing shown when nothing opened it
+s/\{ \[weak self\] in self\?\.settings\?\.noMail = !\$0 \}/{ _ in }/

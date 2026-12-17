@@ -45,22 +45,39 @@ struct Root: View {
   var body: some View {
     ZStack {
       VStack(spacing: 0) {
-        Page(web: model.chat.web).ignoresSafeArea(.container, edges: .bottom)
+        if case .chat = model.screen {  // over the page, which has a header of its own with no free corner (AS9)
+          SettingsButton(model: model).frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 8)
+        }
+        Page(web: model.chat.web).ignoresSafeArea(.container, edges: .bottom).overlay(alignment: .top) {
+          if case .chat(.some) = model.screen {
+            Text(model.words.text).font(.callout).multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 8)
+              .background(.regularMaterial, in: .rect(cornerRadius: 20)).padding([.horizontal, .top], 8)  // a long name takes two lines
+              .allowsHitTesting(false)
+          }
+        }
         if model.screen == .pairing {
           Button("Scan again") { model.scan() }.buttonStyle(.bordered).controlSize(.large).padding()
         }
       }
       .accessibilityHidden(!model.showsPage)
-      .alert(model.alert ?? "", isPresented: .constant(model.alert != nil)) { Button("OK") { model.alertRead() } }
-      .sheet(isPresented: Binding(get: { model.export != nil }, set: { if !$0 { model.exportDone() } })) {
+      .alert(model.alert ?? "", isPresented: .constant(model.alert != nil && model.settings == nil)) {
+        Button("OK") { model.alertRead() }
+      }
+      .sheet(isPresented: Binding(get: { model.export != nil && model.settings == nil }, set: { if !$0 { model.exportDone() } })) {
         if let file = model.export { Share(file: file) { model.exportDone() }.presentationDetents([.medium, .large]) }
       }
-      if case .chat(.some) = model.screen {
-        Text(model.words.text).font(.callout).multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 8)
-          .background(.regularMaterial, in: .rect(cornerRadius: 20)).padding([.horizontal, .top], 8)  // a long name takes two lines
-          .frame(maxHeight: .infinity, alignment: .top).allowsHitTesting(false)
+      if !model.showsPage {
+        VStack(spacing: 0) {
+          if model.hasSettings {
+            SettingsButton(model: model).frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 8)
+          }
+          cover
+        }
+        .fill()
       }
-      if !model.showsPage { cover }
+    }
+    .sheet(item: Binding(get: { model.settings }, set: { if $0 == nil { model.closeSettings() } })) {
+      SettingsSheet(model: model, settings: $0)
     }
     .alert(Model.question.title, isPresented: .constant(model.question != nil)) {
       Button("Go on") { model.goOn() }
@@ -100,7 +117,7 @@ struct Root: View {
 }
 
 // The command in its own type, and on one line wherever it fits.
-private func marked(_ s: String) -> Text { Text(.init(s.replacingOccurrences(of: "auster pair", with: "auster\u{a0}pair"))) }
+func marked(_ s: String) -> Text { Text(.init(s.replacingOccurrences(of: "auster pair", with: "auster\u{a0}pair"))) }
 
 extension View {
   func fill() -> some View {
@@ -139,12 +156,17 @@ struct ScanScreen: View {
     ZStack(alignment: .bottom) {
       if let first = model.first { Page(web: first.web).id(ObjectIdentifier(first)).accessibilityHidden(true) }
       Camera(read: { model.read($0) }, refused: { model.cameraRefused() }).ignoresSafeArea()
+      if model.kept != nil {
+        SettingsButton(model: model).background(.regularMaterial, in: .circle).tint(.primary).padding(8)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+      }
       VStack(spacing: 8) {
         marked(model.words.text).font(.title3)
         if !model.words.more.isEmpty { marked(model.words.more).font(.footnote) }
-        if model.kept != nil {  // blue is hard to read on this grey
-          Button("Back to the chat") { model.backToChat() }.buttonStyle(.bordered).tint(.primary).padding(.top, 4)
+        Group {
+          if model.kept != nil { Button("Back to the chat") { model.backToChat() } } else { SettingsButton(model: model) }
         }
+        .buttonStyle(.bordered).tint(.primary).padding(.top, 4)  // blue is hard to read on this grey
       }
       .multilineTextAlignment(.center).padding().frame(maxWidth: .infinity)
       .background(.regularMaterial)

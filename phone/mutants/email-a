@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# the Mac's name in the message
+s/"Auster on \\\(Model\.device\)"/"Auster on \\(Model.device) of \\(name(of: kept) ?? "")"/

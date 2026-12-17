@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# a link in an answer loaded in the app
+s/\{ link\(u\) \}$/{ w.load(action.request) }/

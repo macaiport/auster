@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# the conversations alone cleared, the first Mac's credential left
+s/WKWebsiteDataStore\.allWebsiteDataTypes\(\), modified/WKWebsiteDataStore.allWebsiteDataTypes().subtracting([WKWebsiteDataTypeCookies]), modified/

@@ -1,3 +1,3 @@
 # file: Auster/Model.swift
 # another Mac called by the name of the one before it
-s/ \&\& named\[0\] == \(pending \?\? kept\)\?\.fingerprint//
+s/ \&\& named\[0\] == mac\?\.fingerprint//

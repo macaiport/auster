@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# Help loaded in the app
+s/func help\(\) \{ open\((.*)\) \}$/func help() { chat.web.load(URLRequest(url: \1)) }/
