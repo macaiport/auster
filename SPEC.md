@@ -44,7 +44,7 @@ routing, rewritten onto the front door in [`docs/plans/agents-and-escalation.md`
 (owner, 2026-12-11: "Yes, plan it"); planning only, checked just before it is built, which is after the two above unless the
 owner reorders. And the window on the Mac, phase 7's launcher window, with pairing as its first button, in
 [`docs/plans/mac-app.md`](docs/plans/mac-app.md) (owner, the same day: "Yes, plan it"), on the same terms.
-**Then v0.2.1: Auster back after a restart whoever logs in** (owner, 2026-12-16: "let's plan the real fix for v0.2.1"; AD15, `v0.1.md`, D9's end; the plan is `docs/plans/start-with-mac.md`). Today it waits for the account that installed it, so on a Mac the household shares someone else's restart stops it. The guide says so, and since the same day the phone's "Can't reach your Mac." does too.
+**Then v0.2.1: Auster back after a restart whoever logs in** (owner, 2026-12-16: "let's plan the real fix for v0.2.1"; AD15, `v0.1.md`, D9's end; the plan is `docs/plans/start-with-mac.md`). Today it waits for the account that installed it, so on a Mac the household shares someone else's restart stops it. The guide says so, and since the same day the phone's "Can't reach your Mac." does too. **The Mac window then closes what is left against Apple's practice** (owner, 2026-12-17: "so, i guess we will plan to close that gap?"): the jobs inside the signed app and listed as Auster, people and devices without Terminal ([`mac-app.md`](docs/plans/mac-app.md)); its recommended place is right after a person's history kept on the Mac (MW11) and so before the coding recipe, the owner's to change.
 
 ## Build Status
 

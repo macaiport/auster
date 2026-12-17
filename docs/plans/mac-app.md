@@ -297,7 +297,9 @@ front, whose interval MM3 sets. Never while the window is closed: the check job 
   repo; the team is given when building.
 - **The jobs move into the app** (2026-12-16, from [`start-with-mac.md`](start-with-mac.md), sections 3 and 5): with `SMAppService`, which Apple
   recommends since macOS 13, or at least with a starter signed by the owner's LLC, so that System Settings lists them as Auster and
-  not as "bash". The window's settings also take over "start with this Mac". To be planned when this plan is checked.
+  not as "bash". The window's settings also take over "start with this Mac". **In this plan's scope** (owner, 2026-12-17, told that
+  Auster follows Apple's practice on safety but not yet on background jobs, their name and a real window: "so, i guess we will plan to
+  close that gap?"). Sections 3, 8, 9 and 12 gain it before this plan is checked, with the front door's program signed by the LLC too.
 - **The chat's store** is the app's own, under its identifier, and a test build's is apart. An update leaves it; `auster
   remove` is to delete it with the app, from the place MM5 records, where it is also settled whether Time Machine leaves it
   out, as the phone's backup does (`phone-app.md`, PD4). If MM5 finds that macOS asks about the local network, the app carries
