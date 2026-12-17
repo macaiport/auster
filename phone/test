@@ -40,6 +40,8 @@ for r in json.load(sys.stdin)["runtimes"]:
     [ -n "$r" ] || { echo "no iOS simulator here runs ${TYPE##*.} (Xcode's settings, Components)" >&2; return 1; }
     UDID=$(xcrun simctl create "$SIM" $TYPE "$r") || return 1
   fi
+  MINE=1   # booted by this run, which then shuts it down: a simulator holds about 450 MiB of the GPU's memory
+  ! xcrun simctl list devices booted | grep -qF "$UDID" || MINE=
   xcrun simctl bootstatus "$UDID" -b > /dev/null
 }
 
@@ -586,7 +588,8 @@ if [ "${1:-}" = --one ]; then one "$2"; fi
 
 export B UDID APP SRC
 B=$(mktemp -d "${TMPDIR:-/tmp}/auster-phone.XXXXXX")
-trap 'rm -rf "$B"' EXIT
+MINE=
+trap '[ -z "$MINE" ] || xcrun simctl shutdown "$UDID"; rm -rf "$B"' EXIT
 mkdir "$B/release"
 sim || exit 1
 
