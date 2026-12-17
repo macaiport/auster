@@ -74,7 +74,7 @@ app is killed. Section 6 holds the results.
 
 | | Measured | Where | Decides |
 |---|---|---|---|
-| PM1 | A child's iPad with the family's own restrictions. First, in minutes, the trust code opened with its Camera, in Safari: shown, blocked, or a parent asked. Then the app itself, for both the Mac's address and its `.local` name, under Ask to Browse and under Approved Websites Only. Also whether the iPad lets an app be installed (Ask to Buy) and use the camera | A child's iPad | Whether the web view will do for children, and the words for a parent. If there is no way through, the plan stops and is reworked (section 14) |
+| PM1 | A child's iPad with the family's own restrictions. First, in minutes, the trust code opened with its Camera, in Safari: shown, blocked, or a parent asked. Then the app itself, for both the Mac's address and its `.local` name, under Ask to Browse and under Approved Websites Only. Also whether the iPad lets an app be installed (Ask to Buy) and use the camera | A child's iPad | Whether the web view will do for children, and the words for a parent. If there is no way through, the plan stops and is reworked (section 14). **Moved 2026-12-17 to the App Store's app:** no device is installed by cable for it (owner, 2026-12-17: "I thought we dropped the wired test and were waiting for the App Store"). A block already has its screen (Blocked, errors 105 and 106); what a parent is to do goes in the guide, and in the app's words with its next update |
 | PM2 | Photo and file attachments, a video taken from the same menu, an answer interrupted by locking the device and coming back, the page after iOS has ended its process, the keyboard over the page, a whole pairing by VoiceOver, and that iOS asks nothing about the local network | The owner's iPhone and iPad | Section 6's permissions and the page's fit |
 | PM3 | Section 6's rule, stores and failures again, on iOS | By tool, in the simulator | Whether section 6 holds there. **2026-12-10, iOS 27.2: the stores and the failures do** (`phone/test`), and the rule lets the Mac's own pages through and no other Mac's. That it stops every kind of request, as it did on the Mac, is section 11's "Kept to the Mac" |
 | PM4 | That the web view's folder stays out of the device's backup | By tool, then one device's backup | PD4. If it can't be kept out, the owner decides again before anyone else gets the app |
@@ -378,7 +378,7 @@ The simulator for iOS 27.2 is on the development Mac since 2026-12-10 (PD6): bui
 1. This plan checked (`check it`) and its fixes folded, before the app is built. **Done 2026-12-09.**
 2. Section 11's tests pass, each mutant seen red, and the Mac's own suite is green with section 8's changes 2 to 4.
 3. **The devices, in one session** once the app is finished in the simulator and the LLC's account is there (section 3). The app on the
-   owner's iPhone and iPad and on a child's iPad, paired with the development Mac; PM1 first, then PM2 and PM4, and the Blocked
+   owner's iPhone and iPad, paired with the development Mac; PM2 and PM4 (PM1, the child's iPad, with the App Store's app since 2026-12-17), and the Blocked
    screen's words written from PM1. Criteria 4 and 5 follow in the same session where they can. Nobody else gets the app, and
    neither v0.2.0 nor the App Store has it, before this.
 4. **A second Mac.** The household's devices registered, with the app on them (section 10, stage 2), and the front door installed on
