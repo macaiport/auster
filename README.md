@@ -20,6 +20,11 @@ gives its memory back when a game or another heavy program needs it, and comes b
 for the Mac as a download, dragged into Applications, is being built. What is left before the release is in
 [SPEC.md](SPEC.md) ("The way to v0.2.0").
 
+**Why now.** Useful models that run on an ordinary Mac are still on their way. Auster is getting ready for them:
+installing, updating, adding a phone and recovering from faults have to be easy and dependable first. Then a better
+model can arrive as an update. Today it needs a Mac with 32 GB of memory or more. It has been measured on one Mac
+so far, with 64 GB.
+
 Auster began from the pattern of [1launcher](https://github.com/macgameport/1launcher), which does
 the same for Windows games on the Mac, and stands on its own from there. The name is Latin for the south wind.
 Why it is being made, who it is for and how it is meant to grow are on [auster.works](https://auster.works).
