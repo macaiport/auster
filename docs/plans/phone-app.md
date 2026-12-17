@@ -411,7 +411,7 @@ Decided on 2026-12-09, but for PD1's second half.
 | PD2 | Children under 13 | Their devices registered with the LLC's account, Developer Mode on, until the app is in the App Store ("ok") |
 | PD3 | The credential in the web view's store, not the Keychain | Yes: deleting the app then removes everything (recommended, not objected to) |
 | PD4 | The conversations and the credential in the device's own backup (iCloud's included) | **Left out, for now** ("i think this is fine until we are further along"): what is asked stays on the device and the Mac. The cost: a new phone starts with no conversations and pairs again. Looked at again before the App Store |
-| PD5 | The permanent identifier | `local.auster.mobile` (recommended, not objected to) |
+| PD5 | The permanent identifier | `local.auster.mobile`. **Confirmed by the owner 2026-12-17** ("Accept all six", `app-store.md`, AS18); permanent from the first upload to Apple |
 | PD6 | Apple's iOS 27 simulator on the development Mac | Yes ("yes to this 100%"): iOS 27.2's, through Xcode |
 
 ## 14. Not in this plan
