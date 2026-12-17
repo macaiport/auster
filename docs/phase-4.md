@@ -467,6 +467,9 @@ the engine's footprint, which counts its part of the GPU's memory too: 6,277 MiB
   place. A small store then holds nothing but copies, which is why 2,048 alone found nothing.
 - **The engine's memory grew by more than the store holds,** by about 2 GB with the limit of 2,048. Not looked into; memory that
   was freed and not yet taken back by macOS would look the same.
+- **Of the GPU's memory it holds less than its sum, after use too** (two more runs the same evening, `gm6.sh 2048 2048`): 19,686 and
+  19,728 MiB before the first question, and 19,721 both times after fourteen, read as it went; C2's sum is 19,988. No photo was asked;
+  its working buffer is in the sum. So a start asks for less room with this model (`give-way.md`, GW13).
 - Six seconds are the development Mac's, an M5 Max. An M6 reads more slowly; how much is not measured.
 
 **A mistake put right:** earlier that day 3,034 MB of "ordinary memory" in the household's engine were taken for this store. That

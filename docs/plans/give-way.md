@@ -5,7 +5,8 @@
 > Deviations: **(1)** an engine told to end is killed after one second, not five (GM3: it often goes on while it answers, and holds
 > its memory); **(2)** an update or a change of setting met by `no-room` says so in its question and goes on at a yes, where the
 > plan refused it (section 7); **(3)** the app keeps the Mac's name with the Mac's fingerprint, so that another Mac is never
-> called by it; **(4)** the engine's store of earlier conversations is limited too (GW12, GM6, T268). Appendix A is the draft the job was built from; where they differ, the job is right.
+> called by it; **(4)** the engine's store of earlier conversations is limited too (GW12, GM6, T268); **(5)** a start asks for less room with the smaller
+> model, by a fiftieth of the build's sum (GW13). Appendix A is the draft the job was built from; where they differ, the job is right.
 > **Verify against:** `common/auster-engine` (`room_rule`, `wait_for_room`, `watch_engine`), `common/auster-check`, `common/auster`
 > (`au_no_room`, `au_server_check`), `common/driver.sh` (`au_room_words`), `door/engine.go` (`noRoom`), `door/routes.go` (`macName`),
 > `phone/Auster/Model.swift`, `phone/Auster/Chat.swift`, `tests/t264*` to `t267*`, `phone/test busy`, `scripts/give-way/gm3.sh`.
@@ -89,19 +90,21 @@ question needs all of it back at once, which is how 14:11 failed.
 
 In MiB, rounded down, with **L** the limit (`gpu-mib`) and **N** the build's need (C2's sum on the GPU):
 
-- **Room to start:** figure ≤ the larger of `L − N − 2,048` and `3,072`.
+- **Room to start:** figure ≤ the larger of `L − N − N/50 − 1,024` and `3,072`. A fiftieth of N is for what the engine takes over
+  its sum: 900 with order 1 (GM1), while order 2 held 267 less than its sum after fourteen questions, twice (GM6). The 1,024 is how far
+  the others may grow before it steps aside again. It was `L − N − 2,048` for every build until GW13.
 - **Step aside:** figure > the **line**, the larger of `L` and `N + 5,120`, at two looks in a row a second apart, or at one look
   when it is more than 1,024 over it.
 
 The second term of each is for a Mac whose build just fits: without it such a Mac would never start its engine, or would
-step aside at once every time. What the rule gives, with an engine that takes 900 more than its sum (GM1), in MiB held by
-other programs:
+step aside at once every time. What the rule gives, in MiB held by other programs, with order 1 taking 900 more than its sum and
+order 2 no more than its sum:
 
 | Mac | Starts at or under | Steps aside over | The line over L |
 |---|---|---|---|
-| The development Mac (L 53,084, N 45,136) | 5,900 | 7,048 | 0 |
-| The second Mac, 32 GB, order 2 with photos (N 19,988), L as read 2026-12-16: 25,559 | 3,523 | 4,671 | 0 |
-| The same build, if L were 24,576 | 3,072 | 4,220 | 532 |
+| The development Mac (L 53,084, N 45,136) | 6,022 | 7,048 | 0 |
+| The second Mac, 32 GB, order 2 with photos (N 19,988), L as read 2026-12-16: 25,559 | 4,148 | 5,571 | 0 |
+| The same build, if L were 24,576 | 3,165 | 5,120 | 532 |
 | One whose build just fits (L = N + 1,024) | 3,072 | 4,220 | 4,096 |
 
 **One look can be enough because a game climbs fast.** Beside the engine, the whole went from 53,498 to
@@ -242,7 +245,7 @@ mean "not now".
 | GM3 | The built job under launchd, by a name of its own, on a test data root, with order 2 at a small context, and a small program that sets GPU memory aside in steps. Twice, once for each term of the line (`gpu-mib` above and below N + 5,120). The steps: up to the line; a little over it; more than 1,024 over in one step, timed; back. A streamed question runs through a test front door meanwhile: the cut, the 503 and its header, the question kept in the page, and the return. Order 2's own excess over its sum: at 2,048 or more it would start and step aside for ever | By tool, with the household engine stopped. **The whole never passes 48 GiB,** so nothing on the Mac can run out; order 1 cannot be used, since its line alone is above that | **Made 2026-12-16** ([`phase-4.md`](../phase-4.md), "The engine steps aside"), the line at L; the one at N + 5,120 was not tried, since ordinary programs held 4,550 to 5,103 that morning and such a Mac's engine starts at 3,072 or less (section 14). Under the line the engine stayed. Over it, with a question being answered, it was gone in 1.3 to 3.3 s (with five seconds to end, 1.2 to 6.4), the device got the 503 and its header, and 62 to 66 s after the memory was given back it answered again by itself. Order 2 held less than its sum, not more |
 | GM4 | Whether the engine still goes within a second or two when it is broken, and its words reach `logs/engine.log` | Only if it happens: breaking it on purpose is what preceded the freeze | Open |
 | GM5 | The real thing: a game opened while the engine answers a question, then closed. The Mac stays usable | **The owner, at the Mac, with their work saved,** ten minutes: open the game, look at the phone, close the game. A tool asks the questions and keeps the times. Their yes on the day | With item 4's session, 2026-12-18. **A first half made 2026-12-15** with a temporary guard in the watcher's place: 51,178 MiB as the game started, over L nine seconds later, 58,290 at the most, the engine gone 4 s after L was passed, and the Mac usable throughout. The game then held the whole at 12,400 to 13,400 for 26 minutes. Closed, it left 5,200 at once, and the engine answered again about 70 s later with nobody typing anything. A second game that night went the same way |
-| GM6 | The engine's store of earlier conversations, which it keeps in ordinary memory (`--cache-ram`, 8,192 MiB by its own default, and not in C3's sum): what it takes, whether a limit holds, and what going back to a conversation costs with it and without. Order 2 with its part at 4 x 8,192, as on the 32 GB Mac; twelve made-up conversations of 5,500 tokens | By tool (`gm6.sh`), with the household engine stopped for some ten minutes in all | **Made 2026-12-16** ([`phase-4.md`](../phase-4.md), "The engine's store of earlier conversations"). At the default it held 7,765 MiB and the engine had grown by 8 to 9 GB. The limit holds. With 2,048 and no copies of open conversations, going back to one in the store reads 1 token in 0.03 s; without it, 5,340 in 6.2 s |
+| GM6 | The engine's store of earlier conversations, which it keeps in ordinary memory (`--cache-ram`, 8,192 MiB by its own default, and not in C3's sum): what it takes, whether a limit holds, and what going back to a conversation costs with it and without. Order 2 with its part at 4 x 8,192, as on the 32 GB Mac; twelve made-up conversations of 5,500 tokens | By tool (`gm6.sh`), with the household engine stopped for some ten minutes in all | **Made 2026-12-16** ([`phase-4.md`](../phase-4.md), "The engine's store of earlier conversations"). At the default it held 7,765 MiB and the engine had grown by 8 to 9 GB. The limit holds. With 2,048 and no copies of open conversations, going back to one in the store reads 1 token in 0.03 s; without it, 5,340 in 6.2 s. **The same evening, for GW13,** what it holds of the GPU's memory: 19,721 MiB after fourteen questions, twice, where the sum says 19,988. No photo was asked |
 
 ## 9. What is left out, and why
 
@@ -283,7 +286,7 @@ Each mutant is applied to the source and seen red.
 
 | | What | Mutants |
 |---|---|---|
-| T264 | The start. Room, and the engine is started with today's arguments. No room at three looks: `start` says `no-room`, nothing is started, and the wait is `sleep 60`. High at the first look alone: no `no-room`. After `no-room`, one look with room is not enough and two in a row are, and between them the record is not written again. A look that fails during the wait is no room. The edges: 5,900 starts and 5,901 does not with the development Mac's numbers; 3,072 and 3,073 with L = N + 1,024. A figure that cannot be had at the start, and a `builds/mac` that does not read, start as today; after the first, figures over the line still step aside | (a) no room taken for room; (b) one look with room enough; (c) the 3,072 left out; (d) an unreadable figure at the start taken for no room; (e) a failed look in the wait starts the engine; (f) one look enough for no room; (g) `no-room` written at a look with room; (h) no line when the first figure failed; (i) it waits for ever |
+| T264 | The start. Room, and the engine is started with today's arguments. No room at three looks: `start` says `no-room`, nothing is started, and the wait is `sleep 60`. High at the first look alone: no `no-room`. After `no-room`, one look with room is not enough and two in a row are, and between them the record is not written again. A look that fails during the wait is no room. The edges: 6,022 starts and 6,023 does not with the development Mac's numbers; 5,067 and 5,068 with order 2 on a Mac of 32 GB; 3,072 and 3,073 with L = N + 1,024. A figure that cannot be had at the start, and a `builds/mac` that does not read, start as today; after the first, figures over the line still step aside | (a) no room taken for room; (b) one look with room enough; (c) the 3,072 left out; (d) an unreadable figure at the start taken for no room; (e) a failed look in the wait starts the engine; (f) one look enough for no room; (g) `no-room` written at a look with room; (h) no line when the first figure failed; (i) it waits for ever; (j) every build allowed what order 1 takes over its sum; (k) no way left between starting and stepping aside |
 | T265 | The watcher, against stand-ins for the engine. Figures over the line, one after the other: `+500, low` nothing; `+1, +1` steps aside; `+1,024, low` nothing; `+1,025, low` steps aside. With L = N + 1,024: N + 5,120 at five looks nothing, N + 5,121 at two steps aside. Stepping aside is SIGTERM to the engine and nothing else, with `start` at `no-room` by then; an engine that ignores it is killed. Each of the engine's two phrases for a break, with the figure low and 20,000 bytes of log after it; the same words from before this start, nothing; after the log is cut short, still found. The watcher's own wait is `sleep 1`, read as T76 reads `sleep 60`. The watcher is gone once the engine is | (a) one look enough near the line; (b) the log's older lines read; (c) no SIGKILL; (d) the watcher left behind; (e) a second look asked for however far over; (f) the line is L alone; (g) a look every 2 s; (h) `start` written after the signal; (i) five seconds given to end |
 | T266 | The check: `no-room` is not `down`; an engine that goes in the middle of the check's question is `no-room` and no notification says `open`; a server that answers with no credential is `open` even with `start` at `no-room`; nothing told at one run, one notification at the second and none after, with a speed of 0 as well. `status`, `start` and `restart` say the sentence, `start` in under ten seconds; `status` of a stopped server does not. An update and a change of setting met by `no-room` say so in their question: a no changes nothing, a yes goes on and ends with the sentence and exit 4, not laying it on the new programs; with the engine's job not loaded the question says nothing of it. `auster rollback` goes back with `start` at `no-room`. `auster report` takes `no-room` | (a) told at the first run; (b) told at every run; (c) the code not taken by `au_start_read`; (d) not taken by the check's `start_read`; (e) `no-room` believed over an answer without a credential; (f) `no-room` not believed for twelve seconds; (g) the question says nothing of it; (h) another boot's believed; (i) `status` says it of a stopped server; (j) the fault laid on the new programs |
 | T267 | The front door: `no-room` of this boot gives 503, the header and its words for `/health`, a question and `/props`; another code, another boot, no `--boot`, no record, a link in its place and a record of 5 KiB give 502 as today, without the header; nothing is read while the engine answers. One case's record is one that the job wrote. `whoami` has the Mac's name, one with a curly apostrophe, an accent and a space included, and none for a name of 41 characters or with a line break; the name is in no header and no 503. `common/auster-door` hands over both | (a) another boot's record believed; (b) the record read in place of asking the engine; (c) no header; (d) the rule for names not applied; T181 (f) `--boot` not handed over, (g) `--mac` not |
@@ -325,6 +328,7 @@ leaves no file of its own behind. An older check reads `no-room` as an absent re
 | GW10 | What the Mac is called | The name its household gave it, in the app's two new places; its other sentences follow when a second Mac answers | Owner, 2026-12-15 |
 | GW11 | Whether a rollback waits for room | Never | It is the way back from this change |
 | GW12 | The engine's store of earlier conversations | Limited by the Mac's memory: what it has beside the build and C3's 12 GiB for the rest of the Mac, from 2,048 to 8,192 MiB; and the engine's own copies of the conversations it has open turned off | Owner, 2026-12-16, asked whether to limit it on smaller Macs: "Yes, limit it". On the 32 GB Mac a full store would have left about 4,150 MiB for everything else. 2,048 is the least that still works: the engine stores the conversation it leaves before it takes the other one out, so both must fit, and with 1,536, or with the copies on, nothing was found again (GM6) |
+| GW13 | The room a start asks for | A fiftieth of the build's sum and 1,024, in place of 2,048 for every build | 2026-12-16: the second Mac's programs came within 55 MiB of the old number on an ordinary afternoon, with Auster not there yet. The 2,048 held 900 for an excess that only order 1 has. Nothing else moves: the line at which it steps aside is the same |
 
 ## 14. Not settled here
 
@@ -332,9 +336,10 @@ leaves no file of its own behind. An older check reads `no-room` as an absent re
   read before it is installed on 2026-12-18. If an ordinary evening there passes section 4's numbers, they are chosen again for
   such a Mac, or it serves a build that needs less, before anything is installed.
   **First reading, 2026-12-16 in the afternoon:** macOS 27.3, an M6, L 25,559, and 2,703 held by its programs (which were open is not
-  recorded). By `capability.js` with these figures it gets order 2 with photos, 8,192 a person for four. Its engine starts at 3,523
-  or less, so 820 are to spare, and it steps aside when the others pass about 4,671. One look is not an ordinary day: the owner is
-  asked to leave a count running on it until the evening, a look every ten seconds.
+  recorded). By `capability.js` with these figures it gets order 2 with photos, 8,192 a person for four.
+  **That afternoon, 14:37 to 17:40, a look every ten seconds, 1,088 in all:** 3,468 at the most, at the end, with the Mac in use.
+  The rule of that day started the engine at 3,523 or less, so it was changed (GW13): 4,148 now, with 680 to spare over that
+  highest, and it steps aside when the others pass about 5,571. The evening is still to come.
   **A sign that they may not do (2026-12-16):** on the development Mac, with no game open and the engine off, ordinary
   programs held 4,543 to 5,189 over half an hour, where on 2026-12-15 they had held as little as 2,081. A Mac with no room to spare
   by the sum starts its engine at 3,072 or less: at such a time it would not have started at all, and every device would

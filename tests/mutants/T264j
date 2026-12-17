@@ -1,0 +1,3 @@
+# file: common/auster-engine
+# every build allowed what the larger model takes over its sum
+s|^  ROOM=\$((MAC_GPU - need - need / 50 - 1024))|  ROOM=$((MAC_GPU - need - 902 - 1024))|

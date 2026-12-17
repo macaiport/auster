@@ -115,7 +115,7 @@ c=$(door_code "$HA" - "$(door_session)"); dc_pair "$c" "$DW/j" > /dev/null; A=$(
 
 limit $((NEED + 8000))
 launchctl bootstrap "gui/$U" "$DW/job.plist" || exit 1
-echo "the build needs $NEED MiB by the sum; the limit is set at $((NEED + 8000)), so the line is $LINE and it starts at $((8000 - 2048)) or less"
+echo "the build needs $NEED MiB by the sum; the limit is set at $((NEED + 8000)), so the line is $LINE and it starts at $((8000 - NEED / 50 - 1024)) or less"
 up "the job loaded" || exit 1
 sleep 2; ENGINE_HAS=$(( $(figure) - base )); echo "the engine holds $ENGINE_HAS MiB, $((ENGINE_HAS - NEED)) over its sum"
 for case in limit need; do

@@ -350,9 +350,10 @@ was_no_room() { # -> 0 when the last start of this boot was no-room
 
 room_rule() { # -> ROOM, the most other programs may hold for the engine to start, and LINE, the most all programs may hold
   # while it runs; then HELD, and 0. 1 when there is nothing to wait by: builds/mac does not read, and there is no LINE,
-  # or this look gave no figure, and the watcher has its LINE all the same
+  # or this look gave no figure, and the watcher has its LINE all the same. Between the two lie what the engine takes over its
+  # sum, a fiftieth of it at the most (GM1, GM6), and 1,024 MiB that the others may grow by before it steps aside
   mac_read || return 1
-  ROOM=$((MAC_GPU - need - 2048)) LINE=$MAC_GPU
+  ROOM=$((MAC_GPU - need - need / 50 - 1024)) LINE=$MAC_GPU
   [ "$ROOM" -ge "$ROOM_MIN" ] || ROOM=$ROOM_MIN
   [ "$LINE" -ge $((need + LINE_OVER)) ] || LINE=$((need + LINE_OVER))
   gpu_held
