@@ -35,6 +35,14 @@ and no release names yet is under "Unreleased", which a release's commit turns i
   cuts short an answer being written, and is there again a minute or two after the other program is closed. Meanwhile
   the app says "Kitchen iMac is busy", by the name the Mac was given, and why; `auster status` says it too, and so does the
   question of an update started at such a moment.
+- **Auster can be downloaded, with no line to paste.** This page carries `Auster.dmg`, signed and checked by Apple: open it, drag
+  Auster onto Applications and open it there. It asks first, then runs the same installer in a Terminal window, where three
+  questions are answered by typing. Opened again later, it opens the chat page. The one-line install stays as it was, and a Mac
+  that has Auster needs none of this.
+- **A long download says how far it is.** The installer's window said nothing between the start of the model's download and its
+  end, which can be hours. Now it says now and then how much has arrived and about how long is left, and when all of it is there.
+- **The code for the first device waits for you.** It used to appear as soon as the install ended, and worked for half an hour,
+  which had often passed when somebody came back. Now the window waits until you press Return with the phone or iPad in hand.
 - **Auster leaves a smaller Mac more of its memory.** The engine keeps recent conversations in the Mac's ordinary memory, so
   that going back to one is quick, and it could take 8 GB for that on any Mac. Now the limit follows the Mac: about 2 GB on one
   of 32 GB. Going back to a conversation it no longer keeps takes some seconds more before the answer starts.

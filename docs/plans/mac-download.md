@@ -18,8 +18,8 @@
 > observed red on T98's source check alone, not in a whole-suite run. **Step 4:** `tools/sign-download`; stubs of `codesign`,
 > `hdiutil`, `xcrun` and `spctl`, which read and change a stand-in image (`tests/stub-lib.sh`), with `signing_guard`
 > (`tests/helpers.sh`) behind them, which fails a call that reached no stub; T262; the gate's questions 13 to 15 and T39's
-> cases; `docs/release.md`; four patterns in `.gitignore`. No real signing tool was run and nothing is signed: ML3 is the
-> first time. Deviations: the identity must be the certificate's whole name, since step 7 compares it with `codesign`'s first
+> cases; `docs/release.md`; four patterns in `.gitignore`. No real signing tool was run in that step.
+> Deviations: the identity must be the certificate's whole name, since step 7 compares it with `codesign`'s first
 > Authority (a hash or part of a name is refused); the notary is asked for JSON, and both exit 0 and the status `Accepted`
 > are required; the tool fetches origin, refuses a commit that is not on its `main`, and refuses to run over SSH; the image is
 > mounted in the tool's own folder, and detached by force if it is busy; the link to `/Applications` is checked too. The gate
@@ -32,19 +32,22 @@
 > pinned or refused, asked after through questions that get no answer, and gone on with by `--resume`; T262's mutants
 > (k) to (n). **Step 6, its first half, 2026-12-15:** the second image, made from `22a99f4`, was accepted by the notary and
 > stapled (ML3), and its pin is `download/pin.tsv`, with T261's pin clause and its mutant (c). ML4, ML5 and step 7 are to
-> come. Verify against: `download/pin.tsv`, `download/`, `tools/build-download`, `common/auster`
+> come. **After the second check, 2026-12-17:** what section 8 gives the installer's window (`au_fetch_far`, `au_again` and
+> the wait for Return in `au_pair_end`, `common/driver.sh`; T282, T283), the notary's log printed for an accepted image too
+> (`tools/sign-download`, T262o), and the gate's comparison of the app in the image with the commit's files (T39aa). Nothing
+> that goes into the app changed, so the pinned image stands. Verify against: `download/pin.tsv`, `download/`, `tools/build-download`, `common/auster`
 > (`au_app_*`, `au_cmd_app`, `au_left`, `au_remove`), `common/driver.sh` (`au_facts`, `au_step_app`),
 > `tests/stubs/osascript`, `tests/helpers.sh`, `tests/t257` to `t262`, `tools/sign-download`, `tools/release-gate` (its
 > `download`), `tests/t39-release-gate.sh`, `docs/release.md`.
 >
-> **Status: check-it'd 2026-12-14 — build-ready-with-fixes (pass 1), its corrections folded; a Fable re-check of the fold
-> is to come once Fable is back (after 2026-12-16).** It is `SPEC.md`'s item 3a, on the way to v0.2.0, and the plan that
+> **Status: check-it'd 2026-12-17 — build-ready-with-fixes (pass 2, on Fable: the fold of the pass of 2026-12-14, and what was
+> built since), its corrections folded (section 19).** It is `SPEC.md`'s item 3a, on the way to v0.2.0, and the plan that
 > `app.md`, section 12, item 5, and `docs/conventions.md` ("the rest is a plan of its own") leave open. Asked for by the
 > owner on 2026-12-14: "can we make the version for the imac drag and drop into the application folder?", and, offered
 > "right after v0.2.0" or "in v0.2.0": "In v0.2.0". Two decisions taken at the check, the same day: the install's questions
 > are "Typed in Terminal" (DL5), and the download is tried "After publish" (DL13). Code is cited by function name as it
 > stands at `0363cac`. Facts read from Apple's pages are dated in section 16 and are not measurements; section 11 lists what
-> is measured first. Decisions carry the prefix DL, measurements ML. The check's corrections are listed in section 18.
+> is measured first. Decisions carry the prefix DL, measurements ML. The checks' corrections are listed in sections 18 and 19.
 
 ## 1. What it is, and what decides
 
@@ -57,8 +60,8 @@ It is the smallest thing that makes that true:
 
 - **The installer is today's, called as today.** The app fetches `install.sh` from `release` and runs it as
   `install.sh <recipe id>`, as the pasted line does, the way `Update Auster.command` runs an update (`common/updates.sh`,
-  `_auu_command`). No step of the install is written a second time, no option is added to `install.sh` or the driver, and
-  the app works with every release since v0.1.0.
+  `_auu_command`). No step of the install is written a second time, no option is added to `install.sh` or the driver (its window
+  says more since 2026-12-17: section 8), and the app works with every release since v0.1.0.
 - **The app holds no logic,** as today's does not (`app.md`, section 1): it opens the page through `auster open --app`, or
   starts the install. So it changes rarely, and an update of Auster does not need to replace it (section 6).
 - **It is not the window.** `mac-app.md` (phase 7) plans an app with screens, in `mac/`, in Swift. This plan builds none of
@@ -161,7 +164,8 @@ sentences: 0, "Auster is installed. You can close this window."; 1, "Nothing was
 any other, "The install did not finish: the lines above say why. Open Auster again to try again. You can close this
 window." When the installer could not be fetched: "Auster could not fetch its installer from GitHub: <the reason in plain
 words>. Check the internet connection, then open Auster again." (as T139's sentences, with no curl exit code). The pairing
-of the first device starts in the same window when the install ends, as today (`au_pair_end`).
+of the first device starts in the same window when the install ends (`au_pair_end`), once the person presses Return (section
+8).
 
 **Opened again while the install runs,** the app finds no stamp and offers the install again; a second run is refused by the
 driver's lock with its own sentence, and changes nothing. **Opened after an install that stopped** (the window closed during
@@ -173,9 +177,9 @@ which the app leads nowhere.
 `household-assistant` recipe and to the guide's line. Ids are minted and never reused (A1), so it does not go stale.
 
 **Terminal, and what is typed** (DL5, the owner's, 2026-12-14: "Typed in Terminal"). Terminal is where the install is shown:
-a download of up to 44 GB that takes from tens of minutes to hours, whose lines say how far it is, what failed and what to
-do. Anything smaller than a window that replaced Terminal would have to show the same, which is `mac-app.md`'s window. Run
-there, the installer is Terminal's child exactly as with the pasted line, so every answer macOS gave in the measured installs
+a download of up to 44 GB that takes from tens of minutes to hours, whose lines say how far it is (since 2026-12-17: section
+8), what failed and what to do. Anything smaller than a window that replaced Terminal would have to show the same, which is
+`mac-app.md`'s window. Run there, the installer is Terminal's child exactly as with the pasted line, so every answer macOS gave in the measured installs
 still holds. The person types the three answers the install asks today: yes to keeping the Mac awake, yes to the number of
 people, and the first device's name. The page tells them so (section 10). Nothing is pasted. Whether this passes is the ease
 check's to say (criterion 7); if it does not, dialogs are a plan for v0.2.1, with their costs as the check found them
@@ -191,8 +195,10 @@ gains an alert that says to drag first.
 
 **The signed app's place is the Mac's Applications folder, `/Applications`,** because that is where a drag onto the disk
 image's shortcut puts it and where a household looks. An account that is not an administrator is asked for an administrator's
-name and password by Finder (unverified), or drags the app into the Applications folder of its home folder instead; Auster
-treats both places alike. **Auster itself still writes nothing in `/Applications`** (`docs/conventions.md`, "Never written"):
+name and password by Finder (unverified; ML4). Someone who has neither drags the app to the Desktop and opens it there, which
+works from anywhere (DL6): the Applications folder of the home folder, which would do as well, does not exist in a new
+account until something makes it (ML4 looks). Auster treats both Applications folders alike. **Auster itself still writes
+nothing in `/Applications`** (`docs/conventions.md`, "Never written"):
 the person puts the app there, and no program of Auster's writes, replaces or deletes it. Programs read `/Applications`
 through `AU_APPS_SYSTEM`, which defaults to it and which every test sets to an empty folder of its own (section 13).
 
@@ -257,11 +263,33 @@ re-planned against this plan before the window is built (criterion 9).
   already in an Applications folder, so nothing was written."
 - **`auster open`** and `open --app` are unchanged.
 
-## 8. The questions
+## 8. The questions, and what the window says
 
-Unchanged (DL5, the owner's, 2026-12-14). The app runs `install.sh <recipe id>`, which asks what it asks today, typed in the
-window the app opened: keep the Mac awake, how many people, the first device's name. No option is added to `install.sh` or to
-the driver, so the app holds no new contract, and works against `release` whatever version it holds, before v0.2.0 as after.
+**The questions are unchanged** (DL5, the owner's, 2026-12-14). The app runs `install.sh <recipe id>`, which asks what it asks
+today, typed in the window the app opened: keep the Mac awake, how many people, the first device's name. No option is added to
+`install.sh` or to the driver, so the app holds no new contract, and works against `release` whatever version it holds, before
+v0.2.0 as after.
+
+**Three things the second check found in that window,** where this plan's promise is kept or lost. All three are the driver's
+(`common/driver.sh`), so they come with the release, serve the pasted line and an update as well, and need no new image. Built
+2026-12-17:
+
+1. **The download says how far it is** (`au_fetch_far`). Until then the window printed "Fetching ... (44.4 GB)..." and nothing
+   more until the end, hours later on a home connection, and a window that looks stopped gets closed. Now it says that it will
+   say how far it is and that the Mac can be used meanwhile; then, after the first minute, at each tenth, and whenever ten
+   minutes have passed without a line, "  4.5 GB of 44.4 GB so far, about 35 minutes left.", worked out from what this run
+   fetched; and at the end "All of it has arrived. Checking it...". Plain lines, no bar that redraws itself, so that a log or a
+   scrolled window reads the same.
+2. **It waits for the person before it shows the code** (`au_pair_end`): "Take the phone or iPad that comes first, then press
+   Return here to see the code it scans." A code is offered for half an hour, and whoever went away during the download came back
+   to one that no longer worked and to a command to type. The install is whole before the wait, stamp and all, and the lock is
+   given back, so a closed window loses nothing but the pairing. An answer file that has ended goes on at once, as a test's does.
+3. **It speaks to the person who has no line to paste** (`au_again`). With a downloaded app in either Applications folder, the
+   sentences of an install that stopped say "open Auster again" where they said "paste the line again", and the install says
+   "On this Mac, the app Auster opens the chat page from now on: open it again when this is done." Opened without the drag (DL6) the
+   window still names the line; the command file's own last sentence, right below, says to open Auster again. Left as they
+   are: `install.sh`'s one such sentence, said before the driver is there, and those of an installed Auster's commands, which are
+   typed in Terminal and are the window's to replace.
 
 ## 9. How an image is signed, notarized, pinned and released
 
@@ -282,11 +310,13 @@ credential into a service's secrets, for a file that changes a few times a year.
    bundle id with something added, and no other product's).
 5. The signed image moved into DL10's folder under `waiting/`, with what it was made from, and
    `xcrun notarytool submit Auster.dmg --keychain-profile <profile>`, without `--wait`; then `xcrun notarytool info` on that
-   submission every half minute for up to an hour. A question that gets no answer is asked again. `Accepted` goes on; a
-   refusal prints the notary's log, removes the image and stops.
+   submission every half minute for up to an hour. A question that gets no answer is asked again. The notary's log is
+   printed either way, since Apple says to read it even for an image it accepts; `Accepted` goes on, its issues to be null; a
+   refusal removes the image and stops.
 6. `xcrun stapler staple Auster.dmg`. One submission, of the image, which Apple says covers the app inside; the image alone
    is stapled (DL11).
-7. Checks, with macOS's own tools: `codesign --verify --strict` on the app; `stapler validate` and `spctl -a -t open
+7. Checks, with macOS's own tools: the image mounted read-only, `codesign --verify --strict` on the app in it, its link to
+   `/Applications` there, and unmounted; `stapler validate` and `spctl -a -t open
    --context context:primary-signature` on the image (that command is from Apple's archived TN2206: if the first real image
    fails it, the command is suspected before the image); the signing authority of both equal to the identity given.
 8. The stapled image is moved into DL10's folder under the name `Auster.dmg`, its pin line is computed from that file and
@@ -294,7 +324,8 @@ credential into a service's secrets, for a file that changes a few times a year.
 
 **A run that stops after step 4 keeps the signed image,** unless the notary refused it, because another needs the owner at
 the screen: `tools/sign-download --resume` goes on from step 5, with the submission it has. It asks for no key, signs
-nothing, and sends the image only if it was not sent, which the first run's yes covered. While an image waits no other is
+nothing, and sends the image only if no submission of it was written down, which the first run's yes covered (one that arrived
+and whose answer was lost is sent a second time, which harms nothing). While an image waits no other is
 made; deleting `waiting/` gives it up. The notary's credential cannot be read while the Mac's screen is locked (measured
 2026-12-15), so a locked Mac gets no answer, and the tool goes on asking.
 
@@ -312,8 +343,8 @@ whole.
   does not serve `codesign -s` (section 16). No exported copy of the key is made (DL9): a lost key is answered by a new
   certificate, and images signed before keep opening, while every copy is one more way to leak it. If the owner makes one
   anyway, it is kept offline, never in the repo, `private/`, DL10's folder or a synced folder, with its password elsewhere.
-- **The notary's credential** (DL9): a team key of App Store Connect's API with the least role that notarizes (forum reports
-  say Developer; ML3 shows it), stored once in a keychain profile with `xcrun notarytool store-credentials`, typed by the
+- **The notary's credential** (DL9): a team key of App Store Connect's API with the least role that notarizes (Developer,
+  shown by ML3), stored once in a keychain profile with `xcrun notarytool store-credentials`, typed by the
   owner in a Terminal window of their own, outside any agent session, so that no secret reaches a transcript. Its `.p8` is
   kept as AS6 says (`app-store.md`) and deleted once the profile holds it; a lost key is revoked and a new one made. The
   profile is kept in the data protection keychain, shown in Keychain Access as `com.apple.gke.notary.tool` (under iCloud, or
@@ -325,7 +356,10 @@ whole.
 **Which steps are the owner's yes:** making the certificate; making the key and the profile; **each run of
 `tools/sign-download`,** since it signs in the LLC's name and sends a file to Apple, with macOS's prompt for the key answered
 **Allow** at the screen, twice a run (the app and the image), never Always Allow, which would let any program of the account,
-an agent session included, sign as the LLC unasked; and "publish", as now. Building the unsigned bundle, signing a scratch
+an agent session included, sign as the LLC unasked; and "publish", as now. **Whether that is still so is looked at before each
+run** (`docs/release.md`; criterion 11): in Keychain Access, the private key, Access Control, "Confirm before allowing access"
+is chosen and no program is listed. The same key signs the LLC's other download, whose tool suggested Always Allow
+(section 11), and the notary's profile never asks. Building the unsigned bundle, signing a scratch
 copy ad hoc for a measurement, and every test are not.
 
 **If the key or the profile leaks:** the owner revokes the certificate at developer.apple.com and the key in App Store
@@ -341,8 +375,12 @@ TAB the sha256 of the sources it was built from (`tools/build-download --src`) T
 
 No program on a household's Mac reads it: a browser fetches the image, and Gatekeeper refuses a modified one (not a wholly
 different notarized one, which is why the gate checks the pin and the signer). The pin is for the gate, the guide and anyone
-who wants to compare (`shasum -a 256`). Turning on GitHub's immutable releases, the owner's setting (unverified here), would
-keep the attached file from being swapped after step 7's check.
+who wants to compare (`shasum -a 256`). **Nothing keeps the attached file from being swapped after step 7's check:** whoever
+holds the project's GitHub credential could put any developer's notarized image in its place, and only a household that compares
+would notice. GitHub's immutable releases close that (its documentation, read 2026-12-17): once such a release is published, its
+files cannot be changed or deleted, nor its tag moved, by anyone, while its text can still be edited; the five releases so far
+are not immutable and hold no file. It is a setting of the repo's, so it is the owner's to turn on before v0.2.0 is
+published (DL15).
 
 **The image is kept** between its signing and each release in `~/Library/Developer/Auster/download/`, a new place outside the
 repo (a signed release file, not part of the tree), which needs the owner's yes and a line in `CLAUDE.md` before it is made
@@ -350,15 +388,19 @@ repo (a signed release file, not part of the tree), which needs the owner's yes 
 
 **What joins `docs/release.md`:**
 - **Before step 1,** when the gate would say the image is stale: the owner's yes, `tools/sign-download`, the pin's line
-  committed.
+  committed. Before it, the look at the key's access. The change to the app carries the next release's number in both of
+  `Info.plist`'s version strings (DL14), which nothing else checks. While an image waits for the notary, `main` cannot be
+  released: an urgent release reverts the app's change first, and the pin and the kept image stand.
 - **Step 3, the gate,** three questions more: (13) `download/pin.tsv` is one well-formed line and its sources' sha256 is the
   commit's own (`tools/build-download --src`), so a change to what it hashes without a new image fails; (14) `go vet` and
   `go test` pass on `download/launcher/`, with the Go the front door's questions name; (15) given `--image FILE` and the
   identity, the file has the pin's size and sha256; mounted read-only (`hdiutil attach -nobrowse -readonly`, detached after),
-  its app passes `codesign --verify --strict`; the image passes `stapler validate` and `spctl`; both are signed by the
+  its app passes `codesign --verify --strict` and holds the commit's own `open.sh` and `Info.plist`, so that a pin whose sources
+  were edited by hand in place of a new image fails; the image passes `stapler validate` and `spctl`; both are signed by the
   identity given. Without `--image` it fails, saying the image must be shown.
 - **Step 7, the release page:** the kept file, named `Auster.dmg` (the asset's name, and so its address, is the file's own;
-  `gh`'s `#` sets only a label), is attached with `gh release create`. Then the published file is fetched with `curl` from
+  `gh`'s `#` sets only a label), is attached with `gh release create` to a draft, compared with the pin there, and only then published (a published file
+  cannot be replaced once DL15 is a yes; changed 2026-12-17, untried before v0.2.0). Then the published file is fetched with `curl` from
   `https://github.com/macaiport/auster/releases/download/vX.Y.Z/Auster.dmg` and its sha256 compared with the pin. Every
   release carries the image, the same bytes while what `--src` hashes has not changed, so that the guide's link, which names
   the version, always answers.
@@ -367,24 +409,36 @@ repo (a signed release file, not part of the tree), which needs the owner's yes 
 
 Written with item 5, after the download's trial (section 12, step 9) where it changes the words. What it says, in order:
 
-1. **Before you start,** as now.
+1. **Before you start,** as now, with two sentences more or changed: "Install in the account that stays logged in on this Mac:
+   Auster runs while that account is logged in", and, where it says to paste the installer line again after a VPN, "start the
+   install again".
 2. **Download and install,** the page's main way: a link, **Download Auster**, made by `site/build` from the version and the
    pin (`https://github.com/macaiport/auster/releases/download/{{version}}/Auster.dmg`), with the file's size. Then the steps,
-   each a sentence: open `Auster.dmg` in Downloads; drag Auster onto Applications; open Auster from Applications; macOS says
-   it was downloaded from the internet and that Apple checked it, choose Open (the words from ML4, as macOS 27 shows them);
-   Auster asks whether to install, choose Install; a Terminal window opens and shows each step; it asks three things, each
-   answered by typing and pressing Return: `yes` to keep the Mac awake, `yes` to the number of people, and a name for the
-   first device, such as Kitchen iPad; wait for the download; pair the first device. And: an account that is not an
-   administrator may drag Auster into the Applications folder of its home folder instead.
+   each a sentence: open `Auster.dmg` in Downloads; drag Auster onto Applications; open Auster from Applications, not from the
+   disk image's window (macOS would ask its question a second time later); macOS says it was downloaded from the internet and that
+   Apple checked it, choose Open (the words from ML4, as macOS 27 shows them); Auster asks whether to install, choose Install; a
+   Terminal window opens, and nothing has to be typed in it until it asks. It asks whether Auster may keep the Mac awake, then
+   shows a long list of what it would do, whose last line is the question: each is answered by typing `yes` and pressing Return.
+   Then a name for the first device, such as Kitchen iPad. Then the wait: "The window says now and then how far the download is.
+   Leave it open, and do not open Auster again meanwhile; you can use the Mac." Then the first device: "When it is done, take the
+   phone or iPad, on the home Wi-Fi, press Return in the window, and point the device at the code." Last: "Close the window and open
+   Auster from Applications: it opens the chat page on this Mac." And: "If Finder asks for an administrator's name and password you
+   do not have, drag Auster to the Desktop and open it there."
 3. **The question, and what a yes writes,** as now, with the app's line changed (it adds no app when you installed from the
-   download), and that the disk image can be ejected and moved to the Trash afterwards.
-4. **If it stops part way:** open Auster again.
+   download), and, after the steps and not among them, that the disk image can be ejected and moved to the Trash.
+4. **If it stops part way,** the window was closed, or the Mac restarted: open Auster again. It asks its three questions again
+   and goes on with the download where it stopped. **If the window was closed before a device was paired:** open Terminal, type
+   `auster pair` and press Return.
 5. **To check the download,** for those who want to: the sha256 from the pin, and the one command that prints a file's.
 6. **By one line in Terminal instead** (DL8): today's sections "Terminal", "The line" and "To look first", kept whole, under
    one heading, for a Mac reached over SSH, for `--check`, and as the way that needs no download. It says that macOS may stop
    the paste with a warning that it could be malware, and that the line is to be pasted anyway only when it was copied from
    this page. "Never by email" stays.
 7. Removing (on its own page): `auster remove`, then the app to the Trash by hand.
+
+**A form without the download** (section 14, "Going back"): the download's steps, its check and its link stand between two
+markers, and `site/build --no-download` leaves them out and puts the one-line install first, as the page is today. So a trial
+that fails costs one word at the launch, not a page edited by hand that its own build then refuses.
 
 `site/build` fails when the pin is missing or malformed, and its header's list of what it reads gains the pin. The page's
 obligations (`site.md`, section 8) gain two: the link's form, and the sha256 equal to the pin's.
@@ -396,32 +450,36 @@ Each changes the build. Recorded in `docs/phase-4.md`, naming the signer only as
 | | Measured | Needs | If one way | If the other |
 |---|---|---|---|---|
 | ML1 | A bundle made by `tools/build-download`, signed ad hoc with the hardened runtime in a scratch folder (no quarantine mark), opened with `open`: the launcher runs `open.sh` as its child under its fixed environment, the dialog shows in front, a `.command` file reaches Terminal; and the launcher's build version and SDK read with `vtool -show-build` (Apple wants the macOS 10.9 SDK or later; today only the notary would say) | A tool; no certificate. At an unlocked Mac, as `scripts/phase-4/codes.sh` is | Works: section 3 stands | The hardened runtime stops the launcher or its child, or the SDK field is missing: an entitlement, a linker flag, or the launcher in C; decided again before step 2 of section 12 |
-| ML3 | The first real submission: the notary accepts the image, with the identifier `local.auster.app`, a Go launcher and a script as a resource, under the key's role | The certificate, the key and the profile; the owner's yes | Accepted: go on | Refused: by its log. If it is the identifier, the owner decides again before anything is published, since the identifier is for good (`app.md`, section 12, item 4); if it is the key's role, the owner gives the key the next role |
-| ML4 | The notarized image downloaded in Safari on the development Mac's second account, where Auster has never been installed; dragged to `/Applications`; opened. What macOS shows and asks at each step, counted, with its words; then whether `Install Auster.command`, written by the app just opened, carries a quarantine mark, and whether Terminal runs it with no prompt. The install runs `release`'s `install.sh <recipe id>` and is stopped at its question. At the end the app is moved to the Trash, since `/Applications` is every account's | ML3's image; the owner at the second account for about twenty minutes | No mark, no prompt: section 4 stands; the count and macOS's words go to the guide | A mark or a prompt: `open.sh` removes the mark from the one file it just made, `xattr -d com.apple.quarantine` on that path, after checking it is a regular file and not a link (never `-r` or `-c`, never on the app, the image, the folder or `install.sh`), with a T257 case, and measured again; if Terminal still refuses, another way is planned and checked before the build goes on |
-| ML5 | The same app opened from the mounted image without a drag, twice (Apple: the randomized copy is used at the first launch only), and dragged into Downloads and opened there | With ML4 | The install starts and runs the same: DL6 stands | It fails: the launcher checks its place and shows "Drag Auster into the Applications folder first, then open it there." |
+| ML3 | **Measured 2026-12-15 (`docs/phase-4.md`): accepted, under the Developer role.** The first real submission: the notary accepts the image, with the identifier `local.auster.app`, a Go launcher and a script as a resource, under the key's role | The certificate, the key and the profile; the owner's yes | Accepted: go on | Refused: by its log. If it is the identifier, the owner decides again before anything is published, since the identifier is for good (`app.md`, section 12, item 4); if it is the key's role, the owner gives the key the next role |
+| ML4 | The notarized image downloaded in Safari on the development Mac's second account, where Auster has never been installed, **a standard account and not an administrator's if it can be made one**; dragged to `/Applications`; opened. What Safari, Finder and macOS show and ask at each step, counted, with their words, and a picture of each: the download's own question; the image's window, whether the drag is plain; what the drag asks, and whether the account has an Applications folder of its own; the first open. Then whether `Install Auster.command`, written by the app just opened, carries a quarantine mark, and whether Terminal runs it with no prompt. The install runs `release`'s `install.sh <recipe id>` and is left at its question: a picture of the window there (how the lines wrap, whether the question is in sight; its Address and Memory lines, with another account's Auster serving on that Mac); Auster opened again beside it; then the window closed, what Terminal asks, and nothing left behind. At the end the app is moved to the Trash, since `/Applications` is every account's | ML3's image; the owner at the second account for about twenty minutes | No mark, no prompt: section 4 stands; the count and macOS's words go to the guide | A mark or a prompt: `open.sh` removes the mark from the one file it just made, `xattr -d com.apple.quarantine` on that path, after checking it is a regular file and not a link (never `-r` or `-c`, never on the app, the image, the folder or `install.sh`), with a T257 case, and measured again; if Terminal still refuses, another way is planned and checked before the build goes on |
+| ML5 | Before ML4's drag, the same app opened once from the mounted image's window; then, in ML4, whether the open from Applications asks macOS's question again. (Opened a second time, and from Downloads, as this row asked before, would change nothing: `open.sh` reads nothing from its own place, and that an app starts from the image was seen) | With ML4 | The install starts and runs the same: DL6 stands | It fails: the launcher checks its place and shows "Drag Auster into the Applications folder first, then open it there." |
 
-ML1 is made by tool before any code. ML3 to ML5 need the certificate, so the code is built and tested against stubs first
-(section 12), and what they find is folded before the download's trial. Since the app runs `install.sh <recipe id>`, ML4 and
+ML1 was made by tool before any code. ML3 to ML5 need the certificate, so the code was built and tested against stubs first
+(section 12), and what ML4 and ML5 find is folded before the download's trial. Neither sees anything after the yes: what macOS
+shows then (a notice of background items, a question about the local network) only the trial sees. Since the app runs `install.sh <recipe id>`, ML4 and
 ML5 work against `release` at v0.1.4, before the release.
 
 **Seen meanwhile in 1launcher** (2026-12-16, its `docs/plans/signed-app.md`, SP1 to SP3: the same kind of download, signed by the same
-LLC, macOS 27). For the second review of this plan; nothing here is changed by it yet.
+LLC, macOS 27), and what the second check made of it:
 
 - **ML4, its first half.** On a Mac that had never had the app, in an administrator's account, fetched with Brave and not Safari: the drag
   asked for no password; the first open asked one question, "… is an app downloaded from the Internet. Are you sure you want to open it?",
   with "Apple checked it for malicious software and none was detected."; a second open asked nothing. Opened from the image first, the app
-  asks the same question there, and once more from Applications. Not seen there either: Safari, a standard account, a first open with the
-  network off. **Still ML4's own:** whether the `.command` file carries a mark, and whether Terminal runs it with no prompt.
+  asks the same question there, and once more from Applications, so the page says to drag first. Not seen there either: Safari, a
+  standard account, a first open with the network off. **Still ML4's own:** whether the `.command` file carries a mark, and whether
+  Terminal runs it with no prompt.
 - **ML5, in part.** An app opened from the mounted image does start. That its install runs the same from there is still to be seen.
-- **The notary's log is read there after every submission,** accepted ones too, and any issue in it stops the run. `tools/sign-download`
-  reads it only after a refusal, so what the notary noted about the accepted image has not been looked at.
-- **A name in what is built.** Their tool searches the built program itself for the Mac's and the account's names. Done by hand here the same
-  day for a bundle built from these sources: none found.
-- **One key for both.** The keychain holds one Developer ID identity, so "Always Allow", answered in either project's run, opens the key
-  for both, and their tool suggests it where section 9 forbids it. Who may use the key is looked at before the next run (Keychain Access, the
-  private key, Access Control).
-- **An app that replaces itself** can, in both Applications folders, from its own process and with no question from macOS (their SP3). Auster's
-  needs none (section 6); if it ever should, the way is measured.
+- **Taken: the notary's log, read after an accepted image too.** `tools/sign-download` prints it since 2026-12-17. The pinned image's own was
+  read that day: accepted, no issues, the app and its program both in its ticket.
+- **Taken: one key for both.** The keychain holds one Developer ID identity, so "Always Allow", answered in either project's run, opens the
+  key for both, and their tool suggests it where section 9 forbids it. The look at who may use the key is section 9's now, before each run.
+- **Looked at: a name in what is built.** Their tool searches the built program itself for the Mac's and the account's names. Done by hand
+  here for a bundle built from these sources: none found (T261 holds the path).
+- **Not taken:** the app notarized and stapled by itself before the image is made. They do it so that a first open with the network off
+  passes, which neither project has tried; Auster's install needs the network (DL11), and Apple says to notarize the outermost
+  container only.
+- **An app that replaces itself** can, in both Applications folders, from its own process and with no question from macOS, in an
+  administrator's account (their SP3). Auster's needs none (section 6); if it ever should, the way is measured.
 
 **Not measured, because no answer changes this build:** `app.md`, section 12's measurements 1, 2 and 4 (what stops a program
 replacing a notarized app), since nothing replaces it (section 6); measurement 3 (permissions through the launcher), since
@@ -448,14 +506,14 @@ Each step ends with its tests green and its mutants red. Steps 1 to 4 need no ce
 5. **The owner's steps** (section 15): the certificate, the key and the profile. Under an hour of the owner's time.
 6. **The first image:** the owner's yes; ML3; the pin committed, and T261's pin clause with it. Then ML4 and ML5 in one
    sitting at the second account, and their folds. Half a day, and the sitting.
-7. **The page** (section 10), with item 5: `site/build`'s link and pin, its tests. Half a day to a day.
+7. **The page** (section 10), with item 5: `site/build`'s link and pin, its `--no-download`, its tests. Half a day to a day.
 8. **Item 4's session** (`SPEC.md`), with its second Mac installed as `photos.md` decided (VD7: the driver from a clean copy
    of a pushed commit of `main`, a `tag` stamp, no tag made, `release` not moved). Not from the image.
 9. **The download's trial** (DL13, the owner's, 2026-12-14: "After publish"), after "publish" and before item 7 launches the
    guide: on the second Mac, `auster remove` with both yeses, then someone in the household who is not the owner installs
    from the Install page's preview and the real image at its real address, as criterion 7 says. It installs the real v0.2.0
    with no code made for the trial, and leaves the second Mac on `release`. It costs a second download of about 15 GB and a
-   second short sitting. If it fails, the guide is launched with the one-line install, and the fix is v0.2.1.
+   second short sitting. If it fails, the guide is built with `--no-download` and launched with the one-line install, and the fix is v0.2.1.
 
 **About six days of building,** with the plan's check before them, one sitting of the owner's at step 6, and the trial at
 step 9.
@@ -472,7 +530,7 @@ has no answer left; it never passes `display dialog` to the real one. `open.sh` 
 `updates.sh` does (an absolute path of plain characters, or nothing is fetched or opened), which tests set and which the
 launcher's fixed environment never passes. A downloaded
 app in a fixture is a bundle with the identifier and a `Contents/_CodeSignature/CodeResources` file, signed by nothing.
-Numbers are taken when built, from T257 if still free (T256 is the highest today).
+The second check's two tests are T282 and T283: T275 to T281 are `start-with-mac.md`'s.
 
 | Test | What | Mutants |
 |---|---|---|
@@ -481,10 +539,12 @@ Numbers are taken when built, from T257 if still free (T256 is the highest today
 | T259 | The app's step with a downloaded app: in the system folder and the script app at home, the script app is removed with its sentence and nothing is written; in the system folder and none at home, nothing is written and `~/Applications` is not made; at home, its inode and every byte stay, though the tree's files differ; in both places, the one at home stays; a link or a foreign identifier at the system path counts as none, and the script app is written as in T129. The question's `App` line says which. `auster app` writes nothing and says so | (a) a downloaded app at home replaced; (b) both copies left; (c) a link or a foreign app trusted; (d) `~/Applications` made; (e) the home downloaded app deleted while one is in `/Applications` |
 | T260 | `auster remove` deletes no downloaded app, in either place, and says the sentence that names the Trash; its opening sentence and `au_left`'s line name the home app only when the script app is there; the script app goes at the first yes as in T133 | (a) the downloaded app deleted; (b) nothing said; (c) the home app named when none was removed |
 | T261 | `download/`: `Info.plist` passes `plutil -lint`, names `local.auster.app`, the floor of `AUSTER_MACOS_FLOOR`, and a version equal to the pin's; the icon and `PkgInfo` named equal `common/app/`'s; the bundle `tools/build-download` makes holds exactly the listed files; the launcher's binary holds no `/Users/` string; `--src` does not change when `pin.tsv` or `main_test.go` changes, and does when any bundled file does; `download/pin.tsv` is one line of its form (from step 6). The tracked tree holds no signing identity (`Developer ID Application:` followed by anything but a placeholder), no team (`([A-Z0-9]{10})`), no `codesign -s` argument but `"$AUSTER_SIGN_IDENTITY"` or `-`, no `--keychain-profile` argument but `"$AUSTER_NOTARY_PROFILE"`, and no email address outside an allowed list | (a) another identifier; (b) an identity written into the tool; (c) a pin of eight fields; (d) a team in a measurement record; (e) `-trimpath` dropped; (f) `pin.tsv` hashed by `--src` |
-| T262 | `tools/sign-download` against the stubs: built from a `git archive` copy; the app signed with the runtime option and a timestamp, without `--deep`, before the image is made; the image signed with its identifier; the notary given a profile's name and no other credential; stapled only after an accepted answer; the checks run, the image mounted and detached, and the signer compared; the image moved into the kept folder as `Auster.dmg`; one pin line printed, from that file; with no identity or no profile, or a refused submission, it stops, prints no pin and leaves no folder; stopped after the signing for any other reason, a notary that does not answer among them, it keeps the signed image and `--resume` goes on with it, signing nothing and sending it only if it was not sent; a question that gets no answer is asked again; no other image is made while one waits; the repo's tree is unchanged after every case; every tool reached through its stub | (a) no runtime option; (b) stapled after a refusal; (c) a password as an argument; (d) a pin printed for an image not stapled; (e) the pin written into the tree; (f) `--timestamp` dropped; (g) `--deep` added; (h) built from the working tree; (k) one question not answered ends the run; (l) the signed image lost when it stops; (m) another made while one waits; (n) sent again when resumed |
+| T262 | `tools/sign-download` against the stubs: built from a `git archive` copy; the app signed with the runtime option and a timestamp, without `--deep`, before the image is made; the image signed with its identifier; the notary given a profile's name and no other credential; stapled only after an accepted answer; the checks run, the image mounted and detached, and the signer compared; the notary's log printed for an accepted image too; the image moved into the kept folder as `Auster.dmg`; one pin line printed, from that file; with no identity or no profile, or a refused submission, it stops, prints no pin and leaves no folder; stopped after the signing for any other reason, a notary that does not answer among them, it keeps the signed image and `--resume` goes on with it, signing nothing and sending it only if it was not sent; a question that gets no answer is asked again; no other image is made while one waits; the repo's tree is unchanged after every case; every tool reached through its stub | (a) no runtime option; (b) stapled after a refusal; (c) a password as an argument; (d) a pin printed for an image not stapled; (e) the pin written into the tree; (f) `--timestamp` dropped; (g) `--deep` added; (h) built from the working tree; (i) the signer not compared; (j) the image left mounted; (k) one question not answered ends the run; (l) the signed image lost when it stops; (m) another made while one waits; (n) sent again when resumed; (o) an accepted image's log not read |
 | T98 | Its source check reads `download/open.sh` | (a) `python3` in `open.sh` |
-| T39 | The gate's questions 13 to 15: a changed bundled file with the old pin fails; a malformed pin fails; `go test` failing on the launcher fails; no `--image` fails; an image of another size or sha256 fails; a failing check (stubbed) fails; another signer fails; the image is detached after | one for each |
-| T146 | The guide: the Install page's link is exactly the release's address for `Auster.dmg` at the version, and the sha256 and size shown are the pin's; the build fails with no pin | (a) another host; (b) a sha256 typed into the page |
+| T39 | The gate's questions 13 to 15: a changed bundled file with the old pin fails; a malformed pin fails; `go test` failing on the launcher fails; no `--image` fails; an image of another size or sha256 fails; a failing check (stubbed) fails; another signer fails; an app in it that is not the commit's fails, though the pin's sources were made to agree; the image is detached after | one for each (the last, T39aa) |
+| T146 | The guide: the Install page's link is exactly the release's address for `Auster.dmg` at the version, and the sha256 and size shown are the pin's; the build fails with no pin; `--no-download` gives a page with no link to it and the one-line install first | (a) another host; (b) a sha256 typed into the page; (c) the link left in by `--no-download` |
+| T282 | A model that arrives in parts, a second apart: the window says that it will say how far it is, then how much has arrived and roughly how long is left, then that all of it has arrived; with sizes made up, a line at each tenth and not at each look, and after a resume a time left worked out from what this run fetched | (a) nothing said; (b) a line at each look; (c) the time left from the whole |
+| T283 | The install waits for Return before the code, with the stamp written, no session, the display not kept awake and the lock given back; Return pairs; Control-C ends the wait at once and pairs nothing. With a downloaded app, an install that stopped says to open Auster again, and one that ended what the app now does | (a) no wait; (b) the lock kept; (c) paired after Control-C; (d) the line's words whatever the Mac holds |
 | T129 to T133 | Unchanged, and green: a Mac with no downloaded app behaves as today | theirs |
 
 `download/launcher/` has a Go test of its own (a made-up bundle: `open.sh` is run by `/bin/bash` with empty input, its exit
@@ -496,11 +556,12 @@ at the build and recorded, since the mutant runner builds only `door/`. By hand,
 ## 14. Exit criteria, phase, and going back
 
 1. DL1 to DL14 decided by the owner: done 2026-12-14, DL5 and DL13 by their own answers and the other twelve as
-   recommended (section 15).
-2. This plan checked (`check it`), with a platform-facts lens for section 16 and the builder's lens, and its fold re-checked.
+   recommended (section 15). DL15 is open, and is decided before v0.2.0 is published.
+2. This plan checked (`check it`), with a platform-facts lens for section 16 and the builder's lens, and its fold re-checked:
+   done 2026-12-14 and 2026-12-17.
 3. ML1, ML3, ML4 and ML5 made and recorded in `docs/phase-4.md`; what they found is folded here, in the tables as well as the
    text.
-4. T257 to T262 pass, with T39's, T98's and T146's cases and the launcher's Go test; their mutants end with `0 not`; the
+4. T257 to T262, T282 and T283 pass, with T39's, T98's and T146's cases and the launcher's Go test; their mutants end with `0 not`; the
    whole suite is green.
 5. The gate passes with the pin and the image; the published file's sha256 is the pin's.
 6. After "publish": on the second Mac, after `auster remove` with both yeses, from the preview of the Install page in Safari:
@@ -509,7 +570,9 @@ at the build and recorded, since the mutant runner builds only `door/`. By hand,
 7. **The ease check,** in the same sitting. Someone in the household who is not the owner installs Auster from the Install
    page alone, with no help: no trap and no step they had to guess. The actions before the wait for the download are counted
    and written down with anything they stopped at; the expected ten are the download, opening the image, the drag, opening
-   Applications, opening Auster, macOS's Open, Install, and the three typed answers, and more than twelve is a fail. A fail
+   Applications, opening Auster, macOS's Open, Install, and the three typed answers, and more than twelve is a fail. Whoever watches also writes down every window and notice of macOS's after the yes, which nothing
+   before the trial shows. The second Mac's network is fast, so the wait is shorter there than in most homes, and what the window
+   says during it is judged by reading it (section 8), not by how the trial went. A fail
    is fixed in v0.2.1, and meanwhile the guide gives the one-line install, warning and all.
 8. A Mac updated from v0.1.4 keeps its app and opens the page with it; with the signed app then dragged into
    `/Applications`, one copy is left after the next update.
@@ -519,9 +582,11 @@ at the build and recorded, since the mutant runner builds only `door/`. By hand,
    stamp's path; `app.md`, section 12, given a line pointing here; `mac-app.md`, section 8 and MM4, marked to be re-planned
    against DL1 and DL2; this plan's as-built header.
 10. Nothing tracked names a person, the LLC, a team, a certificate, an account or a machine (T261, and a read of the diff).
+11. Before each signing, and once now for the image already made: the private key's Access Control in Keychain Access says
+    "Confirm before allowing access" and lists no program (section 9).
 
-**Phase:** v0.2.0's, with phase 4's release. **Going back:** the link is taken off the page, and the one-line install is
-what the guide gives; the image stays attached to each release, so the gate's questions stand. Apps already downloaded keep
+**Phase:** v0.2.0's, with phase 4's release. **Going back:** the guide is built with `--no-download` (section 10), and the one-line install is
+what it gives; the image stays attached to each release, so the gate's questions stand. Apps already downloaded keep
 working as long as `install.sh <recipe id>`, `auster open --app` and the stamp's path stand, which is for good. If the
 certificate were revoked, macOS would stop the app from opening (section 16); the installed server, its jobs and the
 one-line install do not depend on it.
@@ -552,6 +617,7 @@ here, the owner answering "All 3" to starting the build "taking the twelve decis
 | DL12 | The disk image's look | Plain: the app and the shortcut, no picture; the page shows the drag. A picture only if the ease check stops there |
 | DL13 | How the download is tried before the guide is launched | **Decided 2026-12-14: "After publish".** Item 4's second Mac is installed as `photos.md`'s VD7; the download's trial is after "publish" and before item 7, on that Mac after a full removal (section 12, step 9). No rehearsal file and no early tag |
 | DL14 | The app's version | The version of Auster whose release first carried that image (`0.2.0`), in `CFBundleShortVersionString` and `CFBundleVersion`, equal to the pin's, unchanged until what `--src` hashes changes |
+| DL15 | Whether GitHub keeps a published release's files from being changed | **Open** (2026-12-17). Recommended: yes, "immutable releases" turned on in the repo's settings before v0.2.0, the first release with a file. The file households download can then not be swapped by anyone, the project's own credential included. What it costs: a release published with a wrong file cannot be mended, only followed by the next version; step 7 of `docs/release.md` then attaches and compares before it publishes |
 
 **The owner's steps, in plain words:**
 
@@ -608,6 +674,12 @@ support pages do.
 - **A second account on a Mac where Auster is installed** is offered the install by the app, as it can paste the line today;
   the dialog tells it to open Auster from the account that has it. Whether two installs on one Mac collide (their ports,
   the GPU) is not measured, and the installer does not look for another account's Auster.
+- **The dialog's first sentence** is wrong for a second person in the house: "Auster is not installed on this Mac yet", said to an
+  account that has not installed it. It is in the signed app, so it waits for the next image, whatever asks for one (ML4, or
+  `start-with-mac.md`, ST5): "Auster is not installed for this account yet." Three typed answers stand between that dialog and a
+  second install.
+- **The typed answers:** "y" and "ok" are answered "Please type yes or no.", and a name with an emoji or an accent is refused and asked
+  again. No one is stuck by it; the trial shows whether anyone stops there.
 - **The disk image's window** as Finder shows it with no arrangement was not looked at.
 - **`tools/build-frontdoor`'s header** says the linker's ad hoc signature takes its identifier from the file's name; the
   builder's lens read `a.out` on both the front door and the launcher. Outside this plan; a line in that header to correct.
@@ -645,16 +717,42 @@ re-check of this fold on Fable is to come. What changed:
   mounts the image; going back keeps the image on releases; `mac-app.md`'s section 8 and MM4 to be re-planned; the stamp's
   path held by D3.9; the estimate about six days.
 
+## 19. Review corrections (check-it 2026-12-17)
+
+Two lenses on Fable, each given the plan as built and not the last check's conclusions: the trust chain and the release; and
+the path of a person who has never opened Terminal, walked with the words the code prints. Both: build-ready with fixes. What
+changed:
+
+- **The blocker: a download of hours in silence,** where section 4 said its lines tell how far it is. They did not: `curl` ran
+  with its output thrown away. Built (section 8, T282).
+- **The end of the install.** The pairing code was offered for half an hour after a wait that is usually longer, and the way back
+  was a command; nothing said what to do on the Mac next; and an install that stopped told people to paste a line they never had.
+  Built (section 8, T283), with the page's sentences (section 10).
+- **The page** (section 10): drag first; which account to install in; what the long list's last line is; what to do when the window is
+  closed; the Desktop for an account with no administrator's password, in place of a folder that is not there; the eject at the end.
+- **The key** (sections 9 and 11, criterion 11): who may use it is looked at before each run, since the same key signs another
+  download whose tool suggested Always Allow.
+- **The published file** (section 9, DL15): nothing keeps it from being swapped; the owner's to decide.
+- **Going back** had no form that could be built: `site/build --no-download`.
+- **The gate** took the pin's word for what the image was made from; it now compares the app in the image with the commit (T39aa).
+- **The notary's log** is read for an accepted image too; the pinned image's was read, and it notes nothing.
+- **`docs/release.md`:** the look at the key, the app's version strings, and an urgent release while an image waits.
+- **ML4 and ML5** rewritten for the one sitting they get: a standard account, pictures, the window at its question, closed and opened again; ML5
+  cut to one open.
+- **Not taken:** a limit of the tool's own on one question to the notary (Control-C and `--resume` are the way out); the pin's line
+  kept in a second place (`docs/release.md` writes it into the file as it is printed); the app stapled by itself (DL11).
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Models | Read against | Verdict |
 |---|---|---|---|---|---|---|
 | 2026-12-14 | 0, the draft | none yet | written from the code and Apple's pages; nothing measured, no test run | Fable 5.2 | Auster `c131c96` | drafted, not checked |
 | 2026-12-14 | 1, full | architecture and correctness; security and privacy; Apple's facts; builder | four agents; the builder built and ran in a scratch copy; inline checks of the blocker, the release's tag step, `install.sh`'s usage path, the paste warning and the app-specific password's scope; DL5 and DL13 put to the owner | Opus 5.5 (4), Opus 5.5 synthesis and fold | Auster `0363cac` (the code unchanged since `c131c96`) | build-ready-with-fixes; folded |
+| 2026-12-17 | 2, the fold and what was built since | the trust chain and the release; the household's path, with the installer's words printed from the code | two agents, one running single tests in a copy; each serious finding checked by hand; the notary's log of the pinned image read | Fable 5.2 (2), Opus 5.5 synthesis, fold and build | Auster `92c2323` | build-ready-with-fixes; folded |
 
 Key paths: `common/auster` (`au_app_ours`, `au_app_put`, `au_app_tidy`, `au_app_remove`, `au_cmd_app`, `au_cmd_open`,
 `au_remove`, `au_left`, `au_alert`, `AU_APP_FILES`, `AU_RE_APP`), `common/driver.sh` (`au_facts`, `au_step_app`,
-`au_step15_stamp`, `au_pair_end`, `au_update`), `common/updates.sh` (`_auu_command`, `auu_open`, `_AUU_INSTALL_URL`),
+`au_step15_stamp`, `au_pair_end`, `au_update`, `au_fetch_far`, `au_again`), `common/updates.sh` (`_auu_command`, `auu_open`, `_AUU_INSTALL_URL`),
 `common/app/`, `install.sh` (its header and `auster_install_main`), `tools/build-frontdoor`, `tools/release-gate`,
 `docs/release.md`, `site/pages/install.html`, `site/build`, `tests/run.sh`, `tests/helpers.sh`, `tests/stubs/`,
 `registry.tsv`, `docs/plans/photos.md` (section 10, VD7).

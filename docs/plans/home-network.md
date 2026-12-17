@@ -298,7 +298,7 @@ own lines ("Checking the server on the home network...") stay as they are (secti
 
 | When | Sentence |
 |---|---|
-| `no-address` | `This Mac has no network connection now. Auster serves only on the home network it is installed on: connect to it, then paste the line again.` (as today) |
+| `no-address` | `This Mac has no network connection now. Auster serves only on the home network it is installed on: connect to it, then paste the line again.` (as today; with a downloaded app, "then open Auster again.": `mac-download.md`, section 8) |
 | `no-private` | `This Mac's address on its Wi-Fi or wired network is not the kind a home router gives out (a private address). Auster serves only on a home network, so nothing was installed.` |
 | `no-router` | `This Mac cannot see its router's hardware address, which Auster records to know the home network. Nothing was installed.` (as today) |
 | the question's second Address line, home | `whose router is <router>. It listens nowhere else: not on another network, and not on a VPN this Mac uses.` |

@@ -78,13 +78,17 @@ export AUSTER_SIGN_IDENTITY='Developer ID Application: <name> (<team>)' AUSTER_N
 line=$(tools/sign-download) && printf '%s\n' "$line" > download/pin.tsv
 ```
 
+**Before each run, who may use the key is looked at:** in Keychain Access, under My Certificates, the private key beneath the
+certificate, opened, Access Control: "Confirm before allowing access" is chosen, and no program is listed. The same key signs
+another download of the developer's, so an answer given there counts here too.
+
 macOS asks twice, for the app and for the image, whether `codesign` may use the key: **Allow** each time, never Always
 Allow, which would let any program of the account sign unasked. Apple's notary then takes some minutes, or hours (the
 first time it had not answered after one); keep the Mac unlocked, since its credential cannot be read while the screen
 is locked. The tool builds the app from `origin/main`'s own files, and after Apple's answer it checks the image as the
 gate does, moves it to `~/Library/Developer/Auster/download/Auster.dmg`, in place of the one before it, and prints its
-pin. When any step fails it prints no pin, the line above changes nothing, and the image kept before stays. An answer
-other than `Accepted` comes with the notary's log, which says why. When the notary has not answered within an hour, or a
+pin. When any step fails it prints no pin, the line above changes nothing, and the image kept before stays. The
+notary's log is printed whatever it answers: after `Accepted` its issues are to be `null`, and after a refusal it says why. When the notary has not answered within an hour, or a
 step after the signing fails, the signed image is kept in `waiting/` beside it, and this goes on with it, asking for no
 key and signing nothing:
 
@@ -93,6 +97,10 @@ line=$(tools/sign-download --resume) && printf '%s\n' "$line" > download/pin.tsv
 ```
 
 Deleting `waiting/` gives that image up. Then commit `download/pin.tsv` and push it.
+
+**The change to the app that asks for a new image** also sets `download/Info.plist`'s two version strings to the release that will
+first carry it: nothing else checks that they moved. While that image is being made, the gate refuses `main`, as it should. A
+release that cannot wait reverts the app's change first; the pin and the kept image then stand as they were.
 
 If the kept file is lost and the app has not changed, it is fetched again from the last release's page: the gate compares
 its sha256 with the pin's. The certificate, the notary's profile, and what to do if either leaks are in the plan, section 9.
@@ -150,23 +158,30 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
    anything that is not a fast-forward.
 7. **The release page,** whose text is the tag's section of `CHANGELOG.md`, copied by a command and never
    typed in, with the disk image the gate was shown attached to it. The file's own name is the download's name, and the
-   guide's link ends with it, so it is never renamed:
+   guide's link ends with it, so it is never renamed. It is made as a draft, which nobody else sees, so that the file is compared
+   before anyone can fetch it (the draft is untried before v0.2.0):
 
    ```bash
    git show vX.Y.Z:CHANGELOG.md | awk -v h='## vX.Y.Z (' 'index($0, h) == 1 { p = 1; next } /^## / { p = 0 } p' \
-     | gh release create vX.Y.Z ~/Library/Developer/Auster/download/Auster.dmg --verify-tag --title vX.Y.Z --notes-file -
+     | gh release create vX.Y.Z ~/Library/Developer/Auster/download/Auster.dmg --draft --verify-tag --title vX.Y.Z --notes-file -
+   gh release download vX.Y.Z --pattern Auster.dmg --output - | shasum -a 256 | cut -c1-64
+   git show vX.Y.Z:download/pin.tsv | cut -f 6
    ```
 
-   Then what the page gives is fetched as a household's browser would fetch it, and compared with the pin. The two lines
-   printed must be the same:
+   The last two lines printed must be the same. If they differ, the draft's file is replaced (`gh release upload vX.Y.Z
+   ~/Library/Developer/Auster/download/Auster.dmg --clobber`) and compared again. Then it is published, and what the page gives is
+   fetched as a household's browser would fetch it, and compared in the same way:
 
    ```bash
+   gh release edit vX.Y.Z --draft=false
    curl -fsSL https://github.com/macaiport/auster/releases/download/vX.Y.Z/Auster.dmg | shasum -a 256 | cut -c1-64
    git show vX.Y.Z:download/pin.tsv | cut -f 6
    ```
 
-   If they differ, the file is taken off the page at once (`gh release delete-asset vX.Y.Z Auster.dmg`), and the kept one
-   attached again (`gh release upload`) and compared.
+   If they differ now, the file is taken off the page at once (`gh release delete-asset vX.Y.Z Auster.dmg`), and the kept one
+   attached again (`gh release upload`) and compared. With immutable releases turned on (`docs/plans/mac-download.md`, DL15: the
+   owner's to decide before v0.2.0) GitHub refuses both: the guide is then built with no download, and the next version carries
+   the image.
 
 8. **After the move:** one installed Mac is looked at within the day (D3.9); after the first move, UL11 as well.
    On `main`, a new `## Unreleased` heading goes back on top for the next changes.

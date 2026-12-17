@@ -36,7 +36,7 @@
 > its two programs, keeps `door/`, and says every device's old key works again; (8) `door/start` carries the trust
 > step's address (`trust`) and the Mac's name (`name`) beside section 9a's fields, and is written mode 0600; (9)
 > `auster pair` waits at most 30 minutes for a device (`AU_PAIR_LIMIT`; `AU_PAIR_SECS` for tests), since it keeps the
-> display awake; (10) the check job's probe has a result of its own, `door`, for a front door that is down or a
+> display awake (since 2026-12-17 an install waits for Return before it starts that half hour: `mac-download.md`, section 8); (10) the check job's probe has a result of its own, `door`, for a front door that is down or a
 > `door/probe` it cannot read; (11) the install and the move refuse a Mac with no local hostname, saying where to set
 > it; (12) `tools/mint-id` gains the kinds `a` (account) and `d` (device); (13) the front door's commands refuse
 > beside a record of a newer format (`au_door_ready`), `door/`'s records being among those `au_newer_records` reads;
