@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the account's label looked up by the device's id
+s/^			"account": map\[string\]string{"id": d\.account, "label": l\.d\.st\.label(d\.account)},/			"account": map[string]string{"id": d.account, "label": l.d.st.label(d.id)},/

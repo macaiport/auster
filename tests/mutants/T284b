@@ -1,0 +1,3 @@
+# file: door/records.go
+# the label of a device that was replaced kept
+/^	os\.Remove(s\.path("names", d\.id))$/d

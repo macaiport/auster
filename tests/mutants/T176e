@@ -1,0 +1,3 @@
+# file: door/pair.js
+# nothing cleared when another person's pairing takes the place of this one
+s/^        if (replace) clear(home); else home();/        home();/

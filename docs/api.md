@@ -95,6 +95,10 @@ every 6 seconds. The answers:
 | 400 | `{"error": "body"}` | The body does not parse |
 | 500 | `{"error": "failed"}` | The Mac could not write the device's record |
 
+**What a client keeps of a person goes with their pairing.** A client that keeps conversations on the device, as the chat
+page does, removes them once a `replace` has been answered 200 and before it shows anything to the new person, and says so
+before it asks. The pairing page does both for a browser: it removes every database and setting of the Mac's address.
+
 The device's kind (iPhone, iPad, Android, Mac or browser) is read from its `User-Agent` and `touch`; its label is the
 one `auster pair` was given, or its kind and the time.
 

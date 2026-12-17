@@ -1,0 +1,3 @@
+# file: door/pair.js
+# the chat page opened before what was kept is gone
+s/^        if (replace) clear(home); else home();/        if (replace) clear(function () {}); home();/
