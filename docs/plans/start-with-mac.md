@@ -134,7 +134,7 @@ job's `caffeinate -i` holds there, is not measured (STM5).
 **With the step-aside build** ([`give-way.md`](give-way.md)). Its figure is the whole Mac's, so the engine also gives way to
 a game played in another account, and comes back when it is closed; the phone says the Mac is busy, and nobody at the Mac is
 told (GW6). Its watcher ends its own process, which needs no launchd. Whether `ioreg` gives the figure to such a job with
-nobody logged in is STM1's to show. The temporary guard on the development Mac goes first (`CLAUDE.md`).
+nobody logged in is STM1's to show.
 
 **Security.**
 - **No more rights than today.** The programs run as the account, in its folder, with the same empty environment for the

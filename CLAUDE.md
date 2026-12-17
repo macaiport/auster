@@ -114,13 +114,6 @@ plan's older nevers are weighed against this when the plan is next checked.
   candidates, `runs/p3-*`, from 2026-12-02), and so do the history plan's (`runs/hm-*`, from 2026-12-11: the engine's
   page unpacked, and the browsers' stores), and so do the photos plan's (`store/mmproj-F16-Magistral-Small-2509.gguf`, order 2's
   vision part, from 2026-12-12, the owner's yes; order 1's was removed 2026-12-14 at step 7), and so does the give-way plan (`runs/give-way/`, from 2026-12-15: a recorder of the Mac's GPU memory, numbers alone). Remove it when phases 2 and 3 and the history, photos and give-way plans no longer measure by hand.
-- **`~/Library/LaunchAgents/local.auster-guard.plist`**, a temporary guard on the development Mac (since 2026-12-15, the owner's
-  "Yes, turn it on", after a game and the model together had come before a freeze that cost unsaved work). It runs
-  `runs/give-way/guard.sh` in phase 1's workspace at each login: it stops Auster when all programs' GPU memory passes the limit,
-  and starts it again when there is room, only if it was the one that stopped it. What it did is in `guard.log` beside it. Outside
-  the repo because it is this Mac's alone and no household gets it. **Remove it when the step-aside build (`docs/plans/give-way.md`)
-  is installed there,** before that build's own tests: `launchctl bootout gui/$(id -u)/local.auster-guard`, then delete the plist,
-  and `guard.sh`, `guard.log` and `guard-stopped` with it.
 - **`~/Library/Developer/Auster/go/`**, Go on the development Mac (since 2026-12-04, the owner's yes): the
   toolchain in `go1.27.4/` (from go.dev, its sha256 checked), with `path/` and `cache/` beside it. Needed to
   build the front door (`docs/plans/front-door.md`, section 13a); households never get it. Outside the repo

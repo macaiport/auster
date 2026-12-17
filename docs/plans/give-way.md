@@ -1,7 +1,7 @@
 # The model gives its memory back
 
-> **🔧 As-built (2026-12-16): steps 1 to 4 of section 10 built, GM3 made; not installed on any Mac yet, and GM5, with the owner
-> and a game, is left.** Step 1 in `bef175c`, the rest in the commit that carries this header. Tracked by `SPEC.md`, item 2c.
+> **🔧 As-built (2026-12-16): steps 1 to 4 of section 10 built, GM3 made; installed on the development Mac 2026-12-17,
+> the temporary guard removed; GM5, with the owner and a game, is left.** Step 1 in `bef175c`, the rest in the commit that carries this header. Tracked by `SPEC.md`, item 2c.
 > Deviations: **(1)** an engine told to end is killed after one second, not five (GM3: it often goes on while it answers, and holds
 > its memory); **(2)** an update or a change of setting met by `no-room` says so in its question and goes on at a yes, where the
 > plan refused it (section 7); **(3)** the app keeps the Mac's name with the Mac's fingerprint, so that another Mac is never

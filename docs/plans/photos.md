@@ -667,7 +667,8 @@ that holds the engine's key can still ask the engine anything on 127.0.0.1, as i
 
 **The household's own install is not updated before the release** (cut 2026-12-13, with VD8's answer). It is a 64 GB Mac
 and serves today's order 1 under the new order line too (section 4), so an update would answer no photo there. It gets
-the new programs with v0.2.0, as every household does.
+the new programs with v0.2.0, as every household does. **Updated before it after all, 2026-12-17,** for Auster's own address
+([`own-address.md`](own-address.md), section 8): the model is the same, and it still answers no photo.
 
 **Where the new registry comes from before the release.** An installed Mac reads `registry.tsv` from the branch
 `release`, and `install.sh update` follows `release` only (`v0.1.md`, line 1604). `release` holds v0.1.4 until v0.2.0 is

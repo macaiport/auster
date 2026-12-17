@@ -1,7 +1,7 @@
 # An address of Auster's own
 
-> **🔧 As-built (2026-12-16): built, with its tests; not yet installed on any Mac.** In the commit that carries this header. Tracked by `SPEC.md`,
-> item 2d. Left: section 8's hand step and the install on the development Mac; OM6 and OM7, with the second Mac and a
+> **🔧 As-built (2026-12-16): built, with its tests, in `5c88ab2`; installed on the development Mac 2026-12-17** (section 8). Tracked by `SPEC.md`,
+> item 2d. Left: a phone paired before it seen to come back; OM6 and OM7, with the second Mac and a
 > phone (2026-12-18); the guide, with v0.2.0.
 > Deviations: **(1)** a front door whose `dns-sd` is missing says `failed`, as for one that does not answer, and never falls back
 > to another path; **(2)** the stub of `ps` in the tests answers with a process's own command, cut as macOS cuts it, since both readers of
@@ -193,6 +193,12 @@ Its front door was made before this and has devices paired to the Mac's old netw
 hand, once, before the new build is installed (which would refuse without it), with that old name: macOS no longer claims it, so the front door announces it, and the devices come back with their conversations
 while the Mac keeps its new name. No code is written for it, since no release has carried a front door. If that Mac is ever given its old name
 again, macOS and the front door claim one name: then its devices pair anew instead.
+
+**Done 2026-12-17** (owner: "Yes, install it"), from `6fa103e`, by `driver.sh update --commit … --line release --version v0.1.4`, in 28 s. The name is the
+one in the old record `builds/local-name`, from the first install: the front door's own last `door/start` already held the Mac's
+new name, which the devices don't know. Then, by tool: the server check passed at 77 tokens a second; the front door announced the
+old name and said `announced yes`; the network resolved it to this Mac; the new certificate carries that name alone, under the
+authority the devices hold, made 2026-12-09 and unchanged; and the five pairings were kept. A phone has not been seen yet.
 
 ## 9. Tests, and done when
 
