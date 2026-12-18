@@ -1,8 +1,8 @@
 # More than one Mac in a house
 
-> **Status: planning only. check-it'd 2026-12-17 — needs-rework (pass 1 and its fold's read), reworked twice the same day** (section
-> 16); the joining's exchange, reworked the second time, is read again by a security reader (Review log), and nothing is
-> built from it before a read passes. It is one of the targets
+> **Status: planning only. check-it'd 2026-12-17 — build-ready-with-fixes (pass 1, after two reworks and a security read of the
+> joining), folded the same day** (section 16). The lenses said needs rework, and so did the first fold's read; the
+> joining was redesigned twice, and its own security read is folded. It is one of the targets
 > the owner set out that day (`SPEC.md`, "The targets beyond": "more than one Mac in a house"; the owner's phrase was
 > "multi-node support"). It is built after v0.2.0 and after the work `SPEC.md` orders ahead of it; where it enters that
 > order is the owner's to set (MN13). Earlier words of the owner's that it answers: 2026-12-02, "several Austers on one
@@ -142,8 +142,8 @@ the two Macs, each says yes for their own Mac's people, and either can end it al
 
 1. **At the first Mac, `auster join`.** It says what joining means (the words below) and asks. On a yes the running front
    door makes a fresh random number for this joining, and the command shows a code, in Auster's own window as `auster pair`
-   shows its codes (`AU_WIN_JS`, `common/auster:282`) and in Terminal: 20 characters from an alphabet with no look-alikes, in
-   groups of four, such as `K7QM-2RXT-9FHW-4BNC-6DPA`. The code is the first 100 bits of the SHA-256 of this Mac's
+   shows its codes (`AU_WIN_JS`, `common/auster:282`) and in Terminal: 16 characters from an alphabet with no look-alikes, in
+   groups of four, such as `K7QM-2RXT-9FHW-4BNC`. The code is the first 80 bits of the SHA-256 of this Mac's
    front-door public key and that random number. **It is not a secret:** it says which Mac this is, and whoever reads it
    gains nothing. The front door takes one joining, for ten minutes. It waits.
 2. **At the second Mac, `auster join`.** It says the same words and asks. On a yes it asks for the code and runs the front
@@ -154,19 +154,29 @@ the two Macs, each says yes for their own Mac's people, and either can end it al
    A stranger who answers in the first Mac's name has another key, and is sent nothing. A stranger who read the code has
    learned nothing they can use.
 4. **Over that connection the second Mac sends its own front door's key fingerprint, a random number, and a code of the
-   joining's kind (`use join` in the code's record, which `POST /pair` refuses) for the first Mac to pair back with.** The
-   first Mac takes one such request while it waits and refuses any later one. Both screens then show the same six digits,
-   made from both fingerprints and both random numbers. The second Mac shows them and says to go back to the first. **The
+   joining's kind (`use join` in the code's record, which `POST /pair` refuses; it lives until the second Mac's command ends, and at most ten minutes, where a pairing code's life is 300 seconds, `common/auster:213`) for the first Mac to pair back with.** The
+   first Mac takes one such request while it waits and refuses any later one. The first Mac then makes a second random number, which no one had
+   before the request was taken, and answers with it. The six digits are made from both fingerprints and all three random
+   numbers, so whoever asks cannot choose them. The second Mac shows them only once the first Mac has taken its request,
+   removes them from its screen when its command ends, however it ends, and says to go back to the first. **The
    first Mac makes nothing yet:** its command asks for the six digits the other Mac shows, to be typed (MN3), and takes
-   them only if they are this joining's. Anyone on the network can ask the first Mac to join; only the Mac whose screen
-   shows the same digits is the one the household sat at, and a Mac that came second shows none.
-5. **On the right digits,** the first Mac's front door pairs back with the second Mac by the code it was sent, over a
-   connection that checks the key whose fingerprint made the digits, then makes the second Mac's credential and answers.
-   The second Mac's one command writes its own `door/peer` with it. Each command then says what happened, naming the other
-   Mac by the name it read from the other's `/auster/v1/peer`; the name passes `macName`'s rule (`door/routes.go:294`)
-   before it is written to `door/peer-state`, since bash prints it.
-6. **A refusal, three wrong tries of the digits, or the ten minutes ending, makes nothing on either Mac,** and the second
-   Mac's code is removed.
+   them only if they are this joining's. Anyone on the network can ask the first Mac to join; only the second Mac shows
+   the digits, and only if its request was the one taken; the first Mac never shows them.
+5. **On the right digits,** in this order: (i) the first Mac's front door pairs back with the second Mac by the code it
+   was sent, at the address the request gave (held to the same form as step 2, and dialled only now), over a connection
+   that checks the key whose fingerprint made the digits; (ii) it makes the second Mac's device and writes its own
+   `door/peer`; (iii) it answers the second Mac's request, which the second Mac's command has held open, with the
+   credential; (iv) the second Mac's command writes its own `door/peer` and asks the first Mac's `/auster/v1/peer` once with
+   it; (v) only then does each command say "Joined", naming the other Mac by the name it read from the other's
+   `/auster/v1/peer`. The name passes `macName`'s rule (`door/routes.go:294`) before it is written to `door/peer-state`,
+   since bash prints it, and is never taken as a check of anything. A step that fails undoes the ones before it: the first
+   Mac deletes its `door/peer` and the device, and tells the second Mac it is ended with the credential it got at (i); the
+   second Mac's command, ending without (iv), deletes the device made from its code. If the first Mac does not see (iv)
+   within thirty seconds, it undoes its half and says nothing was joined.
+6. **A refusal, three wrong tries of the digits, or the ten minutes ending, makes nothing on either Mac:** the second Mac's
+   code and any device made from it are removed. `auster join` and `auster join --end`, when they start, remove a
+   `peer`-marked device that has no `door/peer`, and a `door/peer` whose device is gone, so that a crash at any point is
+   cleaned by the next command.
 
 **This exchange is the plan's own design, and is checked again by a security reader before it is built** (section 16, and
 the build's own `check it`). Its pieces are in Go's standard library. The two other ways stay open to the owner: (a) the long
@@ -189,7 +199,7 @@ asleep. Join only a Mac in your own home. Either Mac can end it with `auster joi
 | When | Words |
 |---|---|
 | The first Mac, waiting | "Type this code at the other Mac, after `auster join` there. It is good for one joining, for the next ten minutes." |
-| The second Mac, its half done | "This Mac's number is 482 117. Go back to the first Mac and type it there." |
+| The second Mac, its half done | "This Mac's six digits are 482 117. Go back to the first Mac and type them there." |
 | The first Mac, asked | "Another Mac has asked to join. Type the six digits it shows, or press Return to refuse:" |
 | Wrong digits | "Those aren't the digits of this joining. Type them again, or press Return to refuse." After the third: "Nothing was joined." |
 | Done, at the first Mac | "Joined with Office Mac. When this Mac is busy, Office Mac answers, and the other way round. `auster status` shows it. If you did not just type the code at Office Mac yourself, run `auster join --end` now." |
@@ -366,9 +376,9 @@ the first word still hints, far less). Until it lands, MN2's words would underst
 | Listen | Nothing new. The Macs speak TLS to each other. That an Auster exists at an address is already announced |
 | Answer in the other Mac's name, or take its address | No question. The key does not match, so nothing is sent, and the busy Mac says what it says today. They can stop the passing, as they can stop a phone reaching a Mac today |
 | Read the code | Nothing. It names the first Mac's key and is no secret |
-| Answer the second Mac in the first Mac's name | Nothing: their key does not give the code, and the second Mac sends them nothing of its own. Making a key that does is a search of 2^100 |
+| Answer the second Mac in the first Mac's name | Nothing: their key does not give the code, and the second Mac sends them nothing of its own. Making a key that does is a search of 2^80, in ten minutes |
 | Stand between the Macs during the joining | Nothing: the second Mac speaks only to the key the code names, and the first Mac pairs back only to the key the digits were made from |
-| Ask the first Mac to join, in the second Mac's place | No joining: the first Mac asks for digits, and the real second Mac shows none, only that the first Mac is answering another try. They can stop a joining, as they can stop the passing |
+| Ask the first Mac to join, in the second Mac's place | No joining: the first Mac asks for digits, which are made with a number it chose after the request and so cannot be steered to match digits seen earlier; the real second Mac shows none, only that the first Mac is answering another try. They can stop a joining, as they can stop the passing |
 | Ask `/health` | Whether this Mac's own engine or the other Mac is answering (`Auster-Answered-By: other`), so that a second Auster is joined. As today for a heavy program (`give-way.md`, GW8). Never a name |
 
 **Someone who has one Mac's account** (the person who installed Auster there, or whoever took that account over) gains what
@@ -483,7 +493,7 @@ and the app's `phone/mutants/<test>-<letter>`. Each mutant is applied to the sou
 | **Never passed on, never `/health`.** Both engines away, both joined: one chat request to A makes exactly one request to B and none back to A (B's `door/peer` names a recorder holding A's key, which gets no bytes; A's names B); `/health` at A, with and without a credential, makes no request to B and answers from the look; a page file at A makes none | (a) a peer's request passed again; (b) `/health` passed |
 | **What goes and what does not.** A background job's request, the check's probe through the loopback listener, and a request from an account with a band (each once built): none reaches B with A's engine away | one for each passed |
 | **What a peer may ask.** With A's peer credential at B: `/props`, `/v1/models` and the chat answer; `/`, the page's files, `POST /pair` with a join code or a pairing code, every history path (once built), and `whoami`'s account label give nothing of B's people. `/auster/v1/peer` with an ordinary device's credential, the probe's, and none: refused. A second question from the peer while one is in flight: today's busy answer | (a) the peer's device treated as an ordinary device on history's paths; (b) `/auster/v1/peer` answered to a device; (c) no limit on the peer's questions |
-| **The joining.** Two commands, two yeses and the digits typed: both `door/peer` records exist, each credential works at the other and is kept there only as a hash. Listed and hashed before and after, both `door/` trees differ by exactly `door/peer`, `door/peer-state` and one marked device (spent codes aside). A no at either, a refusal at the first Mac, three wrong tries of the digits, or the ten minutes ended: the listings are as before. A third front door announcing in the first Mac's name, and one that relays to the first Mac: the recorder there gets no bytes after the handshake, and the second Mac's tree is as before. A third front door asking the first Mac first: the second Mac shows no digits, and a refusal leaves both trees as before. A join code at `POST /pair`, and a pairing code at the joining: refused | (a) a credential made before the digits are typed; (b) the key met not compared with the code; (c) a second request taken while the first Mac waits; (d) the code's kind not checked; (e) the peer's device written under a person's account; (f) the digits made without the second Mac's fingerprint; (g) the digits taken after three wrong tries |
+| **The joining.** Two commands, two yeses and the digits typed: both `door/peer` records exist, each credential works at the other and is kept there only as a hash. Listed and hashed before and after, both `door/` trees differ by exactly `door/peer`, `door/peer-state` and one marked device (spent codes aside). A no at either, a refusal at the first Mac, three wrong tries of the digits, or the ten minutes ended: the listings are as before. A third front door announcing in the first Mac's name, and one that ends TLS itself and relays to the first Mac: the recorder there gets the request for the number and nothing else (no fingerprint, number, address or code of the second Mac's), and the second Mac's tree is as before. Across fresh joinings, a requester sending numbers it chose never makes the first Mac expect given digits (its second number differs each time). The first Mac's door killed after the pair-back, and the second Mac's command killed before it writes: after the next `auster join` at each, both listings are as before. A third front door asking the first Mac first: the second Mac shows no digits, and a refusal leaves both trees as before. A join code at `POST /pair`, and a pairing code at the joining: refused | (a) a credential made before the digits are typed; (b) the key met not compared with the code; (c) a second request taken while the first Mac waits; (d) the code's kind not checked; (e) the peer's device written under a person's account; (f) the digits made without the second Mac's fingerprint; (g) the digits taken after three wrong tries; (h) the digits made without the first Mac's second number; (i) "Joined" said before the second Mac's first look |
 | **A third Mac, and a Mac already joined,** are refused at the question, with nothing written | (a) the second joining written over the first |
 | **Ending.** `--end` at A: afterwards, with A's engine away and B up, a question at A gets today's answer and the recorder at B gets no bytes, with no restart of either door; the listings are as before the joining. B, told, holds no credential of A's and no device for A, and its `status` says A ended it; with B away, B's next try is refused, it stops trying, and its `status` says so. `auster device revoke` of the peer's device is refused with its words. `auster remove` ends first, with the other Mac away too | (a) `door/peer` read once at start and held; (b) the other Mac's device left good; (c) a refused Mac trying for ever; (d) `door/peer-state` or the other Mac's name left |
 | **Slow or absent.** B's address a silent listener: A's answer comes within about two seconds, the next within the time it takes today, the listener counts one accept in thirty seconds, and B is looked at again after that | (a) no limit on the wait; (b) no memory of the failure |
@@ -523,7 +533,7 @@ missing file at a dial error, and a test checks that.
 | MN10 | How many Macs | Two; a third is refused with a sentence | More is a list in place of one record, when a house has three |
 | MN11 | Who the first Mac's people are to the second, and their share | One peer device, with one question in flight at a time | The second Mac's own people come first. Carrying people across is shape D |
 | MN14 | The command's name | `auster join` and `auster join --end` | Or `auster join end`, or `auster unjoin`, beside `device revoke` and `account remove` |
-| MN17 | The code's life | Ten minutes, one request | A walk between rooms and two readings; the first Mac takes one request while it waits |
+| MN17 | The code's life | Ten minutes, one request; the clock is the first Mac's, read when the digits are typed, and step 5 once begun runs to its end with its own short waits; the second Mac's code lives as long as its command | A walk between rooms and two readings. 80 bits, since the code defends only against a key made to match it within those ten minutes |
 | MN18 | Where the second Mac's half runs | The front door's program run once as a command | A loopback path that made the running door connect out to an address it was handed would be one more surface |
 
 ## 14. Build order, exit criteria, and going back
@@ -611,7 +621,15 @@ design. What was folded, and where:
   asks for the six digits to be typed (section 5, the table of section 8, the joining's test row, MN3, MN17). Also folded:
   the told Mac's state, the page's copy specified, `whoami`'s two keys tied to the last try, the cache fix keeping the
   writing speed, MNM1 started only as the job starts, exit criterion 0, and smaller fixes.
-- **Not taken:** passing while the engine loads, left to the owner (MN6, (a2)); test numbers, given at the build.
+- **The security read of the second rework,** the same day: build-ready with fixes. Whoever asked the first Mac could grind
+  its own number until the digits matched ones seen on the second Mac's screen at an earlier try: the first Mac now adds a
+  number after it takes the request. The order of step 5's writes and the cleaning of a half joining are stated; the join
+  code lives as long as the joining; the code is 80 bits, four characters fewer to type.
+- **Not taken:** passing while the engine loads, left to the owner (MN6, (a2)); test numbers, given at the build. A smaller
+  joining with no pair-back (the second Mac mints the first Mac's credential and sends it in step 4) saves a connection and
+  the code's kind, at the cost of the first Mac never checking at the joining that the second holds the key it named; the
+  builder weighs it against the device records. Taking several requests to defeat a stranger who always asks first: more to
+  build, for a stranger who can already stop the passing.
 
 ## Review log
 
@@ -620,6 +638,7 @@ design. What was folded, and where:
 | 2026-12-17 | Draft | None yet | One agent, reading only; no measurement run | Fable 5.2 | `76abdfa` | Not checked |
 | 2026-12-17 | 1, five lenses | Correctness and architecture; security and the network's facts; words, ease and decisions; the test plan; a builder | Five agents, each on its own; TN3179, Go's `net` and llama.cpp's server read in their sources; the second target prototyped and run in a scratch copy, then removed; each blocker checked in the code before the fold | Fable 5.2 (four), Opus 5.5 (the builder); the fold Opus 5.5 | `52c271c` | Needs rework (security); build-ready with fixes (the other four). Reworked at the fold, section 16 |
 | 2026-12-17 | 1, the fold's read | One reader of the fold, against the code and the summaries, children and history plans | One agent, read only | Fable 5.2; its corrections folded by Opus 5.5 | `52c271c` | Needs rework (the joining's exchange), the rest build-ready with fixes; reworked at a second fold |
+| 2026-12-17 | 1, a security read of the joining | One reader of section 5's exchange, as an attacker on the network, at either screen, or with a Mac account | One agent, read only | Fable 5.2; its corrections folded by Opus 5.5 | `6032b8a` | Build-ready with fixes; folded |
 
 Key paths: `door/engine.go`, `door/routes.go`, `door/records.go`, `door/main.go`, `door/follow.go`, `common/auster`,
 `common/auster-engine`, `common/auster-check`, `common/auster-door`, `tools/build-frontdoor`, `tests/door-helpers.sh`,
