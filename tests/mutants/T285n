@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# from counted in the engine's raw bytes, not the door's cleaned ones
+s/^			c.skip -= n$/			c.skip -= min(c.skip, int64(len(raw)))/

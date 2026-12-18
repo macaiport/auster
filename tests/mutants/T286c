@@ -1,0 +1,3 @@
+# file: common/auster
+# au_unanswered's old words for it
+/^    tells)$/,/^      else au_say "$AU_TELLS Please report this/d

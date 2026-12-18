@@ -1,0 +1,3 @@
+# file: door/engine.go
+# errors cleaned too
+s/^	if resp.StatusCode == http.StatusOK \&\& cleaned(resp.Request) {$/	if cleaned(resp.Request) {/

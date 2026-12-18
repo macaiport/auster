@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# whole answers not cleaned
+s/^	out, err := cleanJSON(body)$/	out, err := bytes.TrimSuffix(body, []byte("\\n")), error(nil)/

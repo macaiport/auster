@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# timings cleaned by name only
+s/^				if !timingKept(k) {$/				if false {/

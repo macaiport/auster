@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# cleaning per read, not per line
+s/^		b, err := c.src.ReadSlice(.\\n.)$/		buf := make([]byte, 1<<16); k, err := c.body.Read(buf); b := buf[:k]; if err == nil { c.line = append(c.line[:0], b...); return c.line, nil }/

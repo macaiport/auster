@@ -353,10 +353,10 @@ engine_answer() { # request folder -> sets r_* from a live stub engine, or retur
 
 door_answer() { # request folder -> sets r_* as a live stub front door answers, or returns 1 when none is registered
   [ -n "${STUB_ENGINE_DIR:-}" ] && [ -f "$STUB_ENGINE_DIR/doors/$port" ] || return 1
-  local df="$STUB_ENGINE_DIR/doors/$port" dpid kind ddata dname daddr eport dopen at= r cred dev acct k
+  local df="$STUB_ENGINE_DIR/doors/$port" dpid kind ddata dname daddr eport dopen dtells at= r cred dev acct k
   dpid=$(sed -n 's/^pid=//p' "$df"); kind=$(sed -n 's/^kind=//p' "$df"); ddata=$(sed -n 's/^data=//p' "$df")
   dname=$(sed -n 's/^name=//p' "$df"); daddr=$(sed -n 's/^address=//p' "$df"); eport=$(sed -n 's/^engine=//p' "$df")
-  dopen=$(sed -n 's/^open=//p' "$df")
+  dopen=$(sed -n 's/^open=//p' "$df"); dtells=$(sed -n 's/^tells=//p' "$df")
   case "$kind:$scheme" in
     https:https)
       for r in ${resolves[@]+"${resolves[@]}"}; do [ "${r%:*}" = "$host:$port" ] && at=${r##*:}; done
@@ -408,6 +408,16 @@ door_answer() { # request folder -> sets r_* as a live stub front door answers, 
     stub_untold "the stub engine could not answer"
   r_status=$(cat "$work/engine/status"); r_body="$work/engine/body"
   r_headers="$(cat "$work/engine/headers")"$'\n'"X-Stub-No-Ranges: 1"$'\n'
+  # A chat's answer cleaned of what tells of the engine's reuse, as the front door cleans it (docs/plans/reuse-window.md,
+  # section 6), unless the door's behaviour is `tells`: the stub engine's one shape of it (tests/stubs/llama-server),
+  # where those keys hold numbers, by sed, since the tests' PATH has no jq. Text in the answer is escaped and never
+  # matches. The door also sorts the keys; the stand-in leaves their order.
+  if [ "$path" = /v1/chat/completions ] && [ "$cur_method" = POST ] && [ "$r_status" = 200 ] && [ "$dtells" != 1 ]; then
+    local t='(cache_n|prompt_n|prompt_ms|prompt_per_token_ms|prompt_per_second|cached_tokens|tokens_cached|id_slot)'
+    sed -E -e "s/\"$t\":-?[0-9][0-9.eE+-]*,//g" -e "s/,\"$t\":-?[0-9][0-9.eE+-]*([]}])/\\2/g" \
+      -e "s/\{\"$t\":-?[0-9][0-9.eE+-]*\}/{}/g" "$r_body" > "$work/engine/cleaned"
+    r_body="$work/engine/cleaned"
+  fi
 }
 
 is_ip_host() {

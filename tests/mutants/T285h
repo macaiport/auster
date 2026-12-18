@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# the stream read whole before it is passed
+s/^		resp.Body = newCleaner(resp.Body, from, e.logf)$/		all, _ := io.ReadAll(newCleaner(resp.Body, from, e.logf)); resp.Body = io.NopCloser(bytes.NewReader(all))/

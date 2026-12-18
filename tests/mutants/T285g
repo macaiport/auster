@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# the line passed on
+/body\[6\] != .{.:$/{n;s/^		return nil, false$/		return line, true/;}

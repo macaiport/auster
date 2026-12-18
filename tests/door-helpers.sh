@@ -13,7 +13,8 @@
 #   door_code ACCOUNT [LABEL] [SESSION] [LIFE]
 #                            a code as `auster pair` (with a session) or `auster open` (with -) makes it, LIFE
 #                            seconds long (300); prints the code
-#   engine_up / door_up [ARGS]  start the stub engine ($EPORT, its records in $ER) / the front door ($HP, $TP, $LP);
+#   engine_up / door_up [ARGS]  start the stub engine ($EPORT, its records in $ER; with DOOR_REUSE=1 its `reuse` file
+#                            in place, docs/plans/reuse-window.md, section 6) / the front door ($HP, $TP, $LP);
 #                            door_up's ARGS replace its listeners' defaults, e.g. --trust none; what DOOR_MORE, an
 #                            array, holds is given to the program as it is
 #   door_down, engine_down   stop them; both are stopped when the test ends
@@ -131,6 +132,7 @@ wait_file() { # FILE [TENTHS] -> 0 once it exists
 
 engine_up() {
   rm -f "$ER/port"
+  [ "${DOOR_REUSE:-0}" != 1 ] || : > "$ER/reuse"
   /usr/bin/perl "$TESTS/stub-engine.pl" "$ER" "$DOOR/engine.keys" "$@" > "$DW/engine.out" 2>&1 &
   EPID=$!
   disown "$EPID"

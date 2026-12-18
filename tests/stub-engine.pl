@@ -14,6 +14,17 @@
 # between them, 200), DIR/page (when present, what `/` answers), DIR/extra (when present, the lookup answers an extra entry whose id is `X`, carrying no
 # device's prefix), DIR/props (when present, what `/props` answers, byte for byte, as JSON: docs/plans/photos.md,
 # section 11). Every request but /health must carry `Authorization: Bearer <KEYFILE's first line>`.
+# DIR/reuse (when present; docs/plans/reuse-window.md, section 6): a chat's answers carry what b12359 writes of its
+# reuse, as it writes it when a request asks for all of it (verbose, return_progress, timings_per_token): on every
+# chunk `timings` (with predicted_per_second, and a key no engine has, `later`), on the first `prompt_progress` and
+# `__verbose` (id_slot, tokens_cached), on the last `usage` with prompt_tokens_details.cached_tokens; a whole answer the
+# same; a ping, `:` and a blank line, between chunks; each chunk's text with an emoji, `<`, `&` and U+2028. A kept
+# answer's bytes are kept (DIR/kept/<id in hex>, and .done once it ends) and replayed from the query's `from`, by
+# bytes, as the engine does, until its `data: [DONE]`, also once it has ended; a replay of none is a 404. And while
+# DIR/split, the second chunk comes in two writes 100 ms apart; DIR/event, an `event:` line after the first chunk;
+# DIR/error, the answer ends after its first chunk with a `data: {"error":...}` line; DIR/refuse (400 or 404), a chat
+# gets that status; DIR/garble, a whole answer of 200 that is not JSON. Each error body carries id_slot, its keys out of
+# order. Without DIR/reuse it answers as before.
 #
 # Routes: GET /health; GET /props, with a model_path; GET /v1/models, naming the model by the build; POST
 # /v1/chat/completions, streamed or not; POST /v1/streams/lookup, an entry for each running answer whose id equals
@@ -40,6 +51,9 @@ $SIG{PIPE} = 'IGNORE';
 $SIG{CHLD} = 'IGNORE';
 mkdir "$dir/req";
 mkdir "$dir/running";
+mkdir "$dir/kept";
+my $J = JSON::PP->new->utf8->canonical;
+my $TEXT = " \x{1F600} <&> \x{2028} ";
 
 sub put { my ($path, $text) = @_; open my $f, '>', "$path.tmp" or return; print $f $text; close $f; rename "$path.tmp", $path; }
 sub slurp { my $p = shift; open my $f, '<', $p or return undef; local $/; my $t = <$f>; close $f; return $t; }
@@ -101,6 +115,22 @@ sub answer {
 
 sub json_answer { my ($c, $status, $v) = @_; answer($c, $status, 'application/json; charset=utf-8', JSON::PP->new->canonical->encode($v)); }
 
+# What b12359 writes of its reuse (DIR/reuse), and an error as the engine might give one, its keys out of order.
+sub timings { return {cache_n => 4, prompt_n => 5, prompt_ms => 1.5, prompt_per_token_ms => 0.3, prompt_per_second => 3333.33,
+  predicted_n => $_[0], predicted_ms => 54.2, predicted_per_token_ms => 27.1, predicted_per_second => 36.9, later => 7}; }
+sub usage { return {completion_tokens => $_[0], prompt_tokens => 9, total_tokens => $_[0] + 9, prompt_tokens_details => {cached_tokens => 4}}; }
+sub verbose { return {id_slot => 0, tokens_cached => 4, tokens_evaluated => 9, timings => timings($_[0])}; }
+sub odd_error { my $s = shift; return qq({"error":{"type":"x_error","message":"stub $s","id_slot":0,"code":$s}}); }
+sub reuse_chunk { # I N -> the Ith of N chunks' line, or the last's (I = N + 1)
+  my ($i, $n) = @_;
+  my %c = (created => 1796502242, id => 'chatcmpl-stub', model => $alias, object => 'chat.completion.chunk',
+    system_fingerprint => 'b12359-stub', timings => timings($i > $n ? $n : $i));
+  if ($i > $n) { $c{choices} = [{delta => {}, finish_reason => 'stop', index => 0}]; $c{usage} = usage($n); }
+  else { $c{choices} = [{delta => {content => "word$i$TEXT"}, finish_reason => undef, index => 0}]; }
+  if ($i == 1) { $c{prompt_progress} = {total => 9, cache => 4, processed => 9, time_ms => 2}; $c{__verbose} = verbose($i); }
+  return 'data: ' . $J->encode(\%c) . "\n\n";
+}
+
 # stream: an answer in server-sent events, chunk by chunk. A kept answer (id) goes on after its client leaves, as
 # the engine's does, until its chunks are spent or a DELETE removes it; any other stops when its client leaves.
 sub stream {
@@ -109,6 +139,7 @@ sub stream {
   my $gap = setting('gap', 200) / 1000;
   my $run = defined $id ? "$dir/running/" . hexid($id) : undef;
   put($run, "$id\n") if $run;
+  return reuse_stream($c, $req, $id, $run, $chunks, $gap) if -e "$dir/reuse";
   my $open = send_all($c, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n");
   for my $i (1 .. $chunks) {
     if ($run && !-e $run) { put("$req/evicted", ''); last; }
@@ -123,6 +154,54 @@ sub stream {
     if (gone($c) || !send_all($c, "data: [DONE]\n\n")) { put("$req/closed", ''); }
   }
   unlink $run if $run && -e $run;
+  put("$req/done", '');
+}
+
+# reuse_stream: stream's answer with DIR/reuse, each write also kept for a replay when the answer is kept (id), as the
+# engine writes each to both.
+sub reuse_stream {
+  my ($c, $req, $id, $run, $chunks, $gap) = @_;
+  my $kept = defined $id ? "$dir/kept/" . hexid($id) : undef;
+  if ($kept) { unlink "$kept.done"; put($kept, ''); }
+  my $open = send_all($c, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n");
+  my $out = sub { # BYTES -> kept, and sent while the client is there
+    my $b = shift;
+    if ($kept && open my $f, '>>', $kept) { print $f $b; close $f; }
+    if ($open && (gone($c) || !send_all($c, $b))) { $open = 0; put("$req/closed", ''); }
+  };
+  for my $i (1 .. $chunks) {
+    if ($run && !-e $run) { put("$req/evicted", ''); last; }
+    my $line = reuse_chunk($i, $chunks);
+    if ($i == 2 && -e "$dir/split") { $out->(substr($line, 0, 20)); sleep 0.1; $out->(substr($line, 20)); }
+    else { $out->($line); }
+    if ($i == 1 && -e "$dir/event") { $out->("event: message\n"); }
+    if ($i == 1 && -e "$dir/error") { $out->('data: ' . odd_error(500) . "\n\n"); last; }
+    last if !$open && !$run;
+    if ($i < $chunks) { sleep $gap; $out->(":\n\n"); }
+  }
+  $out->(reuse_chunk($chunks + 1, $chunks) . "data: [DONE]\n\n") unless -e "$dir/error";
+  unlink $run if $run && -e $run;
+  put("$kept.done", '') if $kept;
+  put("$req/done", '');
+}
+
+# reuse_replay: a kept answer's bytes from FROM, then each byte as it comes, until the answer has ended.
+sub reuse_replay {
+  my ($c, $req, $id, $from) = @_;
+  my $kept = "$dir/kept/" . hexid($id);
+  if (!-e $kept) { answer($c, 404, 'application/json; charset=utf-8', odd_error(404)); return; }
+  send_all($c, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n");
+  my $pos = $from;
+  while (1) {
+    my $done = -e "$kept.done";
+    my $all = slurp($kept) // '';
+    if (length($all) > $pos) {
+      if (gone($c) || !send_all($c, substr($all, $pos))) { put("$req/closed", ''); last; }
+      $pos = length $all;
+    }
+    last if $done || !-e $kept;
+    sleep 0.05;
+  }
   put("$req/done", '');
 }
 
@@ -183,9 +262,19 @@ sub serve {
   } elsif ($method eq 'GET' && $path eq '/v1/models') {
     json_answer($c, 200, {object => 'list', models => [{name => $alias, model => $alias}],
       data => [{id => $alias, object => 'model', owned_by => 'llamacpp', meta => {n_params => 1}}]});
+  } elsif ($method eq 'POST' && $path eq '/v1/chat/completions' && -e "$dir/reuse" && setting('refuse', 0) =~ /^(400|404)$/) {
+    answer($c, $1, 'application/json; charset=utf-8', odd_error($1));
   } elsif ($method eq 'POST' && $path eq '/v1/chat/completions') {
     my $conv = $hdr{'x-conversation-id'};
     if ($body =~ /"stream"\s*:\s*true/) { stream($c, $req, $conv); }
+    elsif (-e "$dir/reuse" && -e "$dir/garble") { answer($c, 200, 'application/json; charset=utf-8', 'not json'); put("$req/done", ''); }
+    elsif (-e "$dir/reuse") {
+      answer($c, 200, 'application/json; charset=utf-8', $J->encode({choices => [{finish_reason => 'stop', index => 0,
+        message => {role => 'assistant', content => "stub answer$TEXT"}}], created => 1796502242, id => 'chatcmpl-stub',
+        model => $alias, object => 'chat.completion', system_fingerprint => 'b12359-stub', usage => usage(2),
+        timings => timings(2), __verbose => verbose(2)}));
+      put("$req/done", '');
+    }
     else { json_answer($c, 200, {choices => [{index => 0, message => {role => 'assistant', content => 'stub answer'}}]}); put("$req/done", ''); }
   } elsif ($method eq 'POST' && $path eq '/v1/streams/lookup') {
     my $in = eval { decode_json($body) } // {};
@@ -204,7 +293,8 @@ sub serve {
   } elsif ($path eq '/v1/stream' && ($method eq 'GET' || $method eq 'DELETE')) {
     my $id = $q{conv_id} // '';
     my $run = "$dir/running/" . hexid($id);
-    if ($method eq 'DELETE') { unlink $run; answer($c, 204, '', ''); return; }
+    if ($method eq 'DELETE') { unlink $run, "$dir/kept/" . hexid($id), "$dir/kept/" . hexid($id) . '.done'; answer($c, 204, '', ''); return; }
+    if (-e "$dir/reuse") { my $f = $q{from} // ''; reuse_replay($c, $req, $id, $f =~ /^(\d+)/ ? $1 : 0); return; }
     if (!-e $run) { json_answer($c, 404, {error => {code => 404, message => 'not found', type => 'not_found_error'}}); return; }
     my $chunks = setting('chunks', 5);
     my $gap = setting('gap', 200) / 1000;

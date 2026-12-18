@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# one of the seven kept
+s/^var reuseAsks = \[\]string{"id_slot", "cache_prompt", /var reuseAsks = []string{"cache_prompt", /

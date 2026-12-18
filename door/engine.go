@@ -40,6 +40,7 @@ type ctxKey struct{}
 type reqInfo struct {
 	prefix string // the device's id and a `.`, in front of every conversation id it passes
 	local  bool
+	from   int64 // a replay's `from`, in the front door's cleaned bytes (docs/plans/reuse-window.md, RW5)
 }
 
 type engine struct {
@@ -73,11 +74,22 @@ func newEngine(addr, key, recipe string, st store, logf func(string, ...any)) *e
 			}
 			h.Set("Authorization", "Bearer "+e.key)
 		},
-		ModifyResponse: e.rewrite,
+		ModifyResponse: func(resp *http.Response) error {
+			if err := e.rewrite(resp); err != nil {
+				return &rewriteError{err}
+			}
+			return nil
+		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			info, _ := r.Context().Value(ctxKey{}).(*reqInfo)
 			if r.Context().Err() != nil {
 				refuse(w, r, info != nil && info.local)
+				return
+			}
+			var re *rewriteError
+			if errors.As(err, &re) {
+				e.logf("an answer of the engine's was refused: %v", err)
+				apiError(w, http.StatusBadGateway, "engine_unavailable", "The engine isn't answering. Try again soon.")
 				return
 			}
 			e.logf("engine unreachable: %v", err)
@@ -101,11 +113,11 @@ func (e *engine) noRoom() bool {
 
 // pass: the request to the engine. For a device's request, its record and its account's are looked at once a
 // second and before every chunk written back; a miss cancels the request, and a kept answer (conv, prefixed) is
-// then deleted at the engine, so that no id reaches it again.
-func (e *engine) pass(w http.ResponseWriter, r *http.Request, d *device, local bool, conv string) {
+// then deleted at the engine, so that no id reaches it again. from: a replay's, 0 for every other request.
+func (e *engine) pass(w http.ResponseWriter, r *http.Request, d *device, local bool, conv string, from int64) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	info := &reqInfo{local: local}
+	info := &reqInfo{local: local, from: from}
 	if d != nil {
 		info.prefix = d.id + "."
 	}
@@ -205,14 +217,13 @@ func conversation(r *http.Request, prefix string) string {
 	return prefix + id
 }
 
-// streamQuery: the query of GET and DELETE /v1/stream made anew from conv_id, prefixed, and from.
+// streamQuery: the query of GET and DELETE /v1/stream made anew from conv_id, prefixed, alone. A replay's `from` is
+// the front door's own (replayFrom): the engine is always asked from 0, since its offsets count bytes the front door
+// cleans (docs/plans/reuse-window.md, RW5).
 func streamQuery(r *http.Request, prefix string) string {
 	q := r.URL.Query()
 	conv := prefix + q.Get("conv_id")
 	nq := "conv_id=" + url.QueryEscape(conv)
-	if f, ok := q["from"]; ok && len(f) > 0 {
-		nq += "&from=" + url.QueryEscape(f[0])
-	}
 	r.URL.RawQuery = nq
 	r.RequestURI = ""
 	return conv
@@ -244,8 +255,9 @@ const wordsNotObject = "The body is not one JSON object."
 // 7), so that the engine reads what the front door judged, a key given twice included; or the words of its refusal.
 // It must be one JSON object, and each message's content a string, absent, null, or a list of parts each of which is
 // text or a picture carried in the request: the engine fetches an image's http(s) address itself, and takes video
-// and audio. A request that opens with a system message gets dateLine at that message's end; one with none goes on
-// with none, since the model's own template then gives it one.
+// and audio. The keys that steer the engine's slot or ask it to tell of its reuse are taken off (forgetReuse). A request
+// that opens with a system message gets dateLine at that message's end; one with none goes on with none, since the
+// model's own template then gives it one.
 func chatBody(body []byte, now time.Time) ([]byte, string) {
 	d := json.NewDecoder(bytes.NewReader(body))
 	d.UseNumber()
@@ -260,6 +272,7 @@ func chatBody(body []byte, now time.Time) ([]byte, string) {
 	if !ok {
 		return nil, wordsNotObject
 	}
+	forgetReuse(top)
 	if msgs, ok := top["messages"].([]any); ok {
 		for _, m := range msgs {
 			if o, ok := m.(map[string]any); ok && !contentOK(o["content"]) {
@@ -344,14 +357,22 @@ func setBody(r *http.Request, b []byte) {
 	r.Header.Set("Content-Length", strconv.Itoa(len(b)))
 }
 
-// rewrite: the answers the front door rewrites, each read whole: GET /props for a device, /v1/models by the recipe's
-// public id, and the lookup with each device's prefix taken off and anything without it left out. The chat page's
-// files get the page's policy, whatever their status.
+// rewrite: the answers the front door rewrites: a chat's answer and a replay, cleaned of what tells of the engine's
+// reuse (cleanAnswer); and, each read whole, GET /props for a device, /v1/models by the recipe's public id, and the
+// lookup with each device's prefix taken off and anything without it left out. The chat page's files get the page's
+// policy, whatever their status.
 func (e *engine) rewrite(resp *http.Response) error {
 	path := resp.Request.URL.Path
 	if pageFile(path) {
 		resp.Header.Set("Content-Security-Policy", pagePolicy)
 		return nil
+	}
+	if resp.StatusCode == http.StatusOK && cleaned(resp.Request) {
+		var from int64
+		if info, _ := resp.Request.Context().Value(ctxKey{}).(*reqInfo); info != nil {
+			from = info.from
+		}
+		return e.cleanAnswer(resp, from)
 	}
 	if resp.StatusCode != http.StatusOK || !(path == "/props" || path == "/v1/models" || path == "/v1/streams/lookup") {
 		return nil
@@ -483,7 +504,8 @@ func byRecipe(body []byte, recipe string) ([]byte, error) {
 }
 
 // ownAnswers: the lookup's answer with the asking device's prefix taken off each conversation_id, leaving out any
-// entry that does not carry it.
+// entry that does not carry it, and without total_bytes, the length of the engine's own bytes, which differs with its
+// reuse (docs/plans/reuse-window.md, section 3).
 func ownAnswers(body []byte, prefix string) ([]byte, error) {
 	var in []map[string]json.RawMessage
 	if err := json.Unmarshal(body, &in); err != nil {
@@ -497,6 +519,7 @@ func ownAnswers(body []byte, prefix string) ([]byte, error) {
 		}
 		own, _ := json.Marshal(strings.TrimPrefix(id, prefix))
 		entry["conversation_id"] = own
+		delete(entry, "total_bytes")
 		out = append(out, entry)
 	}
 	return json.Marshal(out)

@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# only the top level cleaned
+s/^			cleanValue(c)$/			_ = c/

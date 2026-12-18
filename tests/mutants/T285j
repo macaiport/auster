@@ -1,0 +1,4 @@
+# file: door/engine.go
+# from passed to the engine
+s/^	nq := "conv_id=" + url.QueryEscape(conv)$/	nq := "conv_id=" + url.QueryEscape(conv); if f := q.Get("from"); f != "" { nq += "\&from=" + url.QueryEscape(f) }/
+s/^			from = info.from$/			from = 0/

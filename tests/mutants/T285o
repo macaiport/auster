@@ -1,0 +1,3 @@
+# file: door/engine.go
+# a cleaning's failure said as the engine unreachable
+/^			var re \*rewriteError$/,/^			}$/d

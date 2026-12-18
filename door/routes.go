@@ -195,7 +195,7 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 		l.trusted(w, r)
 		return
 	case p == "/health" && get:
-		l.d.eng.pass(w, r, nil, l.local(), "")
+		l.d.eng.pass(w, r, nil, l.local(), "", 0)
 		return
 	case p == "/pair" && get:
 		pairPage(w)
@@ -244,7 +244,7 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 			"error": map[string]string{"message": "this feature is disabled", "type": "feature_disabled"}})
 	case (p == "/props" || p == "/v1/models") && get:
 		r.Header.Del("Accept-Encoding")
-		l.d.eng.pass(w, r, d, l.local(), "")
+		l.d.eng.pass(w, r, d, l.local(), "", 0)
 	case p == "/v1/chat/completions" && m == http.MethodPost:
 		if r.ContentLength > bodyMax {
 			apiError(w, http.StatusRequestEntityTooLarge, "too_large", "The request is too large.")
@@ -264,13 +264,24 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		setBody(r, out)
-		l.d.eng.pass(w, r, d, l.local(), conversation(r, prefix))
+		r.Header.Del("Accept-Encoding") // its answer is cleaned (docs/plans/reuse-window.md), so it must come plain
+		l.d.eng.pass(w, r, d, l.local(), conversation(r, prefix), 0)
 	case p == "/v1/stream" && (m == http.MethodGet || m == http.MethodDelete):
+		var from int64
+		if m == http.MethodGet {
+			f, ok := replayFrom(r)
+			if !ok {
+				apiError(w, http.StatusBadRequest, "invalid_request", "from is not a number of bytes.")
+				return
+			}
+			from = f
+			r.Header.Del("Accept-Encoding")
+		}
 		conv := streamQuery(r, prefix)
 		if m == http.MethodDelete {
 			conv = ""
 		}
-		l.d.eng.pass(w, r, d, l.local(), conv)
+		l.d.eng.pass(w, r, d, l.local(), conv, from)
 	case p == "/v1/streams/lookup" && m == http.MethodPost:
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, lookupMax))
 		nb, ok := lookupBody(body, prefix)
@@ -280,9 +291,9 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		setBody(r, nb)
 		r.Header.Del("Accept-Encoding")
-		l.d.eng.pass(w, r, d, l.local(), "")
+		l.d.eng.pass(w, r, d, l.local(), "", 0)
 	case pageFile(p) && get:
-		l.d.eng.pass(w, r, d, l.local(), "")
+		l.d.eng.pass(w, r, d, l.local(), "", 0)
 	default:
 		refuse(w, r, l.local())
 	}

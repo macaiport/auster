@@ -256,7 +256,9 @@ named v0.1.4. Then `main`, the tag and `release` pushed, and the release page ma
 a bold sentence; `AUSTER_SELF_VERSION` is the tag; the registry gate (`tools/check-registry`) passes with the
 tag, the commit's assets and the release's registry; each model, vision part and engine a build uses is what its
 publisher offers; no build uses an engine that no released build used, since the comparison of a new engine's
-`--help` that D3.9 asks for is not part of the gate yet, and neither is the look for its words for a GPU that failed it
+`--help` that D3.9 asks for is not part of the gate yet, nor a read of its source for request keys and answer fields that
+tell how much of a question it kept, which the front door must take off or out before any build uses it
+(`docs/plans/reuse-window.md`, section 4: `door/reuse.go`'s `reuseAsks` and `reuseTells`), and neither is the look for its words for a GPU that failed it
 (`strings - libggml-metal.*.dylib`: `command buffer %d failed with status` and `backend is in error state`), which the engine's
 job reads in its log (`docs/plans/give-way.md`, section 5) and no test with stand-ins can miss, nor a run of
 `scripts/give-way/gm6.sh 2048`, whose eighth conversation must be found again (1 token read; the same plan, GM6); the front door's program is its sources', built again with a

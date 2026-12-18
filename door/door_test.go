@@ -1,8 +1,9 @@
 package main
 
 // What the suite's tests of the program (tests/t17*.sh) would have to wait seconds for, or cannot reach as cheaply:
-// the limiter's refill with a clock of its own, the page's paths, a device's kind, the lookup's rewrites, the day a
-// model is told late in an evening, and which names of a Mac are shown. Run by
+// the limiter's refill with a clock of its own, the page's paths, a device's kind, the lookup's rewrites (total_bytes
+// taken off), the day a model is told late in an evening, and which names of a Mac are shown (reuse_test.go: the
+// cleaning of what tells of the engine's reuse). Run by
 // the release gate as `go test -C door ./...`.
 
 import (
@@ -89,7 +90,7 @@ func TestLookup(t *testing.T) {
 			t.Errorf("lookupBody took %s", bad)
 		}
 	}
-	out, err := ownAnswers([]byte(`[{"conversation_id":"dA.talk","is_done":false},{"conversation_id":"dB.talk"},`+
+	out, err := ownAnswers([]byte(`[{"conversation_id":"dA.talk","is_done":false,"total_bytes":4096},{"conversation_id":"dB.talk"},`+
 		`{"conversation_id":"X"},{"conversation_id":7}]`), "dA.")
 	if err != nil || string(out) != `[{"conversation_id":"talk","is_done":false}]` {
 		t.Fatalf("ownAnswers gave %s, %v", out, err)

@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# streams not cleaned
+s/^		out, ok := cleanLine(raw)$/		out, ok := raw, true/

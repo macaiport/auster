@@ -1,6 +1,27 @@
 # The engine's reuse, hidden from other accounts
 
-> **Status: planning only. check-it'd 2026-12-17 — build-ready-with-fixes (pass 2, the fold's read; its corrections
+> **🔧 As-built (2026-12-17): built, on the branch `worktree-agent-a2464a848ffcb7be4`; exit criteria 1 to 3 met there, 4 (the
+> server check against the real engine) waits for the release's update.** In the commit that carries this header. Tracked by
+> `SPEC.md`, item 2e. Deviations: **(1)** any failure of the front door's rewriting of an answer, the lookup's, `/props`'
+> and `/v1/models`' too, is logged as "an answer of the engine's was refused" and answered 502 without the look for
+> no-room, not only a cleaning's (one error type, `rewriteError`); **(2)** a stream's comment goes on as `:` alone, its
+> text dropped (the engine's ping is `:` alone), a carriage return inside a line ends the answer, `data: ` must be followed
+> at once by `{`, and a last line without its ending is judged and goes on without one; **(3)** a `from` that is not
+> digits is refused on `GET` alone, `DELETE` ignoring it; **(4)** T285 has two rows the plan did not: a whole answer that
+> is not JSON (502, logged as refused, no `no_room`; mutant T285o), and the stub engine's own answers checked to carry
+> the fields, so that the cleaning's rows are not vacuous; the stub engine gains `garble` for it, and `door-helpers.sh`
+> `DOOR_REUSE=1` for T172's run. **Measured:** the stub's chunk is 62 bytes without `reuse`, and 783 (the first, with
+> `__verbose` and `prompt_progress`) and 441 with it; a `b12359` chunk is about 250 bytes without `timings_per_token` and
+> about 507 with it (twice, not several times), so 4 MiB is about 16,800 chunks, some 16,000 tokens, before a replay from 0
+> is refused. On that refusal the engine's page (`tools/ui/src/lib/services/chat.service.ts`, near line 722) marks the
+> connection lost, says "Stream connection lost and could not be resumed", and stops; the text received stays on screen. Its
+> own `from` is always at the end of a line. `b12359`'s whole answer has no `prompt_progress`, a stream's first chunk has.
+> **Verify against:** `door/reuse.go`, `door/engine.go` (`chatBody`, `rewrite`, the error handler, `streamQuery`,
+> `ownAnswers`), `door/routes.go`, `common/auster` (`au_tells`, `au_server_check`, `au_unanswered`, `au_checked`),
+> `common/driver.sh` (`au_step13_check`, the programs' and the switch's checks), `tests/stub-engine.pl`,
+> `tests/stubs/curl` (`door_answer`), `tests/stubs/frontdoor`, `tests/t285-door-reuse.sh`, `tests/t286-check-reuse.sh`.
+
+> **Status: built (as-built above). check-it'd 2026-12-17 — build-ready-with-fixes (pass 2, the fold's read; its corrections
 > folded the same day; Review log).** Owner, 2026-12-17, asked whether the front door's fix comes before v0.2.0 or after it: "Before v0.2.0". It
 > is item 2e of the way to v0.2.0 (`SPEC.md`). The summaries plan (`summaries.md`, section 6, SU17) and the more-Macs plan
 > (`more-macs.md`, section 8) require it first; this plan is the fix itself, built on its own.

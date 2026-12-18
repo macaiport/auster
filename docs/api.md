@@ -141,7 +141,7 @@ listener's own (`https://<name>.local:<https port>`, or `http://127.0.0.1:<old p
 | `POST /v1/chat/completions` | yes | the OpenAI-style chat API of llama.cpp's server, streamed (`"stream": true`, server-sent events) or not; the body at most 16 MiB and judged before the engine sees it (below) |
 | `GET /v1/models` | yes | the engine's list, its model named by the recipe's public id, with `path` and `model_path` taken out |
 | `GET /props` | yes | the engine's, with `model_path` taken out wherever it is, and `modalities.video` set to `false` where the engine gives it; `modalities.vision` is the engine's own, `true` when the build serving has a vision part |
-| `GET /v1/stream?conv_id=<id>[&from=<n>]` | yes | a kept answer replayed (below) |
+| `GET /v1/stream?conv_id=<id>[&from=<n>]` | yes | a kept answer replayed (below); a `from` that is not 1 to 18 digits gets `400`, `invalid_request` |
 | `DELETE /v1/stream?conv_id=<id>` | yes | a kept answer stopped |
 | `POST /v1/streams/lookup` | yes | `{"conversation_ids": [<id>, ...]}`: the device's own kept answers among those ids; a body that does not parse gets `400`, `invalid_request` |
 | `GET` or `POST /tools` | yes | `403`, `{"error": {"message": "this feature is disabled", "type": "feature_disabled"}}`, as the engine answers with its tools off |
@@ -154,8 +154,8 @@ and never by prefix: among them `/completion`, `/infill`, `/tokenize`, `/detoken
 
 **What the engine never sees:** the front door takes `Cookie`, `Authorization`, `Origin`, `Proxy-Authorization`,
 `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` and `Referer` off every request it passes, and
-puts the engine's own key on. On `/props`, `/v1/models` and the lookup, whose answers it rewrites, it also takes off
-`Accept-Encoding`, so they come plain. The chat page comes gzipped, as the engine serves it.
+puts the engine's own key on. On a chat, `GET /v1/stream`, `/props`, `/v1/models` and the lookup, whose answers it
+rewrites, it also takes off `Accept-Encoding`, so they come plain. The chat page comes gzipped, as the engine serves it.
 
 **A chat request's body, judged whole** (`docs/plans/photos.md`, section 7). The front door reads the body of
 `POST /v1/chat/completions` whole, up to 16 MiB (16,777,216 bytes), before the engine sees any of it:
@@ -175,8 +175,24 @@ puts the engine's own key on. On `/props`, `/v1/models` and the lookup, whose an
   goes once, with its last value. It goes with a `Content-Length`, also when the request came chunked.
 - **The day is added.** When the first of `messages` is a system message, its text gets one more paragraph (a list of
   parts, one more text part): today's date as the Mac has it, that the model's knowledge stops in 2024 at the latest,
-  and that it says when an answer may have changed since. A request with no system message goes on without one, and
-  nothing else in a request is changed.
+  and that it says when an answer may have changed since. A request with no system message goes on without one.
+- **What steers the engine's memory is taken off** (`docs/plans/reuse-window.md`): `id_slot`, `cache_prompt`,
+  `n_cache_reuse`, `return_progress`, `verbose`, `response_fields` and `timings_per_token`, wherever they are in the
+  body's top level. The engine keeps the opening of recent questions and reuses it for the next one that starts the
+  same, whoever asked; a device can neither choose where its question lands nor ask how much was reused. Nothing else in
+  a request is changed.
+
+**What the engine kept is not told.** Every answer of `200` to a chat or to `GET /v1/stream` is cleaned before the device
+sees it: `cache_n`, `prompt_n`, `prompt_ms`, `prompt_per_token_ms`, `prompt_per_second`, `cached_tokens`,
+`prompt_progress`, `__verbose`, `tokens_cached` and `id_slot` are removed at any depth, a `prompt_tokens_details` left
+empty goes too, and `timings` keeps the writing speed alone (`predicted_*`, `draft_n`, `draft_n_accepted`), so that a
+field a later engine adds there never reaches a device. `usage.prompt_tokens` stays. A whole answer is cleaned as one
+JSON object; a streamed one line by line as it comes, each `data:` line one JSON object cleaned, `data: [DONE]` and blank
+lines passed as they are, and a comment (the engine's ping) passed as `:` alone. A line of any other kind (an `event:`
+line among them) or one over 4 MiB ends the answer, the connection cut, and so does a whole answer that is not one JSON
+value (`502`, `engine_unavailable`). Each object the front door writes again has its keys sorted, its numbers as the
+engine wrote them, and U+2028 and U+2029 escaped, which any JSON reader takes as the same text. An answer of another
+status is passed as the engine gave it.
 
 **The `model` in an answer** is `Assistant`, a name for people that may change, whatever `model` the request gave. The
 recipe's public id, which does not change, is in `GET /v1/models`.
@@ -190,7 +206,11 @@ answer running if the client leaves, so that it can be replayed with `GET /v1/st
 `DELETE /v1/stream?conv_id=<id>`. A client names its own ids and sees only those: the front door puts the device's own
 id and a `.` in front of each id it passes, and takes them off what the lookup answers, leaving out any answer that is
 not the device's. It sends exactly one `X-Conversation-Id`, whatever case or number the request carried, and rebuilds
-the stream's query from `conv_id` and `from` alone. A kept answer holds one of the engine's places until it ends or is
+the stream's query from `conv_id` alone. A replay's `from` counts the bytes the device received, which the front door
+cleaned: the engine is always asked from the start, and the front door leaves out the first `from` bytes of what it
+cleans, so that a device can pick up where it was cut off, inside a line too. The engine holds the last 4 MiB of an
+answer's own bytes, about 16,000 tokens; a kept answer longer than that is not replayed (the engine's `400`). The lookup
+has no `total_bytes`, which counted the engine's bytes and not the device's. A kept answer holds one of the engine's places until it ends or is
 deleted, so a client deletes the answers it no longer wants. The engine's own end-reasoning call (`POST
 /v1/chat/completions/control`) is refused, since it names a completion rather than a conversation.
 
@@ -211,7 +231,8 @@ them; a new engine comes with a release whose notes say what changed for a clien
 | 400 | `{"error": {"code": 400, "type": "invalid_request", "message": "The body is not one JSON object."}}` | a chat request whose body is not one JSON object (section 6) |
 | 400 | `{"error": {"code": 400, "type": "invalid_request", "message": "Only text and pictures sent inside the request are taken."}}` | a chat request with a part that is not text or a picture inside the request, or a `content` of another type (section 6) |
 | 400 | `{"error": {"code": 400, "type": "invalid_request", ...}}` | a lookup whose body does not parse |
-| 502 | `{"error": {"code": 502, "type": "engine_unavailable", "message": "The engine isn't answering. Try again soon."}}` | the engine is not answering |
+| 400 | `{"error": {"code": 400, "type": "invalid_request", "message": "from is not a number of bytes."}}` | a replay whose `from` is not 1 to 18 digits (section 6) |
+| 502 | `{"error": {"code": 502, "type": "engine_unavailable", "message": "The engine isn't answering. Try again soon."}}` | the engine is not answering, or gave an answer the front door could not clean or rewrite (section 6) |
 | 503 | `{"error": {"code": 503, "type": "no_room", "message": "Another program on the Mac, such as a game, is using the memory Auster needs. Auster comes back by itself, a few minutes after that program is closed."}}`, with the header `Auster-Reason: no_room` | the engine has stepped aside for another program, on any path that is passed to it, `/health` among them. The engine gives a `503` of its own from `/health` while it loads, without the header |
 | 421 | `Refused.` | a `Host` not the listener's |
 

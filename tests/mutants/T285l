@@ -1,0 +1,3 @@
+# file: door/engine.go
+# total_bytes kept
+/^		delete(entry, "total_bytes")$/d

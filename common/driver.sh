@@ -1270,7 +1270,7 @@ au_step13_check() { # the server check (B3 step 13), through the front door: pas
       exit 4 ;;
     *)
       au_unanswered
-      au_say "Its jobs stay loaded, so they keep trying; \`auster status\` says how their last starts went."
+      [ "$AU_CHECK" = tells ] || au_say "Its jobs stay loaded, so they keep trying; \`auster status\` says how their last starts went."
       au_say "No device is paired yet, and the install is not finished: $(au_again) to check again and finish, or remove it with: \"$AU_DATA/bin/auster\" remove"
       exit 4 ;;
   esac
@@ -2308,7 +2308,7 @@ au_update_programs() { # -> B3 step 6 after the yes (BD18, T94), once a run, bef
         au_say "The server was open to a request it should have refused, so Auster stopped it: $AU_CHECK_WHY. It stays stopped until \`auster rollback\` or \`auster start\`."
         au_programs_failed ;;
       *)
-        au_unanswered
+        au_unanswered "" rollback
         au_programs_failed ;;
     esac
   done
@@ -2386,7 +2386,7 @@ au_switch_check() { # RECIPE [DOOR-T0] -> the server check (B3 step 13) after a 
       au_say "Nothing switches back by itself: \`auster rollback\` goes back to what it served before and starts it, with no download."
       exit 4 ;;
     *)
-      au_unanswered "\`auster status\` says how the engine's last start went."
+      au_unanswered "\`auster status\` says how the engine's last start went." rollback
       if [ "$AU_CHECK" = no-room ]; then
         au_say "\`auster restart\` checks the server once that program is closed. If no other program is open, \`auster rollback\` goes back to what it served before, with no download."
       else au_say "Nothing switches back by itself: \`auster rollback\` goes back to what it served before, with no download."; fi

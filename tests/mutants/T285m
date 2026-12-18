@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# predicted_* removed too
+s/^	return strings.HasPrefix(k, "predicted_") || k == "draft_n"/	return k == "draft_n"/

@@ -10,6 +10,8 @@
 # Its one setting, STUB_ENGINE_DIR/door-behaviour (ok when absent):
 #   ok        answers as the front door would
 #   open      answers requests with no credential, or an unknown one, as a broken front door might
+#   tells     passes a chat's answer with what tells of the engine's reuse still in it, as an old or broken front
+#             door might (docs/plans/reuse-window.md, section 4)
 #   nolisten  starts and never registers: every request is refused
 #   exit:N    starts and exits N at once
 # And STUB_ENGINE_DIR/door-announced: what it records of the announcement (yes when absent; no, in-use or failed).
@@ -18,8 +20,8 @@
 #                      stopped (epoch and signal, at exit)
 #   doors/PORT         while it runs, one for its HTTPS port and one for its loopback port: pid, kind (https or
 #                      loopback), data (the data root), name, address (the HTTPS listener's), trust (the trust
-#                      listener's address and port, or none), engine (the engine's port), open (1 under `open`);
-#                      key=value a line. The stub curl reads it.
+#                      listener's address and port, or none), engine (the engine's port), open (1 under `open`),
+#                      tells (1 under `tells`); key=value a line. The stub curl reads it.
 #   pids/PID           its start folder, for tests/helpers.sh stub_cleanup
 . "$(dirname "$0")/../stub-lib.sh"
 E=${STUB_ENGINE_DIR:-}
@@ -63,7 +65,7 @@ stopped() { [ -f "$start/stopped" ] || echo "$(/bin/date +%s) $1" > "$start/stop
 behaviour=$(cat "$E/door-behaviour" 2> /dev/null || echo ok)
 case "$behaviour" in
   exit:*) stopped exit; exit "${behaviour#exit:}" ;;
-  ok|open|nolisten) ;;
+  ok|open|tells|nolisten) ;;
   *) stopped untold; stub_untold "door behaviour $behaviour is not understood" ;;
 esac
 # What the program reads at its start, as it reads it (door/main.go)
@@ -99,9 +101,10 @@ if [ "$behaviour" != nolisten ]; then
     if [ -n "$old" ] && stub_alive "$old"; then stopped exit; rm -f "$E/pids/$$"; die "cannot listen at port $p: address already in use"; fi
   done
   o=0; [ "$behaviour" = open ] && o=1
+  t=0; [ "$behaviour" = tells ] && t=1
   for p in "$hp:https" "$lp:loopback"; do
-    printf 'pid=%s\nkind=%s\ndata=%s\nname=%s\naddress=%s\ntrust=%s\nengine=%s\nopen=%s\n' "$$" "${p#*:}" "$data" "$name" \
-      "${https%:*}" "$trust" "${engine##*:}" "$o" > "$E/doors/.new-${p%%:*}"
+    printf 'pid=%s\nkind=%s\ndata=%s\nname=%s\naddress=%s\ntrust=%s\nengine=%s\nopen=%s\ntells=%s\n' "$$" "${p#*:}" "$data" \
+      "$name" "${https%:*}" "$trust" "${engine##*:}" "$o" "$t" > "$E/doors/.new-${p%%:*}"
     mv "$E/doors/.new-${p%%:*}" "$E/doors/${p%%:*}"
   done
   tp=-; [ "$trust" = none ] || tp=${trust##*:}

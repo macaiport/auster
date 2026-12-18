@@ -1,0 +1,3 @@
+# file: door/reuse.go
+# /v1/stream left alone
+s/^	return p == "\/v1\/chat\/completions" \&\& m == http.MethodPost || p == "\/v1\/stream" \&\& m == http.MethodGet$/	return p == "\/v1\/chat\/completions" \&\& m == http.MethodPost/

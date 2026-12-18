@@ -1,0 +1,4 @@
+# file: common/auster
+# the look after what a pass does
+/^  if \[ "$tells" = 1 \]; then AU_CHECK=tells/{h;d;}
+/^  \[ "$AU_SV_SPEED" = 0 \] \&\& au_serving_speed "$r" "$AU_CHECK_SPEED"$/G

@@ -57,13 +57,15 @@ engine_set() { # SELECTOR SETTING VALUE -> one line in the stub engine's config
 }
 
 door_set() { # BEHAVIOUR -> the stub front door's setting, STUB_ENGINE_DIR/door-behaviour (tests/stubs/frontdoor), which a
-  # door reads at its start; ok and open are also put on each door already running, so that a test need not restart it
-  local f o=0
+  # door reads at its start; ok, open and tells are also put on each door already running, so that a test need not
+  # restart it
+  local f o=0 t=0
   echo "$1" > "$STUB_ENGINE_DIR/door-behaviour"
   [ "$1" = open ] && o=1
-  case "$1" in ok|open)
+  [ "$1" = tells ] && t=1
+  case "$1" in ok|open|tells)
     for f in "$STUB_ENGINE_DIR"/doors/[0-9]*; do
-      [ -f "$f" ] && sed "s/^open=.*/open=$o/" "$f" > "$f.new" && mv "$f.new" "$f"
+      [ -f "$f" ] && sed -e "s/^open=.*/open=$o/" -e "s/^tells=.*/tells=$t/" "$f" > "$f.new" && mv "$f.new" "$f"
     done ;;
   esac
   return 0
