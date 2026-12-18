@@ -1,7 +1,7 @@
 # The engine's reuse, hidden from other accounts
 
-> **Status: planning only. check-it'd 2026-12-17 — needs-rework (pass 1), reworked the same day; the fold is read again
-> before anything is built (Review log).** Owner, 2026-12-17, asked whether the front door's fix comes before v0.2.0 or after it: "Before v0.2.0". It
+> **Status: planning only. check-it'd 2026-12-17 — build-ready-with-fixes (pass 2, the fold's read; its corrections
+> folded the same day; Review log).** Owner, 2026-12-17, asked whether the front door's fix comes before v0.2.0 or after it: "Before v0.2.0". It
 > is item 2e of the way to v0.2.0 (`SPEC.md`). The summaries plan (`summaries.md`, section 6, SU17) and the more-Macs plan
 > (`more-macs.md`, section 8) require it first; this plan is the fix itself, built on its own.
 
@@ -31,8 +31,9 @@ All paths below are in llama.cpp's `tools/server/`, at tag `b12359` (the engine 
 | `response_fields` | 80 | picks the answer's fields, and moves nested ones to the top (`generation_settings/n_predict` becomes `n_predict`) |
 | `id_slot` | `server-context.cpp:5406` | the slot the request runs in |
 
-`t_max_prompt_ms` is not read at `b12359` (its line, 74, is commented out). `timings_per_token` (22) only puts `timings` on
-every chunk, and stays.
+`t_max_prompt_ms` is not read at `b12359` (its line, 74, is commented out). `timings_per_token` (22) puts `timings` on every
+chunk, which then carry nothing but the writing speed once cleaned; it goes too (section 3, step 1), since each chunk's
+`timings` makes an answer's raw bytes several times longer, and the engine keeps only 4 MiB of them for a replay.
 
 **An answer carries** (`server-common.cpp:145` to `161`; `server-task.cpp`):
 
@@ -69,9 +70,9 @@ not read `total_bytes`, and neither does anything of Auster's.
 ## 3. The fix, in the front door
 
 1. **The request.** `chatBody` (`door/engine.go:249`) removes the top-level keys `id_slot`, `cache_prompt`,
-   `n_cache_reuse`, `return_progress`, `verbose` and `response_fields` before the date line is added, and passes the rest
+   `n_cache_reuse`, `return_progress`, `verbose`, `response_fields` and `timings_per_token` before the date line is added, and passes the rest
    as now; its signature does not change (callers `door/routes.go:258`, `door/door_test.go:102`). The engine then takes its
-   own defaults: reuse on, as today; no progress events; no `__verbose`; a slot it picks.
+   own defaults: reuse on, as today; no progress events; no `__verbose`; a slot it picks; `timings` on the last chunk only.
 2. **The answers** to `POST /v1/chat/completions` and `GET /v1/stream` (a kept answer replayed, `door/routes.go:268`; not
    its DELETE), when their status is 200, are cleaned (`door/reuse.go`, a file of its own, called from `e.rewrite` after
    the page files' early return). Every JSON object in them loses the keys `cache_n`, `prompt_n`, `prompt_ms`,
@@ -96,9 +97,17 @@ not read `total_bytes`, and neither does anything of Auster's.
      to the engine: the door always asks the engine from 0, cleans the stream as above, and leaves out the first `from`
      bytes of its own cleaned output, so that a device's count of the bytes it received stays true. Cleaning is a
      function of each line alone and gives the same bytes each time (Go's encoder sorts keys, and numbers are kept as
-     written, `json.Number`), so a live answer and its replay agree byte for byte. An answer whose opening the engine has
-     dropped from its ring comes back as the engine's 400, and the device starts again. A `from` that is not a whole
-     number is refused with 400.
+     written, `json.Number`), so a live answer and its replay agree byte for byte (the engine writes each to both, pings
+     included, `server-stream.cpp:651` to `668`). The device's `from` is carried to `e.rewrite` in `reqInfo`
+     (`door/engine.go:369`), since the query sent on no longer has it. A `from` that is present and not digits alone (at
+     most 18) is refused by the door with 400, `invalid_request`, as its other refusals are (`apiError`); absent or empty
+     is 0, as at the engine. A count taken from the old front door's bytes never meets a kept answer: the update that
+     changes the door restarts the engine with it (`common/auster:1138` to `1151`), and kept answers do not outlive the
+     engine. **The cost:** the engine keeps the last 4 MiB of an answer (`server-stream.cpp:18`), so once an answer's raw
+     bytes pass that, the engine refuses a replay from 0 (its 400, `:467` to `477`, passed as it is), and that answer can
+     no longer be resumed, where today it could from the device's own count. Without `timings_per_token` a chunk is a few
+     hundred bytes, so that is an answer of many thousands of words; the builder measures the stub's and the engine's chunk
+     sizes, and reads what the page does on that 400, before it is built.
    - **The lookup** (`/v1/streams/lookup`, `ownAnswers`, `door/engine.go:487`) loses `total_bytes` for a device.
    - `Accept-Encoding` is taken off the chat and `GET /v1/stream` requests, as for `/props` (`door/routes.go:246`), so that
      the answers come uncompressed; a compressed one is refused as today (`door/engine.go:359`).
@@ -122,8 +131,11 @@ comment lists five outcomes. All six callers take it as they take a check not an
 for start and restart) and `common/driver.sh` at 1264 (install), 2197 (an update's test of a build), 2301 (programs), 2381
 (`au_switch_check`, which ends with exit 4 naming `auster rollback`, nothing switched back) and 2432 (`au_update_check`).
 The words: "The server answered, but its answer still says how much of the question the engine had kept, which one
-person's devices must not see of another's. The front door running is not the one this Auster carries." Then each caller's
-own next step, as for a check not answered.
+person's devices must not see of another's. The front door did not take that out." `au_unanswered` leaves the caller's
+sentence out for `tells`, as it does for no-room, and `au_checked` (`common/auster:1187`) leaves out its `auster status`
+line the same way, since the start went well. At install (`common/driver.sh:1273`) the line "Its jobs stay loaded, so they
+keep trying" is not said for `tells`; the line naming removal stays. Where a caller names `auster rollback` (2311, through
+`au_programs_failed`, and 2390), that is the next step; elsewhere the words end with: "Please report this: `auster report`."
 
 **What it catches** is a front door that does not clean: an old or broken one. It looks for the same names the door
 removes, so it cannot see a field a later engine adds under a new name; inside `timings` the door's allow-list does. The
@@ -140,9 +152,12 @@ added to `docs/release.md`'s gate paragraph (around line 258), beside the compar
   first) is to say: "Each person's conversations are their own. Auster keeps one person's devices from seeing what the
   Mac's engine holds from another person's questions. One faint hint is left: an answer can start a moment sooner when
   someone asked something with the same opening just before."
-- **`docs/api.md`, section 6** (the judged body, line 160): the six keys taken off; the answers' fields removed and
-  `timings`' allow-list; that `from` counts the bytes the device received; that the lookup has no `total_bytes`; that
-  re-encoded objects have their keys sorted.
+- **`docs/api.md`, section 6** (the judged body, line 160): the seven keys taken off; the answers' fields removed and
+  `timings`' allow-list; that `from` counts the bytes the device received, and a kept answer past 4 MiB of the engine's
+  bytes is not replayed; that the lookup has no `total_bytes`; that re-encoded objects have their keys sorted. And the two
+  sentences the build makes false: line 193 (the stream's query rebuilt from `conv_id` and `from`; now `conv_id` alone) and
+  line 157 (`Accept-Encoding` taken off `/props`, `/v1/models` and the lookup; now chat and `GET /v1/stream` too). The
+  comment on `streamQuery` (`door/engine.go:208`) likewise.
 - **`CHANGELOG`**, at the release: the fix, in one bold sentence.
 
 ## 6. Tests
@@ -152,24 +167,28 @@ added to `docs/release.md`'s gate paragraph (around line 258), beside the compar
 (which today has no `timings`) and on a replayed one the fields of section 2 as `b12359` writes them, `predicted_per_second`
 among them, and an unknown key inside `timings`; to send a ping, exactly `:` and a blank line, between chunks; to end its
 replay with `data: [DONE]`; to honour `from` as the engine does, by bytes; and to send, when other files ask, a `data:` line
-in two writes 100 ms apart, an `event:` line, a `data: {"error":…}` line, and a 400 or 404 answer. Without `reuse` it answers
+in two writes 100 ms apart, an `event:` line, a `data: {"error":…}` line, and a 400 and a 404 answer whose bodies each carry
+`id_slot` and keys out of order, so that cleaning one would change its bytes. Without `reuse` it answers
 as today, so that no other test changes.
 
 **The stand-in front door** (`tests/stubs/curl`, `door_answer`) cleans the same keys as the real one, so that the install's
 fixtures stay true of a released Auster with `tests/stubs/llama-server`'s answer (which carries `prompt_n` today, line 175);
-a setting in its registration (`$STUB_ENGINE_DIR/doors/<port>`) makes it pass an answer uncleaned, for T286.
+a behaviour of the stand-in front door, given as `open` is (`tests/stubs/frontdoor`) and written by it into its
+registration (`$STUB_ENGINE_DIR/doors/<port>`, a line `tells=1`) at each start, makes `door_answer` pass an answer
+uncleaned, for T286; so it holds across the restarts that `auster start` and a programs change make. The stand-in cleans its
+own engine's one answer shape (`tests/stubs/llama-server:175`) with `sed`, since the tests' PATH has no `jq`.
 
 **T285, the front door** (against the stub engine that listens, with a paired device, as T263 does):
 
 | What | Outcome | Mutant |
 |---|---|---|
-| The request | A body with the six keys, `timings_per_token`, `temperature`, `stream` and messages reaches the stub without the six and with the rest, the date line and the prefixed `X-Conversation-Id` as before, and no `Accept-Encoding` | T285a: one of the six kept |
+| The request | A body with the seven keys, `temperature`, `stream` and messages reaches the stub without the seven and with the rest, the date line and the prefixed `X-Conversation-Id` as before, and no `Accept-Encoding` | T285a: one of the seven kept |
 | A whole answer | Reaches the device with none of the ten keys at any depth, no unknown key in `timings`, no empty `prompt_tokens_details`; `timings.predicted_per_second`, `usage.prompt_tokens` and the text as the stub sent them | T285b: whole answers not cleaned; T285c: only the top level cleaned; T285d: `timings` cleaned by name only |
 | A streamed answer | Every `data:` line parses and has none of the ten; the words in order; `[DONE]` and the pings unchanged; the writing speed where the stub put it; a `data: {"error":…}` line arrives cleaned | T285e: streams not cleaned |
 | A line in two writes | Arrives as one cleaned line | T285f: cleaning per read, not per line |
 | A line the door does not know | An `event:` line ends the answer, and nothing after it arrives | T285g: the line passed on |
 | It still streams | With the stub's three chunks 4 s apart (T172's way), the device has `word1` within 3 s | T285h: the stream read whole before it is passed |
-| A replayed answer | With a kept answer running (T173's way), `GET /v1/stream` is cleaned as a streamed one; with `from` at several offsets, one of them inside a line of the stub's raw bytes, it gives exactly the cleaned stream's bytes from that offset, and none of the ten keys anywhere; a `from` that is not a number is refused with 400 | T285i: `/v1/stream` left alone; T285j: `from` passed to the engine |
+| A replayed answer | With a kept answer running (T173's way), `GET /v1/stream` is cleaned as a streamed one; with `from` at several offsets, one of them inside a line of the stub's raw bytes, it gives exactly the cleaned stream's bytes from that offset, and none of the ten keys anywhere; a `from` of `-1`, `12abc` or 19 digits is refused with 400, and an empty one is 0 | T285i: `/v1/stream` left alone; T285j: `from` passed to the engine; T285n: `from` counted in the engine's raw bytes, not the door's cleaned ones |
 | Text | Content with an emoji, `<`, `&` and U+2028, streamed and whole, equal once parsed | |
 | Other statuses | The stub's 400 and 404 arrive byte for byte | T285k: errors cleaned too |
 | The lookup | Has no `total_bytes` | T285l: `total_bytes` kept |
@@ -178,7 +197,7 @@ a setting in its registration (`$STUB_ENGINE_DIR/doors/<port>`) makes it pass an
 **T286, the server check (RW3)**, with the install's stand-ins: with the stand-in door passing an answer uncleaned,
 `au_server_check` ends at once as `tells`, the open checks still run, no speed is written and `jobs/previous` stays; an
 update's switch ends with exit 4, naming `auster rollback`, with RW3's words; `auster start`'s check (`au_checked`) says
-the same words. With the stand-in door cleaning, as every other fixture, all is as today. Mutants: T286a (the check not
+the same words without its `auster status` line; the install's words for `tells` do not say the jobs keep trying. With the stand-in door cleaning, as every other fixture, all is as today. Mutants: T286a (the check not
 looking), T286b (the look after what a pass does), T286c (`au_unanswered`'s old words for it).
 
 The suite's other door tests stay green: revocation mid-stream (T172), kept answers (T173), the guard on message parts
@@ -208,7 +227,7 @@ check does not look. No record changes shape, and nothing a household has is tou
 | RW2 | Fields removed at known places, or by name anywhere | By name anywhere, since `response_fields` and `__verbose` move them; inside `timings`, an allow-list |
 | RW3 | The server check failing when an answer still tells of reuse | Yes, as its own outcome taken as a check not answered (the engine is not stopped, since nothing is open to the network): it is the one check on the real engine, and it catches a front door that does not clean |
 | RW4 | The time to the first word | Left, and the guide is to say so; hiding it slows every answer |
-| RW5 | A replayed answer's `from` | Counted in the front door's cleaned bytes, the engine always asked from 0: anything else either leaks a line half read or breaks the page's resume |
+| RW5 | A replayed answer's `from` | Counted in the front door's cleaned bytes, the engine always asked from 0: anything else either leaks a line half read or breaks the page's resume; an answer past the engine's 4 MiB cannot be resumed |
 
 ## Review corrections (triple-check 2026-12-17)
 
@@ -227,6 +246,11 @@ door). Folded:
 - **The lookup's `total_bytes`**, a raw length that differs by a digit with reuse, is taken off; nothing reads it.
 - **The tests**: T172 is revocation (T254 is the guard on parts); "it still streams" measured T172's way, not by a race;
   rows for a split line, an unknown line, text, other statuses, the lookup, the replay's offsets, and T286 for RW3 apart.
+- **The fold's read (pass 2):** build-ready with fixes, every new citation of the engine and the page right. RW5 takes
+  resume away from an answer past the engine's 4 MiB, now said as its cost, and `timings_per_token` goes so that this is
+  far off; RW3's words at the callers made honest for an answer that came; the stand-in's `tells` a behaviour it writes at
+  each start, since `auster start` restarts it; the error bodies made so that cleaning them shows; `from` exact; T285n for
+  the offset's arithmetic; `docs/api.md`'s two sentences the build makes false.
 - **Smaller:** neither half alone closes it (the reader): without the request's keys a device steers the slot and probes
   with `cache_prompt`, and without the answers' cleaning `timings` and `usage` come by default.
 
@@ -236,6 +260,7 @@ door). Folded:
 |---|---|---|---|---|---|---|
 | 2026-12-17 | Draft | | | Opus 5.5 | `50f0bf5`, llama.cpp `b12359` | Not yet checked |
 | 2026-12-17 | 1 | Security, correctness and test plan; a builder | Two agents; the builder built and ran it in a scratch copy | Fable 5.2 and Opus 5.5; folded by Opus 5.5 | `ccc1565`, llama.cpp `b12359` | Needs rework (the reader), build-ready with fixes (the builder); folded |
+| 2026-12-17 | 2, the fold's read | The fold against the door, `common/`, the stand-ins and the engine | One agent, read only | Fable 5.2; folded by Opus 5.5 | `23e3c48`, llama.cpp `b12359` | Build-ready with fixes; folded |
 
 Key paths: `door/engine.go`, `door/routes.go`, `common/auster` (`au_rate`, `au_server_check`, `au_unanswered`),
 `common/driver.sh`, `tests/stub-engine.pl`, `tests/stubs/curl`, `docs/api.md`, `docs/release.md`.
