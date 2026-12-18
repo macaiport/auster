@@ -135,8 +135,8 @@ start_record() { # CODE ADDRESS -> builds/<recipe>/start (B4 step 6), by rename
   printf 'auster-record 1\ncode\t%s\naddress\t%s\nboot\t%s\ntime\t%s\n' "$1" "$2" "${BOOT:--}" "$(date +%s)" > "$t" && mv -f "$t" "$B/start"
 }
 fault() { # CODE SENTENCE -> `start` says CODE; the job waits 60 s, then exits (B4, T76)
-  start_record "$1" -
   say "$1: $2 It waits $FAULT_SECS s, then exits, and launchd starts it again."
+  start_record "$1" -
   sleep "$FAULT_SECS"
   exit 1
 }
