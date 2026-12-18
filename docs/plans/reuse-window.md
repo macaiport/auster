@@ -138,7 +138,7 @@ nothing a household has is touched.
 | RW1 | The page's percentage while a long prompt is read | Given up: the count of progress events alone tells how much was reused, and the figures under an answer are hidden already |
 | RW2 | Fields removed at known places, or by name anywhere | By name anywhere, since `response_fields` and `__verbose` move them |
 | RW3 | The update's server check failing when an answer still tells of reuse | Yes, as a check not answered (exit 4, rollback named; the engine is not stopped, since nothing is open to the network): it is the one check on the real engine, and it catches an engine whose answers changed shape |
-| RW4 | The time to the first word | Left, and said in the guide; hiding it slows every answer |
+| RW4 | The time to the first word | Left, and the guide is to say so; hiding it slows every answer |
 
 ## Review log
 
