@@ -1,7 +1,7 @@
 # The engine's reuse, hidden from other accounts
 
-> **🔧 As-built (2026-12-17): built, on the branch `worktree-agent-a2464a848ffcb7be4`; exit criteria 1 to 3 met there, 4
-> (the server check against the real engine) waits for the release's update.** Commit `24a7c76`; four older mutants
+> **🔧 As-built (2026-12-17): built, on `main`; exit criteria 1 to 3 met, 4 (the server check against the real engine)
+> waits for the release's update.** Commit `24a7c76`; four older mutants
 > brought up to the lines it changed in `d0774f3`. Tracked by `SPEC.md`, item 2e. Deviations: **(1)** any failure of the
 > front door's rewriting of an answer, the lookup's, `/props`' and `/v1/models`' too, is logged as "an answer of the
 > engine's was refused" and answered 502 without the look for no-room, not only a cleaning's (one error type,
