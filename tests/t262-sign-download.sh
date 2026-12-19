@@ -33,16 +33,16 @@ K="$HOME/Library/Developer/Auster/download"
 KIND='Developer ID Application' TEAM=$(printf 'ABCDE%s' 12345)
 export AUSTER_SIGN_IDENTITY="$KIND: Example Signer ($TEAM)" AUSTER_NOTARY_PROFILE=stand-in-profile
 export AUSTER_GO_HOME="$W/go" AUSTER_NOTARY_EVERY=0 AUSTER_NOTARY_ASKS=4
-mkdir -p "$W/go/go1.27.4/bin"
-cat > "$W/go/go1.27.4/bin/go" <<'EOF'
+mkdir -p "$W/go/go1.27.5/bin"
+cat > "$W/go/go1.27.5/bin/go" <<'EOF'
 #!/bin/bash
 out= prev=
-[ "$1 $2" = "env GOVERSION" ] && { echo go1.27.4; exit 0; }
+[ "$1 $2" = "env GOVERSION" ] && { echo go1.27.5; exit 0; }
 [ "$1" = build ] || exit 2
 for a in "$@"; do [ "$prev" = -o ] && out=$a; prev=$a; done
 echo 'launcher, a stand-in' > "$out"
 EOF
-chmod 755 "$W/go/go1.27.4/bin/go"
+chmod 755 "$W/go/go1.27.5/bin/go"
 
 S="$W/repo" O="$W/origin.git"
 git init -q --bare "$O"; git init -q -b main "$S"

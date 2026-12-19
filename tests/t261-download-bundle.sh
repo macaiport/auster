@@ -44,11 +44,11 @@ else bad "  ...not of its form"; fi
 
 # --- tools/build-download, with a Go stand-in
 export AUSTER_GO_HOME="$W/go"
-mkdir -p "$W/go/go1.27.4/bin"
-cat > "$W/go/go1.27.4/bin/go" <<'EOF'
+mkdir -p "$W/go/go1.27.5/bin"
+cat > "$W/go/go1.27.5/bin/go" <<'EOF'
 #!/bin/bash
 case "$1" in
-  env) [ "$2" = GOVERSION ] && echo go1.27.4; exit 0 ;;
+  env) [ "$2" = GOVERSION ] && echo go1.27.5; exit 0 ;;
   build) ;;
   *) exit 2 ;;
 esac
@@ -61,7 +61,7 @@ done
 printf 'args %s\nenv CGO_ENABLED=%s GOOS=%s GOARCH=%s GOTOOLCHAIN=%s\n' "$*" "$CGO_ENABLED" "$GOOS" "$GOARCH" "$GOTOOLCHAIN" > "${0%/*}/../../asked"
 { echo 'launcher, a stand-in'; [ "$trim" = 1 ] || printf 'sources %s/main.go\n' "$dir"; } > "$out"
 EOF
-chmod 755 "$W/go/go1.27.4/bin/go"
+chmod 755 "$W/go/go1.27.5/bin/go"
 B="$W/out"
 "$ROOT/tools/build-download" "$B" > "$W/build.out" 2>&1
 same "$?" 0 "tools/build-download OUT, OUT missing: exit 0"

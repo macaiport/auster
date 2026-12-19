@@ -119,11 +119,12 @@ plan's older nevers are weighed against this when the plan is next checked.
   page unpacked, and the browsers' stores), and so do the photos plan's (`store/mmproj-F16-Magistral-Small-2509.gguf`, order 2's
   vision part, from 2026-12-12, the owner's yes; order 1's was removed 2026-12-14 at step 7), and so does the give-way plan (`runs/give-way/`, from 2026-12-15: a recorder of the Mac's GPU memory, numbers alone). Remove it when phases 2 and 3 and the history, photos and give-way plans no longer measure by hand.
 - **`~/Library/Developer/Auster/go/`**, Go on the development Mac (since 2026-12-04, the owner's yes): the
-  toolchain in `go1.27.4/` (from go.dev, its sha256 checked), with `path/` and `cache/` beside it. Needed to
+  toolchain in `go1.27.5/` (from go.dev, its sha256 checked; 1.27.4 until 2026-12-19, when the release gate asked for the line's
+  security release and the owner said yes to the download), with `path/` and `cache/` beside it. Needed to
   build the front door (`docs/plans/front-door.md`, section 13a); households never get it. Outside the repo
   because it is a 68 MB download of someone else's tools. Run it as `GOTOOLCHAIN=local
   GOPATH=~/Library/Developer/Auster/go/path GOCACHE=~/Library/Developer/Auster/go/cache
-  ~/Library/Developer/Auster/go/go1.27.4/bin/go`, so it fetches no other toolchain and never makes `~/go`. It
+  ~/Library/Developer/Auster/go/go1.27.5/bin/go`, so it fetches no other toolchain and never makes `~/go`. It
   is not on the PATH, and removing it is deleting the folder.
 - **`~/Library/Developer/Auster/phase-4/`**, the front door's measurements by hand (since 2026-12-04;
   `docs/plans/front-door.md`, section 4): test authorities and certificates, the prototype's and the test front

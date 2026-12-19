@@ -58,7 +58,7 @@ start)
   say() { echo "$*" | tee -a "$RUN/summary.txt"; }
   "$HERE/test-authority.sh" "$RUN" "$NAME" > /dev/null || exit 1
   (umask 077; openssl rand -hex 24 > "$RUN/key")
-  CGO_ENABLED=0 GOTOOLCHAIN=local GOPATH="$G/path" GOCACHE="$G/cache" "$G/go1.27.4/bin/go" build -C "$HERE/proto" \
+  CGO_ENABLED=0 GOTOOLCHAIN=local GOPATH="$G/path" GOCACHE="$G/cache" "$G/go1.27.5/bin/go" build -C "$HERE/proto" \
     -trimpath -buildvcs=false -ldflags='-s -w' -o "$RUN/frontdoor" . || exit 1
   plist "$ELABEL" "$RUN/engine.log" "$BIN" -m "$2" -c 4096 -np 1 --device none -ngl 0 --host 127.0.0.1 \
     --port "$EPORT" --api-key-file "$RUN/key" --offline > "$RUN/engine.plist"
@@ -69,7 +69,7 @@ start)
   ready "http://127.0.0.1:$EPORT/health" || exit 1
   launchctl bootstrap "$D" "$RUN/proto.plist" || exit 1
   ready "http://127.0.0.1:$HPORT/health" || exit 1
-  say "M6, $(date +%Y-%m-%d), the prototype built with $("$G/go1.27.4/bin/go" version | cut -d' ' -f3), in front of" \
+  say "M6, $(date +%Y-%m-%d), the prototype built with $("$G/go1.27.5/bin/go" version | cut -d' ' -f3), in front of" \
     "llama-server b12359 on the CPU"
   say "1. $(codesign -dv "$RUN/frontdoor" 2>&1 | grep -E '^(Signature|CodeDirectory)' | tr '\n' ' ')" \
     "quarantine: $(xattr -p com.apple.quarantine "$RUN/frontdoor" 2>/dev/null || echo none)"

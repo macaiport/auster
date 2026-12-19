@@ -14,7 +14,7 @@
 set -u
 export LC_ALL=C
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
-GO_VERSION=go1.27.4
+GO_VERSION=go1.27.5
 GO_HOME=${AUSTER_GO_HOME:-$HOME/Library/Developer/Auster/go}
 GO="$GO_HOME/$GO_VERSION/bin/go"
 

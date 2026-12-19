@@ -47,8 +47,8 @@ S="$W/repo" O="$W/origin.git" FX="$W/fx"
 # $W/go/version is the version it reports, and $W/go/vet-fails-<folder> or test-fails-<folder> make vet or test fail in
 # that folder (door, or download/launcher, as launcher).
 export AUSTER_GO_HOME="$W/go"
-mkdir -p "$W/go/go1.27.4/bin"; printf 'go1.27.4\n' > "$W/go/version"
-cat > "$W/go/go1.27.4/bin/go" <<EOF
+mkdir -p "$W/go/go1.27.5/bin"; printf 'go1.27.5\n' > "$W/go/version"
+cat > "$W/go/go1.27.5/bin/go" <<EOF
 #!/bin/bash
 G="$W/go" dir= out= flags=
 case "\$1" in
@@ -66,7 +66,7 @@ printf 'frontdoor, a stand-in\nsources %s\nflags %s\ntarget %s %s %s\n' \
   "\$(cd "\$dir" && find . -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-64)" "\$flags" \
   "\$CGO_ENABLED" "\$GOOS" "\$GOARCH" > "\$out"
 EOF
-chmod 755 "$W/go/go1.27.4/bin/go"
+chmod 755 "$W/go/go1.27.5/bin/go"
 g() { git -C "$S" "$@"; }
 gate() { # ARG... -> the gate, shown the image $IMG: its exit code in RC and its output in G, its own folder there as W/;
   # whatever it says, the image is unmounted after
@@ -111,14 +111,14 @@ godl() { # VERSION... -> go.dev's list of releases, in its form, naming those ve
   } > "$FX/godl.json"
 }
 GODL='https://go.dev/dl/?mode=json'
-routes() { # the publishers as the registry names them, and go.dev naming go1.27.4 as its line's latest
+routes() { # the publishers as the registry names them, and go.dev naming go1.27.5 as its line's latest
   route_drop "$URL_A"; route_drop "$URL_B"; route_drop "$ENGINE_URL"; route_drop "$ENGINE_CDN"; route_drop "$GODL"
   curl_route HEAD "$URL_A" 302 - "Location: https://cdn.example.test/a" "x-linked-size: 3400" "x-linked-etag: \"$SA\""
   curl_route HEAD "$URL_B" 302 - "Location: https://cdn.example.test/b" "x-linked-size: 2040" "x-linked-etag: \"$SB\""
   route_drop "$URL_V"; curl_route HEAD "$URL_V" 302 - "Location: https://cdn.example.test/v" "x-linked-size: 1050" "x-linked-etag: \"$SV\""
   curl_route GET "$ENGINE_URL" 302 - "Location: $ENGINE_CDN"
   curl_route GET "$ENGINE_CDN" 200 "$FX/engine.tar.gz"
-  godl go1.27.4 go1.26.11; curl_route GET "$GODL" 200 "$FX/godl.json"
+  godl go1.27.5 go1.26.11; curl_route GET "$GODL" 200 "$FX/godl.json"
 }
 routes
 
@@ -297,26 +297,26 @@ gate v0.1.0 --first-release; gives "0:$PASS v0.1.0 names $BASE, and release may 
 gate v0.1.0 --first-release; gives "1:door/: go vet does not pass (door/main.go:1:1: a finding of the stand-in vet)" "go vet failing: fails"
 rm "$W/go/vet-fails-door"; : > "$W/go/test-fails-door"
 gate v0.1.0 --first-release; gives "1:door/: go test does not pass (--- FAIL: TestStandIn)" "go test failing: fails"
-rm "$W/go/test-fails-door"; printf 'go1.27.3\n' > "$W/go/version"
+rm "$W/go/test-fails-door"; printf 'go1.27.4\n' > "$W/go/version"
 gate v0.1.0 --first-release
-gives "1:common/frontdoor: it could not be built again (build-frontdoor: $W/go/go1.27.4/bin/go is go1.27.3, not go1.27.4)
-download/launcher/: go vet and go test were not run (build-frontdoor: $W/go/go1.27.4/bin/go is go1.27.3, not go1.27.4)" \
+gives "1:common/frontdoor: it could not be built again (build-frontdoor: $W/go/go1.27.5/bin/go is go1.27.4, not go1.27.5)
+download/launcher/: go vet and go test were not run (build-frontdoor: $W/go/go1.27.5/bin/go is go1.27.4, not go1.27.5)" \
   "a Go other than the one tools/build-frontdoor names: refused"
-printf 'go1.27.4\n' > "$W/go/version"
+printf 'go1.27.5\n' > "$W/go/version"
 AUSTER_GO_HOME="$W/no-go" gate v0.1.0 --first-release
-gives "1:common/frontdoor: it could not be built again (build-frontdoor: no Go at $W/no-go/go1.27.4/bin/go)
-download/launcher/: go vet and go test were not run (build-frontdoor: no Go at $W/no-go/go1.27.4/bin/go)" "no Go at all: fails"
-route_drop "$GODL"; godl go1.27.5 go1.26.12; curl_route GET "$GODL" 200 "$FX/godl.json"
+gives "1:common/frontdoor: it could not be built again (build-frontdoor: no Go at $W/no-go/go1.27.5/bin/go)
+download/launcher/: go vet and go test were not run (build-frontdoor: no Go at $W/no-go/go1.27.5/bin/go)" "no Go at all: fails"
+route_drop "$GODL"; godl go1.27.6 go1.26.12; curl_route GET "$GODL" 200 "$FX/godl.json"
 gate v0.1.0 --first-release
-gives "1:tools/build-frontdoor names go1.27.4, but the latest release of go1.27 is go1.27.5 (go.dev): build with it, and commit the binary it gives" \
+gives "1:tools/build-frontdoor names go1.27.5, but the latest release of go1.27 is go1.27.6 (go.dev): build with it, and commit the binary it gives" \
   "an old toolchain, its line's security release out: fails"
 route_drop "$GODL"; godl go1.29.0 go1.28.3; curl_route GET "$GODL" 200 "$FX/godl.json"
 gate v0.1.0 --first-release
-gives "1:go.dev lists no release of go1.27, so it is given no security releases: tools/build-frontdoor's go1.27.4 must move to a line it lists" \
+gives "1:go.dev lists no release of go1.27, so it is given no security releases: tools/build-frontdoor's go1.27.5 must move to a line it lists" \
   "a line go.dev no longer lists: fails"
 route_drop "$GODL"; curl_route GET "$GODL" 503 -
 gate v0.1.0 --first-release
-gives "1:go.dev's list of Go releases could not be fetched (curl exit 0, answer 503), so whether go1.27.4 is its line's latest is not known" \
+gives "1:go.dev's list of Go releases could not be fetched (curl exit 0, answer 503), so whether go1.27.5 is its line's latest is not known" \
   "go.dev's list not fetched: fails"
 routes
 

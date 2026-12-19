@@ -89,7 +89,7 @@ with `--compressed`.
 - It logs each request's listener, method, path, status, bytes and time. It never logs a header or a query.
 - It listens over HTTPS with the test authority's certificate, and in plain HTTP on the loopback address.
 
-`scripts/phase-4/m6-proto.sh start` builds it with go1.27.4 (`CGO_ENABLED=0`, `-trimpath -buildvcs=false
+`scripts/phase-4/m6-proto.sh start` builds it with go1.27.4 at M6, go1.27.5 since 2026-12-19 (`CGO_ENABLED=0`, `-trimpath -buildvcs=false
 -ldflags='-s -w'`, as section 13a builds the front door; 6.5 MB). It runs the prototype as a launch agent,
 `local.auster.test-m6`, in front of a test engine, itself a launch agent, on the CPU with Devstral Small 2.
 `m6-proto.sh stop` boots both out and deletes the keys. Run folder: `runs/m6-20261204-180042`.

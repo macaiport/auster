@@ -51,7 +51,7 @@ ready() {  # $1 URL: waits for 200, up to 600 s
 }
 
 build() {  # $1 output: the program, its build stamp new each time, so that each build is a different binary
-  CGO_ENABLED=0 GOTOOLCHAIN=local GOPATH="$G/path" GOCACHE="$G/cache" "$G/go1.27.4/bin/go" build -C "$HERE/devices" \
+  CGO_ENABLED=0 GOTOOLCHAIN=local GOPATH="$G/path" GOCACHE="$G/cache" "$G/go1.27.5/bin/go" build -C "$HERE/devices" \
     -trimpath -buildvcs=false -ldflags="-s -w -X main.build=$(date +%Y%m%d-%H%M%S)" -o "$1" .
 }
 
@@ -107,7 +107,7 @@ start)
   ready "http://127.0.0.1:$EPORT/health" || exit 1
   launchctl bootstrap "$D" "$RUN/devices.plist" || exit 1
   ready "http://$ADDR:$TPORT/ping" || exit 1
-  say "devices, $(date '+%Y-%m-%d %H:%M'), built with $("$G/go1.27.4/bin/go" version | cut -d' ' -f3)," \
+  say "devices, $(date '+%Y-%m-%d %H:%M'), built with $("$G/go1.27.5/bin/go" version | cut -d' ' -f3)," \
     "in front of llama-server b12359 on the CPU"
   say "signature: $(codesign -dvvv "$RUN/devices" 2>&1 | grep -E '^(Signature=|CodeDirectory |CDHash=)' | tr '\n' ' ')" \
     "quarantine: $(xattr -p com.apple.quarantine "$RUN/devices" 2> /dev/null || echo none)"
