@@ -3,6 +3,7 @@ package main
 // The three listeners and what each answers (docs/plans/front-door.md, sections 7, 11 and 12).
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -244,6 +245,7 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 			"error": map[string]string{"message": "this feature is disabled", "type": "feature_disabled"}})
 	case (p == "/props" || p == "/v1/models") && get:
 		r.Header.Del("Accept-Encoding")
+		r = r.WithContext(context.WithValue(r.Context(), pageKey{}, viaCookie))
 		l.d.eng.pass(w, r, d, l.local(), "", 0)
 	case p == "/v1/chat/completions" && m == http.MethodPost:
 		if r.ContentLength > bodyMax {

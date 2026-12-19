@@ -1,0 +1,4 @@
+# file: door/routes.go
+# the chat page's model list named by the recipe's id, as a key's is
+/r = r.WithContext(context.WithValue(r.Context(), pageKey{}, viaCookie))/d
+s/^	"context"$//

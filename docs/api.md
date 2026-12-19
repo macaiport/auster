@@ -139,7 +139,7 @@ listener's own (`https://<name>.local:<https port>`, or `http://127.0.0.1:<old p
 | `GET /trusted?s=&n=` | none | section 3; HTTPS listener only |
 | `GET /auster/v1/whoami` | yes | `{"account": {"id", "label"}, "device": {"id", "label", "kind"}, "mac"}`, the account and device the credential names, and the name the household gave the Mac in its System Settings, at most 40 characters. `mac` is to be shown, as plain text, and never used to find or recognise a Mac: it can change, and two Macs can have the same. It is absent when the Mac's name cannot be shown |
 | `POST /v1/chat/completions` | yes | the OpenAI-style chat API of llama.cpp's server, streamed (`"stream": true`, server-sent events) or not; the body at most 16 MiB and judged before the engine sees it (below) |
-| `GET /v1/models` | yes | the engine's list, its model named by the recipe's public id, with `path` and `model_path` taken out |
+| `GET /v1/models` | yes | the engine's list, with `path` and `model_path` taken out, its model named by the recipe's public id when asked with a key, and `Assistant`, the engine's name, for the chat page (its cookie), which shows the list to people |
 | `GET /props` | yes | the engine's, with `model_path` taken out wherever it is, and `modalities.video` set to `false` where the engine gives it; `modalities.vision` is the engine's own, `true` when the build serving has a vision part |
 | `GET /v1/stream?conv_id=<id>[&from=<n>]` | yes | a kept answer replayed (below); a `from` that is not 1 to 18 digits gets `400`, `invalid_request` |
 | `DELETE /v1/stream?conv_id=<id>` | yes | a kept answer stopped |
@@ -195,7 +195,7 @@ engine wrote them, and U+2028 and U+2029 escaped, which any JSON reader takes as
 status is passed as the engine gave it.
 
 **The `model` in an answer** is `Assistant`, a name for people that may change, whatever `model` the request gave. The
-recipe's public id, which does not change, is in `GET /v1/models`.
+recipe's public id, which does not change, is in `GET /v1/models` asked with a key.
 
 A picture is answered only while the build serving has a vision part (`/props`, `modalities.vision`). The chat page
 shrinks each picture to 1 megapixel before it sends it, and sends every picture of a conversation again with each

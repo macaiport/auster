@@ -36,6 +36,11 @@ const pagePolicy = "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:"
 
 type ctxKey struct{}
 
+// pageKey: the request came with the page's cookie, so the names in its answer are for people to read (forPeople).
+type pageKey struct{}
+
+func forPeople(r *http.Request) bool { on, _ := r.Context().Value(pageKey{}).(bool); return on }
+
 // reqInfo: what the proxy's hooks need to know of the request they serve.
 type reqInfo struct {
 	prefix string // the device's id and a `.`, in front of every conversation id it passes
@@ -390,7 +395,11 @@ func (e *engine) rewrite(resp *http.Response) error {
 	case "/props":
 		out, err = propsForDevice(body)
 	case "/v1/models":
-		out, err = byRecipe(body, e.recipe)
+		if forPeople(resp.Request) {
+			out, err = byRecipe(body, "") // the chat page's list of models shows the engine's name, `Assistant`
+		} else {
+			out, err = byRecipe(body, e.recipe)
+		}
 	default:
 		info, _ := resp.Request.Context().Value(ctxKey{}).(*reqInfo)
 		if info == nil || info.prefix == "" {
@@ -460,7 +469,9 @@ func propsForDevice(body []byte) ([]byte, error) {
 	return encodeAny(v)
 }
 
-// byRecipe: the engine names its model by the build (its --alias); a client sees the recipe's public id instead.
+// byRecipe: the engine names its model by its --alias, `Assistant`; a program that asks with a key sees the recipe's public id
+// instead, which does not change, and the chat page, with recipe "", the engine's name, since it shows its list to people
+// (owner, 2026-12-19, of the page's list on a phone: "The model names are not user friendly").
 func byRecipe(body []byte, recipe string) ([]byte, error) {
 	v, err := decodeAny(body)
 	if err != nil {
@@ -494,7 +505,7 @@ func byRecipe(body []byte, recipe string) ([]byte, error) {
 				t[i] = walk(c)
 			}
 		case string:
-			if names[t] {
+			if recipe != "" && names[t] {
 				return recipe
 			}
 		}

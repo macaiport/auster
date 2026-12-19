@@ -4,12 +4,13 @@
 #   and POST /v1/chat/completions/input_tokens are refused, and the stub engine sees none of them.
 # - /, /_app/x.js, /manifest.webmanifest, /sw.js, /favicon.svg and /apple-splash-1.png pass.
 # - GET /props passes with no model_path in its answer, the stub engine having sent one; /v1/models names the recipe,
-#   not the build.
+#   not the build, for a key; for the chat page, by its cookie, the engine's own name and not the recipe's id.
 # - GET and POST /tools get the engine's 403 words, and the stub engine sees neither.
 # - The stub engine receives no Cookie and no Origin, no Authorization but its own key, and no Accept-Encoding on
 #   /props.
 # Mutants: T174a (every path passed), T174b (Cookie passed on), T174c (/props passed as is), T174d (/tools passed to
-# the engine), T174e (the API's paths matched by prefix), T174f (the transport asking the engine for gzip itself).
+# the engine), T174e (the API's paths matched by prefix), T174f (the transport asking the engine for gzip itself), T174g
+# (the page's model list named by the recipe's id).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
@@ -44,6 +45,10 @@ case "$props" in *model_path*) bad "GET /props carries model_path" ;; *) ok "wit
 models=$(dc /v1/models -H "Authorization: Bearer $A")
 case "$models" in *"\"$RECIPE\""*) ok "/v1/models names the recipe" ;; *) bad "/v1/models came back as [$models]" ;; esac
 case "$models" in *bstubstubstub*) bad "/v1/models names the build" ;; *) ok "and not the build" ;; esac
+models=$(dc /v1/models -b "__Host-auster=$A")
+case "$models" in *'"id":"bstubstubstub"'*) ok "/v1/models for the chat page, by its cookie: the engine's own name, its --alias" ;; *) bad "/v1/models by the cookie came back as [$models]" ;; esac
+case "$models" in *"$RECIPE"*) bad "  ...and the recipe's id, which the page would show people" ;; *) ok "  ...and not the recipe's id, which the page would show people" ;; esac
+case "$models" in *model_path*|*'"path"'*) bad "  ...with a path" ;; *) ok "  ...with no path" ;; esac
 for m in GET POST; do
   t=$(dc /tools -w '%{http_code}' -X "$m" -H "Authorization: Bearer $A" -H 'Content-Type: application/json' \
     $([ "$m" = POST ] && echo "-d {}"))
