@@ -1,0 +1,3 @@
+# file: site/build
+# the status says "an alpha" again
+s/status="Version \$version of \$date" keep=released/status="Version $version of $date, an alpha" keep=released/

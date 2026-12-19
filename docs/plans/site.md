@@ -8,8 +8,9 @@
 > risks as they now are), Daily use (`auster status`'s lines, a game, backups without the front door's keys, the commands
 > of `au_usage` with `key` gone and `pair`, `device` and `account` in), and words in Updates, What leaves the Mac, Removing
 > it and Measured. **New:** Privacy, `/privacy/`, as `app-store.md` section 7 gives it, with `reuse-window.md`'s sentence;
-> ten pages now. **Written, not listed:** Help's body, `site/pages/help.html`, left out of `pages.tsv` until
-> `support@auster.build` takes mail, since nothing may link to a page not built (T150). **`site/build`** reads
+> ten pages now. **Help** was written and left out of `pages.tsv` until `support@auster.build` took mail, since nothing
+> may link to a page not built (T150); listed the same day, eleven pages (owner: "support@auster.build works"); and
+> "an alpha" left the home page's status (owner: "change the guide to remove the word alpha", T149). **`site/build`** reads
 > `download/pin.tsv` and fills `{{download-size}}` and `{{download-sha256}}`; `<!--download-->` and `<!--no-download-->`
 > blocks hold the two forms of the Install page, and `--no-download` chooses the second (`mac-download.md`, section 10).
 > Deviations: **(1)** none any more: at first a missing `download/pin.tsv` gave the form without the download; the same
@@ -167,11 +168,12 @@ are made from `site/pages.tsv`, so a preview lists only the pages it built. Each
 "Next" link to the next page in `pages.tsv` that was built, made by the build like the header.
 
 **Privacy, at `/privacy/`, is in since 2026-12-19** (AS17, (owner, 2026-12-14: "Yes, in v0.2.0"); `app-store.md`, section 7): after
-Measured and before "Not found", with no place in the header. **Help is written and not listed:** its body is
+Measured and before "Not found", with no place in the header. **Help was written before it was listed:** its body is
 `site/pages/help.html`, by its row above, with "Auster stopped while a game was open" (`give-way.md`, section 10). It joins
 `pages.tsv` (a line `/help/`, `Help`, `Help`, `help.html`, `-`, after What leaves the Mac) once `support@auster.build` takes
-mail, and Privacy gains its link to it then. Two of its sentences are the owner's to settle first: who reads the mail, where
-it now says the developer named on Auster's page in the App Store (SD6), and how long a message is kept.
+mail, and Privacy gains its link to it then. **Listed 2026-12-19** (owner: "support@auster.build works"), with Privacy's link,
+and with its two sentences as written, the owner's to change: who reads the mail, the developer named on Auster's page in the
+App Store (SD6), and how long a message is kept, as long as it takes to answer it and to mend what it tells of.
 
 **Words.** Page text follows `docs/conventions.md` section 2. A term a household would look up is said in words
 the first time on each page: Terminal, a key, the home network, FileVault, Time Machine; "the data root" is
@@ -198,8 +200,9 @@ The build fills these in, so that the page cannot drift from what installs:
 - **The version and its date:** the first heading of `CHANGELOG.md` matching
   `^## v[0-9]+\.[0-9]+\.[0-9]+ \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$`. Anything else, `## Unreleased` included, counts as
   no release (in a preview, the first version heading below any `## Unreleased`, since `main` gets that heading
-  back after every release). **The status sentence** is the build's: with a release, "Version vX.Y.Z of DATE, an alpha"; with
-  none, "Nothing is released yet". The word "alpha" appears nowhere else.
+  back after every release). **The status sentence** is the build's: with a release, "Version vX.Y.Z of DATE"; with
+  none, "Nothing is released yet". The word "alpha" appears nowhere (it ended the status until 2026-12-19; owner, of the
+  App Store's review: "change the guide to remove the word alpha"; `app-store.md`, AS12).
 - **The engine's version** for Measured: the tag (field 4) of the `engine` line named (field 3) by every build in
   the household recipe's latest `order` line. The build fails if those builds name different engines or the
   engine is not in the registry.
@@ -463,7 +466,7 @@ mutant in `tests/mutants/`, seen red, then restored.
 | T146 the line | Against a fixture `install.sh` and `registry.tsv` typed in the test (two recipes): the install page's `<pre class="line">` holds exactly the expected line, nothing else and no newline; a fixture line holding `&` or `<` fails the build; the build fails for a `refs/tags/` line, two such lines, no `household-assistant` recipe, an id that fails `AUSTER_RE_RECIPE`, another host, or a byte outside 0x20 to 0x7E; from the launch, a README holding a line must hold the same one | (a) take the line from a copy typed into `site/`; (b) accept a `refs/tags/` line; (c) take the other recipe's id; (d) take the household build's `b…` id; (e) let a U+200B through; (f) wrap the id in a `<span>`; (g) a README line that differs |
 | T147 nothing from elsewhere | No `<script`, `<style`, `<iframe`, `style=` attribute or `on…=` attribute (an attribute name beginning `on`, so `data-obligation` does not count); every `src`, `srcset` and stylesheet on the site; every link off the site to `https://github.com/macaiport/auster…`, `https://auster.works…` or `mailto:` an SD6 address (the line's address is text in a `<pre>`, not a link); `style.css` has no `@import`, no `@font-face` and no off-site `url(`; every `<pre>` and `<code>` is printable ASCII; `_headers`' `/*` block is section 6's list exactly, and no line begins `!`; both builds carry the two host rules' noindex; a production build has no `X-Robots-Tag` under `/*`, no preview note and no robots meta; a preview has all three and "Preview · " in every title | (a) an image from another site; (b) the CSP dropped; (c) HSTS dropped; (d) the noindex missing from a preview's `/*`; (e) the preview note in a production build |
 | T148 the obligations | Each row's phrase is found in its file, on one line; each page declares in `pages.tsv` exactly the ids section 9 gives it, both ways; each `data-obligation` element is on its page, holds text, and holds its row's word; every line of `docs/plans/*.md` other than this plan that matches "the guide says\|the guide asks\|said in the guide\|the guide never" (case ignored; ten lines at `781579d`: nine in `v0.1.md`, one in `backup.md`) holds some row's phrase. A failure names the `id` and the file, since a re-wrapped line in a plan is the likeliest cause | (a) delete the `check-off` marker from `site/pages/updates.html`; (b) append to `docs/plans/backup.md` a line "The guide says to keep the receipt." that no row covers; (c) reword "no update for months does not mean all is well" in `docs/plans/v0.1.md` |
-| T149 the version | With a fixture `CHANGELOG.md` whose first heading is `## v0.4.2 (2026-12-01)`, the home page's status says that version, that date and "an alpha"; with `## Unreleased` only, or a heading of another form (`## v0.1 (…)`, no date), it says nothing is released; no file in `site/pages/` holds "beta" (case ignored) | (a) "beta" in a hand-written page; (b) the version taken from `registry.tsv`'s first line, which says v0.1.0, not the fixture's v0.4.2 |
+| T149 the version | With a fixture `CHANGELOG.md` whose first heading is `## v0.4.2 (2026-12-01)`, the home page's status says that version and that date, and no built page holds "alpha"; with `## Unreleased` only, or a heading of another form (`## v0.1 (…)`, no date), it says nothing is released; no file in `site/pages/` holds "beta" (case ignored) | (a) "beta" in a hand-written page; (b) the version taken from `registry.tsv`'s first line, which says v0.1.0, not the fixture's v0.4.2; (c) the status saying "an alpha" again |
 | T150 the links | Every link inside the site leads to a built page or asset (`/x/` read as `x/index.html`, fragments and queries ignored, `mailto:` checked by T147) | (a) a link to a page not built; (b) an image whose file was not copied |
 
 **At the screen, not in a test** (the design audit gate, `.claude/rules/shared.md`): each page at 320, 375 and 1440

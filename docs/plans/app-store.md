@@ -364,10 +364,9 @@ households only in a release of Auster, which therefore comes before the app is 
 ## 6. The other rules
 
 - **2.2, and the two versions.** The app goes in as a finished 1.0 (`phone-app.md`, section 9): its own number, with no
-  "alpha", "beta", "demo" or "test" in its name, screens or listing. Auster on the Mac numbers itself apart, and its home page
-  states "an alpha" (`site.md`, T149). A reviewer who follows a link there reads that word. So the listing gives no Marketing
-  URL, and its links lead to Help and Privacy; the notes say that the app is finished and that the Mac's software has its
-  own numbers (AS12).
+  "alpha", "beta", "demo" or "test" in its name, screens or listing. Auster on the Mac numbers itself apart; its home page
+  said "an alpha" until 2026-12-19, and says it nowhere now (AS12, T149). The listing gives no Marketing URL, and its links
+  lead to Help and Privacy; the notes say that the app is finished and that the Mac's software has its own numbers.
 - **4.2.3(i).** Auster needs software on a Mac, not another app on the device, as the three comparable apps do.
 - **4.7 and 1.2.** The app offers no chatbot, mini app or content of its own or of other people: it shows the page of the
   household's own Mac, whose model the household installed, and nothing passes between one household and another. The notes
@@ -626,7 +625,9 @@ The words of the listing are the owner's to approve; the final ones are recorded
   information page). It is `local.auster.mobile` (PD5), confirmed by the owner on 2026-12-17
   (AS18).
 - **Apple's present floor** is Xcode 26 and the iOS 26 SDK for uploads, and iOS 13 as the oldest system an app may target.
-  The app targets iOS 17.
+  The app targets iOS 26 since 2026-12-19 (it targeted 17 before; owner, asked whether to test on the oldest iOS 17
+  simulator or raise the minimum: "we dont need to go back that far"). The oldest system it has run on is the owner's iPad,
+  on iOS 26.7.2 (`phone-app.md`, 2026-12-12), and section 13's step 7 runs the store's build there again.
 
 **The order.**
 
@@ -649,7 +650,10 @@ v0.2.0.
    `release` (`site.md`, SD2). No release with a front door is older than it, so no household's Mac lacks what the app
    expects; the development Mac's and the second Mac's are updated with it.
 4. The whole of `phone/test` run once on the oldest iOS simulator Xcode offers at or above 17. If it cannot be run there, the
-   app's minimum is raised to the oldest system it was run on, and the listing says that system.
+   app's minimum is raised to the oldest system it was run on, and the listing says that system. **Done 2026-12-19,
+   otherwise:** the development Mac holds only the iOS 27.2 simulator, and the owner chose not to go back to 17 ("we dont
+   need to go back that far"), so the minimum is iOS 26, the system of the owner's iPad, where the app ran on 2026-12-12 and
+   where step 7 runs the store's build again.
 5. `phone/store pictures`; then, on the owner's yes, `phone/store upload` once, to learn whether it needs a key.
 6. The site uploaded by the owner from that release, and the outside check green: `/privacy/` and `/help/` answer.
 7. One short session at the devices: the store's build on the owner's iPhone and iPad, the taps of section 5 counted, and
@@ -832,7 +836,7 @@ below. `tests/run.sh --mutants` copies no `phone/`, so `phone/store`'s are here 
 | AS9 | A bar over the chat, or one floating button | **The bar, by the measure below, 2026-12-17;** the owner's to change on seeing it. On the iPhone SE (3rd generation) with the keyboard up, the engine's page shows 6 full lines above the message box with the bar, 7 with the button and 7 with neither. The button has nowhere to be: the page's own header has a control in each corner, and it covers one. **The rule was:** decided by a measure, in the simulator, on the smallest iPhone it offers, portrait, the keyboard up, default text: the lines of conversation left with the bar, with a floating button, and with neither. The bar is taken if it costs no more than two lines against the button and the engine's page shows no header of its own repeating the name; else the button. No model is named either way (AS20) |
 | AS10 | A way for a device to remove itself from a Mac it leaves | **Open. Recommended:** not for 1.0. With every cookie deleted the device holds no credential for the old Mac; the old Mac keeps the device's record, which still names a credential, until `auster device revoke` there. A way to remove it from the device would be a change to the API |
 | AS11 | The default name of each model, and where it comes from | **Falls with AS20** (2026-12-17). Was recommended: computed when asked, from the publisher's repository name ("Magistral Small 2509"), nothing stored; a household's own rename is AS19. The owner's own words for each model would need a registry line or a shipped file (section 5) |
-| AS12 | Submitting while auster.build's home page calls Auster on the Mac "an alpha" | **Open. Recommended:** submit, with no Marketing URL and the notes saying the app is a finished 1.0. The risk is a question from the reviewer under 2.2 |
+| AS12 | Submitting while auster.build's home page calls Auster on the Mac "an alpha" | **Decided 2026-12-19, otherwise:** the guide no longer says "alpha" anywhere, and the app is sent (owner: "change the guide to remove the word alpha then send"; T149). The listing still gives no Marketing URL, and the notes still say the app is a finished 1.0 and the Mac's software has its own numbers |
 | AS13 | The button beside the trust page's link that opens the app at the same code (`SPEC.md`, "After v0.2.0") | **Open. Recommended:** after the store. It gives the app a second way in for a code, which wants its own look at safety, and Apple asks for nothing like it |
 | AS14 | Where the video for App Review is kept | **Open. Recommended:** an attachment in App Store Connect if it takes a film of that size; else a private link of the owner's choosing, taken down after review. Either way by section 4's rules |
 | AS15 | The conversations left in the device's store after a code for another Mac, or for another account on the same Mac | **Decided 2026-12-17** ("Accept all six"): clear them, the question the person already answers saying so first: the app clears on Go on, once its view has left the old page; the pairing page after its replace has answered and before it goes to the chat. Keeping them shows one person's words under another's name |

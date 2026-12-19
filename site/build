@@ -119,7 +119,7 @@ first=$(printf '%s\n' "$heads" | sed -n 1p)
 [ "$preview" = 1 ] && [ "$first" = "## Unreleased" ] && first=$(printf '%s\n' "$heads" | sed -n 2p)
 version= date=
 if [[ $first =~ $RE_HEAD ]]; then version=${BASH_REMATCH[1]} date=${BASH_REMATCH[2]}; fi
-if [ -n "$version" ]; then status="Version $version of $date, an alpha" keep=released
+if [ -n "$version" ]; then status="Version $version of $date" keep=released
 else status="Nothing is released yet" keep=unreleased; fi
 
 # --- the download (docs/plans/mac-download.md, section 10): the pin's one line gives the image's size and sha256
