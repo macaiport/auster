@@ -437,7 +437,7 @@ of this plan, and the word the page's marked element must hold.
 
 - `privacy-not-collected`: **The developer collects nothing from the app: no account, no analytics, no advertising and no tracking.** Word: "collects nothing".
 - `privacy-own-mac`: **What a person types and attaches goes to the household's own Mac, over the home network, and nowhere else.** Word: "own Mac".
-- `privacy-on-device`: **The Mac's name and key, the credential and the conversations stay on the device, outside its backup, and deleting the app deletes them.** Word: "deleting the app".
+- `privacy-on-device`: **The credential and the conversations stay on the device, outside its backup; the Mac's name and key are in its backup too; deleting the app deletes them all.** Word: "deleting the app".
 - `privacy-apple`: **Apple, as for any app from its store, knows of the download and gives the developer counts, and crash reports without names from people who agreed to share them.** Word: "Apple".
 - `privacy-mail`: **An email to support is sent from the person's own mail app, and the developer keeps it to answer it; the services used to receive and answer it carry and keep it, as with any email.** Word: "keeps".
 - `privacy-children`: **Nothing is collected from anyone, children included.** Word: "children".

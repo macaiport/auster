@@ -9,6 +9,22 @@ and no release names yet is under "Unreleased", which a release's commit turns i
 
 ## Unreleased
 
+- **Every device now reaches Auster over an encrypted connection, and each one pairs again, once, after this update.**
+  Auster has a front door: a program of its own between your devices and the model, which lets in only the devices
+  paired with this Mac, and encrypts what they send and what comes back. The keys of v0.1 stop working when the update
+  restarts the server, and `auster key` is gone. The update's question says so before your yes. When its check has
+  passed, `auster pair` starts in the same window: take the first phone or iPad, press Return, and scan the code on
+  the Mac's screen. In a browser the device first learns to trust this Mac, by a profile of Auster's that the page
+  walks you through, and then scans a second code, which works once and for five minutes. `auster pair` at the Mac
+  pairs each further device, whenever you like. Auster is at a new address, beginning https://, so an old bookmark
+  no longer opens the chat. A device's earlier conversations stay in its browser at the old address and are not shown
+  at the new one; this Mac's own browser keeps its address and its conversations. Once the update's check has passed,
+  `auster rollback` does not go back to v0.1.
+- **Each person can have an account, and each device a name.** `auster account add` makes an account for a person
+  and `auster pair` with that account's name pairs a device for them; `auster account remove` takes an account away,
+  with its devices. `auster device rename` gives a device another name, and `auster device revoke` takes away the
+  place of one that is lost, sold or given away: it is refused from its next request, and nothing restarts.
+  `auster status` lists the accounts and their devices.
 - **The household assistant can see photos, on a Mac where its smaller model is the one that fits.** In the app or a
   browser, a photo taken with the camera or picked from the library is sent with a question and answered. On such a
   Mac a new build of the same model, Magistral Small, comes with the model's vision part: an install fetches it with

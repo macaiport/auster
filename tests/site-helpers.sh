@@ -2,12 +2,13 @@
 # build reads, made in the test's own folder, and the build run on it. Nothing here works out what a page should
 # hold: each test types its own expectations.
 
-site_tree() { # -> W, the test's folder; X, a copy in it of site/, docs/brand/, install.sh, registry.tsv and CHANGELOG.md
+site_tree() { # -> W, the test's folder; X, a copy in it of site/, docs/brand/, install.sh, registry.tsv, CHANGELOG.md
+  # and download/pin.tsv
   W=$(mktemp -d "${TMPDIR%/}/site.XXXXXX")
   X="$W/tree"
-  mkdir -p "$X/docs"
+  mkdir -p "$X/docs" "$X/download"
   cp -R "$ROOT/site" "$X/" && cp -R "$ROOT/docs/brand" "$X/docs/" &&
-    cp "$ROOT/install.sh" "$ROOT/registry.tsv" "$ROOT/CHANGELOG.md" "$X/"
+    cp "$ROOT/install.sh" "$ROOT/registry.tsv" "$ROOT/CHANGELOG.md" "$X/" && cp "$ROOT/download/pin.tsv" "$X/download/"
 }
 
 site_build() { # OUT [--preview] -> RC, the build's exit code; ERR, its standard error; SAID, its standard output

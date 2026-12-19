@@ -6,9 +6,14 @@
 # line that fetches refs/tags/, two such lines, a registry with no household-assistant recipe, an id that fails
 # install.sh's AUSTER_RE_RECIPE, another host, and a byte outside 0x20 to 0x7E: an id that holds U+200B, given an
 # AUSTER_RE_RECIPE loosened to let it through, so that only the build's own check stands.
+# Then the download (docs/plans/mac-download.md, section 10), with a CHANGELOG.md and a download/pin.tsv typed here: the
+# Install page's one link to Auster.dmg is exactly the release's address at the version, and the size and the sha256 it
+# shows are the pin's, the sha256 nowhere else; --no-download gives a site with no link to Auster.dmg and no sha256, with the line before
+# the question; with no pin the build fails, and builds with --no-download; a pin not in form fails both.
 # Mutants: tests/mutants/T146a (the line typed in site/build, not install.sh's), T146b (a refs/tags/ line accepted),
 # T146c (the other recipe's id), T146d (the household build's b... id), T146e (U+200B let through), T146f (the id in
-# a <span>), T146g (a README line that differs).
+# a <span>), T146g (a README line that differs), T146h (the link on another host), T146i (a sha256 typed into the page),
+# T146j (the link left in by --no-download), T146k (a missing pin built from).
 . "$TESTS/lib.sh"
 . "$TESTS/site-helpers.sh"
 site_tree
@@ -88,4 +93,33 @@ refuse "an id that fails AUSTER_RE_RECIPE fails the build"
 fx_install '^r.+$' "$GOOD"
 fx_registry "$(printf 'rhhhhhhhhhhh\342\200\213')" household-assistant
 refuse "an id holding U+200B, though install.sh's pattern lets it through, fails the build"
+
+# --- the download, against a changelog and a pin typed here
+fx_install "$RE_REAL" "$GOOD"
+fx_registry rhhhhhhhhhhhh household-assistant
+printf '# Changelog\n\n## v9.8.7 (2026-12-19)\n\n- A release.\n' > "$X/CHANGELOG.md"
+SHA=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+printf 'auster-download\t1\t9.8.7\tAuster.dmg\t1205538\t%s\n' "$SHA" > "$X/download/pin.tsv"
+site_build "$W/dl"
+site_built "a release and a pin build"
+I="$W/dl/install/index.html"
+same "$(grep -o 'href="[^"]*Auster\.dmg"' "$I")" 'href="https://github.com/macaiport/auster/releases/download/v9.8.7/Auster.dmg"' \
+  "  ...and the Install page's one link to Auster.dmg is the release's, at the version"
+same "$(grep -c 'Download Auster</a> (1.2 MB)' "$I")" 1 "  ...with the pin's size"
+same "$(grep -c "<pre>$SHA</pre>" "$I"):$(grep -rl "$SHA" "$W/dl" | wc -l | tr -d ' ')" 1:1 "  ...and the pin's sha256, on that page alone"
+site_build "$W/dl-no" --no-download
+site_built "--no-download builds"
+same "$(grep -rl 'href="[^"]*Auster\.dmg"' "$W/dl-no" | wc -l | tr -d ' '):$(grep -rl "$SHA" "$W/dl-no" | wc -l | tr -d ' ')" 0:0 \
+  "  ...and no page links to Auster.dmg or shows the sha256"
+line=$(grep -n '<pre class="line">' "$W/dl-no/install/index.html" | cut -d: -f1)
+question=$(grep -n 'id="question"' "$W/dl-no/install/index.html" | cut -d: -f1)
+same "$([ -n "$line" ] && [ -n "$question" ] && [ "$line" -lt "$question" ] && echo first)" first "  ...and the line comes before the question"
+rm "$X/download/pin.tsv"
+refuse "no pin fails the build"
+site_build "$W/dl-none" --no-download
+site_built "  ...and builds with --no-download"
+printf 'auster-download\t1\t9.8.7\tAuster.dmg\t1205538\t%s\n' "${SHA%?}" > "$X/download/pin.tsv"
+refuse "a pin whose sha256 is short fails the build"
+site_build "$W/dl-bad" --no-download
+site_refused "$W/dl-bad" "  ...with --no-download too"
 done_

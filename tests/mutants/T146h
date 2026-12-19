@@ -1,0 +1,3 @@
+# file: site/pages/install.html
+# the download link on another host
+s|https://github.com/macaiport/auster/releases/download/|https://example.com/macaiport/auster/releases/download/|

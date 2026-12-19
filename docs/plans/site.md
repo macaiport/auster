@@ -1,5 +1,47 @@
 # auster.build: the guide, as a site
 
+> **🔧 As-built (2026-12-19): the guide rewritten for v0.2.0** (`SPEC.md`, "The way to v0.2.0", item 5), each sentence read
+> against the code as it stands on `78dd578`. **Rewritten:** Home (the app, photos, today's date, stepping aside, pairing
+> and encryption; what is planned), Install (the download first, the three typed answers, three background jobs, "If it
+> stops part way", the sha256, and the one line kept), Phones and iPads (whole: the app, pairing by `auster pair`'s two
+> codes, the browser's trust step, accounts, photos, where conversations are kept, Auster's own address, a new router, the
+> risks as they now are), Daily use (`auster status`'s lines, a game, backups without the front door's keys, the commands
+> of `au_usage` with `key` gone and `pair`, `device` and `account` in), and words in Updates, What leaves the Mac, Removing
+> it and Measured. **New:** Privacy, `/privacy/`, as `app-store.md` section 7 gives it, with `reuse-window.md`'s sentence;
+> ten pages now. **Written, not listed:** Help's body, `site/pages/help.html`, left out of `pages.tsv` until
+> `support@auster.build` takes mail, since nothing may link to a page not built (T150). **`site/build`** reads
+> `download/pin.tsv` and fills `{{download-size}}` and `{{download-sha256}}`; `<!--download-->` and `<!--no-download-->`
+> blocks hold the two forms of the Install page, and `--no-download` chooses the second (`mac-download.md`, section 10).
+> Deviations: **(1)** none any more: at first a missing `download/pin.tsv` gave the form without the download; the same
+> day `site_tree` came to copy the pin, a missing pin fails the build unless `--no-download` is given, and T146 reads
+> the form with the download. **(2)** The one-line
+> install's words stand twice in `install.html`, once in each form, since a block cannot move. **(3)** Three v0.1
+> obligations went or changed, section 9 says why. **(4)** Privacy does not link to Help, and no page links to the App
+> Store, until each is there (T150, T147). **(5)** The Install page gives the order of the questions as the installer asks
+> them (the list, then awake, people, the device's name: `common/driver.sh`, `au_step6_question`), not as
+> `mac-download.md` section 10 has it. **(6)** Daily use's commands are still checked against `au_usage` by hand. Not done
+> here: the design audit gate, then (see below). **Verify against:** `site/`,
+> `common/auster` (`au_usage`, `au_status`, `au_cmd_pair`, `au_cmd_device_revoke`, `au_cmd_account_add`, `au_open_home`,
+> `au_remove`, `au_app_put`), `common/driver.sh` (`au_facts`, `au_step6_question`, `au_step7_model`, `au_pair_end`,
+> `au_again`), `common/auster-check` (its sentences), `door/pages.go`, `door/engine.go` (`dateLine`), `download/open.sh`,
+> `phone/Auster/Model.swift`, `docs/phase-4.md` (ML4, ML5 and the second Mac).
+> **Fact-checked the same day** by a second reading of the pages against the code, and its fourteen findings folded: the
+> wait after a game is "a few minutes" (`docs/phase-4.md`: 5 minutes, and 4 to 44 in other runs); what each of the app's
+> screens means; where the SHA-256 shows; when the install's window may be closed; the Desktop copy; what a browser keeps
+> at a code of another Mac; the microphone and the Settings rows on Privacy; and `privacy-on-device`, whose sentence
+> changed in `app-store.md`, in section 9 and on the page together, since the Mac's name and key are in the device's
+> backup (`Model.swift`, `leaveOutOfBackup`). The check also found a fault of the installer on a Mac restored from a
+> backup, fixed in `common/driver.sh` with T289; Daily use describes the fixed run. Further to verify against:
+> `phone/Auster/Settings.swift`, `phone/Info.plist`, `door/pair.js`, `common/driver.sh` (`au_move_words`).
+> **Re-checked after the fold** by a third reading, of the folded sentences alone, which found: Phones and iPads promised
+> that a computer pairs by scanning, which no computer can, and which nobody has tried (`front-door.md`, M7 not pursued),
+> so the page now says that Android devices and other computers wait for a later version (owner, 2026-12-19, asked
+> whether to keep them as not tried yet or say they wait: "Later release"); a device restored from its own backup also gets the "isn't paired" screen; on a restored Mac
+> the downloaded Auster only says the chat cannot open; and a restored Mac with a newer version out got the move's words
+> ("the old keys stop working"), now the restore's (`au_move_words`, T289's second case). **Design audit gate passed**
+> the same day: `style.css` and `frame.html` unchanged, no class or element the style lacks, each page looked at 320 and
+> 1440 wide, light and dark, none wider than the screen.
+>
 > **🔧 As-built (2026-11-28):** partial. Section 10's step 2, this repository's half, is built: `site/build`,
 > `site/frame.html`, `site/pages.tsv`, `site/style.css`, `site/_headers`, and the Home, Install, Phones and iPads,
 > Updates, What leaves the Mac, Measured and Not found pages; T145, T146, T147, T149 and T150, each with the mutants
@@ -67,7 +109,7 @@ the launch, not at the cut of v0.1.0.
 
 ## 2. What it is
 
-**The Auster guide:** a static site of nine pages and a "not found" page, one per thing a household does or
+**The Auster guide:** a static site of ten pages and a "not found" page (nine listed until Help is: section 4), one per thing a household does or
 needs to know (section 4). Its header says "Auster, the guide", the name the program already uses; "build"
 already means a model build on its pages, so the site never calls itself "Auster Build". It holds no form, no
 script, no cookie, no analytics and nothing fetched from another site. Every page that describes what Auster
@@ -106,16 +148,17 @@ Each page lists the obligations it carries (section 9). In the page, the element
 
 | Page | Path | Says | Obligations |
 |---|---|---|---|
-| Home | `/` | What Auster is, in the README's words; **what it can and cannot do:** answers can be wrong, it does not search the web, it works at home only unless someone at the Mac chooses otherwise (linked to Phones and iPads), how fast it is (linked to Measured); the status, made by the build (section 5); what v0.1.0 does and what is planned (the road map, in plain words, no date promised, no link to data centers claimed); who can install, in one line; "What leaves the Mac" linked in its first screen | |
-| Install | `/install/` | **Before you start:** each requirement with where to check it: Apple Silicon (Apple menu, About This Mac), 32 GB of memory or more, macOS 27 or later, room on the disk (the download, plus 20 GiB or 5% of the disk, whichever is more, said as Finder counts), the home network (when the installer cannot see the router while a VPN app is on: switch it off and paste again), a Mac that can stay on (a laptop open and plugged in); the time and the download, measured; how to open Terminal and paste. **Above the line:** that it first fetches and runs the 17 MB engine to measure the Mac, before any question; before a release, that the line works from the first release. **The line** (section 5). **Below it:** "The line ends with `<id>`", so the person can check the paste; the line fetches from raw.githubusercontent.com/macaiport/auster and nowhere else; Auster's addresses are auster.build and github.com/macaiport/auster; **the project never sends a line to paste by mail or message.** Then the question, and what a yes writes: Auster's folder, the two background jobs, the app, the Time Machine exclusion, and a line at the end of `~/.zshrc`, which the same yes adds, or which Terminal shows to add by hand when `~/.zshrc` is a file Auster may not change (`docs/plans/terminal.md`). `install.sh --check`. Never download the engine by hand | `install-engine-first`, `never-by-hand` |
-| Phones and iPads | `/devices/` | A key for each device, with its name (`auster key add <name>`, the QR code, `key show`, `key revoke`); this Mac's own browser (`auster key copy`, the app); what connects: the chat page in a browser on the home network, and nothing else in v0.1; the server answers only on the home network it was installed on; it can start while a VPN app is on at the Mac and never listens on the VPN, and devices that get no answer while it is on mean switching it off; the setting that lets it answer on other networks (`auster network --any`), with all it opens there, `auster key revoke` and `auster stop` for a key or a network one does not trust, and `auster network --home` as the way back; ask the router to keep the Mac's address. **The risks, plainly:** the connection is not encrypted, so anyone on the Wi-Fi who sets out to can read a key; a device that answers for the Mac's network name can serve its own page and read a browser's saved key and conversations; a browser that saves a key keeps it | `router-address`, `plain-http`, `local-name`, `any-network` |
-| Daily use | `/use/` | `auster status` and what it says, the setting for other networks among it; stop, start, restart; keeping the Mac awake; **what a restart of the Mac means:** the server comes back once someone has logged in, and with FileVault on nobody can be logged in until the disk is unlocked. **Backups:** Time Machine leaves out the model and the engine, and why; a Mac restored from a backup fetches them again; other backup software may not read Time Machine's mark. **The commands,** one line each with what it does: every command `au_usage` in `common/auster` names, checked against it by hand at each release | `restart`, `other-backup` |
+| Home | `/` | What Auster is, in the README's words, with the download in place of the pasted line; **what it can and cannot do:** it answers in the app and in a browser, sees a photo where the smaller model serves, answers can be wrong, it does not search the web and is told today's date, it works at home only unless someone at the Mac chooses otherwise (linked to Phones and iPads), it steps aside for a game, how fast it is on the two Macs measured (linked to Measured); the status, made by the build (section 5); what this version does (pairing, encryption, an account for each person, updates on a yes) and what is planned (in plain words, no date promised; nothing about children, `children.md` CG16); who can install, in one line; "What leaves the Mac" linked in its first screen | |
+| Install | `/install/` | **Before you start:** each requirement with where to check it, as before, with the smaller model's download counted with its vision part, "start the install again" after a VPN, and the account that stays logged in. **Download and install** (`mac-download.md`, section 10): the link and the size, made by the build; the steps, each a sentence, with macOS's one question as ML5 found it and the three typed answers in the installer's own order; the wait; the first device's code at Return. **The question, and what a yes writes:** that the engine is fetched and run first; the list; Auster's folder, the three background jobs, the app (none added beside a downloaded one), the line in `~/.zshrc`, Time Machine; never download the engine by hand. **If it stops part way:** open Auster again, or paste the line again; a slow download taken up again twice; `auster pair` when the window was closed before a device paired. **To check the download:** the pin's sha256 and `shasum`. **By one line in Terminal instead:** Terminal, the line (section 5), "The line ends with `<id>`", where it fetches from, never by mail or message, macOS's warning at a paste. `--check`. With `--no-download`, or no pin: the one line first and no word of the download | `install-engine-first`, `never-by-hand` |
+| Phones and iPads | `/devices/` | That each device pairs once and what it sends is encrypted; **the app** (Auster AI), and that until it is in the App Store a browser is the way (one paragraph, to go when it is there); **pairing:** `auster pair` at the Mac, the two codes, with the app and with a browser (the trust step as the front door's page gives it, Safari only on iOS, the certificate elsewhere), how long a code lasts, what the profile can vouch for and how to remove it; **an account for each person:** `auster account add`, `auster pair <name>`, `auster status`, `device rename`, `device revoke`, `account remove`, and that a device paired again for someone else is cleared; this Mac's own browser (the app Auster, `auster open`); **photos:** the camera, the library, only where the smaller model serves, a film refused; where conversations are kept; what the app says when it cannot reach the Mac, and why; **at home only:** the VPN's sentences as before, Auster's own address that nobody types, nothing to set on the router, a new router ("Yes, this is home", or `auster network`), `auster network --any` with what it opens now, `auster stop`, `--home`. **The risks, plainly:** a paired device stays paired; others on the network see that Auster is there; a browser's profile trusts this Mac's authority for `.local` names; whoever sits at the Mac pairs | `router-address`, `own-address`, `any-network` |
+| Daily use | `/use/` | `auster status` and what it says, the engine's and the front door's last starts, the engine waiting, the accounts and their devices and the setting for other networks among it; stop, start, restart; keeping the Mac awake; **a game:** Auster gives the memory back and comes back by itself; **what a restart of the Mac means:** the server comes back once someone has logged in to the installing account, and with FileVault on nobody can be logged in until the disk is unlocked. **Backups:** Time Machine leaves out the model, the engine and the front door's keys, and why; a Mac restored from a backup fetches them again, and every device pairs again; other backup software may not read Time Machine's mark. **The commands,** one line each with what it does: every command `au_usage` in `common/auster` names, checked against it by hand at each release | `restart`, `other-backup` |
 | Updates | `/updates/` | The daily check and its notification; `auster update` in Terminal; `auster rollback`; withdrawn builds once they ship. **How to switch the check off:** in Finder, Go, Go to Folder, paste `~/Library/Application Support/Auster/`, and move `_update` to the Trash; pasting the installer line again turns it on. **A Mac that nobody sits at tells nobody,** a withdrawal included. **A Mac installed from a named version, or whose checks are off, is never told.** **No update for months does not mean all is well** | `check-off`, `go-back`, `unattended`, `no-news`, `named-version`, `off-not-told` |
 | What leaves the Mac | `/network/` | D3.10's "What is sent" and "Who is never asked", in full and in plain words: two requests to GitHub on each check, the same whether or not anything is waiting, naming curl and its version and nothing of Auster's; one more at install or update, to learn which version is current; before an update's question, a question about each file the Mac does not yet hold; GitHub sees the Mac's address and the time; a download is seen by Hugging Face and the servers it hands the download to: the address, the file and the time, with no login. The hosts the install reaches. Nothing about the household, its questions or its answers, ever. Who is never asked | `what-is-sent`, `never-asked` |
 | Help | `/help/` | **When something goes wrong:** a phone that cannot connect (other Wi-Fi, a VPN, or the router gave the Mac a new address: `auster restart`); after a restart with FileVault; an install that stopped (open Auster again, or paste the line again); "not found" before the first release. **How to ask:** the address (SD6), what to include, **never a key**; for now by email, not public issues; security problems through GitHub's private vulnerability reporting (`SECURITY.md`). **What happens to a message:** who reads it, that the mail is carried and kept by the services the developer uses to receive and answer it, as any email is, naming none of them (SD6, amended 2026-12-14), what a mail's headers carry, how long it is kept, and the rest of the report plan's section 6 list (the legal basis, never published, shared,
   sold or combined, access and deletion, not in public), from the first day, not only once `auster report` ships. Once `auster report` ships, its field list, built from `docs/report-fields.tsv` (report plan RD4) | |
-| Removing it | `/remove/` | `auster remove`, its two yeses, and what is left: macOS's record that the two background jobs are switched on, which Auster cannot delete; `install.sh remove` for an install that stopped early | |
-| Measured | `/measured/` | Which Mac, which build, which figures, dated, with the engine's version (section 5): the README's figures, one table per build so that it fits at 320 pixels | |
+| Removing it | `/remove/` | `auster remove`, its two yeses (the first also deletes the front door's keys), and what is left: macOS's record that the three background jobs are switched on, which Auster cannot delete; the downloaded app, moved to the Trash by hand; Auster's profile on a device paired in a browser; `install.sh remove` for an install that stopped early | |
+| Measured | `/measured/` | Which Mac, which build, which figures, dated, with the engine's version (section 5): the README's figures, one table per build so that it fits at 320 pixels; the second Mac's one install, of 32 GB, in a paragraph | |
+| Privacy | `/privacy/` | `app-store.md`, section 7, whole: its seven obligations, each in a marked element; the developer called "the developer named on Auster's page in the App Store" until the app is in the store; `support@auster.build`; what a tapped link, an export, the camera and the local network do; that a code for another Mac or account removes the conversations on the device (AS15); `reuse-window.md`'s sentence on the time to the first word; a link to What leaves the Mac. No link to Help until Help is built. Footer only | `privacy-not-collected`, `privacy-own-mac`, `privacy-on-device`, `privacy-apple`, `privacy-mail`, `privacy-children`, `privacy-remove`, `reuse-hint` |
 | Not found | `/404.html` | That the page does not exist, and a link home. Without it, Cloudflare answers an unknown address with the home page and a 200 | |
 
 **The header** carries six links, in this order: Install, Phones and iPads, Daily use, Updates, What leaves the
@@ -123,10 +166,12 @@ Mac, Help. **The footer** carries every page, the source on GitHub, the security
 are made from `site/pages.tsv`, so a preview lists only the pages it built. Each household page ends with a
 "Next" link to the next page in `pages.tsv` that was built, made by the build like the header.
 
-**To come, with v0.2.0's item 5: Privacy, at `/privacy/`** (AS17, (owner, 2026-12-14: "Yes, in v0.2.0"); `app-store.md`, section 7, which gives its `pages.tsv`
-line, its place after Measured and before "Not found", with no place in the header, and its seven obligations). Its row in
-the table above, the count of pages in section 2 and its rows in section 9 go in with the page, in one commit, not before:
-T148 holds every row of section 9 against a built page.
+**Privacy, at `/privacy/`, is in since 2026-12-19** (AS17, (owner, 2026-12-14: "Yes, in v0.2.0"); `app-store.md`, section 7): after
+Measured and before "Not found", with no place in the header. **Help is written and not listed:** its body is
+`site/pages/help.html`, by its row above, with "Auster stopped while a game was open" (`give-way.md`, section 10). It joins
+`pages.tsv` (a line `/help/`, `Help`, `Help`, `help.html`, `-`, after What leaves the Mac) once `support@auster.build` takes
+mail, and Privacy gains its link to it then. Two of its sentences are the owner's to settle first: who reads the mail, where
+it now says the developer named on Auster's page in the App Store (SD6), and how long a message is kept.
 
 **Words.** Page text follows `docs/conventions.md` section 2. A term a household would look up is said in words
 the first time on each page: Terminal, a key, the home network, FileVault, Time Machine; "the data root" is
@@ -161,6 +206,15 @@ The build fills these in, so that the page cannot drift from what installs:
 - **Released and unreleased text:** a page body may hold `<!--released-->` … `<!--/released-->` and
   `<!--unreleased-->` … `<!--/unreleased-->`, each marker on a line of its own; the build keeps one and drops
   the other.
+- **The download** (since 2026-12-19; `mac-download.md`, sections 9 and 10): `download/pin.tsv`'s one line gives the
+  image's size (field 5), shown as Finder gives it, and its sha256 (field 6), as `{{download-size}}` and
+  `{{download-sha256}}`; the link is `https://github.com/macaiport/auster/releases/download/{{version}}/Auster.dmg`.
+  The build fails on a pin that is there and not in form: one line, `auster-download`, `1`, `Auster.dmg`, a size and 64
+  hex digits. A body may hold `<!--download-->` … `<!--/download-->` and `<!--no-download-->` … `<!--/no-download-->`,
+  by the same rules as the released blocks and never inside one: the first is kept when the pin is there, a version is
+  released and `--no-download` was not given, the second otherwise. Without `--no-download` a missing pin fails the
+  build. In a preview of `main` the link names the last
+  release, which may carry no image.
 - **The preview** (SD8), only with `site/build --preview`: the note "Preview, not the published guide: it
   describes work not yet released, and may change." first in `<body>`; "Preview · " before each `<title>`; a
   `robots` meta of `noindex`; and `X-Robots-Tag: noindex` for every path.
@@ -328,8 +382,7 @@ exactly from that file, on one line of it; the page; and a word the marked eleme
 | install-engine-first | `docs/plans/v0.1.md` | Next to the line, the guide says that it fetches and runs the 17 MB engine | `/install/` | 17 MB |
 | never-by-hand | `docs/plans/v0.1.md` | so the guide never asks anyone to download the engine by hand | `/install/` | by hand |
 | router-address | `docs/plans/v0.1.md` | The guide asks the household to have the router keep the Mac's address | `/devices/` | router |
-| plain-http | `docs/plans/v0.1.md` | Plain HTTP on the home network | `/devices/` | not encrypted |
-| local-name | `docs/plans/v0.1.md` | answers for the Mac's `.local` name | `/devices/` | network name |
+| own-address | `docs/plans/own-address.md` | Nobody needs to type it. | `/devices/` | Nobody needs to type it |
 | any-network | `docs/plans/home-network.md` | anyone on it can reach the server's port | `/devices/` | not yours |
 | restart | `docs/plans/v0.1.md` | The guide says plainly | `/use/` | FileVault |
 | other-backup | `docs/plans/backup.md` | Other backup software may not read Time Machine's mark; the guide says so. | `/use/` | Other backup software |
@@ -345,10 +398,32 @@ exactly from that file, on one line of it; the page; and a word the marked eleme
 | named-version | `docs/plans/v0.1.md` | never told of a withdrawal; the guide says so | `/updates/` | named version |
 | off-not-told | `docs/plans/v0.1.md` | A Mac whose state is `off` or `manual` is not told. The guide says so. | `/updates/` | never told |
 | off-not-told | `docs/plans/withdrawn.md` | it is not told, and the guide says so | `/updates/` | never told |
+| privacy-not-collected | `docs/plans/app-store.md` | The developer collects nothing from the app: no account, no analytics, no advertising and no tracking. | `/privacy/` | collects nothing |
+| privacy-own-mac | `docs/plans/app-store.md` | What a person types and attaches goes to the household's own Mac, over the home network, and nowhere else. | `/privacy/` | own Mac |
+| privacy-on-device | `docs/plans/app-store.md` | The credential and the conversations stay on the device, outside its backup; the Mac's name and key are in its backup too; deleting the app deletes them all. | `/privacy/` | deleting the app |
+| privacy-apple | `docs/plans/app-store.md` | Apple, as for any app from its store, knows of the download and gives the developer counts, and crash reports without names from people who agreed to share them. | `/privacy/` | Apple |
+| privacy-mail | `docs/plans/app-store.md` | An email to support is sent from the person's own mail app, and the developer keeps it to answer it; the services used to receive and answer it carry and keep it, as with any email. | `/privacy/` | keeps |
+| privacy-children | `docs/plans/app-store.md` | Nothing is collected from anyone, children included. | `/privacy/` | children |
+| privacy-remove | `docs/plans/app-store.md` | There is nothing held by the developer to delete; a device is removed from the Mac with auster device revoke. | `/privacy/` | device revoke |
+| reuse-hint | `docs/plans/reuse-window.md` | One faint hint is left: an answer can start a moment sooner when | `/privacy/` | a moment sooner |
 
-Rows whose phrase does not hold "guide" (`plain-http`, `local-name`, `any-network`, `never-asked`, both `check-off`, `go-back`,
-the first `unattended`, `no-news`) are this plan's additions, or the rest of a sentence that began on another
-line. **The test's reach:** it catches obligations written as "the guide says, asks, never" or "said in the
+Rows whose phrase does not hold "guide" (`own-address`, `any-network`, `never-asked`, both `check-off`, `go-back`,
+the first `unattended`, `no-news`, the `privacy-` rows, `reuse-hint`) are this plan's additions, another plan's own
+list of what a page must say, or the rest of a sentence that began on another line.
+
+**Changed with v0.2.0's guide (2026-12-19), each because the code no longer does what the row said:**
+- `plain-http` is gone. Its page said "The connection is not encrypted"; since the front door every device pairs and
+  what it sends is encrypted (`common/driver.sh`, `au_facts`: "What it sends is encrypted, and nobody else on the network
+  can read it"). No plan's line asked the guide for it, so no row stands in its place.
+- `local-name` is gone. It warned that a device answering for the Mac's `.local` name could show its own page and read a
+  saved key; the front door's certificate, which the device checks, ends that, and no key is saved. What is left of the
+  risk is on the page unmarked: a device that installed Auster's profile trusts this Mac's authority for `.local` names.
+- `router-address` stays, since `v0.1.md` still holds its sentence and T148 asks for a row, and its element now says the
+  opposite of what the sentence asks: nothing needs setting on the router, since Auster follows the Mac to a new address
+  by itself (`own-address.md`, section 4). The sentence in `v0.1.md` is the one to change; the row goes with it.
+- `any-network` keeps its row and says what the setting opens now: anyone on such a network can reach the front door and
+  see that Auster runs on the Mac, and no more (`common/auster`, `au_cmd_network_any`).
+- `own-address` is new (`own-address.md`, section 4), as are Privacy's eight. **The test's reach:** it catches obligations written as "the guide says, asks, never" or "said in the
 guide". The report plan's ("auster.build publishes", "what the Help page says") are not caught; their rows
 and the `report-page` id join the table in the version that ships `auster report`.
 

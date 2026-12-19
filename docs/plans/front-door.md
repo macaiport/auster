@@ -1285,7 +1285,9 @@ front door instead of passed on.
 
 **Open for the owner** (not measured, and not pursued on the owner's direction):
 - **Android and computers** (M7): the plan keeps both answers, the root as `/auster.crt` with their own steps, or
-  word that they wait for a later release. Until the app passes the ease check only the owner adds a device by way
+  word that they wait for a later release. **Decided for the guide, 2026-12-19:** they wait (owner, asked whether the
+  guide keeps them as not tried yet or says they wait: "Later release"). The trust page's line for them and
+  `/auster.crt` stay, unchanged, for the owner's own use. Until the app passes the ease check only the owner adds a device by way
   A, which favours keeping `/auster.crt` and its steps for the owner's own use.
 - **The Web Clip and Safari's cookie** (M3): the ease check opens Auster from the Web Clip, and the Web Clip comes
   out of the profile if it does not share the cookie (section 7).

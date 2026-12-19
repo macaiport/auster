@@ -1,0 +1,3 @@
+# file: site/pages/install.html
+# a sha256 typed into the page, not the pin's
+s|<pre>{{download-sha256}}</pre>|<pre>98ab49a642f1b729aa508f10430922c1840964874927f055e2919e52cdca84a0</pre>|

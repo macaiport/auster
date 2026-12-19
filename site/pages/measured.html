@@ -1,9 +1,9 @@
 <h1>Measured</h1>
-<p>Every figure here comes from one Mac only, so far: a Mac Studio with an Apple M5 Max and 64 GB of memory, on macOS 27, measured from 2026-11-26 to 2026-11-28 with llama.cpp's engine {{engine}}, the one this version installs. Another Mac will be faster or slower. Auster measures the Mac it is installed on, and its check of the server says the speed it found there.</p>
+<p>The figures in the tables come from one Mac: a Mac Studio with an Apple M5 Max and 64 GB of memory, on macOS 27, measured from 2026-11-26 to 2026-11-28 with llama.cpp's engine {{engine}}, the one this version installs. A second Mac, with 32 GB, has been installed once (below). Another Mac will be faster or slower. Auster measures the Mac it is installed on, and its check of the server says the speed it found there.</p>
 <p>Speeds are in tokens a second: a token is a word or a piece of one. The context is how much of the conversation the model holds at once, also counted in tokens; 16K is about 16,000.</p>
 
 <h2 id="builds">The household assistant's two models</h2>
-<p>Auster tries them in this order, and takes the first that fits the Mac.</p>
+<p>Auster tries them in this order, and takes the first that fits the Mac. The second comes with its vision part, which lets it see photos, where that fits too.</p>
 <table>
 <caption>First: Mistral Small 4, Unsloth's UD-IQ3_S</caption>
 <tbody>
@@ -17,7 +17,7 @@
 <table>
 <caption>Second: Magistral Small 2509, Mistral's Q4_K_M</caption>
 <tbody>
-<tr><th scope="row">Download</th><td>14.3 GB</td></tr>
+<tr><th scope="row">Download</th><td>14.3 GB, or 15.2 GB with its vision part</td></tr>
 <tr><th scope="row">Writing, one person, at the start of a conversation</th><td>38 tokens a second</td></tr>
 <tr><th scope="row">Writing, one person, with 16K of context</th><td>31 tokens a second</td></tr>
 <tr><th scope="row">Two people at once, each</th><td>31 tokens a second</td></tr>
@@ -29,5 +29,8 @@
 <h2 id="first-install">The first install from zero</h2>
 <p>On 2026-11-28 the first install from zero, on the same Mac, took 24 min 47 s with the 44.4 GB download. The recipe's own test passed 12 of 12, and the server answered its check on the home network at 75 tokens a second.</p>
 
+<h2 id="second-mac">A Mac with 32 GB</h2>
+<p>On 2026-12-19 a second Mac, with 32 GB of memory, was installed from nothing. Auster chose the second model with its vision part: a download of 15.2 GB, the engine holding 19.9 GB of the Mac's memory, for 4 people at a time, each with a context of 8,192 tokens. The recipe's own test passed 12 of 12, and the server answered its check at about 10 tokens a second. A photo of a scoreboard on a screen, asked what it shows, was answered with the players, their totals and the leader, the answer begun within about a minute.</p>
+
 <h2 id="how">How each figure was measured</h2>
-<p>The measurements are written up in the source: <a href="https://github.com/macaiport/auster/blob/main/docs/phase-1.md">the phase 1 log</a> (its table "The three side by side") and <a href="https://github.com/macaiport/auster/blob/main/docs/phase-2.md">the phase 2 log</a> (section 13, the first install).</p>
+<p>The measurements are written up in the source: <a href="https://github.com/macaiport/auster/blob/main/docs/phase-1.md">the phase 1 log</a> (its table "The three side by side") and <a href="https://github.com/macaiport/auster/blob/main/docs/phase-2.md">the phase 2 log</a> (section 13, the first install). The second Mac's install is in <a href="https://github.com/macaiport/auster/blob/main/docs/phase-4.md">the phase 4 log</a> ("The second Mac installed from nothing").</p>

@@ -1,17 +1,19 @@
 <h1>What leaves the Mac</h1>
-<p>Auster never sends anything about your household, its questions or its answers to anyone outside your home. The model runs on the Mac, and the engine that runs it is started with its offline setting, so it fetches nothing itself; it is not sandboxed, as the install's question says. Between your devices and the Mac, questions and answers cross your home network unencrypted; and where someone at the Mac has let the server answer on other networks, they cross those too, where people outside your household can read them: <a href="/devices/#home-network">Phones and iPads</a> says what that means. This page lists everything Auster does send, and who sees it.</p>
+<p>Auster never sends anything about your household, its questions or its answers to anyone outside your home. The model runs on the Mac, and the engine that runs it is started with its offline setting, so it fetches nothing itself; it is not sandboxed, as the install's question says. Between your devices and the Mac, questions and answers cross your home network encrypted, so nobody else on it can read them; where someone at the Mac has let the server answer on other networks, they cross those the same way (<a href="/devices/#home-network">Phones and iPads</a>). What the app on an iPhone or iPad sends, and to whom, is on <a href="/privacy/">Privacy</a>. This page lists everything Auster does send, and who sees it.</p>
 
 <h2 id="sent">What is sent</h2>
 <ul>
 <li data-obligation="what-is-sent"><strong>Each daily check makes two requests to GitHub,</strong> for two small files of the newest release: its list of changes, and its list of the models Auster may install. They are the same two whether or not anything is waiting. Each request names curl, the program that comes with macOS for fetching files, and its version, and nothing of Auster's.</li>
-<li><strong>GitHub sees the Mac's network address and the time,</strong> which is shortly after the Mac starts, or one of the check's regular times.</li>
+<li><strong>GitHub sees the Mac's network address and the time,</strong> which is shortly after someone logs in to the Mac, or one of the check's regular times.</li>
 <li><strong>At install and at each update,</strong> one more request to GitHub learns which version is the newest, and the installer then fetches that version's files from GitHub.</li>
 <li><strong>At install, after your yes, and before an update asks you,</strong> Auster asks about each file the Mac does not yet hold, without downloading it: the model at Hugging Face, and a new engine at GitHub. Each sees the same as for a download.</li>
-<li><strong>A download</strong> is seen by Hugging Face, where the models are kept, or by GitHub for the engine, and by the servers they hand the download to: they see the Mac's address, the file and the time, with no login.</li>
+<li><strong>A download</strong> is seen by Hugging Face, where the models are kept, or by GitHub for the engine and for <code>Auster.dmg</code>, and by the servers they hand the download to: they see the Mac's address, the file and the time, with no login.</li>
 <li><strong><code>auster people</code></strong> fetches as an update does before its question: the installer from GitHub, which version is the newest, and that version's files. It downloads no model and no engine. It fetches the newest release even on a Mac installed from a named version.</li>
 <li><strong>The installer line pasted with remove at its end</strong> (<a href="/remove/#stopped-early">Removing it</a>) fetches the installer, asks GitHub which version is the newest, and fetches that version's files, as an install does, and nothing else.</li>
 <li><strong>The checks of the server,</strong> at each start and every four hours, are the Mac asking itself, and do not leave it.</li>
-<li><strong>The app named Auster sends nothing.</strong> It opens the chat page on this Mac.</li>
+<li><strong>A chat fetches nothing.</strong> A question may carry text and pictures inside it, and nothing else: a picture given by an address is refused, and the engine never fetches anything for a chat. A link in an answer is fetched only when someone taps it, by that device's browser.</li>
+<li><strong>On your network, Auster announces its address,</strong> a made-up name ending .local, so that paired devices find the Mac. That stays on the network the Mac is on.</li>
+<li><strong>The app named Auster on the Mac sends nothing.</strong> It opens the chat on this Mac; before Auster is installed, it starts the install, which fetches as below.</li>
 <li><strong><code>auster report</code> sends nothing.</strong> It shows a short report and puts it in a file in your home folder. The report leaves the Mac only if you email that file yourself, and holds only a fixed list of lines (<a href="/use/#commands">Daily use</a>).</li>
 </ul>
 
@@ -20,14 +22,14 @@
 
 <h2 id="hosts">Where Auster fetches from</h2>
 <table>
-<caption>Every address the installer, the daily check, an update and auster people reach</caption>
+<caption>Every address the download, the installer, the daily check, an update and auster people reach</caption>
 <thead><tr><th scope="col">Address</th><th scope="col">What for</th></tr></thead>
 <tbody>
 <tr><td>raw.githubusercontent.com/macaiport/auster</td><td>The installer itself, at install, at each update, at auster people and for the line that removes an install that stopped early; and the two small files each daily check reads.</td></tr>
 <tr><td>api.github.com</td><td>Which version is the newest: at install, at each update, at auster people, and for the line that removes an install that stopped early.</td></tr>
 <tr><td>codeload.github.com</td><td>That version's files, as one archive, at those same times.</td></tr>
-<tr><td>github.com, and the servers it hands the download to</td><td>The engine, from the llama.cpp project's own release.</td></tr>
-<tr><td>huggingface.co, and the servers it hands the download to</td><td>The model, from the repository Auster's list names: Mistral's own for the smaller model, and Unsloth's for the larger.</td></tr>
+<tr><td>github.com, and the servers it hands the download to</td><td>The engine, from the llama.cpp project's own release; and Auster.dmg, from Auster's own release, when you download it.</td></tr>
+<tr><td>huggingface.co, and the servers it hands the download to</td><td>The model, from the repository Auster's list names: Mistral's own for the smaller model, and Unsloth's for the larger and for the smaller model's vision part, which lets it see photos.</td></tr>
 </tbody>
 </table>
 <p>Nothing else, and nothing large before your yes. Every one of these is reached over an encrypted connection.</p>

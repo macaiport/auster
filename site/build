@@ -1,28 +1,33 @@
 #!/bin/bash
 # site/build: puts the guide, auster.build, together from site/ (docs/plans/site.md, sections 5 and 6; T145 to
-# T150). Bash 3.2, awk and sed, like tools/release-gate. It reads only site/, docs/brand/, install.sh, registry.tsv
-# and CHANGELOG.md of the tree it sits in, makes no network request and runs no git.
+# T150). Bash 3.2, awk and sed, like tools/release-gate. It reads only site/, docs/brand/, install.sh, registry.tsv,
+# CHANGELOG.md and download/pin.tsv of the tree it sits in, makes no network request and runs no git.
 #
-#   site/build <out> [--preview]
+#   site/build <out> [--preview] [--no-download]
 #
 # <out> is made when it is missing and refused, untouched, when it holds anything. Every page is built in a
 # temporary folder first, and copied into <out> only when all of them are whole, so a failed build writes nothing
 # there. Each page in site/pages.tsv is its body from site/pages/ inside site/frame.html, with the header, the
 # footer and a "Next" link made from pages.tsv. The values that must come from the code are filled in here, never
 # typed: the installer line, from install.sh's header with the household recipe's id from registry.tsv; the version
-# and its date, from CHANGELOG.md's first heading; the engine's version, from the registry. With --preview: the
+# and its date, from CHANGELOG.md's first heading; the engine's version, from the registry; the downloaded image's
+# size and sha256, from download/pin.tsv's one line (docs/plans/mac-download.md, sections 9 and 10). With --preview: the
 # preview note first in every <body>, "Preview · " before every <title>, a robots meta of noindex, and
 # X-Robots-Tag: noindex for every path (SD8).
 #
 # Placeholders are replaced literally, by bash's own ${var//"{{name}}"/$value}, never by sed or awk, which would
 # read & / and \ in a value: in site/frame.html {{title}}, {{robots}}, {{preview}}, {{nav}}, {{footer}} and
-# {{body}}; in a page body {{install-line}}, {{recipe-id}}, {{status}}, {{version}}, {{date}} and {{engine}}. A
-# {{ left anywhere fails the build. A body may hold <!--released--> ... <!--/released--> and <!--unreleased--> ...
-# <!--/unreleased-->, each marker on a line of its own: the first kept only when a version is released, the second
-# only when none is.
+# {{body}}; in a page body {{install-line}}, {{recipe-id}}, {{status}}, {{version}}, {{date}} and {{engine}}, and
+# inside a download block {{download-size}} and {{download-sha256}}. A {{ left anywhere fails the build. A body may
+# hold <!--released--> ... <!--/released--> and <!--unreleased--> ... <!--/unreleased-->, each marker on a line of its
+# own: the first kept only when a version is released, the second only when none is. In the same way it may hold
+# <!--download--> ... <!--/download--> and <!--no-download--> ... <!--/no-download-->: the first kept when the pages
+# offer the download, the second when they do not. They offer it when a version is released (the link names it) and
+# --no-download was not given. Without --no-download a missing pin fails the build, and a pin that is there and not in
+# form fails it always (docs/plans/mac-download.md, section 10). No block stands inside another.
 #
 # Exit 0 built; 1 refused or failed, with `site/build:` and the reason on standard error; 2 usage.
-usage() { echo "usage: site/build <out> [--preview]" >&2; exit 2; }
+usage() { echo "usage: site/build <out> [--preview] [--no-download]" >&2; exit 2; }
 fail() { echo "site/build: $1" >&2; exit 1; }
 set -u
 export LC_ALL=C
@@ -37,12 +42,15 @@ RE_BODY='^[a-z0-9-]+\.html$'
 RE_IDS='^(-|[a-z-]+(,[a-z-]+)*)$'
 RE_ENGINE='^b[0-9]{4,7}$'
 RE_PRINT='^[ -~]+$'
+RE_SHA='^[0-9a-f]{64}$'
+RE_SIZE='^[1-9][0-9]{3,11}$'
 MARKS='auster-mark-side-bold-light.svg auster-mark-side-bold-dark.svg'
 
-out= preview=0
+out= preview=0 nodl=0
 for a in "$@"; do
   case "$a" in
     --preview) [ "$preview" = 0 ] || usage; preview=1 ;;
+    --no-download) [ "$nodl" = 0 ] || usage; nodl=1 ;;
     -*) usage ;;
     *) [ -z "$out" ] || usage; out=$a ;;
   esac
@@ -114,6 +122,23 @@ if [[ $first =~ $RE_HEAD ]]; then version=${BASH_REMATCH[1]} date=${BASH_REMATCH
 if [ -n "$version" ]; then status="Version $version of $date, an alpha" keep=released
 else status="Nothing is released yet" keep=unreleased; fi
 
+# --- the download (docs/plans/mac-download.md, section 10): the pin's one line gives the image's size and sha256
+dl=no-download dl_size= dl_sha=
+PIN="$ROOT/download/pin.tsv"
+if [ -e "$PIN" ] || [ -L "$PIN" ]; then
+  [ -f "$PIN" ] && [ ! -L "$PIN" ] && [ "$(grep -c '' "$PIN")" = 1 ] || fail "download/pin.tsv is not a file of one line"
+  IFS=$'\t' read -r p_tag p_form p_app p_file p_size p_sha p_rest < "$PIN"
+  [ "$p_tag" = auster-download ] && [ "$p_form" = 1 ] && [ "$p_file" = Auster.dmg ] && [[ $p_size =~ $RE_SIZE ]] &&
+    [[ $p_sha =~ $RE_SHA ]] || fail "download/pin.tsv is not in form: its size and sha256 cannot be read"
+  if [ "$p_size" -ge 1000000000 ]; then dl_size="$((p_size / 1000000000)).$((p_size % 1000000000 / 100000000)) GB"
+  elif [ "$p_size" -ge 1000000 ]; then dl_size="$((p_size / 1000000)).$((p_size % 1000000 / 100000)) MB"
+  else dl_size="$((p_size / 1000)) KB"; fi
+  dl_sha=$p_sha
+  if [ "$nodl" = 0 ] && [ -n "$version" ]; then dl=download; fi
+elif [ "$nodl" = 0 ]; then
+  fail "download/pin.tsv is missing: the download's size and sha256 come from it (--no-download builds without it)"
+fi
+
 # --- the preview's marks (SD8)
 [ "$preview" = 1 ] && robots=$'<meta name="robots" content="noindex">\n' || robots=
 [ "$preview" = 1 ] && note="<p class=\"preview\">$NOTE</p>"$'\n' || note=
@@ -175,12 +200,13 @@ next_html() { # INDEX -> the "Next" link to the next page in pages.tsv, or nothi
   done
 }
 
-blocks() { # FILE -> its text with the released or the unreleased blocks kept ($keep) and the other dropped
-  awk -v keep="$keep" '
-    $0 == "<!--released-->" || $0 == "<!--unreleased-->" { if (in_ != "") bad = 1; in_ = substr($0, 5, length($0) - 7); next }
-    $0 == "<!--/released-->" || $0 == "<!--/unreleased-->" { if (in_ != substr($0, 6, length($0) - 8)) bad = 1; in_ = ""; next }
-    index($0, "released-->") { bad = 1 }
-    in_ == "" || in_ == keep { print }
+blocks() { # FILE -> its text with the released or the unreleased blocks kept ($keep) and the other dropped, and the
+  # download or the no-download blocks the same way ($dl)
+  awk -v keep="$keep" -v dl="$dl" '
+    $0 == "<!--released-->" || $0 == "<!--unreleased-->" || $0 == "<!--download-->" || $0 == "<!--no-download-->" { if (in_ != "") bad = 1; in_ = substr($0, 5, length($0) - 7); next }
+    $0 == "<!--/released-->" || $0 == "<!--/unreleased-->" || $0 == "<!--/download-->" || $0 == "<!--/no-download-->" { if (in_ != substr($0, 6, length($0) - 8)) bad = 1; in_ = ""; next }
+    index($0, "released-->") || index($0, "download-->") { bad = 1 }
+    in_ == "" || in_ == keep || in_ == dl { print }
     END { if (in_ != "" || bad) exit 1 }' "$1"
 }
 
@@ -189,12 +215,13 @@ for ((i = 0; i < n; i++)); do
   p=${PATHS[$i]}
   f=${p#/}; case "$f" in ''|*/) f="${f}index.html" ;; esac
   body=$(blocks "$SITE/pages/${BODIES[$i]}") ||
-    fail "site/pages/${BODIES[$i]}: a released or unreleased block is not closed, is inside another, or shares its line"
+    fail "site/pages/${BODIES[$i]}: a released, unreleased, download or no-download block is not closed, is inside another, or shares its line"
   body=${body//"{{install-line}}"/$LINE}
   body=${body//"{{recipe-id}}"/$ID}
   body=${body//"{{status}}"/$status}
   body=${body//"{{engine}}"/$engine}
   if [ -n "$version" ]; then body=${body//"{{version}}"/$version}; body=${body//"{{date}}"/$date}; fi
+  if [ "$dl" = download ]; then body=${body//"{{download-size}}"/$dl_size}; body=${body//"{{download-sha256}}"/$dl_sha}; fi
   body="$body$(next_html "$i")"
   [ "$p" = / ] && title="$mark$GUIDE" || title="$mark${TITLES[$i]} · $GUIDE"
   nav=$(nav_html "$i") footer=$(footer_html "$i")

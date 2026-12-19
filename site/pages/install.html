@@ -1,42 +1,105 @@
 <h1>Install</h1>
-<p>Installing takes one line, pasted into Terminal, then a wait while the model downloads. Nothing large is downloaded before you say yes.</p>
+<!--download-->
+<p>You download Auster, drag it to Applications and open it. It then asks three things in a window, and downloads the model. Nothing large is downloaded before you say yes.</p>
+<!--/download-->
+<!--no-download-->
+<p>Installing takes one line, pasted into Terminal, three answers typed there, then a wait while the model downloads. Nothing large is downloaded before you say yes.</p>
+<!--/no-download-->
 
 <h2 id="before">Before you start</h2>
 <ul>
 <li><strong>A Mac with Apple Silicon</strong> (M1 or later). In the Apple menu, choose About This Mac: the line Chip names an Apple M chip.</li>
 <li><strong>32 GB of memory or more,</strong> on the line Memory of About This Mac. On a Mac with less, the installer refuses, and says why.</li>
 <li><strong>macOS 27 or later,</strong> on the line macOS of About This Mac.</li>
-<li><strong>Room on the disk:</strong> the download, and after it 21.5 GB free or 5% of the disk, whichever is more. The download is 44.4 GB for the larger model and 14.3 GB for the smaller one. Auster chooses the model for your Mac, and offers the smaller one when the larger fits in memory but not on the disk. To see what is free, select the disk in Finder and choose File, then Get Info. Auster counts only the space that is free now, not space macOS could clear, so it may find less than Finder shows.</li>
-<li><strong>The home network,</strong> by Wi-Fi or by cable. The installer records your home network, and Auster's server answers only there. If the installer says it cannot see your router while a VPN app is on, switch the VPN off and paste the installer line again.</li>
+<li><strong>Room on the disk:</strong> the download, and after it 21.5 GB free or 5% of the disk, whichever is more. The download is 44.4 GB for the larger model and 15.2 GB for the smaller one. Auster chooses the model for your Mac, and offers the smaller one when the larger fits in memory but not on the disk. To see what is free, select the disk in Finder and choose File, then Get Info. Auster counts only the space that is free now, not space macOS could clear, so it may find less than Finder shows.</li>
+<li><strong>The home network,</strong> by Wi-Fi or by cable. The installer records your home network, and Auster answers only there. If the installer says it cannot see your router while a VPN app is on, switch the VPN off and start the install again.</li>
 <li><strong>A Mac that can stay on.</strong> A sleeping Mac does not answer. A laptop has to stay open and plugged in: with its lid closed it sleeps, whatever Auster does. The installer asks whether Auster may keep the Mac awake.</li>
+<li><strong>The account that stays logged in.</strong> Install in the account that stays logged in on this Mac: Auster runs while that account is logged in, and not before it logs in after a restart (<a href="/use/#restart">Daily use</a>).</li>
 </ul>
-<p><strong>How long it takes:</strong> on the one Mac measured so far, the first install from zero took 24 min 47 s, nearly all of it the 44.4 GB download, at about 31 MB a second (2026-11-28). Before it asks you anything, the installer says roughly how long the download will take, worked out from how fast the engine came down: on the one Mac measured, it said about 44 minutes for a download that took 24.</p>
+<p><strong>How long it takes</strong> is nearly all the download. On one Mac the 44.4 GB came in under 25 minutes, at about 31 MB a second (2026-11-28); on another, the 15.2 GB came at about 1.4 GB a minute (2026-12-19). Before it asks you anything, the installer says roughly how long the download will take on your connection.</p>
 
+<!--download-->
+<h2 id="download">Download and install</h2>
+<p><a href="https://github.com/macaiport/auster/releases/download/{{version}}/Auster.dmg">Download Auster</a> ({{download-size}}). It is Auster's app for the Mac, signed by its developer and checked by Apple. It holds no model: the install fetches that.</p>
+<ol>
+<li>Open <code>Auster.dmg</code>, in the Downloads folder. A window opens that shows Auster and the Applications folder.</li>
+<li>Drag Auster onto Applications.</li>
+<li>Open Auster, from Applications. macOS says that Auster is an app downloaded from the internet, and that Apple checked it for malicious software and found none: choose Open.</li>
+<li>Auster says it is not installed on this Mac yet: choose Install. A window of Terminal opens, the Mac's window for typing commands. Nothing has to be typed in it until it asks.</li>
+<li>It measures the Mac, then shows a list of what it would do, in this Mac's own figures, and asks three things. Answer each by typing, then press Return:
+<ul>
+<li>whether Auster may keep this Mac awake: <code>yes</code> or <code>no</code>;</li>
+<li>whether to install, for the number of people it names: <code>yes</code>, or another number of people, or <code>no</code>, which removes everything the install has made so far and ends it;</li>
+<li>a name for the first device that will use Auster, such as Kitchen iPad.</li>
+</ul></li>
+<li>Wait for the download. The window says now and then how far it is, and about how long is left. Leave it open, and do not open Auster again meanwhile; you can use the Mac.</li>
+<li>When the window asks for it, take the iPhone or iPad that comes first, on the home Wi-Fi, and press Return in the window. A code appears for the device to scan: <a href="/devices/">Phones and iPads</a> says what to do with it. If no device is at hand, close the window with the code: a device can be paired at any time later. Do not close Terminal's window yet, though it already says that Auster is installed: closing it now ends the pairing.</li>
+<li>When the window says "You can close this window", close it, and open Auster from Applications: it now opens the chat on this Mac.</li>
+</ol>
+<p>The disk image can then be ejected, in Finder's sidebar, and <code>Auster.dmg</code> moved to the Trash.</p>
+<p>If Finder asks for an administrator's name and password you do not have when you drag Auster onto Applications, drag Auster to the Desktop instead, and open it there. The install then adds an app named Auster in the Applications folder of your home folder, which opens the chat on this Mac, and the one on the Desktop can go to the Trash.</p>
+<!--/download-->
+<!--no-download-->
 <h2 id="terminal">Terminal</h2>
 <p>Terminal is the Mac's window for typing commands. It is in the Utilities folder, inside Applications; or press Command and the space bar, type Terminal, and press Return. To paste the line, click in Terminal's window, press Command and V, then press Return.</p>
 
 <h2 id="line">The line</h2>
-<p data-obligation="install-engine-first">Before it asks you anything, the line fetches Auster's own files from GitHub, then the engine, the program that runs the model, about 17 MB, and runs the engine to measure this Mac.</p>
+<!--/no-download-->
 <!--unreleased-->
 <p><strong>It does not work yet.</strong> Nothing is released, so until the first release Terminal answers with an error that ends in 404 (not found), and nothing is installed. The same line works from the first release.</p>
 <!--/unreleased-->
+<!--no-download-->
 <pre class="line">{{install-line}}</pre>
 <p>The line ends with <code>{{recipe-id}}</code>, the household assistant's id: check that what you pasted ends the same way.</p>
 <p>The line itself fetches only from raw.githubusercontent.com/macaiport/auster, Auster's own files on GitHub. What the installer fetches after that, and from where, is on <a href="/network/#hosts">What leaves the Mac</a>. Auster's own addresses are auster.build and github.com/macaiport/auster.</p>
 <p><strong>The project never sends a line to paste by email or message.</strong> If a line reaches you any other way, do not paste it.</p>
-<p data-obligation="never-by-hand"><strong>Never download the engine by hand,</strong> in a browser: macOS would block it, since its makers do not sign it with Apple. The installer fetches it for you, and checks that it is exactly the file chosen.</p>
+<p>macOS may stop the paste, and warn that a pasted command can harm the Mac. Paste it anyway only when you copied the line from this page.</p>
+<!--/no-download-->
 
 <h2 id="question">The question, and what a yes writes</h2>
-<p>Once it has measured the Mac, the installer shows what it would do, in this Mac's own figures, and asks before anything large is downloaded. It says what it will download and how large; how much of the Mac's memory it will hold; how many people at once; the address your devices will use; that the connection to them is not encrypted; that the engine runs as your account, with your files and with no sandbox; the Mac's sleep setting and its firewall; what Time Machine will leave out; and that an app named Auster will be added. It asks whether to keep the Mac awake, how many people to serve, and a name for your first device, such as ipad.</p>
-<p>A no removes everything the run made. A yes writes:</p>
+<p data-obligation="install-engine-first">Before it asks you anything, the install fetches Auster's own files from GitHub, then the engine, the program that runs the model, about 17 MB, and runs the engine to measure this Mac.</p>
+<p>Then it shows what it would do, in this Mac's own figures. The list says what it will download and how large; how much of the Mac's memory the engine will hold; how many people at once; that your devices reach Auster at an address of its own on the home network, and nowhere else; that each device pairs once, and that what it sends is encrypted; that the engine runs as your account, with your files and with no sandbox; the Mac's sleep setting and its firewall; what Time Machine will leave out; and which app opens the chat on this Mac.</p>
+<p>It asks three things, each answered by typing and pressing Return: whether to keep the Mac awake, whether to install and for how many people, and a name for your first device. Auster's folder is made before the questions, to hold the engine that measures the Mac; a no to the second removes it, with everything else the run made. A yes keeps it, and writes the rest:</p>
 <ul>
-<li><strong>Auster's folder,</strong> <code>~/Library/Application Support/Auster/</code>, which holds everything Auster keeps: its programs, the model and the engine, the devices' keys and its records;</li>
-<li><strong>two background jobs,</strong> in <code>~/Library/LaunchAgents/</code>: one keeps the server running, the other checks the server every four hours and looks for an update once a day;</li>
-<li><strong>an app named Auster,</strong> in the Applications folder of your home folder, which opens the chat page on this Mac;</li>
+<li><strong>Auster's folder,</strong> <code>~/Library/Application Support/Auster/</code>, which holds everything Auster keeps: its programs, the model and the engine, the records of the devices paired with this Mac, and its own records;</li>
+<li><strong>three background jobs,</strong> in <code>~/Library/LaunchAgents/</code>: one runs the engine; one runs Auster's front door, the program your devices talk to, which lets in only the devices paired with this Mac; and one checks the server every four hours and looks for an update once a day;</li>
+<!--download-->
+<li><strong>no other app:</strong> the Auster you dragged to Applications opens the chat on this Mac from now on. If you opened Auster from the Desktop, the install adds an app named Auster in the Applications folder of your home folder;</li>
+<!--/download-->
+<!--no-download-->
+<li><strong>an app named Auster,</strong> in the Applications folder of your home folder, which opens the chat on this Mac;</li>
+<!--/no-download-->
 <li><strong>one line at the end of <code>~/.zshrc</code>,</strong> the settings Terminal reads when it opens: it lets Terminal find the command <code>auster</code>. If <code>~/.zshrc</code> is a link, or not a file Auster may change, it is left as it is, and Terminal shows the line to add yourself. Without the line, type the command's whole name, as in <code>"$HOME/Library/Application Support/Auster/bin/auster" status</code>.</li>
 </ul>
-<p>Then it downloads the model, checks it, tests it on this Mac, starts the server and checks that too, and shows your first device's key as a code to scan (<a href="/devices/">Phones and iPads</a>). Its last line gives the address to open on your devices. Nothing else on the Mac is changed, apart from macOS's own record that the two background jobs are switched on, and Time Machine's: even before the question, the installer asks Time Machine to leave out the folders that will hold the model and the engine, which can be downloaded again, and the question says whether it could.</p>
-<p>If the install stops part way, pasting the line again goes on from where it stopped.</p>
+<p>Then it downloads the model, checks it, tests it on this Mac, starts the server and checks that too. Last, when you press Return, it shows the code your first device scans (<a href="/devices/">Phones and iPads</a>). Nothing else on the Mac is changed, apart from macOS's own record that the three background jobs are switched on, and Time Machine's: even before the question, the installer asks Time Machine to leave out the folders that will hold the model and the engine, which can be downloaded again, and the list says whether it could.</p>
+<p data-obligation="never-by-hand"><strong>Never download the engine by hand,</strong> in a browser: macOS would block it, since its makers do not sign it with Apple. The installer fetches it for you, and checks that it is exactly the file chosen.</p>
+
+<h2 id="stopped">If it stops part way</h2>
+<!--download-->
+<p>If the window was closed, the Mac restarted or the network failed, open Auster again. It asks its three questions again, and goes on with the download from where it stopped.</p>
+<!--/download-->
+<!--no-download-->
+<p>If the window was closed, the Mac restarted or the network failed, paste the line again. It asks its three questions again, and goes on with the download from where it stopped.</p>
+<!--/no-download-->
+<p>A download that turns too slow for two minutes is taken up again by itself, twice, from where it was. After that the install stops, and its last lines say how to go on.</p>
+<p>If the install finished and the window was closed before a device was paired, open Terminal, in the Utilities folder inside Applications, type <code>auster pair</code> and press Return.</p>
+
+<!--download-->
+<h2 id="check-download">To check the download</h2>
+<p>For those who want to: the sha256 of <code>Auster.dmg</code>, a figure that changes if a single byte of the file does, is</p>
+<pre>{{download-sha256}}</pre>
+<p>In Terminal, this command prints the sha256 of the file you downloaded, to compare:</p>
+<pre>shasum -a 256 ~/Downloads/Auster.dmg</pre>
+
+<h2 id="line">By one line in Terminal instead</h2>
+<p>The same install can be started by one line pasted into Terminal, with no download: for a Mac you reach from another computer, or to look first (below). Terminal is in the Utilities folder, inside Applications; or press Command and the space bar, type Terminal, and press Return. To paste the line, click in Terminal's window, press Command and V, then press Return.</p>
+<pre class="line">{{install-line}}</pre>
+<p>The line ends with <code>{{recipe-id}}</code>, the household assistant's id: check that what you pasted ends the same way.</p>
+<p>The line itself fetches only from raw.githubusercontent.com/macaiport/auster, Auster's own files on GitHub. What the installer fetches after that, and from where, is on <a href="/network/#hosts">What leaves the Mac</a>. Auster's own addresses are auster.build and github.com/macaiport/auster.</p>
+<p><strong>The project never sends a line to paste by email or message.</strong> If a line reaches you any other way, do not paste it.</p>
+<p>macOS may stop the paste, and warn that a pasted command can harm the Mac. Paste it anyway only when you copied the line from this page.</p>
+<p>Installed this way, Auster adds an app named Auster in the Applications folder of your home folder, which opens the chat on this Mac.</p>
+<!--/download-->
 
 <h2 id="check">To look first</h2>
-<p>To see what the question would say on your Mac without installing anything, paste the line with <code>--check</code> before the id at its end, so that it ends <code>auster-install --check {{recipe-id}}</code>. It still fetches the engine to measure the Mac, but it works in a temporary folder that it deletes, asks nothing and changes nothing.</p>
+<p>To see what the list would say on your Mac without installing anything, paste the line with <code>--check</code> before the id at its end, so that it ends <code>auster-install --check {{recipe-id}}</code>. It still fetches the engine to measure the Mac, but it works in a temporary folder that it deletes, asks nothing and changes nothing.</p>

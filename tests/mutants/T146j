@@ -1,0 +1,3 @@
+# file: site/build
+# the link left in by --no-download
+s/if \[ "\$nodl" = 0 \] \&\& \[ -n "\$version" \]; then dl=download; fi/if [ -n "$version" ]; then dl=download; fi/
