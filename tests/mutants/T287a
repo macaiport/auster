@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the window is never asked to grow
+/printf '\\033\[8;%s;%st'/d

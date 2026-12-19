@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the list is not folded
+s/ vsize=0 AU_FOLD=\$AU_COLS$/ vsize=0/

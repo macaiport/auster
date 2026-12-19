@@ -360,7 +360,25 @@ function run() {
   app.run;
 }'
 
-au_say() { printf '%s\n' "$*"; }
+au_say() { # LINE... -> the line, folded at words to AU_FOLD columns while a caller sets it (au_facts), as it is otherwise
+  local s="$*"
+  if [ "${AU_FOLD:-0}" -gt 0 ] && [ "${#s}" -gt "$AU_FOLD" ]; then au_fold "$AU_FOLD" "$s"; else printf '%s\n' "$s"; fi
+}
+
+au_fold() { # COLUMNS LINE -> LINE in lines of COLUMNS at the most, broken between words; the later ones indented as far
+  # as its text begins, past a leading label and its spaces (the question's "  Download    ") or past its leading spaces.
+  # A word longer than a line stays whole
+  printf '%s\n' "$2" | awk -v c="$1" '{
+    if (match($0, /^ *[^ ]+  +/) && RLENGTH <= 20) ind = RLENGTH; else { match($0, /^ */); ind = RLENGTH }
+    pad = sprintf("%" ind "s", ""); out = substr($0, 1, ind); len = ind; first = 1
+    n = split(substr($0, ind + 1), w, " ")
+    for (i = 1; i <= n; i++) {
+      if (!first && len + 1 + length(w[i]) > c) { print out; out = pad w[i]; len = ind + length(w[i]) }
+      else if (first) { out = out w[i]; len += length(w[i]); first = 0 }
+      else { out = out " " w[i]; len += 1 + length(w[i]) }
+    }
+    print out }'
+}
 
 au_split() { # LINE -> array AU_F, split on single tabs, empty fields kept
   local rest=$1

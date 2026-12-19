@@ -126,6 +126,7 @@ AU_FETCH_SECS=0 AU_FETCH_BYTES=0 AU_WITHDRAWALS= AU_MEASURED_ENGINE=
 AU_PROGRAMS_CHANGE=0 AU_PROGRAMS_DONE=0 AU_MAC_DONE=0 AU_LINE_DONE=0 AU_CHANGED=0 AU_JGPUL= AU_JGPUFROM= AU_MOVING=0 AU_MOVED=0
 AU_UPDATING=0 AU_RETRY=0 AU_JFAILED= AU_PAUSED=0
 AU_RP= AU_RP_RECIPE= AU_RP_BAD=0 AU_RP_GONE=0 AU_RP_DONE=0 AU_RP_WAIT= AU_REPAIRING=0 AU_PROGRAMS_IN=0 AU_JMOVEOFF=0   # the repair (D3.6; U6)
+AU_COLS=0   # the window's width, which au_facts folds its lines to (au_window)
 AU_TM=   # ok or failed: whether Time Machine was told to leave out store/ and engines/ (step 3; docs/plans/backup.md)
 
 au_usage() {
@@ -611,7 +612,7 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
   # after a failure (T135). Its Download line names the vision part and its repository after the model's for a build that
   # has one (docs/plans/photos.md, section 5). Its App line names the app the install writes outside the data root, which
   # is the person's direction to write it (docs/plans/app.md, section 5)
-  local dl file repo vpart= l rb tm vsize=0
+  local dl file repo vpart= l rb tm vsize=0 AU_FOLD=$AU_COLS
   dl=$(au_download_bytes)
   file=$(au_build_field "$AU_CH_BUILD" 28); repo=$(au_build_field "$AU_CH_BUILD" 26)
   if [ "$(au_build_field "$AU_CH_BUILD" 38)" != - ]; then
@@ -684,8 +685,31 @@ au_facts() { # -> what the question says (B3 step 6), in fixed words with this M
   au_say ""
 }
 
+au_window() { # -> AU_COLS, the width au_facts folds its lines to: the window's, when the output is a terminal whose size
+  # reads (AU_SCREEN, as for the QR code), grown first to 45 lines of 100 columns where it is smaller and Terminal allows it;
+  # 0, nothing folded, otherwise. In Terminal's own window of 80 x 24 the second Mac's question broke words and the list's top
+  # was gone before the question (docs/phase-4.md, "The second Mac installed from nothing")
+  local scr=${AU_SCREEN:-/dev/tty} size rows cols i
+  AU_COLS=0
+  [ -t 1 ] || [ -n "${AU_SCREEN:-}" ] || return 0
+  size=$(stty size 2>/dev/null < "$scr")
+  [[ $size =~ ^[1-9][0-9]{0,4}\ [1-9][0-9]{0,4}$ ]] || return 0
+  rows=${size% *} cols=${size#* }
+  if [ "$rows" -lt 45 ] || [ "$cols" -lt 100 ]; then
+    printf '\033[8;%s;%st' $((rows > 45 ? rows : 45)) $((cols > 100 ? cols : 100)) >> "$scr" 2>/dev/null
+    for i in 1 2 3 4 5 6 7 8 9 10; do   # Terminal resizes after the sequence is read, within a second
+      sleep 0.1
+      size=$(stty size 2>/dev/null < "$scr")
+      [[ $size =~ ^[1-9][0-9]{0,4}\ [1-9][0-9]{0,4}$ ]] || break
+      [ "${size#* }" = "$cols" ] || { cols=${size#* }; break; }
+    done
+  fi
+  AU_COLS=$cols
+}
+
 au_step6_question() { # -> on a yes, AU_AWAKE and the choice are settled; a no removes this run's files, exit 1
   local i n
+  au_window
   au_facts
   if au_yes "Keep this Mac awake while the engine runs and while it downloads?"; then AU_AWAKE=yes; else AU_AWAKE=no; fi
   for i in 1 2 3 4 5 6 7 8 9 10; do
@@ -741,7 +765,7 @@ au_terminal_lines() { # -> the account's Terminal line (docs/plans/terminal.md, 
     *)
       au_say "              Terminal on this account is set up differently from a new Mac's, and may not read that file."
       au_say "              If Terminal does not find auster, type the command's whole name, as in"
-      au_say "              \"$HOME/Library/Application Support/Auster/bin/auster\" status"
+      printf '%s\n' "              \"$HOME/Library/Application Support/Auster/bin/auster\" status"   # a command: never folded
       ;;
   esac
 }

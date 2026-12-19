@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# a window large enough is asked to change all the same
+s/if \[ "\$rows" -lt 45 \] || \[ "\$cols" -lt 100 \]; then/if :; then/
