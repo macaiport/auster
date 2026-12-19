@@ -302,6 +302,10 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **The app's tests take the household's assistant away on the development Mac (2026-12-17).** Builds and simulators add some 1,500 MiB of
   GPU memory, enough for the engine to step aside (`docs/phase-4.md`). It comes back by itself. Prevention: a long run of `phone/test`
   goes where nobody needs the assistant, and `grep 'steps aside'` in the engine's log says how often it happened.
+- **A record written before the sentence that explains it (2026-12-19).** The engine job's `fault()` wrote `start` and then said why;
+  `engine_wait` returns as soon as `start` names a code, and T248 then read the job's output for the sentence, which under load was
+  not there yet (about one run in four). Prevention: a program says what happened before it writes the record a reader waits on
+  (`651ffd3`); a test that waits on one file and then reads another is a race unless the writer orders them.
 
 ## Deployment
 
