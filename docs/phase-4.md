@@ -492,6 +492,25 @@ over the line of 53,084 by 109 to 294. The first six times it came back by itsel
 slowed. So a game is not the only thing that passes the line, as GM2 had it: where ordinary programs already hold 5,000 to 6,000, some
 1,500 more do.
 
+**GM5, 2026-12-19,** the owner at the development Mac with their work saved, a game, and the iPad paired with this Mac; the installed engine
+(order 1) as a household has it, with no guard but its own. A recorder took the whole once a second (numbers only), and the engine's log its
+times.
+
+| What | Found |
+|---|---|
+| Before the game, the engine running | 50,905 to 52,447 MiB in all |
+| The game opens | Its process started at 12:57:34. macOS's memory pressure went to warning from 12:57:14 (its launcher) to 12:57:46. The whole reached 55,090 by the recorder, 55,848 by the engine's watcher |
+| The engine steps aside | At 12:57:47, 13 s after the game started, at the watcher's first look over the line. Two seconds later the job said that other programs held 12,191 and that it starts at 6,022 or less |
+| The game running | The whole at 11,672 to 12,949 for five minutes, so the game kept some 6,200 MiB: with the engine beside it the whole would have been over the line all along. The owner: "game was smooth" |
+| The iPad, a question asked meanwhile | The engine's page showed the plan's words, under that page's own title, "Server Error". The question stayed in the conversation. The app's banner said "Auster is starting on your Mac": the iPad has a build from before `835f799`, whose banner says that the Mac is busy |
+| The game closed | At 13:02:50 the whole fell from 12,427 to 6,569, and to 5,909 in five seconds |
+| The engine back | It started at 13:07:50, 5 min after the game closed, with nobody typing anything; the iPad's next question was answered and the banner was gone |
+
+**Why five minutes and not one, as in GM3:** after `no-room` the engine starts at two looks in a row, 60 s apart, that find other programs
+at 6,022 or less, and on this Mac, with the game closed, they held 5,469 to 7,299 (under 6,022 in 171 of 272 seconds). Its looks found 5,682,
+then more, then 6,348, then 5,571 and 5,951, and it started at the second of those. Ordinary programs here sit at the room the engine starts in,
+which is what `give-way.md`, section 14, says of the second Mac; on 2026-12-17 the same made the waits 4 to 44 minutes.
+
 ## The engine's store of earlier conversations (GM6, 2026-12-16)
 
 Asked for by [`docs/plans/give-way.md`](plans/give-way.md), section 8, before a Mac of 32 GB is installed. The script is

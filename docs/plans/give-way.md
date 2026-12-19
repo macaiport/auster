@@ -1,7 +1,7 @@
 # The model gives its memory back
 
 > **🔧 As-built (2026-12-16): steps 1 to 4 of section 10 built, GM3 made; installed on the development Mac 2026-12-17,
-> the temporary guard removed; GM5, with the owner and a game, is left.** Step 1 in `bef175c`, the rest in the commit that carries this header. Tracked by `SPEC.md`, item 2c.
+> the temporary guard removed; GM5 made with the owner and a game 2026-12-19; on the second Mac it waits for a game there.** Step 1 in `bef175c`, the rest in the commit that carries this header. Tracked by `SPEC.md`, item 2c.
 > Deviations: **(1)** an engine told to end is killed after one second, not five (GM3: it often goes on while it answers, and holds
 > its memory); **(2)** an update or a change of setting met by `no-room` says so in its question and goes on at a yes, where the
 > plan refused it (section 7); **(3)** the app keeps the Mac's name with the Mac's fingerprint, so that another Mac is never
@@ -157,7 +157,8 @@ after `caffeinate` is started):
    seconds that matter, and it has nothing to save). launchd starts the job again, which waits as above.
 
 Stopping the engine frees its memory in 0.7 s, and a start that finds the model's file still in memory answers in 2.9 s
-(GM1). An answer being written is cut off; that the question stays in the conversation is looked at in GM5.
+(GM1). An answer being written is cut off; that the question stays in the conversation is looked at in GM5 (2026-12-19: a question asked while
+the engine was away stayed in it, with the plan's words beside it).
 
 **An update needs nothing from the watcher.** It takes `builds/paused` only for a test in turn, and then stops the engine, and
 the watcher with it, before its candidate starts (`common/driver.sh`, `au_paused_take` and the `kickstart -k` after it).
@@ -244,7 +245,7 @@ mean "not now".
 | GM2 | The figure over ordinary use, every 10 s, with and without the engine | A recorder of numbers alone | **Made 2026-12-15 and the night after, some fourteen hours.** With the engine: 47,644 to 49,360 in the afternoon, 50,700 to 50,900 at the median in the evening and at night, and 52,062 at the most with no game, 1,022 under L. Without it: 2,081 to 5,500 in ordinary use, 6,026 for moments, and 10,900 to 12,076 twice for minutes, by programs not noted. A game: 10,435 the first time, 12,400 to 15,800 later. **Nothing but a game passed a line with the engine on, so the line stays.** On 2026-12-17 Apple's simulator did, seven times in a day of building the app ([`phase-4.md`](../phase-4.md), "The engine steps aside"); the engine stepped aside and came back as planned |
 | GM3 | The built job under launchd, by a name of its own, on a test data root, with order 2 at a small context, and a small program that sets GPU memory aside in steps. Twice, once for each term of the line (`gpu-mib` above and below N + 5,120). The steps: up to the line; a little over it; more than 1,024 over in one step, timed; back. A streamed question runs through a test front door meanwhile: the cut, the 503 and its header, the question kept in the page, and the return. Order 2's own excess over its sum: at 2,048 or more it would start and step aside for ever | By tool, with the household engine stopped. **The whole never passes 48 GiB,** so nothing on the Mac can run out; order 1 cannot be used, since its line alone is above that | **Made 2026-12-16** ([`phase-4.md`](../phase-4.md), "The engine steps aside"), the line at L; the one at N + 5,120 was not tried, since ordinary programs held 4,550 to 5,103 that morning and such a Mac's engine starts at 3,072 or less (section 14). Under the line the engine stayed. Over it, with a question being answered, it was gone in 1.3 to 3.3 s (with five seconds to end, 1.2 to 6.4), the device got the 503 and its header, and 62 to 66 s after the memory was given back it answered again by itself. Order 2 held less than its sum, not more |
 | GM4 | Whether the engine still goes within a second or two when it is broken, and its words reach `logs/engine.log` | Only if it happens: breaking it on purpose is what preceded the freeze | Open |
-| GM5 | The real thing: a game opened while the engine answers a question, then closed. The Mac stays usable | **The owner, at the Mac, with their work saved,** ten minutes: open the game, look at the phone, close the game. A tool asks the questions and keeps the times. Their yes on the day | With item 4's session, 2026-12-18. **A first half made 2026-12-15** with a temporary guard in the watcher's place: 51,178 MiB as the game started, over L nine seconds later, 58,290 at the most, the engine gone 4 s after L was passed, and the Mac usable throughout. The game then held the whole at 12,400 to 13,400 for 26 minutes. Closed, it left 5,200 at once, and the engine answered again about 70 s later with nobody typing anything. A second game that night went the same way |
+| GM5 | The real thing: a game opened while the engine answers a question, then closed. The Mac stays usable | **The owner, at the Mac, with their work saved,** ten minutes: open the game, look at the phone, close the game. A tool asks the questions and keeps the times. Their yes on the day | **Made 2026-12-19** ([`phase-4.md`](../phase-4.md), "GM5"), the owner at the development Mac: the engine gone 13 s after the game started, the game smooth (owner), the iPad told why, and the engine back by itself 5 min after the game closed, since ordinary programs there sit at the room it starts in (section 14). **A first half made 2026-12-15** with a temporary guard in the watcher's place: 51,178 MiB as the game started, over L nine seconds later, 58,290 at the most, the engine gone 4 s after L was passed, and the Mac usable throughout. The game then held the whole at 12,400 to 13,400 for 26 minutes. Closed, it left 5,200 at once, and the engine answered again about 70 s later with nobody typing anything. A second game that night went the same way |
 | GM6 | The engine's store of earlier conversations, which it keeps in ordinary memory (`--cache-ram`, 8,192 MiB by its own default, and not in C3's sum): what it takes, whether a limit holds, and what going back to a conversation costs with it and without. Order 2 with its part at 4 x 8,192, as on the 32 GB Mac; twelve made-up conversations of 5,500 tokens | By tool (`gm6.sh`), with the household engine stopped for some ten minutes in all | **Made 2026-12-16** ([`phase-4.md`](../phase-4.md), "The engine's store of earlier conversations"). At the default it held 7,765 MiB and the engine had grown by 8 to 9 GB. The limit holds. With 2,048 and no copies of open conversations, going back to one in the store reads 1 token in 0.03 s; without it, 5,340 in 6.2 s. **The same evening, for GW13,** what it holds of the GPU's memory: 19,721 MiB after fourteen questions, twice, where the sum says 19,988. No photo was asked |
 
 ## 9. What is left out, and why
@@ -306,7 +307,8 @@ for both in the new one (`strings` on its Metal library), since no test with sta
 
 1. T264 to T268 and the app's tests green, every mutant seen red, the whole suite green.
 2. GM2 and GM3 recorded, GM3 with the engine back by itself in three minutes or less.
-3. GM5: the game opens and the Mac stays usable, the phone says why, and the assistant is back with nobody typing anything.
+3. GM5: the game opens and the Mac stays usable, the phone says why, and the assistant is back with nobody typing anything. **Met on the
+   development Mac 2026-12-19**, back 5 min after the game closed; on the second Mac once a game is there (section 14).
 4. The words read by someone who did not write them. **Done 2026-12-16** (section 15); read again if the build changes them.
 
 **Going back:** the change is in programs that an update replaces and `auster rollback` puts back, whatever `start` says. It
@@ -348,8 +350,8 @@ leaves no file of its own behind. An older check reads `no-room` as an absent re
   game". So it may be more than an ordinary evening holds, how much more was not read, and it says nothing about a game.
   **A game there is not measured.** GM5's first half was made on the development Mac, whose whole passed L by about 5,200 for a few
   seconds before the engine was gone. The same on this Mac would be some 30,800 MiB in a Mac of 32 GB. No game is
-  on it yet (owner, 2026-12-16: "none currently but i can install some later for testing"), so GM5 stays on the development Mac on
-  2026-12-18 and is made here as the first game is opened, with work saved, **before v0.2.0**: other households with a 32 GB Mac
+  on it yet (owner, 2026-12-16: "none currently but i can install some later for testing"), so GM5 was made on the development Mac
+  (2026-12-19) and is made here as the first game is opened, with work saved, **before v0.2.0**: other households with a 32 GB Mac
   will open games. If that Mac does not stay usable, the line at which the engine steps aside is chosen again for such Macs, or
   the release says to stop Auster before a game there.
   **A sign that they may not do (2026-12-16):** on the development Mac, with no game open and the engine off, ordinary
