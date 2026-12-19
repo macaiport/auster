@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# door/ made again only when Auster's programs change
+s/|| \[ -e "\$prev" \] || \[ -L "\$prev" \] || \[ "\$remade" = 1 \]; then$/|| [ -e "$prev" ] || [ -L "$prev" ]; then/

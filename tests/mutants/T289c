@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the update's question silent about a front door made again
+s/\[ "\$AU_MODE" != people \] && ! au_door_whole "\$AU_DATA\/door" || return 0/return 0/

@@ -1445,7 +1445,7 @@ au_cmd_verify() { # -> AD13: every file serving names, against its sha256: the m
   if [ "$out" = "$AU_SV_LIST" ]; then au_say "  same      the engine's unpacked files"
   else au_say "  CHANGED   the engine's unpacked files (engines/$AU_SV_ENGINE)"; bad=1; fi
   if [ "$bad" = 0 ]; then au_say "Every file is the one the registry names."; return 0; fi
-  au_say "A file has changed since it was checked. Pasting the installer line again fetches it again, and keeps the devices' keys."
+  au_say "A file has changed since it was checked. Pasting the installer line again fetches it again, and keeps the paired devices."
   return 1
 }
 

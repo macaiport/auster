@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# no pairing after the front door is made again
+s/if \[ "\$remade" = 1 \] || \[ -e "\$AU_DATA\/keys" \]/if [ -e "$AU_DATA\/keys" ]/

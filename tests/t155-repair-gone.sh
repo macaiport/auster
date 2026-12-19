@@ -45,7 +45,7 @@ chmod 644 "$DATA/store/$SA"; cat "$W/changed" > "$DATA/store/$SA"; chmod 444 "$D
 CHANGED=$(shasum -a 256 < "$DATA/store/$SA")
 KEEP="The recipe household stays on build $IB1, and nothing was fetched."
 NOT='Pasting the installer line again will not fetch it either.'
-REMOVE='`auster remove`, answering yes to both its questions, then the installer line from the guide, installs the build offered now from the start, and every device then needs a new key.'
+REMOVE='`auster remove`, answering yes to both its questions, then the installer line from the guide, installs the build offered now from the start, and every device then pairs again.'
 BACK='`auster rollback` goes back to what it served before, with no download'
 WHOLE=", if that build's files are still whole on this Mac, and the next paste moves on from there; otherwise $REMOVE"
 TWICE=" (run it twice: the first time puts Auster's previous programs back)"
@@ -135,6 +135,6 @@ grep -qxF "Pasting the installer line again fetches it again." "$W/out" && ok " 
 says_not "$NOT" "  ...and not \"will not fetch it either\""
 
 # --- the guide's Updates page states the limit, in section 4's words
-GUIDE="When the publisher of a build no longer offers one of its files, and that file is missing or changed on a Mac (a Mac restored from Time Machine has none of its model files), an update cannot repair it or move past it. auster rollback goes back to an earlier build whose files are whole; otherwise auster remove, answering yes to both its questions, and a fresh install, after which every device needs a new key."
+GUIDE="When the publisher of a build no longer offers one of its files, and that file is missing or changed on a Mac (a Mac restored from Time Machine has none of its model files), an update cannot repair it or move past it. auster rollback goes back to an earlier build whose files are whole; otherwise auster remove, answering yes to both its questions, and a fresh install, after which every device pairs again."
 same "$(sed 's/<[^>]*>//g' "$ROOT/site/pages/updates.html" | grep -cxF -- "$GUIDE")" 1 "the guide's Updates page holds section 4's sentence, once"
 done_

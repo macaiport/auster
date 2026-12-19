@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the move's words for a restored Mac whose programs change
+s/^  if \[ ! -e "\$AU_DATA\/keys" \] && \[ ! -L "\$AU_DATA\/keys" \]; then$/  if [ "$AU_PROGRAMS_CHANGE" != 1 ]; then/

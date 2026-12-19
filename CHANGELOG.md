@@ -63,6 +63,10 @@ and no release names yet is under "Unreleased", which a release's commit turns i
   screens that say why the Mac can't be reached, opens it: the account's, the device's and the Mac's names, Scan a new code,
   Email support, Help and Privacy. On a device not yet paired it is About Auster. Scanning a code of another Mac now removes
   the conversations kept on the device and ends its pairing with the first Mac; the question says so before it does.
+- **A Mac restored from a backup is put right by pasting the installer line.** Time Machine's backups leave out the
+  model, the engine and the front door's keys. The installer asks one question, which says that new keys are made,
+  then fetches the model and the engine again, makes the front door again, checks the server and starts
+  `auster pair`: every device pairs again.
 
 ## v0.1.4 (2026-12-06)
 

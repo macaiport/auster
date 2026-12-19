@@ -362,7 +362,7 @@ is never asked. The realistic way there is a Mac restored from Time Machine: `st
 backups (`docs/plans/backup.md`, `docs/conventions.md` section 1), so every file of the build in use is missing, the
 engine job refuses to start, and the server is already down. kept/'s builds have no files either, so `auster
 rollback` hashes each and refuses. What is left is `auster remove`, whose second yes deletes the data root, `keys/`
-with it, and a fresh install, after which every device needs a new key. Meanwhile:
+with it, and a fresh install, after which every device pairs again (it needed a new key before the front door). Meanwhile:
 
 - **The words are wrong.** `au_repair_end` says "Pasting the installer line again fetches it again." (`:1492`) after
   a 404, a way on that cannot work (conventions section 2: name a way only when it would work). And `au_repair_ask`'s
@@ -398,17 +398,17 @@ that Macs may serve, or a publisher is known to have pulled a file (decision R1)
 
 | Case | Sentence |
 |---|---|
-| kept/ holds an entry | `Pasting the installer line again will not fetch it either. auster rollback goes back to what it served before, with no download, if that build's files are still whole on this Mac, and the next paste moves on from there; otherwise auster remove, answering yes to both its questions, then the installer line from the guide, installs the build offered now from the start, and every device then needs a new key.` |
+| kept/ holds an entry | `Pasting the installer line again will not fetch it either. auster rollback goes back to what it served before, with no download, if that build's files are still whole on this Mac, and the next paste moves on from there; otherwise auster remove, answering yes to both its questions, then the installer line from the guide, installs the build offered now from the start, and every device then pairs again.` |
 | kept/ holds an entry withdrawn for one of the five alarming codes or `other` | the same, with `(it may ask for --withdrawn-ok)` after `with no download`; decided by `au_rollback_withdrawn`, from the same `_update/registry` rollback itself reads |
 | kept/ holds an entry, and `jobs/previous/` is there | the same, with `(run it twice: the first time puts Auster's previous programs back)` after `with no download`, as today, and after the flag's parenthesis when both apply |
-| kept/ is empty | `Pasting the installer line again will not fetch it either. auster remove, answering yes to both its questions, then the installer line from the guide, installs the build offered now from the start, and every device then needs a new key.` |
+| kept/ is empty | `Pasting the installer line again will not fetch it either. auster remove, answering yes to both its questions, then the installer line from the guide, installs the build offered now from the start, and every device then pairs again.` |
 | any of these, when the judge had a move waiting (`AU_J` `change`, `AU_JK` `build`) | first: `So the update cannot move it to build <p> either: the build it serves is made whole before anything restarts it.` |
 
 With no stamp (an install that never finished) the words stay as they are. The guide's page on updates,
 `site/pages/updates.html`, gains at U8's build: "When the publisher of a build no longer offers one of its files, and
 that file is missing or changed on a Mac (a Mac restored from Time Machine has none of its model files), an update
 cannot repair it or move past it. `auster rollback` goes back to an earlier build whose files are whole; otherwise
-`auster remove`, answering yes to both its questions, and a fresh install, after which every device needs a new key."
+`auster remove`, answering yes to both its questions, and a fresh install, after which every device pairs again."
 Once v0.1.1 is released the same page holds the table of codes and their meanings (section 2). The v0.1 plan's D3.6
 "A known limit" paragraph is rewritten to point here.
 

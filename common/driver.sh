@@ -1835,7 +1835,7 @@ au_repair_end() { # -> after a repair passed over or failed (D3.6, "Order agains
   # calm, by the same _update/registry rollback reads), or `auster remove` and a fresh install; and, when the judge had a
   # move to another build, that the move cannot be made either
   local s="Pasting the installer line again fetches it again." f wr wd=0
-  local remove="\`auster remove\`, answering yes to both its questions, then the installer line from the guide, installs the build offered now from the start, and every device then needs a new key."
+  local remove="\`auster remove\`, answering yes to both its questions, then the installer line from the guide, installs the build offered now from the start, and every device then pairs again."
   au_say ""
   [ "$AU_PROGRAMS_CHANGE" = 0 ] ||
     au_say "Auster's own programs of $AU_VERSION are not put in place while a file of the build this Mac serves cannot be fetched again."
@@ -2008,8 +2008,15 @@ au_move_words() { # -> the question's lines for the move to the front door (docs
   # this update makes it: Auster's own programs change, or jobs/previous/ is checked again, and door/ is not yet whole
   # or keys/ is still there (au_update_programs, AU_MOVING). Conversations live in each browser, by its address
   # (docs/phase-2.md, section 16)
-  [ "$AU_PROGRAMS_CHANGE" = 1 ] || [ -e "$AU_DATA/jobs/previous" ] || [ -L "$AU_DATA/jobs/previous" ] || return 0
-  if au_dir_ok "$AU_DATA/door" && [ ! -e "$AU_DATA/keys" ] && [ ! -L "$AU_DATA/keys" ]; then return 0; fi
+  if [ "$AU_PROGRAMS_CHANGE" != 1 ] && [ ! -e "$AU_DATA/jobs/previous" ] && [ ! -L "$AU_DATA/jobs/previous" ]; then
+    [ "$AU_MODE" != people ] && ! au_door_whole "$AU_DATA/door" || return 0   # a restored Mac's (au_update_programs, T289)
+  elif au_door_whole "$AU_DATA/door" && [ ! -e "$AU_DATA/keys" ] && [ ! -L "$AU_DATA/keys" ]; then return 0; fi
+  # door/ not whole with no keys/ of v0.1 is a restored Mac's, whether or not a newer version comes with it (T289)
+  if [ ! -e "$AU_DATA/keys" ] && [ ! -L "$AU_DATA/keys" ]; then
+    au_say "  Front door  Its keys are not on this Mac, as after a restore from a backup, which leaves them out: new ones"
+    au_say "              are made, and every device pairs again, with \`auster pair\`, which starts here once the check has passed."
+    return 0
+  fi
   au_say "  Front door  Devices reach the server through its front door from now on, at a new https:// address: each"
   au_say "              device pairs once, with \`auster pair\`, which starts here once the check has passed. The old keys"
   au_say "              stop working when the server restarts. A device's conversations stay in its browser at the old"
@@ -2266,15 +2273,19 @@ au_update_programs() { # -> B3 step 6 after the yes (BD18, T94), once a run, bef
   # engine is restarted and the server checked (step 13), which serve as a repair's too: passed deletes jobs/previous/
   # and the update goes on; open and not answered end the run with exit 4, naming `auster rollback`, which puts the
   # previous programs back. Nothing is put back by itself
-  local p d t prev="$AU_DATA/jobs/previous" r
+  # A door/ that is not whole with the programs unchanged, as on a Mac restored from a backup, which leaves door/ out (T135),
+  # is made again here too, the server restarted and checked, and the first device paired after (AU_MOVING): every device
+  # pairs again (front-door.md, FD3: "A Mac restored from a backup has no authority and makes a new one"; T289)
+  local p d t prev="$AU_DATA/jobs/previous" r remade=0
   [ "$AU_PROGRAMS_DONE" = 0 ] || return 0
   AU_PROGRAMS_DONE=1
-  if [ "$AU_PROGRAMS_CHANGE" = 1 ] || [ -e "$prev" ] || [ -L "$prev" ]; then
+  au_door_whole "$AU_DATA/door" || remade=1
+  if [ "$AU_PROGRAMS_CHANGE" = 1 ] || [ -e "$prev" ] || [ -L "$prev" ] || [ "$remade" = 1 ]; then
     # the front door's folder first, with nothing in use changed (front-door.md, section 13, step 1): reused when whole,
     # made otherwise, with serving's port as the old one; a failure leaves what serves as it was
     au_serving_read "${AU_URECIPES[0]}" ||
       { au_say "The record of what serves cannot be read, so Auster's front door was not prepared and nothing was changed."; exit 3; }
-    if ! au_dir_ok "$AU_DATA/door" || [ -e "$AU_DATA/keys" ] || [ -L "$AU_DATA/keys" ]; then AU_MOVING=1; fi
+    if [ "$remade" = 1 ] || [ -e "$AU_DATA/keys" ] || [ -L "$AU_DATA/keys" ]; then AU_MOVING=1; fi
     if ! au_door_prepare "$AU_SV_PORT"; then
       au_say "Auster's front door could not be prepared: $AU_DOOR_WHY. Nothing in use was changed, so devices reach the server as before."
       exit 3
@@ -2322,6 +2333,9 @@ au_update_programs() { # -> B3 step 6 after the yes (BD18, T94), once a run, bef
   elif [ -e "$prev" ] || [ -L "$prev" ]; then
     au_say "Auster's own programs were changed by an earlier update whose server check never passed (jobs/previous holds the ones before)."
     au_say "The server restarts once to check them, before anything else changes..."
+    au_job_write "$AU_LABEL_DOOR"
+  elif [ "$remade" = 1 ]; then
+    au_say "Auster's front door is made again, with new keys, since its own were not on this Mac. The server restarts once to check it..."
     au_job_write "$AU_LABEL_DOOR"
   else
     return 0
