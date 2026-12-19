@@ -1,7 +1,7 @@
 # The engine's reuse, hidden from other accounts
 
 > **🔧 As-built (2026-12-17): built, on `main`; exit criteria 1 to 3 met, 4 (the server check against the real engine)
-> waits for the release's update.** Commit `24a7c76`; four older mutants
+> is read at the release's update; seen passing on 2026-12-19 already, at the second Mac's install from `651ffd3` (`docs/phase-4.md`).** Commit `24a7c76`; four older mutants
 > brought up to the lines it changed in `d0774f3`. Tracked by `SPEC.md`, item 2e. Deviations: **(1)** any failure of the
 > front door's rewriting of an answer, the lookup's, `/props`' and `/v1/models`' too, is logged as "an answer of the
 > engine's was refused" and answered 502 without the look for no-room, not only a cleaning's (one error type,

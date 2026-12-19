@@ -20,6 +20,7 @@ stopped.
 | GM1 to GM3 (`docs/plans/give-way.md`) | **Measured 2026-12-15 and 16**, below and in the plan's section 8: the engine is gone one to three seconds after another program takes the memory, and back by itself a minute after it is free |
 | GM6 (the same plan) | **Measured 2026-12-16**, below: the engine's store of earlier conversations grows to 8 GB by itself, a limit holds, and 2,048 MiB is the least that still works |
 | ML3 (`docs/plans/mac-download.md`) | **Measured 2026-12-15**, below: accepted, under the key's Developer role. The second image is stapled and pinned; the first, lost, was never decided on while asked |
+| Item 4, step 1 (`SPEC.md`) | **Done 2026-12-19**, below: the second Mac installed from nothing, from `651ffd3`; the new build fits, the server check passes against the real engine, a photo is read in a real chat (PH5) |
 | ML4, ML5 (the same plan) | **Measured 2026-12-19**, below, on the second Mac: one question from macOS in all, the install starts from the image's window too, Terminal asks nothing; the installer's list breaks mid-word in an 80-column window |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
@@ -422,6 +423,25 @@ stands. The first image could not be stapled, whatever its answer, so another wa
 day: it keeps the signed image until it is pinned or refused, asks again when a question gets no answer, and `--resume` goes
 on with it (section 9; T262's mutants (k) to (n)).
 
+## The second Mac installed from nothing (2026-12-19)
+
+Item 4's first step (`SPEC.md`), moved from 2026-12-18. The commit `651ffd3`, fetched as GitHub's archive of it, installed with
+`common/driver.sh install <recipe id> --commit <it> --line tag --version v0.1.4` in the owner's account, the line pasted in
+Terminal (`photos.md`, VD7). The whole suite was green on its parent the day before, the engine job's tests on it, and the app's
+tests on the simulated iPhone and iPad that morning. The owner at the Mac, with what the window said typed or photographed.
+
+| What | Found |
+|---|---|
+| The question | 15.2 GB in all, the model and its vision part; the engine to hold 19.9 GB of the Mac's 32.0 GB, 19.5 of it on the GPU; 4 people at 8,192 tokens each. So the new build fits, and `photos.md` stands as decided |
+| The list | In a window wider than 80 columns, the Download and Address lines still break mid-word (ML4, below, for 80 columns) |
+| The download | The window said how far it was, about every 1.4 GB, with the minutes left. At 6.3 GB of 14.3 GB it stopped: "it answered 200, then it was too slow, or did not answer in time", which is less than 10 KB a second for 120 seconds (`--speed-limit`, `--speed-time`). Before that, about 1.4 GB a minute. It stopped while the owner was in another account on that Mac; whether that was the cause is not known |
+| Its advice | "To go on from here, open Auster again": wrong for an install begun by pasting the line. `au_again` saw ML4's downloaded app in `/Applications`, which every account shares, and took it for the way this install was begun. With that app in the Trash, it says to paste the line again |
+| The second run | The line pasted again asked the three questions again, wrote nothing to `~/.zshrc` the second time, and went on from 6.3 GB; the model was in about seven minutes later, and the vision part (878.1 MB) after it |
+| The build's test | "Photos: the engine takes them"; 12 of 12, all 8 of the mandatory, 38 seconds of 180; 10.2 tokens a second |
+| The server check | "The server answered through its front door, at 9.818 tokens a second, and refused a request with no credential": no reuse field in the real engine's answer through the front door (`reuse-window.md`, its fourth exit criterion, seen here on an install) |
+| The pairing | The iPhone's Camera opened the code in the phone's default browser, which is not Safari, and the pairing page asked for Safari as the default: right for the browser's way, but a household that has the app is not told to scan in it. The app on the iPhone, a build from before 2026-12-17 with no Settings sheet, paired from the Home Screen's "Scan a code" |
+| A photo (PH5) | In a new chat on the iPhone, a photo of a game's scoreboard on a screen, asked what it shows: the answer named the four players with their totals and the leader, begun within about a minute |
+
 ## ML4 and ML5: the downloaded app on the second Mac (2026-12-19)
 
 Asked for by `docs/plans/mac-download.md`, section 11. The pinned image (`download/pin.tsv`), on no release yet, was served
@@ -524,5 +544,7 @@ figure counts the engine's part of the GPU's memory, which is more than that by 
   iPhone installed authority A's profile, with its Web Clip, and trusted its root fully. **Removed** by the owner the
   same day, as soon as it was asked for (the owner: "i removed the CA from my phone the first time you mentioned
   it"). Setting the default browser back is the owner's choice.
+- **ML4's app** was moved from `/Applications` to the Trash by the owner, and its image ejected (2026-12-19); the local web
+  server that served the image ran a few minutes and was stopped.
 - **The scratch folder** stays until `auster pair`'s codes are fixed and tried with an iPhone, then is removed
   (`CLAUDE.md`).
