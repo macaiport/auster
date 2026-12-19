@@ -7,82 +7,92 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
-## Unreleased
+## v0.2.0 (2026-12-19)
 
 - **Every device now reaches Auster over an encrypted connection, and each one pairs again, once, after this update.**
   Auster has a front door: a program of its own between your devices and the model, which lets in only the devices
   paired with this Mac, and encrypts what they send and what comes back. The keys of v0.1 stop working when the update
   restarts the server, and `auster key` is gone. The update's question says so before your yes. When its check has
   passed, `auster pair` starts in the same window: take the first phone or iPad, press Return, and scan the code on
-  the Mac's screen. In a browser the device first learns to trust this Mac, by a profile of Auster's that the page
-  walks you through, and then scans a second code, which works once and for five minutes. `auster pair` at the Mac
-  pairs each further device, whenever you like. Auster is at a new address, beginning https://, so an old bookmark
-  no longer opens the chat. A device's earlier conversations stay in its browser at the old address and are not shown
-  at the new one; this Mac's own browser keeps its address and its conversations. Once the update's check has passed,
-  `auster rollback` does not go back to v0.1.
+  the Mac's screen. The device first learns to trust this Mac, by a profile of Auster's that the page walks you
+  through, and then scans a second code, which works once and for five minutes. On an iPhone or iPad this is done in
+  Safari. An Android device or another computer waits for a later version of Auster: if your household uses one with
+  Auster today, wait with this update, since it cannot be undone. `auster pair` at the Mac pairs each further device,
+  whenever you like. Auster is at a new address, beginning https://, so an old bookmark no longer opens the chat. A
+  device's earlier conversations stay in its browser at the old address and are not shown at the new one; this Mac's
+  own browser keeps its address and its conversations. Once the update's check has passed, `auster rollback` does not
+  go back to v0.1. The front door comes with Auster's own programs: no model or engine is downloaded for it.
 - **Each person can have an account, and each device a name.** `auster account add` makes an account for a person
   and `auster pair` with that account's name pairs a device for them; `auster account remove` takes an account away,
   with its devices. `auster device rename` gives a device another name, and `auster device revoke` takes away the
   place of one that is lost, sold or given away: it is refused from its next request, and nothing restarts.
   `auster status` lists the accounts and their devices.
-- **The household assistant can see photos, on a Mac where its smaller model is the one that fits.** In the app or a
-  browser, a photo taken with the camera or picked from the library is sent with a question and answered. On such a
-  Mac a new build of the same model, Magistral Small, comes with the model's vision part: an install fetches it with
-  the model, and on a Mac already installed `auster update` offers the build, fetches the part alone (878 MB), tests
-  the build and asks first. The question says what each person's context becomes: on a 32 GB Mac, by Auster's
-  arithmetic, 8,192 tokens where it was 9,216. A Mac that serves the larger model, Mistral Small 4, keeps it, without
-  photos for now: on photos of the kind a household asks about it was wrong more often than right. The chat page
-  shrinks each photo to 1 megapixel before it sends it, which loses nothing the model would see. A video is refused,
-  and a HEIC file picked from Files is not sent; photos from the library arrive as JPEG. `auster rollback` goes back
-  to the build without photos, and it stays there. The app's question for the camera now says it also takes photos
-  for the chat.
+- **The household assistant can see photos, on a Mac where its smaller model is the one that fits.** A photo taken
+  with the camera or picked from the library is sent with a question and answered. On such a Mac a new build of the
+  same model, Magistral Small, comes with the model's vision part: an install fetches it with the model, and on a Mac
+  already installed `auster update` offers the build, fetches the part alone (878 MB), tests the build and asks first.
+  The question says what each person's context becomes: on a 32 GB Mac, by Auster's arithmetic, 8,192 tokens where it
+  was 9,216. A Mac that serves the larger model, Mistral Small 4, keeps it, without photos for now: on photos of the
+  kind a household asks about it was wrong more often than right. The chat page shrinks each photo to 1 megapixel
+  before it sends it, which loses nothing the model would see. A video is refused, and a HEIC file picked from Files
+  is not sent; photos from the library arrive as JPEG. `auster rollback` goes back to the build without photos, and
+  it stays there.
 - **The household assistant knows what day it is, and that its knowledge is old.** Auster now tells the model today's
-  date and that what it knows stops in 2024, with each question. Before, it took the year to be 2023 or 2024, gave ages
-  two or three years too low, and named an old president or phone as today's. Now it counts from the right day, and says
-  when an answer may have changed. It knows no more than it did.
+  date and that what it knows stops in 2024, with each question. Before, it took the year to be 2023 or 2024, gave
+  ages two or three years too low, and named an old president or phone as today's. Now it counts from the right day,
+  and says when an answer may have changed. It knows no more than it did.
 - **The chat page calls the assistant Assistant, and shows no figures under an answer.** A code such as
   `b7275bkg6tizv` stood under each answer and beside the message box, and the number of tokens, the seconds and the
-  speed beside it; the figures are still in the engine's log. On a device that has already opened the page at the same
-  address the figures stay until they are turned off: Settings, Display, "Show message generation statistics", then
-  "Save settings". An answer from before keeps the code.
-- **Auster steps aside when a game or another heavy program needs the Mac's memory, and comes back by itself.** The model
-  holds much of what the graphics chip can use. Before, a game opened beside it could break the engine until somebody ran
-  `auster restart`, and the two together may have frozen a Mac. Now Auster gives its memory back within a few seconds, which
-  cuts short an answer being written, and is there again a minute or two after the other program is closed. Meanwhile
-  the app says "Kitchen iMac is busy", by the name the Mac was given, and why; `auster status` says it too, and so does the
-  question of an update started at such a moment.
-- **Auster can be downloaded, with no line to paste.** This page carries `Auster.dmg`, signed and checked by Apple: open it, drag
-  Auster onto Applications and open it there. It asks first, then runs the same installer in a Terminal window, where three
-  questions are answered by typing. Opened again later, it opens the chat page. The one-line install stays as it was, and a Mac
-  that has Auster needs none of this.
-- **A long download says how far it is.** The installer's window said nothing between the start of the model's download and its
-  end, which can be hours. Now it says now and then how much has arrived and about how long is left, and when all of it is there.
-- **The code for the first device waits for you.** It used to appear as soon as the install ended, and worked for half an hour,
-  which had often passed when somebody came back. Now the window waits until you press Return with the phone or iPad in hand.
-- **Auster leaves a smaller Mac more of its memory.** The engine keeps recent conversations in the Mac's ordinary memory, so
-  that going back to one is quick, and it could take 8 GB for that on any Mac. Now the limit follows the Mac: about 2 GB on one
-  of 32 GB. Going back to a conversation it no longer keeps takes some seconds more before the answer starts.
-- **Auster has an address of its own on your network, so you can rename the Mac.** Your devices used to reach Auster by the Mac's
-  own name, so a new name cut every one of them off and hid their earlier conversations. Now Auster makes itself an
-  address when it is installed, and keeps it. It also follows the Mac by itself from Wi-Fi to a cable and back, and to a new IP
-  address. After a new router, open Auster on the Mac: it asks whether this is your home network, and on a yes your devices
-  find it again without pairing. If another device has Auster's address, or macOS does not announce it, a notification on
-  the Mac, the app there and `auster status` say so.
-- **A chat request through the front door may carry text and pictures inside it, and nothing else.** A picture given by
-  an address, a video and a sound are refused with the reason, and the engine never fetches anything for a chat. The
-  chat page runs scripts from the Mac alone. What a program with a key of its own may send is in `docs/api.md`.
+  speed beside it; the figures are still in the engine's log. On a device that has already opened the page at the
+  same address the figures stay until they are turned off: Settings, Display, "Show message generation statistics",
+  then "Save settings". An answer from before keeps the code.
+- **Auster steps aside when a game or another heavy program needs the Mac's memory, and comes back by itself.** The
+  model holds much of what the graphics chip can use. Before, a game opened beside it could break the engine until
+  somebody ran `auster restart`, and the two together may have frozen a Mac. Now Auster gives its memory back within a
+  few seconds, which cuts short an answer being written, and is there again a few minutes after the other program is
+  closed. Meanwhile a question asked in the chat is refused with the reason; `auster status` says it too, and so does
+  the question of an update started at such a moment.
+- **Auster has an address of its own on your network, so you can rename the Mac.** Your devices used to reach Auster
+  by the Mac's own name, so a new name cut every one of them off and hid their earlier conversations. Now Auster makes
+  itself an address, at an install or at this update, and keeps it. It also follows the Mac by itself from Wi-Fi to a
+  cable and back, and to a new IP address. After a new router, open Auster on the Mac: it asks whether this is your
+  home network, and on a yes your devices find it again without pairing. If another device has Auster's address, or
+  macOS does not announce it, a notification on the Mac, the app there and `auster status` say so.
+- **Auster leaves a smaller Mac more of its memory.** The engine keeps recent conversations in the Mac's ordinary
+  memory, so that going back to one is quick, and it could take 8 GB for that on any Mac. Now the limit follows the
+  Mac: about 2 GB on one of 32 GB. Going back to a conversation it no longer keeps takes some seconds more before the
+  answer starts.
 - **Pairing a device again for someone else removes the conversations kept on it.** When a device that was last
-  paired with this Mac for one account scans a code for another, the page that asks says so, and removes them once the Mac has
-  paired the device, also when the device was revoked in between. Before, they stayed, under the new person's name. A question left unanswered, or a code that has run out, removes
-  nothing, and neither does a code for the same account.
-- **The app has Settings: who this device is paired for, a new code, and help.** A button at the top of the chat, and of the
-  screens that say why the Mac can't be reached, opens it: the account's, the device's and the Mac's names, Scan a new code,
-  Email support, Help and Privacy. On a device not yet paired it is About Auster. Scanning a code of another Mac now removes
-  the conversations kept on the device and ends its pairing with the first Mac; the question says so before it does.
+  paired with this Mac for one account scans a code for another, the page that asks says so, and removes them once the
+  Mac has paired the device, also when the device was revoked in between. Before, they stayed, under the new person's
+  name. A question left unanswered, or a code that has run out, removes nothing, and neither does a code for the same
+  account.
+- **The chat takes text and photos, and nothing from elsewhere on the internet.** A picture given by a web address, a
+  video and a sound are refused with the reason, and the engine never fetches anything for a chat. The chat page runs
+  scripts from the Mac alone. One account's devices can no longer learn what the engine still holds from another
+  account's questions. What a program written for Auster may send is in `docs/api.md`.
+- **Auster can be downloaded, with no line to paste.** The release's page on GitHub carries `Auster.dmg`, signed and
+  checked by Apple: open it, drag Auster onto Applications and open it there. It asks first, then runs the same
+  installer in a Terminal window, where three questions are answered by typing. Opened again later, it opens the chat
+  page. The one-line install stays as it was, and a Mac that has Auster needs none of this.
+- **A long download says how far it is.** The installer's window said nothing between the start of the model's
+  download and its end, which can be hours. Now it says now and then how much has arrived and about how long is left,
+  and when all of it is there. A download that stalls is taken up again where it stopped, twice, before the install
+  stops and says how to go on.
+- **The code for the first device waits for you.** An install used to show it as soon as it ended, often hours after
+  anybody had last looked. Now the window waits until you press Return with the phone or iPad in hand, and the code
+  then works for half an hour.
 - **A Mac restored from a backup is put right by pasting the installer line.** Time Machine's backups leave out the
   model, the engine and the front door's keys. The installer asks one question, which says that new keys are made,
   then fetches the model and the engine again, makes the front door again, checks the server and starts
   `auster pair`: every device pairs again.
+- **Auster's app on the Mac has a new icon.** Its rings no longer carry a gear, which read as Settings. The update
+  puts the new icon on the app this Mac already has.
+- **An Auster app for iPhone and iPad is on its way to the App Store, and this version is ready for it.** Until it is
+  there, a phone or iPad pairs in a browser, as above. The app is the chat and a camera for the Mac's codes, and it
+  pairs with no profile. Its Settings show who the device is paired for, and hold Scan a new code, Email support, Help
+  and Privacy. Scanning a code of another Mac removes the conversations kept on the device and ends its pairing with
+  the first Mac; the question says so before it does.
 
 ## v0.1.4 (2026-12-06)
 
