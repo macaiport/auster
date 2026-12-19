@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# a stall taken up again five times
+s/\[ "\$got" = 28 \] && \[ "\$tries" -lt 2 \] || break/[ "$got" = 28 ] \&\& [ "$tries" -lt 5 ] || break/

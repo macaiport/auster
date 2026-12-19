@@ -162,9 +162,14 @@ au_refuse() { # SENTENCE... -> exit 1, leaving nothing of this run
   exit 1
 }
 
-au_again() { # -> how an install is gone on with, in the words of the way it was begun: the downloaded app opened again, when
-  # one is in an Applications folder (docs/plans/mac-download.md, section 8), or the line pasted again
-  if au_app_downloaded "$HOME/Applications/Auster.app" || au_app_system; then printf 'open Auster again'; else printf 'paste the line again'; fi
+au_again() { # -> how an install is gone on with: the downloaded app opened again, when one is in an Applications folder
+  # (docs/plans/mac-download.md, section 8), and the line, since an app there does not say that the install began with it
+  # (on the second Mac it had been pasted; owner, 2026-12-19: "Accept all four"); with no app, the line pasted again
+  if au_app_downloaded "$HOME/Applications/Auster.app" || au_app_system; then
+    printf 'open Auster again, or paste the line again if that is how you began'
+  else
+    printf 'paste the line again'
+  fi
 }
 
 au_stop() { # SENTENCE... -> exit 5: what is left is listed, and how to remove it
@@ -853,9 +858,10 @@ au_step7_model() { # [vision] -> the model: the publisher asked first, then fetc
   # With `vision`, the model's vision part the same way, from the report's fields 34 to 38 in place of 26 to 30, and in
   # the model's sentences "The model's vision part" for "The model" (docs/plans/photos.md, section 5); nothing for a
   # build that has none. A failure is au_fail's: exit 5 at an install; on an update, 1 and this recipe stopped. A
-  # download cut short is kept for a resume
+  # download cut short is kept for a resume. One that was too slow for two minutes (curl's 28) is taken up again where it
+  # stopped, twice, before it stops: on the second Mac one stall of a 14 GB model ended the install (docs/phase-4.md)
   local sha size repo commit file url code pid got again="To resume it, $(au_again)." at=26 what="The model"
-  local fetching
+  local fetching tries=0
   [ "$AU_UPDATING" = 0 ] || again="Updating again (\`auster update\`, or pasting the line) resumes it."
   [ "$AU_REPAIRING" = 0 ] || again="Pasting the installer line again resumes it."   # a repair's way in (D3.6, "The words")
   [ "${1:-}" != vision ] || at=34 what="The model's vision part"
@@ -874,13 +880,18 @@ au_step7_model() { # [vision] -> the model: the publisher asked first, then fetc
   [ "$at" = 26 ] || fetching="the model's vision part, $fetching"
   au_say "Fetching $fetching..."
   [ "$at" != 26 ] || au_say "This window says now and then how far it is. Keep it open; the Mac can be used meanwhile."
-  curl -q --proto =https --proto-redir =https --tlsv1.2 -sS -L -C - --speed-limit 10240 --speed-time 120 \
-    --max-filesize "$size" -o "$AU_DATA/store/$sha.part" -w '%{http_code}' "$url" > "$AU_RUN/code" 2>/dev/null &
-  pid=$!
-  if [ "$AU_AWAKE" = yes ]; then caffeinate -i -w "$pid" > /dev/null 2>&1 & fi
-  au_fetch_far "$pid" "$AU_DATA/store/$sha.part" "$size"
-  wait "$pid"; got=$?
-  code=$(cat "$AU_RUN/code" 2>/dev/null)
+  while :; do
+    curl -q --proto =https --proto-redir =https --tlsv1.2 -sS -L -C - --speed-limit 10240 --speed-time 120 \
+      --max-filesize "$size" -o "$AU_DATA/store/$sha.part" -w '%{http_code}' "$url" > "$AU_RUN/code" 2>/dev/null &
+    pid=$!
+    if [ "$AU_AWAKE" = yes ]; then caffeinate -i -w "$pid" > /dev/null 2>&1 & fi
+    au_fetch_far "$pid" "$AU_DATA/store/$sha.part" "$size"
+    wait "$pid"; got=$?
+    code=$(cat "$AU_RUN/code" 2>/dev/null)
+    [ "$got" = 28 ] && [ "$tries" -lt 2 ] || break
+    tries=$((tries + 1))
+    au_say "The download was too slow for two minutes, at $(au_bytes "$(au_size "$AU_DATA/store/$sha.part" || echo 0)") of $(au_bytes "$size"), so it goes on from there."
+  done
   if [ "$got" != 0 ] || { [ "$code" != 200 ] && [ "$code" != 206 ] && [ "$code" != 416 ]; }; then
     au_fail "$what's download stopped ($(au_fetch_said "$got" "$code")) at $(au_bytes "$(au_size "$AU_DATA/store/$sha.part" || echo 0)") of $(au_bytes "$size"). $again"
     return 1

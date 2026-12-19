@@ -287,7 +287,9 @@ v0.2.0 as after.
    to one that no longer worked and to a command to type. The install is whole before the wait, stamp and all, and the lock is
    given back, so a closed window loses nothing but the pairing. An answer file that has ended goes on at once, as a test's does.
 3. **It speaks to the person who has no line to paste** (`au_again`). With a downloaded app in either Applications folder, the
-   sentences of an install that stopped say "open Auster again" where they said "paste the line again", and the install says
+   sentences of an install that stopped say "open Auster again" where they said "paste the line again" (since 2026-12-19 "open
+   Auster again, or paste the line again if that is how you began": on the second Mac an app there had told an install begun by
+   pasting to open Auster, `docs/phase-4.md`; owner: "Accept all four"), and the install says
    "On this Mac, the app Auster opens the chat page from now on: open it again when this is done." Opened without the drag (DL6) the
    window still names the line; the command file's own last sentence, right below, says to open Auster again. Left as they
    are: `install.sh`'s one such sentence, said before the driver is there, and those of an installed Auster's commands, which are

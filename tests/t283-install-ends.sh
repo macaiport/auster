@@ -3,8 +3,9 @@
 # since a code works for half an hour and the download may have taken hours: until then no pairing session, the display
 # not kept awake, and the lock given back. Return goes on to `auster pair`; Control-C in its place ends the wait at once,
 # pairs nothing, and says how to pair later. With a downloaded app in the Mac's Applications folder (AU_APPS_SYSTEM; a
-# bundle of the identifier, signed by nothing), the sentences of an install that stopped say to open Auster again, not to
-# paste a line the person never had, and the install says that the app opens the chat page from now on. T138 and T247 hold
+# bundle of the identifier, signed by nothing), the sentences of an install that stopped say to open Auster again first, and
+# to paste the line again only if that is how it began, since an app there does not say which it was (the second Mac,
+# 2026-12-19), and the install says that the app opens the chat page from now on. T138 and T247 hold
 # the line's words on a Mac with no downloaded app.
 # Mutants: tests/mutants/T283a (no wait), T283b (the lock kept), T283c (paired after Control-C), T283d (the line's words
 # whatever the Mac holds).
@@ -57,13 +58,13 @@ mkdir -p "$d/_CodeSignature"; cp "$ROOT/download/Info.plist" "$d/Info.plist"; : 
 route_drop "$ENGINE_CDN"; curl_route GET "$ENGINE_CDN" 404 -
 run_install $'no\nyes\nipad\n' "$IR"
 same "$RC" 1 "with a downloaded app, the engine not fetched: exit 1"
-says "Check the network, then open Auster again." "  ...it says to open Auster again"
+says "Check the network, then open Auster again, or paste the line again if that is how you began." "  ...it says to open Auster again, or paste the line"
 route_drop "$ENGINE_CDN"; curl_route GET "$ENGINE_CDN" 200 "$FX/engine.tar.gz"
 route_drop https://cdn.example.test/a; curl_route GET https://cdn.example.test/a exit:56:1000 "$FX/models/standin-a.gguf"
 run_install $'no\nyes\nipad\n' "$IR"
 same "$RC" 5 "the model cut short: exit 5"
-says "at 1,000 bytes of 3,400 bytes. To resume it, open Auster again." "  ...and here"
-says "To go on from here, open Auster again, or remove all of it with: \"$DATA/bin/auster\" remove" "  ...and here"
+says "at 1,000 bytes of 3,400 bytes. To resume it, open Auster again, or paste the line again if that is how you began." "  ...and here"
+says "To go on from here, open Auster again, or paste the line again if that is how you began, or remove all of it with: \"$DATA/bin/auster\" remove" "  ...and here"
 route_drop https://cdn.example.test/a; curl_route GET https://cdn.example.test/a 200 "$FX/models/standin-a.gguf"
 run_install $'no\nyes\nipad\n' "$IR"
 same "$RC" 0 "opened again: installed"
