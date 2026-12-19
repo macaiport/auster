@@ -20,6 +20,7 @@ stopped.
 | GM1 to GM3 (`docs/plans/give-way.md`) | **Measured 2026-12-15 and 16**, below and in the plan's section 8: the engine is gone one to three seconds after another program takes the memory, and back by itself a minute after it is free |
 | GM6 (the same plan) | **Measured 2026-12-16**, below: the engine's store of earlier conversations grows to 8 GB by itself, a limit holds, and 2,048 MiB is the least that still works |
 | ML3 (`docs/plans/mac-download.md`) | **Measured 2026-12-15**, below: accepted, under the key's Developer role. The second image is stapled and pinned; the first, lost, was never decided on while asked |
+| ML4, ML5 (the same plan) | **Measured 2026-12-19**, below, on the second Mac: one question from macOS in all, the install starts from the image's window too, Terminal asks nothing; the installer's list breaks mid-word in an 80-column window |
 
 **Not pursued, on the owner's direction of 2026-12-05,** after the session with the iPhone below: *"continue along
 the same dev path but just not get sidetracked on browser rabbit holes. keep the eye on the prize so to speak"*. The
@@ -420,6 +421,27 @@ So the identifier `local.auster.app`, the Go launcher and the script as a resour
 stands. The first image could not be stapled, whatever its answer, so another was signed. The tool was changed the same
 day: it keeps the signed image until it is pinned or refused, asks again when a question gets no answer, and `--resume` goes
 on with it (section 9; T262's mutants (k) to (n)).
+
+## ML4 and ML5: the downloaded app on the second Mac (2026-12-19)
+
+Asked for by `docs/plans/mac-download.md`, section 11. The pinned image (`download/pin.tsv`), on no release yet, was served
+to the second Mac by a local web server on the development Mac for a few minutes, and downloaded with Safari in a second
+account, an administrator's, where Auster had never been installed. The owner's account on the same Mac was installing
+Auster from `651ffd3` at the time. The owner at the Mac, with photos; no tool reached that account.
+
+| What | Found |
+|---|---|
+| The first open, from the image's window (ML5) | macOS asked one question: "“Auster” is an app downloaded from the Internet. Are you sure you want to open it?", over "Safari downloaded this file today at [the time]. Apple checked it for malicious software and none was detected.", with Cancel and Open. Then Auster's own dialog, "Auster is not installed on this Mac yet.", with Not now and Install |
+| The install from there | Install opened `Install Auster.command` in Terminal, which ran it with no prompt; `release`'s installer, v0.1.4, reached its first question. So an app opened from the image installs the same, and DL6 stands |
+| The drag | To `/Applications`, with no password asked: both accounts on that Mac are administrators. A standard account is still not seen |
+| The open from Applications | **No question from macOS:** it asked once in all, unlike 1launcher's, which asked again there. Auster's dialog again, beside the installer still waiting: a second open offers a second install. The install's lock (step 3) refuses a second run, and the guide is to say not to open Auster again meanwhile |
+| The installer's window | Terminal's default, 80 by 24. Every line longer than 80 columns breaks mid-word ("de / vices'", "sa / ndbox"), the installer's own breaks for a wider window included, and the top of the list (the download, the memory) has scrolled out of sight; the question stays in sight at the bottom. The install from `651ffd3`, in a wider window, breaks its Download and Address lines mid-word too |
+| Closing the window | Terminal asked whether to terminate the running process; the owner chose to, and the installer ended at its question |
+| Not seen | The Memory line with another account's engine on the Mac (scrolled off); whether the command file carried a quarantine mark (Terminal ran it with no prompt, which is what a household meets); whether its folder is left after Terminal ends it; a standard account; a first open with the network off |
+
+So section 4 stands: no mark asked about, no prompt. DL6 stands. The guide's reason for opening Auster from Applications
+rather than from the image, a second question, did not happen here; it is rewritten with item 5. The list's breaks are the
+installer's: what is done about them is the owner's decision.
 
 ## The engine steps aside (2026-12-15 and 16)
 

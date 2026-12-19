@@ -31,8 +31,10 @@
 > Section 9's steps 5 to 8 are as rebuilt: the image sent once, kept in DL10's folder under `waiting/` until it is
 > pinned or refused, asked after through questions that get no answer, and gone on with by `--resume`; T262's mutants
 > (k) to (n). **Step 6, its first half, 2026-12-15:** the second image, made from `22a99f4`, was accepted by the notary and
-> stapled (ML3), and its pin is `download/pin.tsv`, with T261's pin clause and its mutant (c). ML4, ML5 and step 7 are to
-> come. **After the second check, 2026-12-17:** what section 8 gives the installer's window (`au_fetch_far`, `au_again` and
+> stapled (ML3), and its pin is `download/pin.tsv`, with T261's pin clause and its mutant (c). Step 7 is to
+> come. **ML4 and ML5, 2026-12-19** (`docs/phase-4.md`), on the second Mac in an administrator's account that
+> had never had Auster: one question from macOS in all, the install started from the image's window as from Applications,
+> Terminal ran the command file with no prompt; the installer's list breaks mid-word in Terminal's 80-column window. **After the second check, 2026-12-17:** what section 8 gives the installer's window (`au_fetch_far`, `au_again` and
 > the wait for Return in `au_pair_end`, `common/driver.sh`; T282, T283), the notary's log printed for an accepted image too
 > (`tools/sign-download`, T262o), and the gate's comparison of the app in the image with the commit's files (T39aa). Nothing
 > that goes into the app changed, so the pinned image stands. Verify against: `download/pin.tsv`, `download/`, `tools/build-download`, `common/auster`
@@ -415,7 +417,7 @@ Written with item 5, after the download's trial (section 12, step 9) where it ch
 2. **Download and install,** the page's main way: a link, **Download Auster**, made by `site/build` from the version and the
    pin (`https://github.com/macaiport/auster/releases/download/{{version}}/Auster.dmg`), with the file's size. Then the steps,
    each a sentence: open `Auster.dmg` in Downloads; drag Auster onto Applications; open Auster from Applications, not from the
-   disk image's window (macOS would ask its question a second time later); macOS says it was downloaded from the internet and that
+   disk image's window (ML5 found macOS asking only once, so this reason is rewritten with item 5); macOS says it was downloaded from the internet and that
    Apple checked it, choose Open (the words from ML4, as macOS 27 shows them); Auster asks whether to install, choose Install; a
    Terminal window opens, and nothing has to be typed in it until it asks. It asks whether Auster may keep the Mac awake, then
    shows a long list of what it would do, whose last line is the question: each is answered by typing `yes` and pressing Return.
