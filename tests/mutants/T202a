@@ -1,0 +1,3 @@
+# file: common/auster
+# `history` left out of the list's message
+s/ door\/seen history history\/restored; do$/ door\/seen; do/

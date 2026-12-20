@@ -1,0 +1,3 @@
+# file: door/history.go
+# off leaving the paths open
+/^func (h \*history) stateOf(/,/^}/s/^	if isFile(h.path("off")) {$/	if false {/

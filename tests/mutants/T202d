@@ -1,0 +1,3 @@
+# file: door/history.go
+# any unfit text kept
+s/^		!unfitCodes\[code\] {$/		code == "" {/

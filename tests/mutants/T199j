@@ -1,0 +1,3 @@
+# file: door/history.go
+# kept documents not counted among the documents
+/^func (a \*acct) held() (n, docs int64) {$/,/^}/s/^			docs++$/			docs += 0/

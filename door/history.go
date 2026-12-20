@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -31,17 +32,21 @@ var (
 	reDigits = regexp.MustCompile(`^(0|[1-9][0-9]{0,17})$`)
 )
 
-// limits: section 5's, HD10, with the time a deleted document is kept (HD6) and how often the sweep looks.
+// limits: section 5's, HD10: a conversation's and a group's bytes, an account's bytes (kept documents counted) and
+// documents (conversations and groups together), its marks, and the disk's floor; with the time a deleted document is
+// kept (HD6) and how often the sweep looks.
 type limits struct {
-	conv, group int64
-	days, tick  time.Duration
+	conv, group, account, docs, marks, floor int64
+	days, tick                               time.Duration
 }
 
-var defaultLimits = limits{conv: 32 << 20, group: 64 << 10, days: 30 * 24 * time.Hour, tick: time.Minute}
+var defaultLimits = limits{conv: 32 << 20, group: 64 << 10, account: 2_000_000_000, docs: 20000, marks: 100000,
+	floor: 2_000_000_000, days: 30 * 24 * time.Hour, tick: time.Minute}
 
 // parseLimits: --history-test-limits, which only tests pass (section 8, "The limits' test way"): one word of
-// key=value pairs with commas between, any of them left out; days= and tick= in seconds. A key it does not know is an
-// error, which stops the program at its start.
+// key=value pairs with commas between, any of them left out: conv=, group=, account= and floor= in bytes, docs= and
+// marks= as counts, days= and tick= in seconds. A key it does not know is an error, which stops the program at its
+// start.
 func parseLimits(s string) (limits, error) {
 	lim := defaultLimits
 	if s == "" {
@@ -54,6 +59,18 @@ func parseLimits(s string) (limits, error) {
 			return lim, fmt.Errorf("not a key and a number above 0: %q", kv)
 		}
 		switch k {
+		case "conv":
+			lim.conv = n
+		case "group":
+			lim.group = n
+		case "account":
+			lim.account = n
+		case "docs":
+			lim.docs = n
+		case "marks":
+			lim.marks = n
+		case "floor":
+			lim.floor = n
 		case "days":
 			lim.days = time.Duration(n) * time.Second
 		case "tick":
@@ -73,7 +90,8 @@ type entry struct {
 	number int64
 	newer  bool // a file of a newer format: never written over, left out of the change list
 	time   int64
-	kept   bool // a mark whose document is still in k/
+	kept   bool  // a mark whose document is still in k/
+	size   int64 // the bytes of its file, in c/, g/ or k/
 }
 
 // acct: one account's counter and list, held in memory and rebuilt from its files at its first use.
@@ -164,6 +182,8 @@ var histWords = map[string]string{
 	"not_this_id":     "The document is not the one its path names.",
 	"busy":            "This device is already sending a document.",
 	"failed":          "The document could not be written.",
+	"account_full":    "This person's conversations kept on the Mac are at their limit.",
+	"disk_low":        "The Mac's disk is nearly full.",
 }
 
 // histJSON: every history answer carries nosniff, with writeJSON's Content-Type and Cache-Control.
@@ -176,6 +196,10 @@ func histJSON(w http.ResponseWriter, status int, v any) {
 // a body is read; the account is the credential's, never the request's.
 func (h *history) serve(w http.ResponseWriter, r *http.Request, d *device) {
 	p, m := strings.TrimPrefix(r.URL.Path, "/auster/v1/history/"), r.Method
+	if p == "unfit" && m == http.MethodPost { // any paired device, whatever its state (section 5)
+		h.unfit(w, r, d)
+		return
+	}
 	state, code := h.stateOf(d)
 	if p == "state" && m == http.MethodGet {
 		out := map[string]any{"state": state}
@@ -252,6 +276,41 @@ func (h *history) account(id string) (*acct, error) {
 	return a, nil
 }
 
+// fileSize: a folder entry's bytes, 0 when it cannot be read.
+func fileSize(e os.DirEntry) int64 {
+	if fi, err := e.Info(); err == nil {
+		return fi.Size()
+	}
+	return 0
+}
+
+// held: what counts against the account's limits (section 5, "Limits"): the bytes of its documents in c/ and g/ and of
+// the kept ones in k/, and how many they are. Kept documents count among the documents, or a PUT and a DELETE repeated
+// would fill k/ and the marks without end; a deletion moves one from c/ or g/ to k/, and `back` the other way, so
+// neither changes the count, and a deletion is never refused.
+func (a *acct) held() (n, docs int64) {
+	for _, e := range a.live {
+		n += e.size
+	}
+	docs = int64(len(a.live))
+	for _, m := range a.marks {
+		if m.kept {
+			n += m.size
+			docs++
+		}
+	}
+	return n, docs
+}
+
+// diskLow: the disk that holds history/ has less free than the floor. When it cannot be asked, the write is tried.
+func (h *history) diskLow() bool {
+	var s syscall.Statfs_t
+	if syscall.Statfs(h.root, &s) != nil {
+		return false
+	}
+	return int64(s.Bavail)*int64(s.Bsize) < h.lim.floor
+}
+
 // readHead: a document's second line as its keys and values, or newer when its first line is auster-history N with
 // N above 1; an error when it is neither.
 func readHead(path string) (rec map[string]string, newer bool, err error) {
@@ -315,7 +374,7 @@ func (h *history) rebuild(account string, a *acct) {
 			if err != nil {
 				continue
 			}
-			en := &entry{kind: kind, name: e.Name(), newer: newer}
+			en := &entry{kind: kind, name: e.Name(), newer: newer, size: fileSize(e)}
 			if !newer {
 				n, err := strconv.ParseInt(rec["number"], 10, 64)
 				if err != nil || n < 1 || hashHex(rec["id"]) != e.Name() {
@@ -345,6 +404,7 @@ func (h *history) rebuild(account string, a *acct) {
 		kind, name, _ := strings.Cut(e.Name(), "-")
 		if m := a.marks[kind+"/"+name]; m != nil {
 			m.kept = true
+			m.size = fileSize(e)
 		}
 	}
 }
@@ -534,6 +594,19 @@ func (h *history) put(w http.ResponseWriter, r *http.Request, d *device, kind, i
 	n := a.counter + 1
 	head := fmt.Sprintf("auster-history 1\nid\t%s\tnumber\t%d\tdevice\t%s\ttime\t%d\tpage\t%s\tdbversion\t%s\n",
 		id, n, d.id, h.now().Unix(), page, db)
+	size, old := int64(len(head)+len(body)), int64(0)
+	if e != nil {
+		old = e.size
+	}
+	held, docs := a.held()
+	switch {
+	case h.diskLow():
+		histError(w, http.StatusInsufficientStorage, "disk_low", nil)
+		return
+	case held-old+size > h.lim.account || (e == nil && docs >= h.lim.docs):
+		histError(w, http.StatusInsufficientStorage, "account_full", nil)
+		return
+	}
 	gone := false
 	err = writeWhole(h.path(d.account, kind, name), func() bool {
 		gone = !h.st.good(d) // a revoke while the body was read stays a revoke (section 5)
@@ -550,7 +623,7 @@ func (h *history) put(w http.ResponseWriter, r *http.Request, d *device, kind, i
 		return
 	}
 	a.counter = n
-	a.live[key] = &entry{kind: kind, name: name, id: id, number: n}
+	a.live[key] = &entry{kind: kind, name: name, id: id, number: n, size: size}
 	h.seen(d)
 	histJSON(w, http.StatusOK, map[string]any{"number": n})
 }
@@ -625,7 +698,8 @@ func (h *history) del(w http.ResponseWriter, d *device, kind, id string) {
 	}
 	a.counter = n
 	delete(a.live, key)
-	a.marks[key] = &entry{kind: kind, name: name, number: n, time: t, kept: true}
+	a.marks[key] = &entry{kind: kind, name: name, number: n, time: t, kept: true, size: e.size}
+	h.dropMarks(d.account, a)
 	h.seen(d)
 	histJSON(w, http.StatusOK, map[string]any{"number": n})
 }
@@ -730,9 +804,81 @@ func (h *history) back(account string, a *acct) {
 		os.Remove(kept)
 		a.counter = n
 		delete(a.marks, key)
-		a.live[key] = &entry{kind: m.kind, name: m.name, id: id, number: n}
+		a.live[key] = &entry{kind: m.kind, name: m.name, id: id, number: n, size: int64(len(head) + len(body))}
 	}
 	if !failed {
 		os.Remove(h.path(account, "back"))
 	}
+}
+
+// dropMarks: past the marks' limit, the oldest marks whose kept document is gone are dropped, so that a deletion is
+// never refused for it (section 5, "Limits"). What that gives up: a device away since before such a mark was made can
+// bring that one conversation back.
+func (h *history) dropMarks(account string, a *acct) {
+	if int64(len(a.marks)) <= h.lim.marks {
+		return
+	}
+	var old []*entry
+	for _, m := range a.marks {
+		if !m.kept {
+			old = append(old, m)
+		}
+	}
+	sort.Slice(old, func(i, j int) bool { return old[i].number < old[j].number })
+	for _, m := range old {
+		if int64(len(a.marks)) <= h.lim.marks {
+			return
+		}
+		if os.Remove(h.path(account, "x", m.kind+"-"+m.name)) == nil {
+			delete(a.marks, m.kind+"/"+m.name)
+		}
+	}
+}
+
+// unfitCodes: why a device's script does nothing (section 5): a fixed list, so that no free text is kept.
+var unfitCodes = map[string]bool{"page": true, "db-missing": true, "db-version": true, "table": true, "key": true,
+	"too-large": true, "start": true, "address": true}
+
+// unfit: a device tells why its script is idle, whatever its state. The body is one key, `code`, from the list, in
+// at most 4,096 bytes; anything else is refused and written nowhere. history/unfit keeps the latest for each device,
+// with the lines of devices that have no record left out at each write.
+func (h *history) unfit(w http.ResponseWriter, r *http.Request, d *device) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4096))
+	var top map[string]json.RawMessage
+	var code string
+	if err != nil || json.Unmarshal(body, &top) != nil || len(top) != 1 || json.Unmarshal(top["code"], &code) != nil ||
+		!unfitCodes[code] {
+		histError(w, http.StatusBadRequest, "invalid_request", nil)
+		return
+	}
+	paired := map[string]bool{}
+	ents, _ := os.ReadDir(h.st.path("devices"))
+	for _, e := range ents {
+		if rec := readRecord(h.st.path("devices", e.Name())); rec != nil {
+			paired[rec["id"]] = true
+		}
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var out strings.Builder
+	out.WriteString("auster-unfit 1\n")
+	if b, err := os.ReadFile(h.path("unfit")); err == nil {
+		lines := strings.Split(string(b), "\n")
+		for _, l := range lines[1:] {
+			f := strings.Split(l, "\t")
+			if len(f) == 3 && reDevice.MatchString(f[0]) && f[0] != d.id && paired[f[0]] && unfitCodes[f[1]] &&
+				reDigits.MatchString(f[2]) {
+				out.WriteString(l + "\n")
+			}
+		}
+	}
+	fmt.Fprintf(&out, "%s\t%s\t%d\n", d.id, code, h.now().Unix())
+	if writeWhole(h.path("unfit"), nil, []byte(out.String())) != nil {
+		h.logf("history/unfit could not be written")
+		histError(w, http.StatusInternalServerError, "failed", nil)
+		return
+	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusNoContent)
 }

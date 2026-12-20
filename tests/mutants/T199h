@@ -1,0 +1,3 @@
+# file: door/history.go
+# no mark dropped
+s/^	if int64(len(a.marks)) <= h.lim.marks {$/	if true {/

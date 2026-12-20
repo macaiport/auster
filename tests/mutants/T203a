@@ -1,0 +1,4 @@
+# file: common/auster
+# off deleting the files
+/^  au_rec_write "\$AU_DATA\/history\/off" time /a\
+  rm -rf "$AU_DATA"/history/a*/c/* "$AU_DATA"/history/a*/k/*

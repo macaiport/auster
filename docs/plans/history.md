@@ -18,29 +18,49 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-20): partial. Steps 3a and 3b of section 9 are built:** 3a (the store's documents, the paths,
-> `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind `h`) in `cd80652`; 3b (`k/`, the
-> marks, the sweep, `back`, `auster history restore`, and the account's folders and `name`, made by `auster account
-> add` and deleted by `auster account remove`) in the commit that carries this line. 3c and steps 4 to 9 are not.
+> **🔧 As-built (2026-12-20): partial. Step 3 of section 9 is built,** in three commits: 3a (the store's documents, the
+> paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind `h`) in `cd80652`; 3b
+> (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and `name`, made by
+> `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their flag, `unfit`,
+> `auster history off` and `on`, and the data root's checks) in the commit that carries this line. Steps 4 to 9 are
+> not, nor the clauses section 9 joins later (T199's page, T202's `door/moves`, `door/pins` and Time Machine, T206's
+> script line, `/sw.js` and revoke races, T198's moved device).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
-> clause at step 4; the state reads `history/off` now, and its command comes at 3c; there is no `pin` before step 4
-> and no `page` before step 6; the identity check matches the keys exactly, as the page reads them, so that `ID` does
-> not stand for `id`; `--history-test-limits` comes at 3b with `days` and `tick`, which T197 needs, and 3c adds the
-> rest; until the update makes `history/` (step 7), `auster account add` makes no folders and says nothing of
-> conversations, and `account remove` and `device revoke` add their sentences only where the account has a folder.
+> clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step
+> 6; the identity check matches the keys exactly, as the page reads them, so that `ID` does not stand for `id`;
+> `--history-test-limits` came at 3b with `days` and `tick`, which T197 needs, and 3c added the rest; until the update
+> makes `history/` (step 7), `auster account add` makes no folders and says nothing of conversations, `account
+> remove`, `device revoke` and `remove` add their words only where there is a folder, and `history off` refuses;
+> T203's clauses but `/` are built with `off` and `on` (t203-history-off.sh), since the commands ship here;
+> `au_newer_records` and `au_root_check` take history's files and folders, and `door/`'s five wait for step 4, which
+> makes them.
+> **Found at the build, and corrected in the plan** (section 5, "Limits"; HD10; T199; the fourth pass's list): kept
+> documents count among the 20,000 documents. Counted in the bytes alone, a device could PUT a small document and DELETE
+> it over and over, each round leaving a file in `k/` and a mark for 30 days, with only the 2 GB to stop it. A new
+> document is now refused when live and kept together reach the limit; a deletion moves one from live to kept and
+> `back` the other way, so neither changes the sum and a deletion is still never refused. The marks of kept documents
+> are so at most 20,000, and the others at most 100,000 (`dropMarks`). Mutant T199j.
 > **Where the plan says nothing:** the state of a device that is `on` whose account has no folder is 500 `failed`, as
 > the paths are; `seen/` is written at each GET, PUT, DELETE and `changes` answered; `since`, a base and a version take
 > no leading zero; a path under `history/` that is no route is refused as any unknown path is (401); the sweep does
 > nothing while `history/off` is there, since history/ is left as it is (section 10); documents come back in the order
-> of their deletion, each file's second line changed in its number alone; a `back` stays for the next sweep when a
-> document could not be written; `auster history restore` with nothing kept says so and writes nothing.
-> `docs/api.md`'s section waits for step 9.
-> **Verify against:** `door/history.go`, `door/history_test.go`, `door/routes.go` (the history case), `door/main.go`,
-> `tools/mint-id`, `common/auster` (`AU_RE_HISTID`, `au_cmd_account_add`, `au_history_folders`,
-> `au_cmd_account_remove`, `au_cmd_device_revoke`, `au_cmd_history_restore`), `tests/history-helpers.sh`,
+> of their deletion, each file's second line changed in its number alone, and with no limit asked; a `back` stays for
+> the next sweep when a document could not be written; `auster history restore` with nothing kept says so and writes
+> nothing; 2 GB is 2,000,000,000 bytes, for the account and the floor; a PUT is held to the floor and the account's
+> limits under the lock, after the number's checks, the floor first; the marks past their limit are dropped after the
+> deletion's own is written; an `unfit` needs no `Content-Type`, and its file is written over whatever its format.
+> **Measured cost to weigh at step 7:** `au_newer_records` now opens each mark in `x/` and each file in `seen/` on
+> every command that writes, as section 7, item 6 asks; at about two processes a file, an account with thousands of
+> deletions adds seconds to each such command.
+> `docs/api.md`'s section and `site/pages/remove.html` wait for step 9.
+> **Verify against:** `door/history.go`, `door/history_test.go`, `door/routes.go` (the history case), `door/main.go`
+> (`--history-test-limits`, the sweep), `tools/mint-id`, `common/auster` (`AU_RE_HISTID`, `au_root_check`,
+> `au_newer_records`, `au_cmd_account_add`, `au_history_folders`, `au_cmd_account_remove`, `au_cmd_device_revoke`,
+> `au_cmd_history_restore`, `au_cmd_history_off`, `au_cmd_history_on`, `au_remove`), `tests/history-helpers.sh`,
 > `tests/fixtures/history/`, `tests/t192-history-account.sh`, `tests/t193-history-stale.sh`,
 > `tests/t197-history-deleted.sh`, `tests/t198-history-accounts.sh`, `tests/t199-history-names.sh`,
+> `tests/t202-history-root.sh`, `tests/t202-history-log.sh`, `tests/t203-history-off.sh`,
 > `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md` (section 2).
 
 ## 1. Why, and what decides
@@ -357,10 +377,14 @@ sentence's worry is right, and the list above is the answer to it. It is the own
   `AU_RE_HISTID` in `common/auster`, the same pattern in `door/`, and a line in `docs/plans/v0.1.md`, A2.
 - **Limits** (HD10). One conversation: 32 MiB, which HM4 found can be reached: it takes a conversation with two 10 MB
   photos on two branches and refuses one with three. A group: 64 KiB. One account: 2 GB, kept documents counted in it;
-  20,000 documents, conversations and groups together; 100,000 marks. And no write is taken while the disk has less than 2 GB free: a full disk would also
+  20,000 documents, conversations and groups together, kept ones counted; 100,000 marks. And no write is taken while the disk has less than 2 GB free: a full disk would also
   stop the door's own records, pairing among them (`door/records.go:73-80`). Past any of them the write is refused with a code
   of its own, and `auster status` says so. The chat request's own limit stays 16 MiB (`door/engine.go:23`).
-  **A deletion is not refused for a limit.** At 100,000 marks the program drops the oldest marks whose kept document
+  **A deletion is not refused for a limit.** It moves a document from `c/` or `g/` to `k/`, and `back` moves it the other
+  way, so neither changes the count. Kept documents are counted among the 20,000 because otherwise a device could PUT a
+  small document and DELETE it over and over, each round leaving a file in `k/` and a mark for 30 days, with only the 2 GB
+  to stop it (found at the build of step 3, 2026-12-20). So the marks of kept documents are at most 20,000. At 100,000
+  marks the program drops the oldest marks whose kept document
   is gone. What that gives up: a device that was away since before such a mark was made can bring that one conversation
   back.
 - **Who writes what.** Only the front door's program writes documents, marks and kept documents. It also writes three small
@@ -1370,7 +1394,7 @@ once more at step 6, against the built door.
 | T196 What `auster status` says | For a person's account with a confirmed device, a waiting one, a declined one and one waiting to be moved: each is said so, with the day a device last carried anything, from `seen/`. With `history/off`: that it is switched off. With an `unfit` line for a device: the sentence for its code, and none for a code not on the list. With `history/restored/` holding two folders, one with a `name` and one without: the sentence, the one name, and the count of two. With a `name` that is no label Auster prints, or one an account already has: counted and not named. A household-only Mac says nothing of numbers. No number, id or name of a conversation is in what it prints | a waiting device said confirmed; the restored sentence left out; a `name` printed unchecked; the number printed |
 | T197 Deleted, kept and back | A delete moves the file to `k/` and leaves a mark that holds kind, sha256, number and the time of the deletion, and no id. The change list gives `deleted` with a `name` and no `id`. A GET, a later PUT and a second DELETE of that id get 410 with the mark's number; a DELETE of an id never seen gets 404. A conversation and a group of the same id are deleted, kept and marked apart. `auster history restore NAME` asks its yes, and then the document is listed again with a higher number and its mark is gone. A kept document past its days is removed and its mark stays. A document last written 40 days ago and deleted now is still kept, and comes back with `restore`. A group is deleted, kept and brought back the same way | the file left in `c/`; no mark; the mark holding the id; a kept document served; never removed; the age taken from the last write |
 | T198 With its account | `auster account add` makes the account's folders and its `name`, a record whose `label` is the account's; `auster account remove` deletes that account's folder and no other, and its question tells it, that nothing can be brought back, and what its devices still hold; nothing of it is in `history/restored/`; `auster device revoke` says the same of the one device; the household's is refused. A device moved to the account is counted and forgotten with it. A PUT for an account whose folder is gone gets 500 `failed` and makes no folder. A folder the program does not know inside an account's (`s/`) changes no answer and goes with the account | the folder left; every account's deleted; the program making the folder; no `name` written |
-| T199 Names, sizes and identity | An id with a slash, dots, a percent escape or 65 characters is refused; a file's name is the id's sha256. Each gets its own refusal: no `Content-Type`; a body that is not JSON; a conversation row with another id; a message with another `convId`; a body over the limit; a group over 64 KiB; an account over each of its limits, groups counted with conversations; the disk under its floor; `since`, a base or a database's version that is not digits (`invalid_request`); a page not on the list (`not_this_page`); a base of 3 for a document that is not there (404); an `unfit` body over 4,096 bytes; an `unfit` body with a second key. The documents are the shared fixture's (section 5), and a document missing `conv` or `messages` is refused. A document taken has, in its second line, the page and the version its headers gave. A waiting device's PUT is refused before its body is read: the test sends the headers and holds the body back (above). A delete is taken with the account at its limits and the disk under its floor; at the marks' limit the oldest mark with no kept document is dropped. The test flag is in no launchd file | the id as the file's name; no limit; identity not checked; the body read before the state; a delete refused for a limit; the page's header not checked |
+| T199 Names, sizes and identity | An id with a slash, dots, a percent escape or 65 characters is refused; a file's name is the id's sha256. Each gets its own refusal: no `Content-Type`; a body that is not JSON; a conversation row with another id; a message with another `convId`; a body over the limit; a group over 64 KiB; an account over each of its limits, groups counted with conversations and kept documents among the documents; the disk under its floor; `since`, a base or a database's version that is not digits (`invalid_request`); a page not on the list (`not_this_page`); a base of 3 for a document that is not there (404); an `unfit` body over 4,096 bytes; an `unfit` body with a second key. The documents are the shared fixture's (section 5), and a document missing `conv` or `messages` is refused. A document taken has, in its second line, the page and the version its headers gave. A waiting device's PUT is refused before its body is read: the test sends the headers and holds the body back (above). With some documents and some kept, together at the count's limit, a new document is refused, and an update of one there and a delete are taken. A delete is taken with the account at its limits and the disk under its floor; at the marks' limit the oldest mark with no kept document is dropped. The test flag is in no launchd file | the id as the file's name; no limit; identity not checked; the body read before the state; a delete refused for a limit; the page's header not checked; kept documents not counted among the documents |
 | T200 How `/` is served | A listed page comes back with the script's line once, naming its sha256, with one `Content-Security-Policy` header that holds `script-src`, `worker-src` and `connect-src 'self'`, the right `Content-Length`, and still unpacks; the page's other files carry the same header; `HEAD /` has the same headers; there is no `ETag`, and a conditional `GET /` gets 200 and no 304. The page is the tracked `tests/fixtures/pages/b12359.html`. **`sw.js` on the HTTPS listener is Auster's own worker,** byte for byte the file `door/sw.js`: the same for a listed page and one not listed, and with history on and off, and the stub engine is never asked for it; it is sent with `no-cache`. Its text is held to its three steps in order: every cache deleted, `self.registration.unregister()` called with no `await` and no `waitUntil` of its own, then the throw; and it has no `skipWaiting`, no `clients.claim` and no `fetch` handler. On the loopback listener `sw.js` is the engine's, byte for byte. `/` carries `no-cache`. `history.js?p=` gives the working script for a listed page and the idle one for any other. A page not listed, and the page on the loopback listener, come back byte for byte, with state `off` (`page`) and `auster status`'s sentence | the line always put in; the engine's `sw.js` passed on; `await` put before the unregister; `skipWaiting` added; Auster's worker served on loopback; the list not read; the script served for any `p`; a 304 passed on; the photos plan's directives dropped from `/` |
 | T201 An engine with another page | An update whose candidate serves a page not listed fails its test, exit 3, with the old build serving; the release gate refuses a registry whose `page` line has no line on the list, and a reader of the release before passes the `page` kind over. **And the two halves together** (the gotcha of 2026-12-09, "Two halves tested against stand-ins"): the update's check and the front door judge the same bytes, both listed, and both not listed after one byte of the page changes | the check left out of the test; out of the gate; the driver hashing the gzipped bytes |
 | T202 The data root | `au_root_check` refuses a `history`, a `door/moves` and a `door/pins` that is not a folder of this account's; `auster remove` lists it and its question tells of everyone's history; `auster report` and `logs/door.log` hold no id, name or text of a conversation, **and no file's path: a write made to fail (its folder made read-only) is logged with the account's id and nothing of the error's own words**; an `unfit` with a code not on the list, or free text, is refused and written nowhere, and a revoked device's line is gone from `history/unfit` at its next write; a file of format 2 is answered `newer` to a GET, a PUT and a DELETE, and left as it is; **a `history/id`, a `door/pins` file and a `door/confirmed` file of record format 2 each stop this Auster's commands with `au_newer_records`' words.** Built at step 3 for the store's clauses and step 4 for `door/`'s; Time Machine as HD5 decides is its last clause, at step 7 | `history` left out of the list's message; an id logged; a failed write's path logged; any `unfit` text kept; a newer file written over; history's records left off `au_newer_records`' list |
@@ -1557,7 +1581,7 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 | HD7 | Conversations at v0.1's old address | **Not moved;** the notes say where they are. If the owner wants their own, the file from the trust page (section 5a) |
 | HD8 | What the admin can read | **Everything, told plainly** by the guide, by `auster account add` and on the person's own device; no encryption beyond FileVault, so that night work can read (`local-layer.md`, M4a) |
 | HD9 | Devices paired before this release | **No special path.** One on a person's account shows the number's line like a new device and is confirmed with `auster device confirm`. The probe device is never confirmed. The other way: one yes at the Mac for a list of them, which confirms whatever is on the list |
-| HD10 | The limits: 32 MiB a conversation; 2 GB, 20,000 documents and 100,000 marks an account; 2 GB free on the disk. The fourth pass counted groups among the 20,000, gave a group 64 KiB, and took deletions out of every limit (section 5) | **As written,** until a household's use says otherwise. HM4: 32 MiB can be reached, and takes a conversation with two 10 MB photos |
+| HD10 | The limits: 32 MiB a conversation; 2 GB, 20,000 documents and 100,000 marks an account; 2 GB free on the disk. The fourth pass counted groups among the 20,000, gave a group 64 KiB, and took deletions out of every limit (section 5). The build of step 3 counted kept documents among the 20,000 too, so that a PUT and a DELETE repeated cannot fill `k/` without end (2026-12-20) | **As written,** until a household's use says otherwise. HM4: 32 MiB can be reached, and takes a conversation with two 10 MB photos |
 | HD11 | Whether a device is asked before it sends what it already holds | **Decided: not asked** (owner, 2026-12-11: "edge, low yield only likely during early version testing"). Section 5a says what that gives up. The fold had recommended one question, one tap |
 | HD12 | Whether `auster pair` with no name asks whose device it is, so that a person is the default and the household is chosen on purpose (section 5b) | **Decided: yes, asked once the code is taken, and not answering keeps the device on the household account** (owner, 2026-12-11). In this build, with the move of section 6 |
 | HD13 | How a household device says it keeps nothing (section 5b) | **Decided: a thin line at the top of the chat page that stays** (owner, 2026-12-11). Its tap shows a fixed message from Auster over the chat, explaining accounts and offering the move |
@@ -1813,7 +1837,8 @@ new material, and one fitted re-check of it comes before the build.
   (`not_this_page`).
 - The state has an order, and the program reads an account's `kind`. `id` is given to a household device too.
 - The state is checked before a body is read, and one device has one PUT read at a time (`busy`).
-- Groups count among the 20,000 and are at most 64 KiB. A deletion is never refused for a limit.
+- Groups count among the 20,000 and are at most 64 KiB. A deletion is never refused for a limit (since found at the build
+  of step 3, 2026-12-20: kept documents count among the 20,000 too, or a PUT and a DELETE repeated would fill `k/`).
 - A kept document's 30 days run from the mark's time, not the file's.
 - `invalid_request` for numbers that are not digits; a cap on `unfit`'s body; a base for a document that is not there.
 - `unfit` lost `blocked`: the script opens the page's database with no version, which is never blocked; its own notes

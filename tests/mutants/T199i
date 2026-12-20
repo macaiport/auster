@@ -1,0 +1,3 @@
+# file: door/history.go
+# a key the flag does not know passed over
+s/^			return lim, fmt.Errorf("a key it does not know: %q", k)$/			_ = k/

@@ -1,16 +1,26 @@
 # T199: names, sizes and identity (docs/plans/history.md, sections 5 and 8), the committed front door against the stub
-# engine, the documents the shared fixture's (tests/fixtures/history/).
+# engine, the documents the shared fixture's (tests/fixtures/history/); its limits then set by --history-test-limits.
 # - An id with a slash, dots, a percent escape or 65 characters is refused, and nothing written; a file's name is the
 #   id's sha256.
 # - Each gets its own refusal: no Content-Type and a body that is not JSON (415 not_json); a conversation row with
 #   another id, a message with another convId, a group with another id, and a document missing `conv` or `messages`
-#   (422 not_this_id); a group over 64 KiB, by its length and sent in chunks (413 too_large); `since`, a base or a
-#   database's version that is not digits, and a page that is not a sha256 (400 invalid_request); a base of 3 for a
-#   document that is not there (404 unknown).
+#   (422 not_this_id); a group over 64 KiB, by its length and sent in chunks, and a conversation over its limit (413
+#   too_large); an account over its count, groups counted with conversations and kept documents among them, and over
+#   its bytes, kept documents counted in them too (507 account_full); the disk under its floor (507 disk_low);
+#   `since`, a base or a database's version that is not digits, and a page that is not a sha256 (400
+#   invalid_request); a base of 3 for a document that is not there (404 unknown); an `unfit` body over 4,096 bytes,
+#   and one with a second key (400, written nowhere).
 # - A document taken has, in its second line, the page and the version its headers gave.
 # - A waiting device's PUT is refused before its body is read: the test sends the headers and holds the body back.
+# - With two documents and one kept, at a limit of three, a new document is refused, and an update of one there and a
+#   delete are taken. A delete is taken with the account at its limits and with the disk under its floor; past the
+#   marks' limit the oldest mark with no kept document is dropped.
+# - A key the flag does not know stops the front door at its start; the flag is in no launchd file and no command.
+# (A page not on the list, `not_this_page`, joins at step 6.)
 # Mutants: T199a (the id as the file's name), T199b (no limit), T199c (identity not checked), T199d (the body read
-# before the state), T199f (the page's header not checked).
+# before the state), T199e (a delete refused for a limit), T199f (the page's header not checked), T199g (kept
+# documents not counted in the bytes), T199h (no mark dropped), T199i (a key the flag does not know passed over), T199j
+# (kept documents not counted among the documents).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 . "$TESTS/history-helpers.sh"
@@ -105,4 +115,93 @@ case "$(head -n 1 "$DW/raw")" in
   *) bad "a waiting device's PUT, its body held back: [$(head -c 300 "$DW/raw")] [$(head -c 600 "$DW/rawerr")]" ;;
 esac
 grep -q '"type":"waiting"' "$DW/raw" && ok "  ...waiting" || bad "  ...not waiting"
+
+# The limits, with the test flag: a conversation of 4,000 bytes, an account of 6,000 bytes and three documents, and
+# deleted documents kept as long as they are by default
+door_down
+DOOR_MORE=(--history-test-limits conv=4000,account=6000,docs=3,tick=1)
+door_up || { bad "the front door did not start with its test limits"; done_; }
+KIM=$(person Kim)
+pair_to "$KIM" "$DW/j3"; C3=$CRED; confirm "$DEV" "$KIM"
+HK=$DDATA/history/$KIM
+K1=0f0f0f0f-1111-4111-8111-111111111111 K2=0f0f0f0f-2222-4222-8222-222222222222 K3=0f0f0f0f-3333-4333-8333-333333333333
+G1=0f0f0f0f-4444-4444-8444-444444444444 G2=0f0f0f0f-5555-4555-8555-555555555555
+pad() { hdoc "$1" "$(printf "%$2s" | tr ' ' x)"; }   # ID N -> the fixture's conversation, its answer N bytes of x
+gone_file() { local n=0; while [ -e "$1" ]; do n=$((n + 1)); [ "$n" -le "${2:-80}" ] || return 1; sleep 0.1; done; }
+pad "$K1" 2800 > "$DW/big"
+same "$(hput "$C3" c "$K1" 0 "$DW/big")" 413 "a conversation over its limit: 413"
+same "$(ans error.type)" too_large "  ...too_large"
+hdoc "$K1" > "$DW/k1"; hdoc "$K2" > "$DW/k2"; hdoc "$K3" > "$DW/k3"; hgroup "$G1" > "$DW/g1"; hgroup "$G2" > "$DW/g2"
+same "$(hput "$C3" c "$K1" 0 "$DW/k1"):$(hput "$C3" c "$K2" 0 "$DW/k2"):$(hput "$C3" g "$G1" 0 "$DW/g1")" 200:200:200 \
+  "two conversations and a group: the account's three documents"
+same "$(hput "$C3" c "$K3" 0 "$DW/k3")" 507 "a fourth document: 507"
+same "$(ans error.type)" account_full "  ...account_full"
+same "$(hput "$C3" g "$G2" 0 "$DW/g2")" 507 "  ...a group as the fourth too, groups counted with conversations"
+same "$(hreq "$C3" DELETE "c/$K1")" 200 "a delete with the account at its three documents: taken"
+[ -e "$HK/k/c-$(hash_of "$K1")" ] && ok "  ...and the document kept" || bad "  ...k/: $(ls "$HK/k")"
+same "$(hput "$C3" c "$K3" 0 "$DW/k3")" 507 "two documents and one kept, at the limit of three: a new one refused, 507"
+same "$(ans error.type)" account_full "  ...account_full, the kept one counted among the documents"
+hdoc "$K2" 'An answer made anew.' > "$DW/k2n"
+same "$(hput "$C3" c "$K2" 2 "$DW/k2n")" 200 "  ...an update of a document there is taken"
+same "$(hreq "$C3" DELETE "g/$G1")" 200 "  ...and a delete is taken: one document and two kept"
+same "$(hput "$C3" c "$K3" 0 "$DW/k3")" 507 "  ...and a new document is still refused"
+
+# The account's bytes, kept documents counted in them, and the marks: two marks, and a deleted document kept three
+# seconds
+door_down
+DOOR_MORE=(--history-test-limits conv=4000,account=6000,marks=2,days=3,tick=1)
+door_up || { bad "the front door did not start with its test limits"; done_; }
+LEE=$(person Lee)
+pair_to "$LEE" "$DW/j4"; C4=$CRED; confirm "$DEV" "$LEE"
+HL=$DDATA/history/$LEE
+L1=0e0e0e0e-1111-4111-8111-111111111111 L2=0e0e0e0e-2222-4222-8222-222222222222 L3=0e0e0e0e-3333-4333-8333-333333333333
+pad "$L1" 1800 > "$DW/l1"; hdoc "$L2" > "$DW/l2"; hdoc "$L3" > "$DW/l3"
+same "$(hput "$C4" c "$L1" 0 "$DW/l1"):$(hput "$C4" c "$L2" 0 "$DW/l2")" 200:200 "two conversations, one of them large"
+pad "$L2" 1800 > "$DW/l2b"
+same "$(hput "$C4" c "$L2" 2 "$DW/l2b")" 507 "the other made larger, past 6,000 bytes: 507"
+same "$(ans error.type)" account_full "  ...account_full"
+pad "$L2" 500 > "$DW/l2c"
+same "$(hput "$C4" c "$L2" 2 "$DW/l2c")" 200 "  ...and made larger within 6,000 bytes: taken"
+same "$(hreq "$C4" DELETE "c/$L1")" 200 "the large one deleted"
+same "$(hput "$C4" c "$L3" 0 "$DW/l3")" 507 \
+  "a document that fits beside the other but not beside the kept one: 507, kept documents counted in the bytes"
+gone_file "$HL/k/c-$(hash_of "$L1")" && ok "  ...the kept one is removed after its three seconds" ||
+  bad "  ...it is still kept"
+same "$(hput "$C4" c "$L3" 0 "$DW/l3")" 200 "  ...and then the document is taken"
+same "$(hreq "$C4" DELETE "c/$L2")" 200 "a second delete: two marks"
+gone_file "$HL/k/c-$(hash_of "$L2")"
+same "$(hreq "$C4" DELETE "c/$L3")" 200 "a third, past the marks' limit of two: taken"
+[ ! -e "$HL/x/c-$(hash_of "$L1")" ] && ok "  ...the oldest mark whose kept document is gone is dropped" ||
+  bad "  ...x/: $(ls "$HL/x")"
+[ -e "$HL/x/c-$(hash_of "$L2")" ] && [ -e "$HL/x/c-$(hash_of "$L3")" ] && ok "  ...and the two later marks stay" ||
+  bad "  ...x/: $(ls "$HL/x")"
+printf '{"code":"page","pad":"%s"}' "$(printf '%4100s' | tr ' ' x)" > "$DW/unfit"
+same "$(hreq "$C4" POST unfit -H 'Content-Type: application/json' --data-binary "@$DW/unfit")" 400 \
+  "an unfit body over 4,096 bytes: refused"
+same "$(hreq "$C4" POST unfit -H 'Content-Type: application/json' -d '{"code":"page","more":"page"}')" 400 \
+  "  ...and one with a second key"
+same "$(ans error.type)" invalid_request "  ...invalid_request"
+[ ! -e "$DDATA/history/unfit" ] && ok "  ...written nowhere" || bad "  ...history/unfit: $(cat "$DDATA/history/unfit")"
+
+# The disk's floor
+door_down
+DOOR_MORE=(--history-test-limits floor=999999999999999999)
+door_up || { bad "the front door did not start with a floor"; done_; }
+hdoc 0f0f0f0f-6666-4666-8666-666666666666 > "$DW/k4"
+same "$(hput "$C3" c 0f0f0f0f-6666-4666-8666-666666666666 0 "$DW/k4")" 507 "with the disk under its floor, a PUT: 507"
+same "$(ans error.type)" disk_low "  ...disk_low"
+same "$(hreq "$C3" DELETE "c/$K2")" 200 "  ...and a delete is taken"
+
+# The flag
+door_down
+"$FD" --data "$DDATA" --name "$DNAME" --https 127.0.0.1:0 --trust 127.0.0.1:0 --loopback 0 --engine "127.0.0.1:$EPORT" \
+  --recipe "$RECIPE" --bound "$DW/bound2" --history-test-limits conv=4000,pages=2 > "$DW/flag.out" 2>&1 &
+fp=$!
+gone_pid "$fp"; alive=$?
+kill "$fp" 2> /dev/null; wait "$fp" 2> /dev/null
+[ "$alive" = 0 ] && [ ! -e "$DW/bound2" ] && ok "a key the flag does not know stops the front door at its start" ||
+  bad "the front door ran with an unknown key"
+n=$(grep -rl -- 'history-test-limits' "$ROOT/common" "$ROOT/install.sh" 2> /dev/null | grep -v '/frontdoor$' | wc -l |
+  tr -d ' ')
+same "$n" 0 "the test flag is in no launchd file and no command of Auster's"
 done_

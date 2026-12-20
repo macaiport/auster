@@ -1,0 +1,3 @@
+# file: door/history.go
+# the sweep while off
+/^func (h \*history) sweep(/,/^}/s/^	if isFile(h.path("off")) {$/	if false {/

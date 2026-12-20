@@ -1,0 +1,4 @@
+# file: door/history.go
+# a delete refused for a limit
+/^	n, t := a.counter+1, h.now().Unix()$/i\
+	if h.diskLow() { histError(w, http.StatusInsufficientStorage, "disk_low", nil); return }

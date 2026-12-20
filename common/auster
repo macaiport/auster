@@ -527,12 +527,13 @@ au_root_check() { # DATA -> 0 when DATA is absent (AU_ROOT_NEW=1) or is Auster's
     au_say "$d is not Auster's data root (it has no $AU_ROOT_MARKER); nothing was changed."
     return 1
   fi
-  for sub in builds store engines keys logs bin jobs _update app door door/tls door/accounts door/names door/devices door/codes door/sessions door/seen; do
+  for sub in builds store engines keys logs bin jobs _update app door door/tls door/accounts door/names door/devices door/codes door/sessions door/seen history history/restored; do
     if [ -e "$d/$sub" ] || [ -L "$d/$sub" ]; then
       au_dir_ok "$d/$sub" || { au_say "$d/$sub must be a folder that only $AU_USER owns and can write; nothing was changed."; return 1; }
     fi
   done
-  for sub in "$d"/builds/r* "$d"/builds/r*/kept "$d"/builds/r*/failed "$d"/engines/*; do
+  for sub in "$d"/builds/r* "$d"/builds/r*/kept "$d"/builds/r*/failed "$d"/engines/* "$d"/history/a* "$d"/history/a*/c \
+    "$d"/history/a*/g "$d"/history/a*/x "$d"/history/a*/k "$d"/history/a*/seen; do
     [ -e "$sub" ] || [ -L "$sub" ] || continue
     au_dir_ok "$sub" || { au_say "$sub must be a folder that only $AU_USER owns and can write; nothing was changed."; return 1; }
   done
@@ -596,7 +597,9 @@ au_newer_records() { # -> AU_NEWER: every record of D3.1 in the data root of a n
     "$AU_DATA"/_update/noted "$AU_DATA"/_update/engine "$AU_DATA"/_update/withdrawn "$AU_DATA"/builds/r*/start "$AU_DATA"/builds/r*/hold \
     "$AU_DATA"/builds/r*/serving "$AU_DATA"/builds/r*/kept/* "$AU_DATA"/builds/r*/failed/* "$AU_DATA"/door/name "$AU_DATA"/door/start \
     "$AU_DATA"/door/ports "$AU_DATA"/door/accounts/* "$AU_DATA"/door/names/* "$AU_DATA"/door/devices/* "$AU_DATA"/door/codes/* \
-    "$AU_DATA"/door/sessions/* "$AU_DATA"/door/seen/*; do
+    "$AU_DATA"/door/sessions/* "$AU_DATA"/door/seen/* "$AU_DATA"/history/id "$AU_DATA"/history/off "$AU_DATA"/history/page \
+    "$AU_DATA"/history/a*/name "$AU_DATA"/history/a*/back "$AU_DATA"/history/restored/a*/name \
+    "$AU_DATA"/history/restored/a*/back "$AU_DATA"/history/a*/seen/* "$AU_DATA"/history/a*/x/*; do
     if au_newer "$f"; then AU_NEWER+=("$f"); fi
   done
   [ "${#AU_NEWER[@]}" -gt 0 ]
@@ -2390,7 +2393,28 @@ au_cmd_history_restore() { # NAME -> on a yes, history/<account>/back, a request
   au_yes "$n conversation(s)$([ "$g" = 0 ] || printf ' and %s group(s)' "$g") of $label's deleted in the last 30 days are still kept on this Mac. Bring all of them back to $label's devices? (yes/no)" || {
     au_say "Nothing was brought back."; return 1; }
   au_rec_write "$h/back" time "$(date +%s)" || { au_say "The request could not be written, so nothing is brought back."; return 1; }
-  au_say "Within a minute they are back on this Mac, and each of $label's devices shows them again at its next look."
+  if [ -e "$AU_DATA/history/off" ]; then
+    au_say "Conversations are not carried while \`auster history off\` holds, so they come back once \`auster history on\` is run."
+  else
+    au_say "Within a minute they are back on this Mac, and each of $label's devices shows them again at its next look."
+  fi
+}
+
+au_cmd_history_off() { # -> history/off, a record of bash's own: from their next request the front door refuses every
+  # device the history paths, and history/ is left as it is (docs/plans/history.md, section 10, rollback)
+  au_door_ready || return 1
+  au_dir_ok "$AU_DATA/history" || { au_say "No conversation is kept on this Mac, so there is nothing to switch off."; return 1; }
+  if [ -e "$AU_DATA/history/off" ]; then au_say "Conversations are already not carried. \`auster history on\` carries them again."; return 0; fi
+  au_rec_write "$AU_DATA/history/off" time "$(date +%s)" || { au_say "history/off could not be written, so nothing was changed."; return 1; }
+  au_say "Conversations are no longer carried between the devices and this Mac. Each device keeps what it shows, and what this Mac keeps stays as it is. \`auster history on\` carries them again."
+}
+
+au_cmd_history_on() { # -> history/off unlinked: each device picks up where it stopped at its next look
+  au_door_ready || return 1
+  if [ ! -e "$AU_DATA/history/off" ] && [ ! -L "$AU_DATA/history/off" ]; then au_say "Conversations are already carried."; return 0; fi
+  rm -f "$AU_DATA/history/off" 2>/dev/null
+  [ ! -e "$AU_DATA/history/off" ] || { au_say "history/off could not be deleted, so conversations are still not carried."; return 1; }
+  au_say "Conversations are carried again: each device picks up where it stopped, at its next look."
 }
 
 au_door_start_read() { # -> AU_DS_CODE, AU_DS_ADDR, AU_DS_TRUST and AU_DS_NAME from door/start, written by the door job
@@ -3136,7 +3160,7 @@ au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engi
   # jobs and delete their files and builds/stopped, clear any disabled mark launchd keeps for their labels (launchctl
   # enable), delete the front door's two keys (front-door.md, section 10), take the line out of ~/.zshrc and
   # ~/.zprofile; then list what is left and delete it only on a second yes
-  local l f
+  local l f q
   au_root_check "$AU_DATA" || return 1
   if [ "$AU_ROOT_NEW" = 1 ]; then au_say "Auster is not installed in $AU_DATA."; return 1; fi
   if au_dir_ok "$HOME/Applications" && au_app_script "$HOME/Applications/Auster.app"; then   # mac-download.md, section 7
@@ -3165,7 +3189,9 @@ au_remove() { # -> B8, and `install.sh remove` through the driver: stop the engi
   [ ! -d "$AU_DATA/door/tls" ] ||
     au_say "Each device that trusts this Mac keeps trusting its authority until its profile is removed: in Settings, General, VPN & Device Management."
   au_left
-  if ! au_yes "Delete all of it, the models included?"; then
+  q="Delete all of it, the models included?"
+  [ ! -e "$AU_DATA/history" ] || q="Delete all of it, the models and everyone's conversations kept on this Mac included?"
+  if ! au_yes "$q"; then
     au_lock_release
     au_say "The files are kept. To delete them later: \"$AU_DATA/bin/auster\" remove"
     return 0
@@ -3731,7 +3757,7 @@ au_usage() {
   au_say "usage: auster status | report | update [--retry] | stop | start | restart | network [--any | --home] | verify | people <n> | remove" \
     "              auster rollback [--withdrawn-ok] [<recipe id>] | unhold [<recipe id>] | cleanup [<recipe id>]" \
     "              auster pair [<account> [<label>]] | device rename [<label> [<new label>]] | device revoke [<label>]" \
-    "              auster account add <name> | account remove [<name>] | history restore <name>" \
+    "              auster account add <name> | account remove [<name>] | history off | history on | history restore <name>" \
     "              auster open | app" >&2
   return 2
 }
@@ -3785,6 +3811,12 @@ auster_main() {
       case "$2" in
         add) au_cmd_account_add "$3"; rc=$? ;;
         remove) au_cmd_account_remove "$3"; rc=$? ;;
+        *) au_usage ;;
+      esac ;;
+    history:2)
+      case "$2" in
+        off) au_cmd_history_off; rc=$? ;;
+        on) au_cmd_history_on; rc=$? ;;
         *) au_usage ;;
       esac ;;
     history:3) if [ "$2" = restore ]; then au_cmd_history_restore "$3"; rc=$?; else au_usage; fi ;;

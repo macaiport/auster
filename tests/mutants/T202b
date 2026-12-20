@@ -1,0 +1,3 @@
+# file: door/history.go
+# an id logged
+s/^		h.logf("a document could not be written for account %s", d.account)$/		h.logf("a document could not be written for account %s: %s", d.account, id)/

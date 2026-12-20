@@ -1,0 +1,3 @@
+# file: door/history.go
+# kept documents not counted in the bytes
+/^func (a \*acct) held() (n, docs int64) {$/,/^}/s/^			n += m.size$/			n += 0/
