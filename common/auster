@@ -210,6 +210,7 @@ AU_RE_DEVICE='^[a-z][a-z0-9-]{0,39}$'   # a device's name (B7): what the househo
 AU_RE_LABEL="^[A-Za-z0-9][A-Za-z0-9 ,:'.-]{0,39}\$"   # a label of an account or a device (front-door.md, section 8), as door/records.go has it
 AU_RE_ACCOUNT='^a[a-z2-7]{12}$'
 AU_RE_DEVID='^d[a-z2-7]{12}$'
+AU_RE_HISTID='^h[a-z2-7]{12}$'   # the id of a household's history store, history/id (docs/plans/history.md, section 5), as door/history.go has it
 AU_CODE_LIFE=300   # a pairing code's life in seconds (front-door.md, section 7)
 AU_PAIR_LIMIT=1800   # how long `auster pair` waits for a device, since it keeps the display awake meanwhile
 AU_RE_UTC='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'

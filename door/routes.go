@@ -35,6 +35,7 @@ type door struct {
 	mac                 string // the name its household gave it, or "": shown to paired devices, never used to find it
 	httpsPort, trustPrt int
 	eng                 *engine
+	hist                *history // the data root's history/ (docs/plans/history.md)
 	rootDER             []byte
 	pairLimit           *limiter
 	trustedLimit        *limiter
@@ -230,6 +231,8 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	prefix := d.id + "."
 	switch {
+	case strings.HasPrefix(p, "/auster/v1/history/") && l.kind == kindHTTPS:
+		l.d.hist.serve(w, r, d) // the door's own, so it answers while the engine is away (docs/plans/history.md, section 5)
 	case p == "/auster/v1/whoami" && get:
 		who := map[string]any{
 			"account": map[string]string{"id": d.account, "label": l.d.st.label(d.account)},

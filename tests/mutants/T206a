@@ -1,0 +1,6 @@
+# file: door/history.go
+# no lock for an account
+/^func (h \*history) put(/,/^}/{
+/^	a.mu.Lock()$/d
+/^	defer a.mu.Unlock()$/d
+}

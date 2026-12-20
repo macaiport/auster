@@ -1,0 +1,3 @@
+# file: door/history.go
+# the device not looked for again before the rename
+s/^		gone = !h.st.good(d) \/\/ /		gone = false \/\/ /

@@ -18,6 +18,21 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
+> **🔧 As-built (2026-12-20): partial. Step 3a of section 9 is built** (the store's documents, the paths, `changes`, the
+> state's order and the counter's rebuild, with `tools/mint-id`'s kind `h`), in the commit that carries this header;
+> 3b, 3c and steps 4 to 9 are not. Deviations: a DELETE (the rename into `k/` and the mark) is built with 3a, since
+> T192 and the rebuild need it, and T197 holds it at 3b; the write's second look for its device is held now, in Go
+> (T206, mutant T206c), ahead of T194's clause at step 4; the state reads `history/off` now, and its command comes at
+> 3c; there is no `pin` before step 4 and no `page` before step 6; the identity check matches the keys exactly, as the
+> page reads them, so that `ID` does not stand for `id`. Where the plan says nothing: the state of a device that is `on`
+> whose account has no folder is 500 `failed`, as the paths are; `seen/` is written at each GET, PUT, DELETE and
+> `changes` answered; `since`, a base and a version take no leading zero; a path under `history/` that is no route is
+> refused as any unknown path is (401). `docs/api.md`'s section waits for step 9.
+> **Verify against:** `door/history.go`, `door/history_test.go`, `door/routes.go` (the history case), `door/main.go`,
+> `tools/mint-id`, `common/auster` (`AU_RE_HISTID`), `tests/history-helpers.sh`, `tests/fixtures/history/`,
+> `tests/t192-history-account.sh`, `tests/t193-history-stale.sh`, `tests/t199-history-names.sh`,
+> `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md` (section 2).
+
 ## 1. Why, and what decides
 
 Owner, 2026-12-10: "a users history should carry over between devices on the server". Today each device keeps its own

@@ -1,0 +1,3 @@
+# file: door/history.go
+# a household device served
+s/^	if rec := readRecord(h.st.path("accounts", d.account)); rec == nil || rec\["kind"\] != "person" {$/	if rec := readRecord(h.st.path("accounts", d.account)); false \&\& (rec == nil || rec["kind"] != "person") {/

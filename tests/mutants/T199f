@@ -1,0 +1,3 @@
+# file: door/history.go
+# the page's header not checked
+s/ || !reHex64.MatchString(page) {$/ {/

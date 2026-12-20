@@ -1,0 +1,4 @@
+# file: door/history.go
+# the account taken from the request
+/^	if p == "changes" && m == http.MethodGet {$/i\
+	if a := r.URL.Query().Get("account"); a != "" { dd := *d; dd.account = a; d = \&dd }

@@ -1,0 +1,4 @@
+# file: door/history.go
+# the counter only in memory and not rebuilt
+s/^			a.counter = max(a.counter, en.number)$//
+s/^		a.counter = max(a.counter, n)$//

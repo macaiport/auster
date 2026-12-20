@@ -31,10 +31,14 @@ for d in /usr/bin /bin /usr/sbin /sbin; do
   done
 done
 
+# The Go that tools/build-frontdoor names, found before the environment is emptied, for T206's `go test` of door/
+# (docs/plans/history.md, section 8); empty where there is none, and T206 says so
+AU_TEST_GO=$("$ROOT/tools/build-frontdoor" --go 2> /dev/null) AU_TEST_GO_HOME=${AUSTER_GO_HOME:-$HOME/Library/Developer/Auster/go}
+
 run_file() { # root, test file -> exit code of the test
   mkdir -p "$WORK/home"
   env -i HOME="$WORK/home" TMPDIR="$WORK/" PATH="$BARE" ROOT="$1" TESTS="$1/tests" \
-    /bin/bash "$2"
+    AU_TEST_GO="$AU_TEST_GO" AU_TEST_GO_HOME="$AU_TEST_GO_HOME" /bin/bash "$2"
 }
 
 files_for() { # root, numbers... -> test files

@@ -1,0 +1,15 @@
+The shared fixture of docs/plans/history.md, section 5 ("A document's shape, written out"): one document of each kind
+as a device sends it to the Mac, in compact JSON as JSON.stringify writes it, with no newline at the end.
+
+conversation.json   a conversation's document: `conv`, the page's row of its `conversations` table, and `messages`,
+                    its rows of the `messages` table (a root, a question and an answer), each with `convId` the
+                    conversation's id. The conversation is in the group below.
+group.json          a group's document: the page's row of its `groups` table.
+
+The fields and their order are those build b12359's page wrote in HM3's runs (docs/history.md), with the answer's
+`completionId`, `reasoningContent` and `timings`, which HM5 found the page writes from the engine's real stream. The
+ids are random UUIDs, as the page makes them, and every word, time and number is made up. Step 5 holds these files to
+a real model's rows through the front door (HM5's open comparison), and changes them where they differ.
+
+tests/history-helpers.sh reads them for T192 to T199, putting another id in place of the fixture's where a test needs
+one; at step 6, T207 has the script's pure parts make and read the same files.

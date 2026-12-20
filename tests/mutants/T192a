@@ -1,0 +1,4 @@
+# file: door/history.go
+# the store keyed by device
+s/h\.account(d\.account)/h.account(d.id)/g
+s/h\.path(d\.account, /h.path(d.id, /g

@@ -1,0 +1,3 @@
+# file: door/history.go
+# the id as the file's name
+/^func (h \*history) put(/,/^}/s/^	name, key := hashHex(id), kind+"\/"+hashHex(id)$/	name, key := id, kind+"\/"+hashHex(id)/

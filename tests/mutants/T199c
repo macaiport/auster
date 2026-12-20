@@ -1,0 +1,3 @@
+# file: door/history.go
+# identity not checked
+s/^	if !identity(kind, id, body) {$/	if false {/

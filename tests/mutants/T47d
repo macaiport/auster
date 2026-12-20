@@ -1,0 +1,3 @@
+# file: tools/mint-id
+# the history store's kind refused
+s/^case "\$1" in r|b|e|m|k|a|d|h)/case "$1" in r|b|e|m|k|a|d)/

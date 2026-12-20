@@ -85,6 +85,9 @@ How Auster speaks to a person, in Terminal, in a notification, in an alert or in
   install's last line and `auster network`.
 - **Logs** (the data root's `logs/`) may hold the home address and the data root's path: they are Auster's
   own record, inside the data root, never notified and never put into a report.
+- **Conversations kept on the Mac** (`docs/plans/history.md`, section 6): no command of Auster's prints one, and no
+  log, report or notification holds a conversation's text, name or id, nor the path of its file, which is named by
+  it. A failed write is logged with the account's id alone, never with the error's own words (T202).
 - **Names found in the data root** (a folder's or an entry's name) are printed as found: only this account
   can make them (D3.1, ownership); a name used to find something is matched first.
 - **US English spelling** (owner, 2026-11-30): learned, license, color. **Codes and identifiers are English labels,

@@ -1,0 +1,607 @@
+package main
+
+// A person's history, kept on the Mac (docs/plans/history.md, sections 5 and 6): the store under the data root's
+// history/, its paths under /auster/v1/history/ on the HTTPS listener, and the state that decides whether a device may
+// use them. Bash makes every folder; this program only writes a new file beside its place and renames it, so a write
+// for an account whose folder is gone fails and makes nothing. It opens a document only to serve it or to check that
+// it is JSON and whose it is, and logs no id, name, text or path of one.
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"mime"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+var (
+	reHistID = regexp.MustCompile(`^h[a-z2-7]{12}$`) // AU_RE_HISTID in common/auster
+	reDocID  = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+	reDigits = regexp.MustCompile(`^(0|[1-9][0-9]{0,17})$`)
+)
+
+// limits: section 5's, HD10.
+type limits struct {
+	conv, group int64
+}
+
+var defaultLimits = limits{conv: 32 << 20, group: 64 << 10}
+
+// entry: a document in c/ or g/, or a mark in x/, as the account's list holds it.
+type entry struct {
+	kind   string // "c" or "g"
+	name   string // the sha256 of the id
+	id     string // "" for a mark
+	number int64
+	newer  bool // a file of a newer format: never written over, left out of the change list
+	time   int64
+}
+
+// acct: one account's counter and list, held in memory and rebuilt from its files at its first use.
+type acct struct {
+	mu      sync.Mutex
+	loaded  bool
+	counter int64
+	live    map[string]*entry // kind/name
+	marks   map[string]*entry // kind/name
+}
+
+type history struct {
+	root  string // the data root's history/
+	st    store
+	lim   limits
+	now   func() time.Time
+	logf  func(string, ...any)
+	mu    sync.Mutex
+	accts map[string]*acct
+	busy  map[string]bool // devices that have a PUT being read
+	hook  func(point string)
+}
+
+func newHistory(root string, st store, lim limits, now func() time.Time, logf func(string, ...any)) *history {
+	return &history{root: root, st: st, lim: lim, now: now, logf: logf, accts: map[string]*acct{},
+		busy: map[string]bool{}}
+}
+
+// at: the tests' hook (door/history_test.go), called at named points of a write.
+func (h *history) at(point string) {
+	if h.hook != nil {
+		h.hook(point)
+	}
+}
+
+func (h *history) path(parts ...string) string {
+	return filepath.Join(append([]string{h.root}, parts...)...)
+}
+
+// storeID: history/id, the store's minted id, which bash writes; "" when it does not read.
+func (h *history) storeID() string {
+	if rec := readRecord(h.path("id")); rec != nil && reHistID.MatchString(rec["id"]) {
+		return rec["id"]
+	}
+	return ""
+}
+
+// stateOf: the first that holds (section 5, "The state's order"): off with switched-off (history/off is there); off
+// with household (the device's account is not a person's, by its record's kind); off with declined (a declined file,
+// which wins over a confirmed file); on (a confirmed file that names the device's account); else waiting.
+func (h *history) stateOf(d *device) (state, code string) {
+	if isFile(h.path("off")) {
+		return "off", "switched-off"
+	}
+	if rec := readRecord(h.st.path("accounts", d.account)); rec == nil || rec["kind"] != "person" {
+		return "off", "household"
+	}
+	if isFile(h.st.path("declined", d.id)) {
+		return "off", "declined"
+	}
+	if rec := readRecord(h.st.path("confirmed", d.id)); rec != nil && rec["account"] == d.account {
+		return "on", ""
+	}
+	return "waiting", "waiting"
+}
+
+// histError: a refusal in apiError's shape, with what the code needs added (the Mac's number).
+func histError(w http.ResponseWriter, status int, typ string, extra map[string]any) {
+	body := map[string]any{"code": status, "type": typ, "message": histWords[typ]}
+	for k, v := range extra {
+		body[k] = v
+	}
+	histJSON(w, status, map[string]any{"error": body})
+}
+
+var histWords = map[string]string{
+	"invalid_request": "The request is not one the history paths take.",
+	"waiting":         "This device waits for its number to be typed at the Mac.",
+	"declined":        "This device was paired without its person's conversations.",
+	"household":       "Devices paired for the household carry no conversations.",
+	"switched-off":    "Conversations are not being carried now.",
+	"unknown":         "No such document.",
+	"stale":           "The Mac has another version of this document.",
+	"deleted":         "This document was deleted.",
+	"newer":           "This document was written by a newer version of Auster.",
+	"too_large":       "The document is too large to carry.",
+	"not_json":        "The document is not JSON.",
+	"not_this_id":     "The document is not the one its path names.",
+	"busy":            "This device is already sending a document.",
+	"failed":          "The document could not be written.",
+}
+
+// histJSON: every history answer carries nosniff, with writeJSON's Content-Type and Cache-Control.
+func histJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	writeJSON(w, status, v)
+}
+
+// serve: /auster/v1/history/..., for a paired device on the HTTPS listener. The state is checked before anything of
+// a body is read; the account is the credential's, never the request's.
+func (h *history) serve(w http.ResponseWriter, r *http.Request, d *device) {
+	p, m := strings.TrimPrefix(r.URL.Path, "/auster/v1/history/"), r.Method
+	state, code := h.stateOf(d)
+	if p == "state" && m == http.MethodGet {
+		out := map[string]any{"state": state}
+		switch {
+		case state == "on":
+			a, err := h.account(d.account)
+			if err != nil {
+				histError(w, http.StatusInternalServerError, "failed", nil)
+				return
+			}
+			a.mu.Lock()
+			out["counter"] = a.counter
+			a.mu.Unlock()
+			out["account"] = d.account
+			if id := h.storeID(); id != "" {
+				out["id"] = id
+			}
+		case state == "off":
+			out["code"] = code
+			if id := h.storeID(); code == "household" && id != "" {
+				out["id"] = id
+			}
+		}
+		histJSON(w, http.StatusOK, out)
+		return
+	}
+	if state != "on" {
+		histError(w, http.StatusForbidden, code, nil)
+		return
+	}
+	if p == "changes" && m == http.MethodGet {
+		h.changes(w, r, d)
+		return
+	}
+	kind, id, ok := strings.Cut(p, "/")
+	if !ok || (kind != "c" && kind != "g") || (m != http.MethodGet && m != http.MethodPut && m != http.MethodDelete) {
+		refuse(w, r, false)
+		return
+	}
+	if !reDocID.MatchString(id) {
+		histError(w, http.StatusBadRequest, "invalid_request", nil)
+		return
+	}
+	switch m {
+	case http.MethodGet:
+		h.get(w, d, kind, id)
+	case http.MethodPut:
+		h.put(w, r, d, kind, id)
+	default:
+		h.del(w, d, kind, id)
+	}
+}
+
+// account: the account's counter and list, rebuilt at its first use under its lock (section 5, "One counter for
+// each account"). An account whose folder is gone gets an error, and is rebuilt when a folder is there again.
+func (h *history) account(id string) (*acct, error) {
+	h.mu.Lock()
+	a := h.accts[id]
+	if a == nil {
+		a = &acct{}
+		h.accts[id] = a
+	}
+	h.mu.Unlock()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if fi, err := os.Lstat(h.path(id)); err != nil || !fi.IsDir() {
+		a.loaded = false
+		return nil, errors.New("no folder for the account")
+	}
+	if !a.loaded {
+		h.rebuild(id, a)
+		a.loaded = true
+	}
+	return a, nil
+}
+
+// readHead: a document's second line as its keys and values, or newer when its first line is auster-history N with
+// N above 1; an error when it is neither.
+func readHead(path string) (rec map[string]string, newer bool, err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, false, err
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil || !fi.Mode().IsRegular() {
+		return nil, false, errors.New("not a file")
+	}
+	b := make([]byte, 1024)
+	n, _ := io.ReadFull(f, b)
+	l1, rest, ok := bytes.Cut(b[:n], []byte("\n"))
+	format, v, _ := strings.Cut(string(l1), " ")
+	if !ok || format != "auster-history" {
+		return nil, false, errors.New("not a document")
+	}
+	if v != "1" {
+		if k, err := strconv.Atoi(v); err == nil && k > 1 {
+			return nil, true, nil
+		}
+		return nil, false, errors.New("not a document")
+	}
+	l2, _, ok := bytes.Cut(rest, []byte("\n"))
+	f2 := strings.Split(string(l2), "\t")
+	if !ok || len(f2)%2 != 0 {
+		return nil, false, errors.New("no second line of keys and values")
+	}
+	rec = map[string]string{}
+	for i := 0; i < len(f2); i += 2 {
+		rec[f2[i]] = f2[i+1]
+	}
+	return rec, false, nil
+}
+
+// rebuild: the account's counter and list from its files' second lines and its marks, the unfinished files an
+// interrupted write left (`.<name>.new.<pid>`) removed. Folders other than the five, and files that do not read,
+// are passed over.
+func (h *history) rebuild(account string, a *acct) {
+	a.live, a.marks, a.counter = map[string]*entry{}, map[string]*entry{}, 0
+	list := func(dir string) []os.DirEntry {
+		ents, _ := os.ReadDir(h.path(account, dir))
+		var out []os.DirEntry
+		for _, e := range ents {
+			if strings.HasPrefix(e.Name(), ".") && strings.Contains(e.Name(), ".new.") {
+				os.Remove(h.path(account, dir, e.Name()))
+				continue
+			}
+			out = append(out, e)
+		}
+		return out
+	}
+	for _, kind := range []string{"c", "g"} {
+		for _, e := range list(kind) {
+			if !reHex64.MatchString(e.Name()) {
+				continue
+			}
+			rec, newer, err := readHead(h.path(account, kind, e.Name()))
+			if err != nil {
+				continue
+			}
+			en := &entry{kind: kind, name: e.Name(), newer: newer}
+			if !newer {
+				n, err := strconv.ParseInt(rec["number"], 10, 64)
+				if err != nil || n < 1 || hashHex(rec["id"]) != e.Name() {
+					continue
+				}
+				en.id, en.number = rec["id"], n
+			}
+			a.live[kind+"/"+e.Name()] = en
+			a.counter = max(a.counter, en.number)
+		}
+	}
+	for _, e := range list("x") {
+		rec := readRecord(h.path(account, "x", e.Name()))
+		if rec == nil || (rec["kind"] != "c" && rec["kind"] != "g") || !reHex64.MatchString(rec["name"]) ||
+			e.Name() != rec["kind"]+"-"+rec["name"] {
+			continue
+		}
+		n, err1 := strconv.ParseInt(rec["number"], 10, 64)
+		t, err2 := strconv.ParseInt(rec["time"], 10, 64)
+		if err1 != nil || err2 != nil {
+			continue
+		}
+		a.marks[rec["kind"]+"/"+rec["name"]] = &entry{kind: rec["kind"], name: rec["name"], number: n, time: t}
+		a.counter = max(a.counter, n)
+	}
+	list("k")
+}
+
+func (h *history) changes(w http.ResponseWriter, r *http.Request, d *device) {
+	since, ok := r.URL.Query()["since"]
+	if !ok || len(since) != 1 || !reDigits.MatchString(since[0]) {
+		histError(w, http.StatusBadRequest, "invalid_request", nil)
+		return
+	}
+	n, _ := strconv.ParseInt(since[0], 10, 64)
+	a, err := h.account(d.account)
+	if err != nil {
+		histError(w, http.StatusInternalServerError, "failed", nil)
+		return
+	}
+	type change struct {
+		Kind    string `json:"kind"`
+		Name    string `json:"name"`
+		ID      string `json:"id,omitempty"`
+		Number  int64  `json:"number"`
+		Deleted bool   `json:"deleted"`
+	}
+	list := []change{}
+	a.mu.Lock()
+	for _, e := range a.live {
+		if e.number > n && !e.newer {
+			list = append(list, change{Kind: e.kind, Name: e.name, ID: e.id, Number: e.number})
+		}
+	}
+	for _, e := range a.marks {
+		if e.number > n {
+			list = append(list, change{Kind: e.kind, Name: e.name, Number: e.number, Deleted: true})
+		}
+	}
+	counter := a.counter
+	a.mu.Unlock()
+	sort.Slice(list, func(i, j int) bool { return list[i].Number < list[j].Number })
+	h.seen(d)
+	histJSON(w, http.StatusOK, map[string]any{"counter": counter, "changes": list})
+}
+
+func (h *history) get(w http.ResponseWriter, d *device, kind, id string) {
+	name := hashHex(id)
+	a, err := h.account(d.account)
+	if err != nil {
+		histError(w, http.StatusInternalServerError, "failed", nil)
+		return
+	}
+	a.mu.Lock()
+	e, m := a.live[kind+"/"+name], a.marks[kind+"/"+name]
+	var b []byte
+	if e != nil && !e.newer {
+		b, err = os.ReadFile(h.path(d.account, kind, name))
+	}
+	a.mu.Unlock()
+	switch {
+	case e != nil && e.newer:
+		histError(w, http.StatusConflict, "newer", nil)
+		return
+	case e == nil && m != nil:
+		histError(w, http.StatusGone, "deleted", map[string]any{"number": m.number})
+		return
+	case e == nil:
+		histError(w, http.StatusNotFound, "unknown", nil)
+		return
+	case err != nil:
+		histError(w, http.StatusInternalServerError, "failed", nil)
+		return
+	}
+	_, rest, _ := bytes.Cut(b, []byte("\n"))
+	_, body, _ := bytes.Cut(rest, []byte("\n"))
+	h.seen(d)
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Auster-History-Number", strconv.FormatInt(e.number, 10))
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(http.StatusOK)
+	w.Write(body)
+}
+
+// identity: section 5's check, which reads no text, name or attachment. A conversation's document is an object with
+// `conv`, whose `id` is the path's, and `messages`, a list of objects each with a `convId` that is the path's; a
+// group's is an object whose `id` is the path's. Keys are matched exactly, as the page reads them.
+func identity(kind, id string, body []byte) bool {
+	var top map[string]json.RawMessage
+	if json.Unmarshal(body, &top) != nil || top == nil {
+		return false
+	}
+	is := func(obj map[string]json.RawMessage, key string) bool {
+		var s *string
+		return json.Unmarshal(obj[key], &s) == nil && s != nil && *s == id
+	}
+	if kind == "g" {
+		return is(top, "id")
+	}
+	var conv map[string]json.RawMessage
+	var messages []map[string]json.RawMessage
+	if json.Unmarshal(top["conv"], &conv) != nil || conv == nil || !is(conv, "id") ||
+		json.Unmarshal(top["messages"], &messages) != nil || messages == nil {
+		return false
+	}
+	for _, msg := range messages {
+		if msg == nil || !is(msg, "convId") {
+			return false
+		}
+	}
+	return true
+}
+
+// put: a document taken whole. Its headers and its size are checked first, one PUT of a device is read at a time,
+// and its body is read under a cap and checked for JSON and its identity, all before the account's lock. Under the
+// lock: the Mac's number compared with the base, the file written beside its place, the device looked for once more,
+// and the rename.
+func (h *history) put(w http.ResponseWriter, r *http.Request, d *device, kind, id string) {
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		histError(w, http.StatusUnsupportedMediaType, "not_json", nil)
+		return
+	}
+	base, page, db := r.Header.Get("Auster-History-Base"), r.Header.Get("Auster-History-Page"),
+		r.Header.Get("Auster-History-Db")
+	if !reDigits.MatchString(base) || !reDigits.MatchString(db) || !reHex64.MatchString(page) {
+		histError(w, http.StatusBadRequest, "invalid_request", nil)
+		return
+	}
+	baseN, _ := strconv.ParseInt(base, 10, 64)
+	h.mu.Lock()
+	if h.busy[d.id] {
+		h.mu.Unlock()
+		histError(w, http.StatusTooManyRequests, "busy", nil)
+		return
+	}
+	h.busy[d.id] = true
+	h.mu.Unlock()
+	defer func() {
+		h.mu.Lock()
+		delete(h.busy, d.id)
+		h.mu.Unlock()
+	}()
+	limit := h.lim.conv
+	if kind == "g" {
+		limit = h.lim.group
+	}
+	if r.ContentLength > limit {
+		histError(w, http.StatusRequestEntityTooLarge, "too_large", nil)
+		return
+	}
+	h.at("body")
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	if _, over := err.(*http.MaxBytesError); over {
+		histError(w, http.StatusRequestEntityTooLarge, "too_large", nil)
+		return
+	}
+	if err != nil || !json.Valid(body) {
+		histError(w, http.StatusUnsupportedMediaType, "not_json", nil)
+		return
+	}
+	if !identity(kind, id, body) {
+		histError(w, http.StatusUnprocessableEntity, "not_this_id", nil)
+		return
+	}
+	name, key := hashHex(id), kind+"/"+hashHex(id)
+	a, err := h.account(d.account)
+	if err != nil {
+		histError(w, http.StatusInternalServerError, "failed", nil)
+		return
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	e, m := a.live[key], a.marks[key]
+	switch {
+	case e != nil && e.newer:
+		histError(w, http.StatusConflict, "newer", nil)
+		return
+	case e == nil && m != nil:
+		histError(w, http.StatusGone, "deleted", map[string]any{"number": m.number})
+		return
+	case e == nil && baseN > 0:
+		histError(w, http.StatusNotFound, "unknown", nil)
+		return
+	case e != nil && baseN != e.number:
+		histError(w, http.StatusConflict, "stale", map[string]any{"number": e.number})
+		return
+	}
+	h.at("number")
+	n := a.counter + 1
+	head := fmt.Sprintf("auster-history 1\nid\t%s\tnumber\t%d\tdevice\t%s\ttime\t%d\tpage\t%s\tdbversion\t%s\n",
+		id, n, d.id, h.now().Unix(), page, db)
+	gone := false
+	err = writeWhole(h.path(d.account, kind, name), func() bool {
+		gone = !h.st.good(d) // a revoke while the body was read stays a revoke (section 5)
+		return !gone
+	}, []byte(head), body)
+	switch {
+	case gone:
+		refuse(w, r, false)
+		return
+	case err != nil:
+		// no error's words: a file system error carries the file's path, named by its conversation (T202)
+		h.logf("a document could not be written for account %s", d.account)
+		histError(w, http.StatusInternalServerError, "failed", nil)
+		return
+	}
+	a.counter = n
+	a.live[key] = &entry{kind: kind, name: name, id: id, number: n}
+	h.seen(d)
+	histJSON(w, http.StatusOK, map[string]any{"number": n})
+}
+
+var errDropped = errors.New("dropped before its rename")
+
+// writeWhole: a file beside its place, mode 0600, and a rename once ok says so, into a folder that is already there:
+// a folder is never made here. The file beside is removed when anything fails.
+func writeWhole(path string, ok func() bool, parts ...[]byte) error {
+	tmp := filepath.Join(filepath.Dir(path), fmt.Sprintf(".%s.new.%d", filepath.Base(path), os.Getpid()))
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	for _, p := range parts {
+		if _, err = f.Write(p); err != nil {
+			break
+		}
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil && ok != nil && !ok() {
+		err = errDropped
+	}
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
+		os.Remove(tmp)
+	}
+	return err
+}
+
+// del: a deletion, carried at once with no base (section 5): the document renamed from c/ or g/ into k/ as
+// <kind>-<sha256>, and a mark left in x/ under the same name, with its kind, the id's sha256, its number and the time,
+// and not the id.
+func (h *history) del(w http.ResponseWriter, d *device, kind, id string) {
+	name, key := hashHex(id), kind+"/"+hashHex(id)
+	a, err := h.account(d.account)
+	if err != nil {
+		histError(w, http.StatusInternalServerError, "failed", nil)
+		return
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	e, m := a.live[key], a.marks[key]
+	switch {
+	case e == nil && m != nil:
+		histError(w, http.StatusGone, "deleted", map[string]any{"number": m.number})
+		return
+	case e == nil:
+		histError(w, http.StatusNotFound, "unknown", nil)
+		return
+	case e.newer:
+		histError(w, http.StatusConflict, "newer", nil)
+		return
+	}
+	n, t := a.counter+1, h.now().Unix()
+	kept := h.path(d.account, "k", kind+"-"+name)
+	if err := os.Rename(h.path(d.account, kind, name), kept); err != nil {
+		h.logf("a document could not be deleted for account %s", d.account)
+		histError(w, http.StatusInternalServerError, "failed", nil)
+		return
+	}
+	if err := writeRecord(h.path(d.account, "x", kind+"-"+name), "kind", kind, "name", name, "number",
+		strconv.FormatInt(n, 10), "time", strconv.FormatInt(t, 10)); err != nil {
+		os.Rename(kept, h.path(d.account, kind, name))
+		h.logf("a document could not be deleted for account %s", d.account)
+		histError(w, http.StatusInternalServerError, "failed", nil)
+		return
+	}
+	a.counter = n
+	delete(a.live, key)
+	a.marks[key] = &entry{kind: kind, name: name, number: n, time: t}
+	h.seen(d)
+	histJSON(w, http.StatusOK, map[string]any{"number": n})
+}
+
+// seen: history/<account>/seen/<device>, the day a device last carried anything, written at most hourly, for
+// `auster status`.
+func (h *history) seen(d *device) {
+	p := h.path(d.account, "seen", d.id)
+	if fi, err := os.Lstat(p); err == nil && fi.Mode().IsRegular() && h.now().Sub(fi.ModTime()) < time.Hour {
+		return
+	}
+	writeRecord(p, "day", h.now().UTC().Format("2006-01-02"))
+}

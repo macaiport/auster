@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the paths on both listeners
+s|^	case strings.HasPrefix(p, "/auster/v1/history/") \&\& l.kind == kindHTTPS:$|	case strings.HasPrefix(p, "/auster/v1/history/"):|

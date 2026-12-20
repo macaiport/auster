@@ -21,7 +21,8 @@
 // after its start it has failed. Every --look seconds the program looks for its address among those of the Mac's --ports,
 // and it ends when the address has gone and a port has another, so that the job finds the new one (follow.go).
 // It logs to the data root's logs/door.log,
-// capped, never a question, an answer, a code or a credential.
+// capped, never a question, an answer, a code or a credential, and nothing of a conversation kept on the Mac: no id,
+// name or text, and no path of its file, which is named by it (docs/plans/history.md, section 6).
 package main
 
 import (
@@ -166,6 +167,7 @@ func main() {
 	lname := strings.ToLower(*name)
 	d := &door{st: st, name: lname, mac: macName(*mac), rootDER: blk.Bytes, logf: logf, now: time.Now,
 		pairLimit: newLimiter(10, 6*time.Second), trustedLimit: newLimiter(30, time.Second)}
+	d.hist = newHistory(filepath.Join(*data, "history"), st, defaultLimits, time.Now, logf)
 	d.eng = newEngine(*engineAt, key, *recipe, st, logf)
 	d.eng.start, d.eng.boot = filepath.Join(*data, "builds", *recipe, "start"), *boot
 

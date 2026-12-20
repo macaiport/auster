@@ -1,0 +1,3 @@
+# file: door/history.go
+# the number not compared
+s/^	case e != nil && baseN != e.number:$/	case false \&\& e != nil \&\& baseN != e.number:/

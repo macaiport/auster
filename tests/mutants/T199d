@@ -1,0 +1,4 @@
+# file: door/history.go
+# the body read before the state
+/^	state, code := h.stateOf(d)$/i\
+	if m == http.MethodPut { b, _ := io.ReadAll(r.Body); r.Body = io.NopCloser(bytes.NewReader(b)) }

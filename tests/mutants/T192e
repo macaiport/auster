@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the history paths refused while the engine is away
+s|^		l.d.hist.serve(w, r, d) // |		if _, err := l.d.eng.client.Get(l.d.eng.target.String() + "/health"); err != nil { apiError(w, http.StatusServiceUnavailable, "unavailable", "away"); return }; l.d.hist.serve(w, r, d) // |
