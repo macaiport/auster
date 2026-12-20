@@ -9,21 +9,22 @@ The free pieces for running AI at home already exist: engines, open model weight
 them together takes a weekend in Terminal. Auster aims to do that assembly once, as curated recipes.
 A pasted line installs a recipe, and the result is something a household can leave running.
 
-**Status, 2026-12-16: an alpha.** The first release, v0.1.0, came out on 2026-12-02, and v0.1.1 to
-v0.1.4 have followed ([CHANGELOG.md](CHANGELOG.md)). The first recipe, a household assistant, runs on the
-development Mac, which has taken each release, and is in daily use in one household. No one else has been
-asked to install it yet: in v0.1.4, adding a device is still too fiddly to hand to a tester. The next release,
-v0.2.0, is the first meant for another household. On `main` and in no release yet: a front door on the Mac,
-through which a phone or tablet pairs once, by scanning codes the Mac shows, and then holds a key of its own; an app for
-iPhone and iPad that pairs that way, installed on two devices in the household; photos in the chat; and an engine that
-gives its memory back when a game or another heavy program needs it, and comes back by itself. Auster
-for the Mac as a download, dragged into Applications, is being built. What is left before the release is in
-[SPEC.md](SPEC.md) ("The way to v0.2.0").
+**Status, 2026-12-19: an alpha.** v0.2.0 came out on 2026-12-19, after v0.1.0 on 2026-12-02 and v0.1.1 to v0.1.4
+([CHANGELOG.md](CHANGELOG.md)). It is the first release meant for a household other than the developer's; none has
+installed it yet. In it, an iPhone or iPad pairs once with the Mac, by scanning codes the Mac shows, and reaches
+Auster through a front door on the Mac that lets in only paired devices and encrypts what they send; each person can
+have an account. Android devices and other computers wait for a later version. The household assistant sees photos on
+a Mac where its smaller model is the one that fits, and steps aside when a game or another heavy program needs the
+Mac's memory, coming back when enough of it is free again. Auster for the Mac is a download, signed by its developer
+and checked by Apple, that is dragged into Applications. It is in daily use in one household, on the development Mac,
+which has taken each release; a second Mac, with 32 GB, was installed from nothing on 2026-12-19, from `main` a few
+commits before the release. The app's first build for iPhone and iPad has been uploaded to Apple; it is not in the App
+Store yet. What comes next is in [SPEC.md](SPEC.md).
 
 **Why now.** Useful models that run on an ordinary Mac are still on their way. Auster is getting ready for them:
 installing, updating, adding a phone and recovering from faults have to be easy and dependable first. Then a better
-model can arrive as an update. Today it needs a Mac with 32 GB of memory or more. It has been measured on one Mac
-so far, with 64 GB.
+model can arrive as an update. Today it needs a Mac with 32 GB of memory or more and macOS 27 or later. It has been
+measured on a Mac with 64 GB, and installed once on one with 32 GB.
 
 Auster began from the pattern of [1launcher](https://github.com/macgameport/1launcher), which does
 the same for Windows games on the Mac, and stands on its own from there. The name is Latin for the south wind.
@@ -32,6 +33,20 @@ Why it is being made, who it is for and how it is meant to grow are on [auster.w
 This is an independent project. It is not affiliated with, endorsed by or supported by Mistral AI, the
 Swiss AI Initiative, Apple, Hugging Face or the llama.cpp project, and their names and trademarks
 belong to them.
+
+## Installing it
+
+The guide, at [auster.build](https://auster.build), says how: what the Mac needs, the download dragged into
+Applications, adding a phone or iPad, daily use, and what leaves the Mac. The same install can be started by one
+line pasted into Terminal:
+
+```
+/bin/bash -c "$(curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/macaiport/auster/refs/heads/release/install.sh)" auster-install rmmsi4vdvxsr4
+```
+
+The line itself fetches only `install.sh`, from this repository's `release` branch, and ends with the household
+assistant's id, `rmmsi4vdvxsr4`. The guide's [Install](https://auster.build/install/) page says what the install
+fetches after that, and when.
 
 ## What it is meant to do
 
@@ -45,9 +60,10 @@ belong to them.
 - **It updates itself, on your word:** one small check a day, a plain account of what changed,
   and nothing downloaded or installed without a yes.
 
-**What v0.1.4 does of this:** all five, for one recipe, the household assistant. A second recipe, for coding in
-an editor on the same Mac, is planned (phase 3 in [SPEC.md](SPEC.md)). It has been measured on one Mac only
-(below), so how it adapts to a Mac with less memory is worked out by its rule but not yet seen. And updates have
+**What v0.2.0 does of this:** all five, for one recipe, the household assistant. A second recipe, for coding in
+an editor on the same Mac, is planned (phase 3 in [SPEC.md](SPEC.md)). Its speeds have been measured on one Mac
+(below), and it has adapted to a Mac with less memory once, on a second Mac with 32 GB installed from `main` just
+before the release. And updates have
 so far been taken only on the development Mac, not yet by `auster update` on a Mac installed from an earlier
 release.
 
@@ -62,9 +78,9 @@ release.
 
 ## Measured so far
 
-On one Mac only, so far: a Mac Studio with an Apple M5 Max and 64 GB of memory, on macOS 27, with
-llama.cpp's engine `b12359`, from 2026-11-26 to 2026-11-28. The household assistant's two builds, in the
-order Auster tries them:
+The speeds come from one Mac: a Mac Studio with an Apple M5 Max and 64 GB of memory, on macOS 27, with
+llama.cpp's engine `b12359`, from 2026-11-26 to 2026-11-28. Two of the household assistant's three
+builds, in the order Auster tries them; the third, with photos, comes between them (below):
 
 | Build | File | Writing, one person (empty context / at 16K) | Two people at once, each | Memory at 32K of context |
 |---|---|---|---|---|
@@ -76,7 +92,7 @@ test passed 12 of 12, and the server answered its check on the home network at 7
 each figure was measured: [docs/phase-1.md](docs/phase-1.md) ("The three side by side") and
 [docs/phase-2.md](docs/phase-2.md) (section 13).
 
-**Photos, on `main` since 2026-12-14 and not in a release yet.** Magistral Small now has a second build, with the
+**Photos, since v0.2.0.** Magistral Small now has a second build, with the
 model's vision part (Unsloth's `mmproj-F16.gguf`, 878 MB), which Auster tries after Mistral Small 4 and before
 Magistral Small without it. On the same Mac, from 2026-12-12 to 2026-12-13: with the part loaded, the recipe's test
 passed 12 of 12 twice, and a photo, which the chat page shrinks to 1 megapixel, was answered in about 2 seconds. On
@@ -84,16 +100,24 @@ sixteen photos of the kind a household asks about, Magistral Small named 10 and 
 Mistral Small 4 with its own vision part named 5, so a Mac that serves Mistral Small 4 has no photos for now. How
 each was measured: [docs/plans/photos.md](docs/plans/photos.md) (section 2).
 
+**A Mac with 32 GB.** On 2026-12-19 a second Mac, with 32 GB of memory, was installed from nothing, from `main` a few
+commits before v0.2.0. Auster chose Magistral Small with its vision part: a download of 15.2 GB, the engine holding
+19.9 GB of the Mac's memory, for 4 people at a time, each with a context of 8,192 tokens. The recipe's test passed 12
+of 12, the server answered its check at about 10 tokens a second, and a photo was answered, the answer begun within
+about a minute. How: [docs/phase-4.md](docs/phase-4.md) ("The second Mac installed from nothing").
+
 ## Where to read
 
 | File | What |
 |---|---|
+| [auster.build](https://auster.build) | The guide: installing, phones and iPads, daily use, updates and what leaves the Mac |
 | [SPEC.md](SPEC.md) | The phases and where things stand |
 | [docs/concept.md](docs/concept.md) | The starting concept |
 | [docs/shortlist.md](docs/shortlist.md) | The engines and models considered, with sizes and sources |
 | [docs/plans/v0.1.md](docs/plans/v0.1.md) | The plan for the first release, reviewed before it was built, with what was built |
 | [docs/phase-1.md](docs/phase-1.md) | The household assistant built by hand first, and what was measured |
 | [docs/phase-2.md](docs/phase-2.md) | The facts the first release rests on, and its first real install |
+| [docs/phase-4.md](docs/phase-4.md) | The front door measured by hand, and the second Mac's install |
 | [CHANGELOG.md](CHANGELOG.md) | What each release changed |
 
 See also the [security policy](SECURITY.md), the [code of conduct](CODE_OF_CONDUCT.md) and

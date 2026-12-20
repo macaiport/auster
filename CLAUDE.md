@@ -40,8 +40,9 @@ plan's older nevers are weighed against this when the plan is next checked.
 - **Two sites** (owner, 2026-11-28). `auster.build` is the technical site: the how-to, what connects to
   the server, the support contact and the roadmap. Its documentation, of Auster as it is and as it will
   be, is kept in this repo, so that it changes in the same commit as the code. `auster.works` says why,
-  who and the project's philosophy; it has a repo of its own, and each site links to the other. How
-  `auster.build` is published from here is not decided yet.
+  who and the project's philosophy; it has a repo of its own, and each site links to the other.
+  `auster.build` is published by the owner, from the website's repository, from the release commit at each release
+  (`docs/release.md`, step 9); it went live on 2026-12-20.
 - Identity: the same account that manages 1launcher manages this repo. How that works is in the
   untracked `CLAUDE.local.md`; read it before running `gh` or pushing.
 

@@ -187,6 +187,25 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
 
 8. **After the move:** one installed Mac is looked at within the day (D3.9); after the first move, UL11 as well.
    On `main`, a new `## Unreleased` heading goes back on top for the next changes.
+9. **The guide, from the release commit, the same day** (`docs/plans/site.md`, section 10, step 4). Each release changes
+   it, since its version line, its download's size and its sha256 are read from the release. The owner deploys it from the
+   website's repository, never from here, with the release commit in full:
+
+   ```bash
+   npm run deploy:guide -- $(git rev-parse vX.Y.Z^{commit})
+   ```
+
+   The script builds the guide from that commit, uploads it and runs the outside check (`site.md`, section 11). It accepts
+   only the commit `release` names, or a later one that changes nothing outside `site/`, and then prints a tag, which is
+   recorded here as a record only:
+
+   ```bash
+   git tag -a site/prod-YYYY-MM-DD <the commit> -m 'the guide, deployed'
+   git push origin site/prod-YYYY-MM-DD
+   ```
+
+   If the outside check fails, the earlier deployment is put back as `site.md` section 13 says; nothing on a household's
+   Mac depends on the site.
 
 **Rehearsed for v0.1.0 on 2026-12-01,** steps 1 to 3, on a commit of `main` (`704d351`) that was never pushed, with
 the changelog's section dated 2026-12-02: the gate (`tools/release-gate v0.1.0 --first-release`) first refused the
@@ -262,6 +281,11 @@ well (`SPEC.md`, "After v0.2.0"); then the programs from v0.1.4 to v0.2.0, nothi
 through its front door at 75.1 tokens a second and refused a request with no credential. Then `main`, the tag and `release`
 pushed; the release page made as a draft with the kept image, its sha256 the pin's, published (immutable), and the image
 fetched again from the page as a browser would, with the same sha256.
+
+**The guide launched on 2026-12-20 (UTC)** at `auster.build`, from v0.2.0's commit `2af52e2`, with the owner's approval of
+each deploy and apply in the website's repository; the outside check passed on 15 paths, and the tag is
+`site/prod-2026-12-20`. Step 9 is that launch's deploy, from now on done at every release.
+
 ## What the gate asks
 
 `tools/release-gate` prints its questions with `tools/release-gate` and no arguments, and its test is

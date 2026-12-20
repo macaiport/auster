@@ -1,5 +1,14 @@
 # auster.build: the guide, as a site
 
+> **🔧 As-built (2026-12-20): launched** (section 10, step 4; `SPEC.md`, item 7). Live at `auster.build` from v0.2.0's
+> commit `2af52e2`, deployed and applied by the owner from the website's repository (its issue 8, and its `aebf631`):
+> production deployment from `release`, the outside check passed on 15 paths, each byte for byte the build; `http://` and
+> `www.` redirect; DMARC `p=reject`, TLS 1.2 at least, no CAA, Web Analytics off by a Configuration Rule; DNSSEC on and
+> waiting for the registrar's DS record. Here: the tag `site/prod-2026-12-20`, the README's line and its link (T146 now
+> holds the README's copy equal), and `docs/release.md` step 9. Deviation: the launch came a day after the release (UTC),
+> not the same day. Still to read back and record: the accounts' two-factor sign-in (section 8), which is the website's
+> session's and the owner's. **Verify against:** `README.md`, `docs/release.md` (step 9), `tests/t146*`.
+>
 > **🔧 As-built (2026-12-19): the guide rewritten for v0.2.0** (`SPEC.md`, "The way to v0.2.0", item 5), each sentence read
 > against the code as it stands on `78dd578`. **Rewritten:** Home (the app, photos, today's date, stepping aside, pairing
 > and encryption; what is planned), Install (the download first, the three typed answers, three background jobs, "If it

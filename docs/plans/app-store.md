@@ -582,7 +582,8 @@ owner's LLC) and manual release were entered the same way.
 > • It answers only at home, on the network Auster was installed on, unless someone at the Mac chooses otherwise.
 >
 > Private by design
-> Your questions and its answers go between this device and your Mac, encrypted, and nowhere else. The developer collects nothing from the app: no account, no analytics, no advertising and no tracking.
+> Your questions and its answers go between this device and your Mac, encrypted, and nowhere else. The developer
+> collects nothing from the app: no account, no analytics, no advertising and no tracking.
 >
 > Good to know
 > • Answers can be wrong. Check what matters.
