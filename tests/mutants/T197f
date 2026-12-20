@@ -1,0 +1,3 @@
+# file: door/history.go
+# the age taken from the last write
+s/^		if !m.kept || m.time > cut {$/		if fi, err := os.Stat(h.path(account, "k", m.kind+"-"+m.name)); !m.kept || err != nil || fi.ModTime().Unix() > cut {/

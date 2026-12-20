@@ -169,7 +169,8 @@ func TestHistoryIdentity(t *testing.T) {
 			t.Errorf("%s: %d (%v), not 422", b, code, out)
 		}
 	}
-	if code, out := f.do(f.dev, http.MethodPut, "c/conv-1", "0", []byte(`{"conv":{"id":"conv-1"},"messages":[]}`)); code != 200 {
+	empty := []byte(`{"conv":{"id":"conv-1"},"messages":[]}`)
+	if code, out := f.do(f.dev, http.MethodPut, "c/conv-1", "0", empty); code != 200 {
 		t.Errorf("a conversation with no message: %d (%v)", code, out)
 	}
 	if code, out := f.do(f.dev, http.MethodPut, "g/grp-1", "0", []byte(`{"ID":"grp-1"}`)); code != 422 {

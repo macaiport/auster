@@ -117,6 +117,8 @@ func main() {
 	every := flag.Int("look", 0, "the seconds between looks at the Mac's addresses; 0 for none")
 	portList := flag.String("ports", "", "the Mac's Wi-Fi and wired ports, by device, a comma between")
 	addrFile := flag.String("addresses", "", "a file of addresses in place of the Mac's own (the tests)")
+	testLimits := flag.String("history-test-limits", "",
+		"the history store's limits and days, for the tests only (docs/plans/history.md, section 8)")
 	flag.Parse()
 
 	stderr := func(format string, a ...any) { fmt.Fprintf(os.Stderr, "frontdoor: "+format+"\n", a...) }
@@ -167,7 +169,12 @@ func main() {
 	lname := strings.ToLower(*name)
 	d := &door{st: st, name: lname, mac: macName(*mac), rootDER: blk.Bytes, logf: logf, now: time.Now,
 		pairLimit: newLimiter(10, 6*time.Second), trustedLimit: newLimiter(30, time.Second)}
-	d.hist = newHistory(filepath.Join(*data, "history"), st, defaultLimits, time.Now, logf)
+	lim, err := parseLimits(*testLimits)
+	if err != nil {
+		fail(logf, "--history-test-limits: %v", err)
+	}
+	d.hist = newHistory(filepath.Join(*data, "history"), st, lim, time.Now, logf)
+	go d.hist.run()
 	d.eng = newEngine(*engineAt, key, *recipe, st, logf)
 	d.eng.start, d.eng.boot = filepath.Join(*data, "builds", *recipe, "start"), *boot
 

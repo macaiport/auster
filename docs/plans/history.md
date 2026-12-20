@@ -18,19 +18,29 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-20): partial. Step 3a of section 9 is built** (the store's documents, the paths, `changes`, the
-> state's order and the counter's rebuild, with `tools/mint-id`'s kind `h`), in the commit that carries this header;
-> 3b, 3c and steps 4 to 9 are not. Deviations: a DELETE (the rename into `k/` and the mark) is built with 3a, since
-> T192 and the rebuild need it, and T197 holds it at 3b; the write's second look for its device is held now, in Go
-> (T206, mutant T206c), ahead of T194's clause at step 4; the state reads `history/off` now, and its command comes at
-> 3c; there is no `pin` before step 4 and no `page` before step 6; the identity check matches the keys exactly, as the
-> page reads them, so that `ID` does not stand for `id`. Where the plan says nothing: the state of a device that is `on`
-> whose account has no folder is 500 `failed`, as the paths are; `seen/` is written at each GET, PUT, DELETE and
-> `changes` answered; `since`, a base and a version take no leading zero; a path under `history/` that is no route is
-> refused as any unknown path is (401). `docs/api.md`'s section waits for step 9.
+> **🔧 As-built (2026-12-20): partial. Steps 3a and 3b of section 9 are built:** 3a (the store's documents, the paths,
+> `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind `h`) in `cd80652`; 3b (`k/`, the
+> marks, the sweep, `back`, `auster history restore`, and the account's folders and `name`, made by `auster account
+> add` and deleted by `auster account remove`) in the commit that carries this line. 3c and steps 4 to 9 are not.
+> **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
+> T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
+> clause at step 4; the state reads `history/off` now, and its command comes at 3c; there is no `pin` before step 4
+> and no `page` before step 6; the identity check matches the keys exactly, as the page reads them, so that `ID` does
+> not stand for `id`; `--history-test-limits` comes at 3b with `days` and `tick`, which T197 needs, and 3c adds the
+> rest; until the update makes `history/` (step 7), `auster account add` makes no folders and says nothing of
+> conversations, and `account remove` and `device revoke` add their sentences only where the account has a folder.
+> **Where the plan says nothing:** the state of a device that is `on` whose account has no folder is 500 `failed`, as
+> the paths are; `seen/` is written at each GET, PUT, DELETE and `changes` answered; `since`, a base and a version take
+> no leading zero; a path under `history/` that is no route is refused as any unknown path is (401); the sweep does
+> nothing while `history/off` is there, since history/ is left as it is (section 10); documents come back in the order
+> of their deletion, each file's second line changed in its number alone; a `back` stays for the next sweep when a
+> document could not be written; `auster history restore` with nothing kept says so and writes nothing.
+> `docs/api.md`'s section waits for step 9.
 > **Verify against:** `door/history.go`, `door/history_test.go`, `door/routes.go` (the history case), `door/main.go`,
-> `tools/mint-id`, `common/auster` (`AU_RE_HISTID`), `tests/history-helpers.sh`, `tests/fixtures/history/`,
-> `tests/t192-history-account.sh`, `tests/t193-history-stale.sh`, `tests/t199-history-names.sh`,
+> `tools/mint-id`, `common/auster` (`AU_RE_HISTID`, `au_cmd_account_add`, `au_history_folders`,
+> `au_cmd_account_remove`, `au_cmd_device_revoke`, `au_cmd_history_restore`), `tests/history-helpers.sh`,
+> `tests/fixtures/history/`, `tests/t192-history-account.sh`, `tests/t193-history-stale.sh`,
+> `tests/t197-history-deleted.sh`, `tests/t198-history-accounts.sh`, `tests/t199-history-names.sh`,
 > `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md` (section 2).
 
 ## 1. Why, and what decides

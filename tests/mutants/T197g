@@ -1,0 +1,3 @@
+# file: door/history.go
+# no restore carried out
+s/^		if isFile(h.path(e.Name(), "back")) {$/		if false {/

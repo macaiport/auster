@@ -1,0 +1,3 @@
+# file: door/history.go
+# the mark holding the id
+s/^		strconv.FormatInt(n, 10), "time", strconv.FormatInt(t, 10)); err != nil {$/		strconv.FormatInt(n, 10), "time", strconv.FormatInt(t, 10), "id", id); err != nil {/

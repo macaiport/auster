@@ -1,0 +1,3 @@
+# file: common/auster
+# no `name` written
+s/^  au_rec_write "\$h\/name" label "\$2"$/  :/

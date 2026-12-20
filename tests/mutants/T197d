@@ -1,0 +1,6 @@
+# file: door/history.go
+# a kept document served
+/^func (h \*history) get(/,/^}/{
+s/^	if e != nil && !e.newer {$/	if e == nil \&\& m != nil { e = \&entry{number: m.number}; b, err = os.ReadFile(h.path(d.account, "k", kind+"-"+name)) } else if e != nil \&\& !e.newer {/
+s/^	case e == nil && m != nil:$/	case false:/
+}

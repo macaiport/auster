@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"mime"
 	"net/http"
 	"os"
@@ -30,12 +31,39 @@ var (
 	reDigits = regexp.MustCompile(`^(0|[1-9][0-9]{0,17})$`)
 )
 
-// limits: section 5's, HD10.
+// limits: section 5's, HD10, with the time a deleted document is kept (HD6) and how often the sweep looks.
 type limits struct {
 	conv, group int64
+	days, tick  time.Duration
 }
 
-var defaultLimits = limits{conv: 32 << 20, group: 64 << 10}
+var defaultLimits = limits{conv: 32 << 20, group: 64 << 10, days: 30 * 24 * time.Hour, tick: time.Minute}
+
+// parseLimits: --history-test-limits, which only tests pass (section 8, "The limits' test way"): one word of
+// key=value pairs with commas between, any of them left out; days= and tick= in seconds. A key it does not know is an
+// error, which stops the program at its start.
+func parseLimits(s string) (limits, error) {
+	lim := defaultLimits
+	if s == "" {
+		return lim, nil
+	}
+	for _, kv := range strings.Split(s, ",") {
+		k, v, ok := strings.Cut(kv, "=")
+		n, err := strconv.ParseInt(v, 10, 64)
+		if !ok || err != nil || n < 1 {
+			return lim, fmt.Errorf("not a key and a number above 0: %q", kv)
+		}
+		switch k {
+		case "days":
+			lim.days = time.Duration(n) * time.Second
+		case "tick":
+			lim.tick = time.Duration(n) * time.Second
+		default:
+			return lim, fmt.Errorf("a key it does not know: %q", k)
+		}
+	}
+	return lim, nil
+}
 
 // entry: a document in c/ or g/, or a mark in x/, as the account's list holds it.
 type entry struct {
@@ -45,6 +73,7 @@ type entry struct {
 	number int64
 	newer  bool // a file of a newer format: never written over, left out of the change list
 	time   int64
+	kept   bool // a mark whose document is still in k/
 }
 
 // acct: one account's counter and list, held in memory and rebuilt from its files at its first use.
@@ -312,7 +341,12 @@ func (h *history) rebuild(account string, a *acct) {
 		a.marks[rec["kind"]+"/"+rec["name"]] = &entry{kind: rec["kind"], name: rec["name"], number: n, time: t}
 		a.counter = max(a.counter, n)
 	}
-	list("k")
+	for _, e := range list("k") {
+		kind, name, _ := strings.Cut(e.Name(), "-")
+		if m := a.marks[kind+"/"+name]; m != nil {
+			m.kept = true
+		}
+	}
 }
 
 func (h *history) changes(w http.ResponseWriter, r *http.Request, d *device) {
@@ -591,7 +625,7 @@ func (h *history) del(w http.ResponseWriter, d *device, kind, id string) {
 	}
 	a.counter = n
 	delete(a.live, key)
-	a.marks[key] = &entry{kind: kind, name: name, number: n, time: t}
+	a.marks[key] = &entry{kind: kind, name: name, number: n, time: t, kept: true}
 	h.seen(d)
 	histJSON(w, http.StatusOK, map[string]any{"number": n})
 }
@@ -604,4 +638,101 @@ func (h *history) seen(d *device) {
 		return
 	}
 	writeRecord(p, "day", h.now().UTC().Format("2006-01-02"))
+}
+
+// run: the sweep, once a tick (a minute), for as long as the program runs.
+func (h *history) run() {
+	for range time.Tick(h.lim.tick) {
+		h.sweep()
+	}
+}
+
+// sweep: in each account's folder, under its lock, the kept documents past their days removed, and then a request of
+// `auster history restore` carried out (section 5, "Bringing deleted conversations back"). Nothing while history is
+// off, when history/ is left as it is (section 10).
+func (h *history) sweep() {
+	if isFile(h.path("off")) {
+		return
+	}
+	ents, _ := os.ReadDir(h.root)
+	for _, e := range ents {
+		if !reAccount.MatchString(e.Name()) {
+			continue
+		}
+		a, err := h.account(e.Name())
+		if err != nil {
+			continue
+		}
+		a.mu.Lock()
+		h.expire(e.Name(), a)
+		if isFile(h.path(e.Name(), "back")) {
+			h.back(e.Name(), a)
+		}
+		a.mu.Unlock()
+	}
+}
+
+// expire: a kept document removed once its days have passed since its deletion, by the mark's time and never by the
+// file's own, which a rename keeps from the last write. The mark stays as long as the account does.
+func (h *history) expire(account string, a *acct) {
+	cut := h.now().Add(-h.lim.days).Unix()
+	for _, m := range a.marks {
+		if !m.kept || m.time > cut {
+			continue
+		}
+		if err := os.Remove(h.path(account, "k", m.kind+"-"+m.name)); err == nil || errors.Is(err, fs.ErrNotExist) {
+			m.kept = false
+		}
+	}
+}
+
+// back: history/<account>/back, bash's request: each kept document back into c/ or g/, in the order of its deletion,
+// with the next number in its second line and nothing else changed; its mark removed, and then its kept file. The
+// request is unlinked when every one came back, and looked at again at the next tick when one could not be written.
+func (h *history) back(account string, a *acct) {
+	var keys []string
+	for key, m := range a.marks {
+		if m.kept {
+			keys = append(keys, key)
+		}
+	}
+	sort.Slice(keys, func(i, j int) bool { return a.marks[keys[i]].number < a.marks[keys[j]].number })
+	failed := false
+	for _, key := range keys {
+		m := a.marks[key]
+		kept := h.path(account, "k", m.kind+"-"+m.name)
+		b, err := os.ReadFile(kept)
+		l1, rest, _ := bytes.Cut(b, []byte("\n"))
+		l2, body, ok := bytes.Cut(rest, []byte("\n"))
+		f2 := strings.Split(string(l2), "\t")
+		if err != nil || !ok || string(l1) != "auster-history 1" || len(f2)%2 != 0 {
+			continue
+		}
+		n, id := a.counter+1, ""
+		for i := 0; i < len(f2); i += 2 {
+			switch f2[i] {
+			case "id":
+				id = f2[i+1]
+			case "number":
+				f2[i+1] = strconv.FormatInt(n, 10)
+			}
+		}
+		if hashHex(id) != m.name {
+			continue
+		}
+		head := "auster-history 1\n" + strings.Join(f2, "\t") + "\n"
+		if writeWhole(h.path(account, m.kind, m.name), nil, []byte(head), body) != nil {
+			h.logf("a deleted document could not be brought back for account %s", account)
+			failed = true
+			continue
+		}
+		os.Remove(h.path(account, "x", m.kind+"-"+m.name))
+		os.Remove(kept)
+		a.counter = n
+		delete(a.marks, key)
+		a.live[key] = &entry{kind: m.kind, name: m.name, id: id, number: n}
+	}
+	if !failed {
+		os.Remove(h.path(account, "back"))
+	}
 }

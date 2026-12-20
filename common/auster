@@ -2260,15 +2260,18 @@ au_device_forget() { # HASH ID -> a device revoked: its record unlinked, the one
 
 au_cmd_device_revoke() { # [LABEL] -> one device revoked (au_device_forget), with no restart of anything: the front
   # door refuses it from its next request and ends an answer it has under way within seconds (section 9a)
-  local i label
+  local i a label words=
   au_door_ready || return 1
   au_accounts
   au_devices
   au_device_pick "${1:-}" || return 1
-  i=$AU_PICK
+  i=$AU_PICK a=${AU_DV_ACS[$AU_PICK]}
   label=${AU_DV_LABELS[$i]:-The device with no label}
+  if [ "${AU_AC_KINDS[$a]}" = person ] && [ -e "$AU_DATA/history/${AU_AC_IDS[$a]}" ]; then
+    words=" It still holds every conversation of ${AU_AC_LABELS[$a]:-its account}'s that had reached it, until the app or its data is deleted on it."
+  fi
   au_device_forget "${AU_DV_HASHES[$i]}" "${AU_DV_IDS[$i]}" || { au_say "$label could not be revoked: its record in door/devices could not be deleted."; return 1; }
-  au_say "$label is revoked: it is refused from its next request, and an answer it has under way ends within a few seconds. It can pair again only with a new code from \`auster pair\`."
+  au_say "$label is revoked: it is refused from its next request, and an answer it has under way ends within a few seconds.$words It can pair again only with a new code from \`auster pair\`."
 }
 
 au_cmd_device_rename() { # [LABEL [NEW]] -> one device's label replaced, door/names/<id> written by rename and nothing
@@ -2289,26 +2292,42 @@ au_cmd_device_rename() { # [LABEL [NEW]] -> one device's label replaced, door/na
   au_say "${AU_DV_LABELS[$i]:-The device with no label} is now labelled $new."
 }
 
-au_cmd_account_add() { # NAME -> a person's account (section 8): its label written, then the account itself, so that an
-  # account always has a label; its id minted (A2). A label that another account has, whatever its case, is refused
-  local id
+au_cmd_account_add() { # NAME -> a person's account (section 8): its label written, then its history's folders, then the
+  # account itself, so that an account always has a label and, once history/ is there, its folders; its id minted (A2).
+  # A label that another account has, whatever its case, is refused
+  local id hist=0
   au_door_ready || return 1
   au_label_ok "$1" || return 2
   au_accounts
   if au_account_find "$1"; then au_say "An account already has that label. \`auster status\` lists the accounts."; return 1; fi
   id=$(/bin/bash "${AU_MINT:-$AU_DATA/jobs/mint-id}" a 2>/dev/null)
-  if ! [[ $id =~ $AU_RE_ACCOUNT ]] || [ -e "$AU_DATA/door/accounts/$id" ] ||
-     ! au_rec_write "$AU_DATA/door/names/$id" label "$1" || ! au_rec_write "$AU_DATA/door/accounts/$id" kind person; then
+  if [ -e "$AU_DATA/history" ] || [ -L "$AU_DATA/history" ]; then hist=1; fi
+  if ! [[ $id =~ $AU_RE_ACCOUNT ]] || [ -e "$AU_DATA/door/accounts/$id" ] || [ -e "$AU_DATA/history/$id" ] ||
+     [ -L "$AU_DATA/history/$id" ] || ! au_rec_write "$AU_DATA/door/names/$id" label "$1"; then
     au_say "The account could not be made, so nothing was changed."
     return 1
   fi
-  au_say "The account $1 is made. \`auster pair \"$1\"\` pairs a device to it."
+  if [ "$hist" = 1 ] && ! au_history_folders "$id" "$1" || ! au_rec_write "$AU_DATA/door/accounts/$id" kind person; then
+    [ "$hist" = 1 ] && rm -rf "$AU_DATA/history/$id" 2>/dev/null   # made here: it was not there above
+    au_say "The account could not be made, so nothing was changed."
+    return 1
+  fi
+  au_say "The account $1 is made.$([ "$hist" = 0 ] || printf " %s's conversations will be kept on this Mac. Whoever uses this Mac's account can read them." "$1") \`auster pair \"$1\"\` pairs a device to it."
+}
+
+au_history_folders() { # ID LABEL -> history/<id>/ with its five folders, and its name, a record of the account's label
+  # (docs/plans/history.md, section 5; HD19), in a history/ of this account's; the front door never makes a folder
+  local h="$AU_DATA/history/$1" s
+  au_dir_ok "$AU_DATA/history" && mkdir -m 700 "$h" 2>/dev/null || return 1
+  for s in c g x k seen; do mkdir -m 700 "$h/$s" 2>/dev/null || return 1; done
+  au_rec_write "$h/name" label "$2"
 }
 
 au_cmd_account_remove() { # [NAME] -> a person's account removed on a yes: its record unlinked first, which refuses every
-  # one of its devices from their next request (section 9a), then each device's records, then its label. The household
-  # account is never removed; with no NAME, the person chooses by number
-  local i ac id n=0 f h
+  # one of its devices from their next request (section 9a), then each device's records, then its history on this Mac,
+  # whole and set aside nowhere (docs/plans/history.md, section 6), then its label. The household account is never
+  # removed; with no NAME, the person chooses by number
+  local i ac id n=0 f h label words=
   au_door_ready || return 1
   au_accounts
   if [ -n "${1:-}" ]; then
@@ -2329,7 +2348,11 @@ au_cmd_account_remove() { # [NAME] -> a person's account removed on a yes: its r
   id=${AU_AC_IDS[$ac]}
   au_devices
   for ((i = 0; i < ${#AU_DV_IDS[@]}; i++)); do [ "${AU_DV_ACS[$i]}" = "$ac" ] && n=$((n + 1)); done
-  au_yes "Remove the account ${AU_AC_LABELS[$ac]:-with no label}? Its $n paired device(s) are refused from their next request. (yes/no)" || {
+  label=${AU_AC_LABELS[$ac]:-with no label}
+  if [ -e "$AU_DATA/history/$id" ]; then
+    words=", and $label's conversations kept on this Mac are deleted, those deleted in the last 30 days with them. They cannot be brought back. Its devices still hold every conversation that had reached them, until the app or its data is deleted on them."
+  fi
+  au_yes "Remove the account $label? Its $n paired device(s) are refused from their next request${words:-.} (yes/no)" || {
     au_say "Nothing was removed."; return 1; }
   rm -f "$AU_DATA/door/accounts/$id"
   [ ! -e "$AU_DATA/door/accounts/$id" ] || { au_say "The account's record could not be deleted, so nothing was removed."; return 1; }
@@ -2338,8 +2361,36 @@ au_cmd_account_remove() { # [NAME] -> a person's account removed on a yes: its r
     [[ $h =~ $AU_RE_SHA ]] && au_rec_read "$f" id account && [ "$AU_RV_account" = "$id" ] || continue
     au_device_forget "$h" "$AU_RV_id"
   done
+  rm -rf "$AU_DATA/history/$id" 2>/dev/null
   rm -f "$AU_DATA/door/names/$id"
-  au_say "The account ${AU_AC_LABELS[$ac]:-with no label} is removed, and its devices with it."
+  if [ -e "$AU_DATA/history/$id" ]; then
+    au_say "The account $label is removed, and its devices with it, but not all of its conversations kept on this Mac could be deleted: they are in history/$id."
+    return 1
+  fi
+  au_say "The account $label is removed, and its devices with it$([ -z "$words" ] || printf ' and its conversations kept on this Mac')."
+}
+
+au_cmd_history_restore() { # NAME -> on a yes, history/<account>/back, a request that the front door bring back within
+  # a minute every document of the person's deleted and still kept (docs/plans/history.md, section 5). Counted by the
+  # marks in x/ whose kept file is still in k/; no document is opened
+  local ac id label h f n=0 g=0
+  au_door_ready || return 1
+  au_accounts
+  au_account_find "$1" || { au_say "No account has that label. \`auster status\` lists the accounts."; return 1; }
+  ac=$AU_AC id=${AU_AC_IDS[$AU_AC]} label=${AU_AC_LABELS[$AU_AC]}
+  h="$AU_DATA/history/$id"
+  if [ "${AU_AC_KINDS[$ac]}" != person ]; then au_say "The household account keeps no conversations on this Mac."; return 1; fi
+  au_dir_ok "$h" || { au_say "No conversation of $label's is kept on this Mac."; return 1; }
+  for f in "$h"/x/[cg]-*; do
+    f=${f##*/}
+    [[ $f =~ ^[cg]-[0-9a-f]{64}$ ]] && [ -f "$h/k/$f" ] && [ ! -L "$h/k/$f" ] || continue
+    case "$f" in c-*) n=$((n + 1)) ;; *) g=$((g + 1)) ;; esac
+  done
+  if [ "$n" = 0 ] && [ "$g" = 0 ]; then au_say "Nothing of $label's was deleted in the last 30 days."; return 0; fi
+  au_yes "$n conversation(s)$([ "$g" = 0 ] || printf ' and %s group(s)' "$g") of $label's deleted in the last 30 days are still kept on this Mac. Bring all of them back to $label's devices? (yes/no)" || {
+    au_say "Nothing was brought back."; return 1; }
+  au_rec_write "$h/back" time "$(date +%s)" || { au_say "The request could not be written, so nothing is brought back."; return 1; }
+  au_say "Within a minute they are back on this Mac, and each of $label's devices shows them again at its next look."
 }
 
 au_door_start_read() { # -> AU_DS_CODE, AU_DS_ADDR, AU_DS_TRUST and AU_DS_NAME from door/start, written by the door job
@@ -3680,7 +3731,7 @@ au_usage() {
   au_say "usage: auster status | report | update [--retry] | stop | start | restart | network [--any | --home] | verify | people <n> | remove" \
     "              auster rollback [--withdrawn-ok] [<recipe id>] | unhold [<recipe id>] | cleanup [<recipe id>]" \
     "              auster pair [<account> [<label>]] | device rename [<label> [<new label>]] | device revoke [<label>]" \
-    "              auster account add <name> | account remove [<name>]" \
+    "              auster account add <name> | account remove [<name>] | history restore <name>" \
     "              auster open | app" >&2
   return 2
 }
@@ -3736,6 +3787,7 @@ auster_main() {
         remove) au_cmd_account_remove "$3"; rc=$? ;;
         *) au_usage ;;
       esac ;;
+    history:3) if [ "$2" = restore ]; then au_cmd_history_restore "$3"; rc=$?; else au_usage; fi ;;
     update:1) au_cmd_update; rc=$? ;;
     update:2) if [ "$2" = --retry ]; then au_cmd_update --retry; rc=$?; else au_usage; fi ;;
     rollback:1) au_cmd_rollback 0 ""; rc=$? ;;

@@ -1,0 +1,4 @@
+# file: door/history.go
+# the program making the folder
+/^	if fi, err := os.Lstat(h.path(id)); err != nil || !fi.IsDir() {$/i\
+	for _, s := range []string{"", "c", "g", "x", "k", "seen"} { os.MkdirAll(h.path(id, s), 0o700) }

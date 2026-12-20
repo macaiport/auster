@@ -1,0 +1,3 @@
+# file: door/history.go
+# the file left in c/
+s/^	if err := os.Rename(h.path(d.account, kind, name), kept); err != nil {$/	if err := os.Link(h.path(d.account, kind, name), kept); err != nil {/

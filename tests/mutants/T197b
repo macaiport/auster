@@ -1,0 +1,3 @@
+# file: door/history.go
+# no mark
+s/^	if err := writeRecord(h.path(d.account, "x", kind+"-"+name), "kind", kind, "name", name, "number",$/	if err := writeRecord(h.path(d.account, "k", "."+kind+"-"+name), "kind", kind, "name", name, "number",/

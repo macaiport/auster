@@ -1,0 +1,3 @@
+# file: door/history.go
+# a document brought back with its old number in its file
+s/^				f2\[i+1\] = strconv.FormatInt(n, 10)$/				_ = n/
