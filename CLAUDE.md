@@ -136,6 +136,9 @@ plan's older nevers are weighed against this when the plan is next checked.
   (`docs/plans/mac-download.md`, DL10; recorded 2026-12-14, made by the first real `tools/sign-download`, the owner's
   yes). Outside the repo because it is a large generated artifact and `*.dmg` is never tracked. It holds the image
   and nothing secret: the signing key stays in the keychain. Keep it while a release may still carry its image.
+- **`~/Library/Developer/Auster/app-store/`**, the App Store's pictures from `phone/store pictures`, between their taking and the
+  owner's upload in App Store Connect (`docs/plans/app-store.md`, section 13, step 5; recorded 2026-12-19). Outside the repo because
+  they are large generated files. Every name in them is made up. Delete them once App Store Connect holds them.
 - **`~/Library/Application Support/Auster-probe/`**, on the second Mac only (`docs/plans/start-with-mac.md`, section 6; recorded
   2026-12-17): the log of what that Mac does between its start and a login, written by a job of its own, with the script beside it. Outside
   the repo because launchd runs it there as the account, before anyone has logged in. It holds no key, name or address. The two job

@@ -654,7 +654,14 @@ v0.2.0.
    otherwise:** the development Mac holds only the iOS 27.2 simulator, and the owner chose not to go back to 17 ("we dont
    need to go back that far"), so the minimum is iOS 26, the system of the owner's iPad, where the app ran on 2026-12-12 and
    where step 7 runs the store's build again.
-5. `phone/store pictures`; then, on the owner's yes, `phone/store upload` once, to learn whether it needs a key.
+5. `phone/store pictures`; then, on the owner's yes, `phone/store upload` once, to learn whether it needs a key. **Done
+   2026-12-19** (the owner's yes: "then send"). The pictures, with the household's engine stopped and a model on the CPU, at
+   the three sizes (large iPhone, iPhone, 13-inch iPad), every name in them made up, wait in the folder `CLAUDE.md` names for
+   the owner's upload. Then PM2 by tool in the simulator, over the engine's page: a photo from the library reaches the page
+   (which names it, and refuses it only because the tests' model has no vision part), the Files picker opens, and the
+   keyboard lifts the message box with its buttons above it; a question typed there is answered. **No key was needed:** build
+   1.0 (1) went to App Store Connect under the account Xcode is signed in to. Xcode's saved list held only the personal team,
+   so `phone/store` was given `TEAM=`, read from the LLC's Developer ID certificate in the keychain and never printed.
 6. The site uploaded by the owner from that release, and the outside check green: `/privacy/` and `/help/` answer.
 7. One short session at the devices: the store's build on the owner's iPhone and iPad, the taps of section 5 counted, and
    the video, by section 4's rules.
