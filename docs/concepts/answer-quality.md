@@ -45,6 +45,12 @@ and E and decisions AE5 and AE19.
   "Quick" and "Thorough" for every build, a third only where a build shows it helps, each mapped to the build's own setting
   on its registry line when it is measured. Where: `docs/plans/phone-app.md`, section 14.
 - **Measured first:** phase 1's household questions, both builds, thinking off and on, time against quality.
+- **Two more ways to use the Mac's own time** (2026-12-20; owner: "We can look at adding others as appropriate"). Speculative
+  decoding gives the same answers faster: the engine (b12359, `--spec-type`) drafts a few words, by a small model with the
+  build's tokenizer or by n-grams from the conversation itself (no second model, no more memory), and the model checks them in
+  one pass. Several answers with a vote helps where answers can be compared (sums, dates, code with tests) and costs each
+  answer's time again, since a person has one slot (`common/driver.sh`, `-np`). Neither is measured or planned; n-gram
+  drafting is the cheapest to measure first.
 
 ## 3. The gates that choose
 
