@@ -159,7 +159,7 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
 7. **The release page,** whose text is the tag's section of `CHANGELOG.md`, copied by a command and never
    typed in, with the disk image the gate was shown attached to it. The file's own name is the download's name, and the
    guide's link ends with it, so it is never renamed. It is made as a draft, which nobody else sees, so that the file is compared
-   before anyone can fetch it (the draft is untried before v0.2.0):
+   before anyone can fetch it (the draft was first used for v0.2.0):
 
    ```bash
    git show vX.Y.Z:CHANGELOG.md | awk -v h='## vX.Y.Z (' 'index($0, h) == 1 { p = 1; next } /^## / { p = 0 } p' \
@@ -248,6 +248,20 @@ answering no, to read the question (the programs from v0.1.3 to v0.1.4, nothing 
 then yes; the server check passed at 75.9 tokens a second, the line was added to `~/.zshrc`, and `auster status`
 named v0.1.4. Then `main`, the tag and `release` pushed, and the release page made with the project's account.
 
+
+**Cut on 2026-12-19:** v0.2.0 at `2af52e2`, steps 1 to 7 on the owner's word ("start the checks and publish"), the first
+release with a front door and with `Auster.dmg`. Before the release commit the gate asked for the newest Go of the front
+door's line, go1.27.5, fetched with the owner's yes and its sha256 checked against go.dev's list; the front door was built
+again with it. A reader of the most capable model read the section against the code and found, among seven faults, that it
+did not say an Android device or another computer cannot pair after an update that cannot be undone, and that it spoke of the
+iPhone and iPad app as if it were out; all were folded before the commit. Then the whole suite green (260 test files) and the
+gate passing every question but the tag; then the tag, the gate passing every question. Step 5 on the development Mac, its
+answers from a file (`AU_TTY`): a first run answering no showed that a game held the memory the server's check needs, so the
+yes waited until the game was closed and the engine had started again, which took until some other programs were quit as
+well (`SPEC.md`, "After v0.2.0"); then the programs from v0.1.4 to v0.2.0, nothing downloaded, and the server answered
+through its front door at 75.1 tokens a second and refused a request with no credential. Then `main`, the tag and `release`
+pushed; the release page made as a draft with the kept image, its sha256 the pin's, published (immutable), and the image
+fetched again from the page as a browser would, with the same sha256.
 ## What the gate asks
 
 `tools/release-gate` prints its questions with `tools/release-gate` and no arguments, and its test is

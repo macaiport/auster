@@ -646,7 +646,7 @@ v0.2.0.
    pages read again if four weeks have passed.
 2. *Done 2026-12-17.* The bar looked at in the simulator over the engine's page, and AS9 decided by its measure. Then section 12 built, each
    test and mutant with it: the Mac's half first, since the app's tests need it.
-3. **v0.2.0,** on the owner's word (`docs/release.md`): it carries the pairing page's change (AS15), and the guide's pages, `/privacy/` whole among them. The site's production upload is from
+3. *Done 2026-12-19.* **v0.2.0,** on the owner's word (`docs/release.md`): it carries the pairing page's change (AS15), and the guide's pages, `/privacy/` whole among them. The site's production upload is from
    `release` (`site.md`, SD2). No release with a front door is older than it, so no household's Mac lacks what the app
    expects; the development Mac's and the second Mac's are updated with it.
 4. The whole of `phone/test` run once on the oldest iOS simulator Xcode offers at or above 17. If it cannot be run there, the

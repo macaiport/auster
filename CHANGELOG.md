@@ -7,6 +7,8 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
+## Unreleased
+
 ## v0.2.0 (2026-12-19)
 
 - **Every device now reaches Auster over an encrypted connection, and each one pairs again, once, after this update.**
