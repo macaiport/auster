@@ -365,8 +365,9 @@ households only in a release of Auster, which therefore comes before the app is 
 
 - **2.2, and the two versions.** The app goes in as a finished 1.0 (`phone-app.md`, section 9): its own number, with no
   "alpha", "beta", "demo" or "test" in its name, screens or listing. Auster on the Mac numbers itself apart; its home page
-  said "an alpha" until 2026-12-19, and says it nowhere now (AS12, T149). The listing gives no Marketing URL, and its links
-  lead to Help and Privacy; the notes say that the app is finished and that the Mac's software has its own numbers.
+  said "an alpha" until 2026-12-19, and says it nowhere now (AS12, T149). The listing's Marketing URL is `auster.works`
+  (owner, 2026-12-19: "make marketing auster.works"), whose two pages said none of those words when read that day; its other
+  links lead to Help and Privacy; the notes say that the app is finished and that the Mac's software has its own numbers.
 - **4.2.3(i).** Auster needs software on a Mac, not another app on the device, as the three comparable apps do.
 - **4.7 and 1.2.** The app offers no chatbot, mini app or content of its own or of other people: it shows the page of the
   household's own Mac, whose model the household installed, and nothing passes between one household and another. The notes
@@ -541,7 +542,7 @@ filings of their own, of which nothing was read.
 | Keywords | The owner's, at most 100 bytes | No other app's or company's name |
 | Support URL | `https://auster.build/help/` | Required (section 7) |
 | Privacy Policy URL | `https://auster.build/privacy/` | Required |
-| Marketing URL | None (section 6) | Taken to be optional: Apple's page marks other fields required and not this one, which is an inference |
+| Marketing URL | `https://auster.works/` (owner, 2026-12-19: "make marketing auster.works"). Read that day: its home page and About, neither saying "alpha", "beta", "demo" or "test", and one link out, to the repository on GitHub (section 6) | Taken to be optional: Apple's page marks other fields required and not this one, which is an inference |
 | Copyright | The year and the owner's LLC | Required |
 | Screenshots | iPhone and 13-inch iPad, taken by tool (section 12): the chat with an answer on screen; the scan or the pairing; Settings with Profile. Made-up labels throughout, never a real account's, device's or Mac's name | At least one for each; PNG or JPEG with no transparency; in the sizes Apple lists (section 14). Apple's page says two things of the iPhone: its top asks for the medium size, its table for the large one (read 2026-12-17), so `phone/store` takes both. **The scan's picture is black above its words,** since the simulator has no camera: for the listing it is replaced by one taken on a real device, or by the pairing's |
 | Accessibility labels | None at 1.0 | Voluntary for now; each one claimed must hold for every common task |
