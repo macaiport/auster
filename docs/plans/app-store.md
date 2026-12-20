@@ -18,7 +18,7 @@
 > their reasons: "Accept all six"). AS11, AS16 and AS19 fall with AS20. Where a section below still builds the model's
 > name or its rename, that part is left out of 1.0. The rest of section 17 stays as recommended there until the owner says otherwise.
 
-> **🔧 As-built (2026-12-17): the code is built, in Apple's simulator only; no build has gone to Apple.** The app's record is made, as "Auster AI" (AS5). Section 12's items 1 to 7 and the
+> **🔧 As-built (2026-12-20): build 1.0 (1), sent to App Store Connect 2026-12-19, was submitted for review by the owner on 2026-12-20, to be released by hand (section 13, step 8).** The app's record is made, as "Auster AI" (AS5). Section 12's items 1 to 7 and the
 > pairing page's half of item 8 (`9fa82a9` to `a961d81`, and the commit that carries this header). Left: item 9 (the trust page's link, and the pairing page's words for another browser, once the app is live), item 10 (`/privacy/`, with
 > v0.2.0's guide), the oldest iOS (section 13, step 4), and the rest of the owner's in section 13. Deviations, each marked where it belongs:
 > a device revoked before it is paired for someone else is asked too (section 5, the second row of its table); a code of another Mac
@@ -139,6 +139,58 @@ at the appointment or in a rejection; the plan is then amended and that part che
 Their words are written when the app is final. What is recorded of them in this plan's header, which is public, holds no
 address, no code and no name.
 
+**As entered in App Store Connect on 2026-12-20,** with "Sign-in required" unticked, both read back after a reload (owner: "draft
+the review notes", then "Enter them"). Drafted by the most capable model from the list above, each claim checked against the
+app's source, `phone/Info.plist`, the project file and the guide's pages, and the main ones checked again. 3,652 bytes, then
+3,678. Three parts were written ahead of what they describe, and each became true the same day: the video's paragraph, once
+the film was attached (below); the age rating's sentence, 9+ (section 8); and "Tested on", whose iPhone became the filmed one's
+iOS 27.3 after the film, while its iPad is still the run of 2026-12-12. The guide's install page now leads with the signed download, so the notes give both
+ways, not the one line alone; and they say the model is installed by the household, not chosen, since Auster chooses it.
+
+```text
+WHAT THE APP IS
+Auster AI is the iPhone and iPad client for Auster, a free, open-source server that a household installs on its own Mac to run an AI model at home. The app pairs with that Mac and is then the household's chat with it. It is for families who want an AI assistant whose conversations do not leave the house.
+
+WHY A VIDEO IS ATTACHED
+The app needs Auster running on a Mac on the same local network. That Mac is the hardware this app requires, and you may not have one, so the attached video, filmed by a second camera, shows the app on a real iPhone pairing with a Mac and then chatting. Without such a Mac the app shows its camera, waiting for a code, and About Auster (support, Help, Privacy).
+
+NO ACCOUNT OR SIGN-IN
+The app has no account, sign-in or password, so the sign-in fields are left empty on purpose. A device is paired by scanning codes shown on the Mac's screen.
+
+TO TEST IT YOURSELF (OPTIONAL)
+You need a Mac with Apple Silicon, 32 GB of memory or more and macOS 27 or later, on the same Wi-Fi as the test device, with any VPN off.
+1. Follow https://auster.build/install/ : download Auster and drag it to Applications, or paste the one line shown there into Terminal. It asks three questions, then downloads a model (15.2 GB or 44.4 GB); the time taken is nearly all download.
+2. The install ends by showing a code. Later, type "auster pair" in Terminal on the Mac.
+3. Open the app, allow Camera and Local Network, and point it at the code. A second code replaces the first; keep pointing. The chat opens.
+The app accepts only private home-network addresses and .local names, so it cannot reach a server over the internet.
+
+NATIVE FUNCTIONS (GUIDELINE 4.2)
+The chat is the Mac's own page in a web view. The app adds:
+- Pairing by two QR codes read with the camera.
+- The Mac's key: the code carries the fingerprint of the Mac's key, and the app accepts an encrypted connection to that key alone. No profile or certificate is installed in Settings.
+- A content rule that blocks every address but the paired Mac's. A link in an answer opens in the device's browser, not in the app.
+- Its own screens saying why the Mac can't be reached and what to do: "Can't reach your Mac", starting, busy, blocked by Screen Time, no longer paired, a different Mac, no camera access.
+- Export of a conversation through the share sheet.
+- "Scan a code" as a quick action on the Home Screen icon.
+- Settings: Profile (the account, device and Mac names), Scan a new code, Email support, Help, Privacy.
+
+PRIVACY
+The app uses no external service, no account, no third-party AI, no analytics and no advertising, and sends nothing to the developer. What a person types or attaches goes only to their own Mac, encrypted, on the local network. Help and Privacy open auster.build pages in the device's browser. Email support opens the person's own mail app with a message to support@auster.build; the app sends nothing itself.
+
+THE MODEL AND THE AGE RATING
+The app contains no model and no content. The model runs on the household's Mac and is installed there by the household. Because a model can answer questions on health or use crude language, the age rating questions declare such content (9+) rather than claim it is absent.
+
+PERMISSIONS
+- Camera: reads the codes on the Mac's screen (no picture is kept), and takes a photo or video a person adds to a chat.
+- Microphone: the sound of such a video only.
+- Local Network: how the app reaches the Mac.
+
+TESTED ON
+Minimum iOS 26. Run on a real iPhone (iOS 27.3, as in the attached video) and a real iPad (iPadOS 26.7), and by automated tests on iPhone and iPad in Apple's simulator (iOS 27.2).
+
+Contact: support@auster.build
+```
+
 **The video** is filmed in the short session of section 13 with a made-up question, and with these, since the code on the
 Mac's screen and the screens after it show what a household would not publish:
 - **A made-up account and a made-up device label,** made for the film (`auster pair <account> <label>`), never the
@@ -151,7 +203,19 @@ Mac's screen and the screens after it show what a household would not publish:
 - **The Mac's `.local` name and its address on the home network are in the first code, so the film discloses them** to
   whoever sees it. They lead nowhere from outside the home; the owner sends the film knowing it.
 - **Where the film is kept for Apple is the owner's (AS14):** as an attachment in App Store Connect if it takes one of that
-  size, or behind a private link. What App Review accepts was not read (section 19).
+  size, or behind a private link. **Settled 2026-12-20:** an attachment, which App Store Connect took (below).
+
+**As filmed on 2026-12-20** (step 7; owner: "Send it as is"). The owner's iPhone, with the build of version 1.0 put on it by
+`phone/install`, was filmed by the iPad's camera, pairing for a made-up account and label at the development Mac. Two clips
+were joined on the development Mac into one film of 33 seconds, 1920 by 1080, H.264, 29.4 MB: the camera's question, the
+scan at the Mac's screen, Pairing, the chat with a short question and its answer, and Settings' Profile, showing the made-up
+names and the Mac's. Cut out: the Home Screen, whose wallpaper is a photo of a person; a photo added to the chat and refused,
+with the photo library it opened, since this Mac's larger model reads no pictures; and all the sound. Left in, on the owner's
+word: the Mac's screen behind the code for about four seconds, with its desktop picture and part of Terminal and of App Store
+Connect. Attached under App Review Information as `review-film.mp4`, read back after a reload, and listed by App Store
+Connect as complete. Kept with the store's pictures (`CLAUDE.md`, "Places outside the repo"). Found on the way: the iPhone
+still held a pairing from an earlier test, since installing over an app keeps its data, so the app was deleted and put on
+again for the film, as new as a reviewer's. The device was revoked and the made-up account removed afterwards, by the owner at the Mac.
 
 ## 5. More than a web page: the native parts
 
@@ -497,6 +561,11 @@ and is 12+ on the older scale; Claude is 17+.
 it is the honest reading of Apple's sentence and costs the household's children nothing. 4+ is taken only if App Review says
 at the appointment that a client of a person's own server answers for its own contents.
 
+**Entered 2026-12-20, without the appointment** (owner: "do the age rating, 9+"): the answers of the two tables above, the
+9+ row's for the content questions, and every other question no or none; Made for Kids not chosen, no override, no age
+suitability URL. App Store Connect calculated 9+, read back after a reload: 9+ in 172 countries or regions, 12+ in Brazil,
+Vietnam and South Korea, none of which the app is offered in (section 10).
+
 **If it ends above a child's limit:** with the new parental controls of iOS and iPadOS 27, a child asks, the request goes to a
 parent's Messages, and the parent approves an exception for that app (Apple's support article 125399, published 2026-10-26).
 On an older system no such way was read; a child's older iPad would then be without the app.
@@ -524,11 +593,15 @@ settle with whoever advises it; nothing in this plan depends on it.
 - Countries are chosen before the first submission and can be changed "at any time", with effect within a day. A country
   taken away keeps the app updated for those who have it.
 
-**The owner's (AS4):** the status itself, still to be assessed, and the countries. Decided 2026-12-17: the United States alone at first, which is where the
+**The owner's (AS4):** the status itself, and the countries (both settled 2026-12-20, below). Decided 2026-12-17: the United States alone at first, which is where the
 owner's LLC is and whose rules this plan has read for; the EU once the owner has settled the trader question and has an
 address and a phone number that can be public; other countries as the owner chooses. China mainland is left out for now:
 some apps need a filing number there (Apple's App information page), and services that generate content with AI may need
 filings of their own, of which nothing was read.
+
+**Settled 2026-12-20:** the owner declared the app a trader's in App Store Connect, whose dialog says Apple "will publish the
+verified address and contact information associated with your developer account" in the EU, and asked to offer it there
+("can we offer this in the EU as well?"). Its availability is the United States and the EU's 27 countries: 28 in all.
 
 ## 11. The store's page
 
@@ -591,6 +664,14 @@ owner's LLC) and manual release were entered the same way.
 > • The Mac has to be on and awake, with its account logged in.
 > • Conversations are kept on this device, and are not on your other devices.
 > • When a game or another program needs the Mac's memory, Auster steps aside, and the app says the Mac is busy. It comes back when enough memory is free again, which can mean closing other programs on the Mac.
+
+**In App Store Connect on 2026-12-20,** read back after a reload: App Privacy's answer, Data Not Collected, published on the
+owner's yes the day before; the Privacy Policy URL above; and two screenshots each for the iPhone with Dynamic Island (medium
+display) and the 13-inch iPad, the chat and then Settings, from `phone/store pictures`. The scan's picture is not among them,
+for the reason in section 11's table. The page's tabs were the medium iPhone, the iPhone Duo, the 13-inch iPad and the Apple
+Watch, so the large iPhone's pictures were not uploaded; the page says it scales screenshots down to smaller sizes. On the owner's yes the same day ("Yes, do those"), build 1 was attached to version 1.0, the price set to
+$0.00, the availability to the United States and the EU's 27 countries (section 10), and the boxes that offer the app on Apple
+Silicon Macs and on Apple Vision Pro unticked: the app is built and tested for iPhone and iPad only.
 
 **From April 2027** an app built with the iOS 27.1 SDK or later also needs screenshots of both displays of the iPhone Duo
 (Apple's Screenshot specifications). Xcode on the development Mac is 27.3. A first submission before then needs none.
@@ -676,7 +757,7 @@ v0.2.0.
   whether "Auster" is free and gives the address the trust page needs. Whether a record with no build keeps its name for
   good is **unverified** (AS5).
 - Ask for an App Review appointment, with section 4's question and section 8's.
-- Assess the trader status (AS4); the countries, AS3, AS15 and AS20 are decided. AS17 is settled: `/privacy/` is written with v0.2.0's item 5.
+- *Done 2026-12-20.* The trader status assessed and declared (AS4); the countries, AS3, AS15 and AS20 are decided. AS17 is settled: `/privacy/` is written with v0.2.0's item 5.
 
 *The build, the release and the submission* (steps 6 on need auster.build launched and Help live; `SPEC.md`, items 5 to 7):
 1. *Done 2026-12-17.* This rework checked (one fitted pass, then the builder-simulation lens against the code as it then stands), and Apple's
@@ -701,8 +782,10 @@ v0.2.0.
    so `phone/store` was given `TEAM=`, read from the LLC's Developer ID certificate in the keychain and never printed.
 6. The site uploaded by the owner from that release, and the outside check green: `/privacy/` and `/help/` answer.
 7. One short session at the devices: the store's build on the owner's iPhone and iPad, the taps of section 5 counted, and
-   the video, by section 4's rules.
-8. The owner fills in App Store Connect and submits, choosing to release by hand.
+   the video, by section 4's rules. *Done 2026-12-20:* the build on both, and the video, attached (section 4, "As filmed").
+   The taps were not counted.
+8. The owner fills in App Store Connect and submits, choosing to release by hand. *Done 2026-12-20:* submitted by the owner,
+   "Waiting for Review", release by hand; the made-up account and its device removed from the Mac before it.
 9. Review. **Apple's holiday week:** in 2024 Apple kept taking submissions but warned that reviews from December 20 to 26 could
    take longer (as reported by MacRumors, 2024-12-02); no notice for 2026 was found on 2026-12-17, so a submission that week may
    wait (**unverified** for 2026). A rejection is answered in App Store Connect first; what it asks is weighed as `CLAUDE.md` weighs a gate.
@@ -871,8 +954,8 @@ below. `tests/run.sh --mutants` copies no `phone/`, so `phone/store`'s are here 
 |---|---|---|
 | AS1 | Native parts beyond the web page | **Decided 2026-12-14:** "For the not just being a web wrapper we should gussy up the interface a bit. Add a settings menu with a re-pair option, email support, view profile and separately friendly names for models and thinking levels". Built with the App Store work, after v0.2.0 (section 5). The thinking level's part waits (AS16) |
 | AS2 | How Apple's reviewer sees the app work | **Decided 2026-12-17** ("Accept all six"): a video and notes, an appointment with App Review first, a demonstration only if Apple asks (section 4) |
-| AS3 | The age rating's answers | **Decided 2026-12-17** ("Accept all six"): ask at the appointment; without a view from Apple, answer for 9+ (health or wellness topics, infrequent profanity and mature themes), which keeps under-13s in; 4+ only if App Review says a client answers for its own contents (section 8) |
-| AS4 | Trader status, and the countries | **Decided 2026-12-17** ("Accept all six"): the United States first, the EU when the status and a public address are settled (section 10). **Open:** the status itself, the owner's LLC's to assess |
+| AS3 | The age rating's answers | **Decided 2026-12-17** ("Accept all six"): ask at the appointment; without a view from Apple, answer for 9+ (health or wellness topics, infrequent profanity and mature themes), which keeps under-13s in; 4+ only if App Review says a client answers for its own contents (section 8). **Entered 2026-12-20 as 9+, without the appointment** ("do the age rating, 9+") |
+| AS4 | Trader status, and the countries | **Decided 2026-12-17** ("Accept all six"): the United States first, the EU when the status and a public address are settled (section 10). **Settled 2026-12-20:** the owner declared the app a trader's in App Store Connect, and the EU's 27 countries were added to the United States ("can we offer this in the EU as well?") |
 | AS5 | The record made now; the name if "Auster" is taken; the subtitle, the category and the developer's name as shown | **The record made 2026-12-17 by the owner, as "Auster AI":** "Auster" was taken, and freeing it takes a trademark claim, which is not sought. The developer's name is the LLC's legal name as enrolled, set once and not editable (Apple's "Set your developer name"; the owner kept it). The bundle identifier had to be registered first, by hand in Certificates, Identifiers & Profiles (Explicit, no capability): Xcode's automatic signing had not registered it by name. The app's Apple ID is **6848868374**, so the store's address, the one the trust page and T147 are to hold, is `https://apps.apple.com/app/id6848868374`; it answers once the app is released. **Set the same day by the owner, as section 11 has them:** the subtitle, the category (Productivity, then Utilities) and the Content Rights declaration (no third party's content). Each can still be changed before the submission |
 | AS6 | An App Store Connect API key | **Open. Recommended:** none for now, with Xcode's own sign-in. If the upload proves to need one: one team key with the Developer role, its `.p8` file outside the repo, mode 0600 or in the Keychain, given by path; `*.p8` in `.gitignore`; revoked and remade if ever printed (section 13) |
 | AS7 | Conversations and the credential left out of the device's backup (PD4, "Looked at again before the App Store") | **Open. Recommended:** unchanged. A new phone pairs again and starts without conversations until history is kept on the Mac (`SPEC.md`, Next, 12); the privacy page states it |
@@ -882,7 +965,7 @@ below. `tests/run.sh --mutants` copies no `phone/`, so `phone/store`'s are here 
 | AS11 | The default name of each model, and where it comes from | **Falls with AS20** (2026-12-17). Was recommended: computed when asked, from the publisher's repository name ("Magistral Small 2509"), nothing stored; a household's own rename is AS19. The owner's own words for each model would need a registry line or a shipped file (section 5) |
 | AS12 | Submitting while auster.build's home page calls Auster on the Mac "an alpha" | **Decided 2026-12-19, otherwise:** the guide no longer says "alpha" anywhere, and the app is sent (owner: "change the guide to remove the word alpha then send"; T149). The listing still gives no Marketing URL, and the notes still say the app is a finished 1.0 and the Mac's software has its own numbers |
 | AS13 | The button beside the trust page's link that opens the app at the same code (`SPEC.md`, "After v0.2.0") | **Open. Recommended:** after the store. It gives the app a second way in for a code, which wants its own look at safety, and Apple asks for nothing like it |
-| AS14 | Where the video for App Review is kept | **Open. Recommended:** an attachment in App Store Connect if it takes a film of that size; else a private link of the owner's choosing, taken down after review. Either way by section 4's rules |
+| AS14 | Where the video for App Review is kept | **Settled 2026-12-20:** an attachment in App Store Connect, which took a film of 29.4 MB (section 4, "As filmed"); the owner sent it with the Mac's screen in it ("Send it as is") |
 | AS15 | The conversations left in the device's store after a code for another Mac, or for another account on the same Mac | **Decided 2026-12-17** ("Accept all six"): clear them, the question the person already answers saying so first: the app clears on Go on, once its view has left the old page; the pairing page after its replace has answered and before it goes to the chat. Keeping them shows one person's words under another's name |
 | AS16 | The thinking level's name in 1.0 | **Falls with AS20** (2026-12-17): nothing in 1.0 would show it. Was recommended: left out of 1.0's bar and of the path's answer, since no build has more than one level and nothing on the Mac knows them; "Quick" and "Thorough" kept as the words for when levels are built (section 18) |
 | AS17 | When `/privacy/` is written | **Decided 2026-12-14:** "Yes, in v0.2.0". Written with v0.2.0's item 5, whole since 2026-12-17, as v0.2.0 is the release before the submission |
@@ -908,7 +991,7 @@ Not in this plan: the Mac App Store (`app.md`); TestFlight (`phone-app.md`, sect
 
 - How Home Assistant, Jellyfin and Nextcloud satisfied Apple's reviewer: nothing citable was found (section 4).
 - Whether a record with no build keeps its name: no current page of Apple's says; only old forum threads do.
-- The size and kinds of attachment App Review takes, so where the video is kept (AS14).
+- The size and kinds of attachment App Review takes: not read, but it took an `.mp4` of 29.4 MB on 2026-12-20 (AS14).
 - Whether `xcodebuild -exportArchive` uploads under Xcode's sign-in without a key, and which role a key needs to make a
   distribution certificate.
 - Whether a free app needs any agreement beyond the one the Account Holder signs in App Store Connect's Business section.
