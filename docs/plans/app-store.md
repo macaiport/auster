@@ -556,6 +556,41 @@ files do not hold it. This is the one order: section 7's privacy page, live befo
 for the name, and carries the name itself from step 10's release.
 The words of the listing are the owner's to approve; the final ones are recorded in this plan's header once it is built.
 
+**As entered in App Store Connect on 2026-12-19,** read back after a reload. A reader of the most capable model checked the
+draft against the guide and the app first, and its seven corrections were folded: "chat", not "talk" (the app has no voice);
+the two codes of pairing; the photo said of both models; the give-way sentence no longer promising a return by itself (the
+engine stayed away after a game that day until other programs were quit); the model's download after the questions; four
+people chatting, not using the Mac; and two lines added, the Mac on and logged in, and conversations kept on the device. The
+app's own busy screen still says it comes back by itself, which the build already sent cannot change. The owner asked for
+them to be entered ("can you drive the browser for this?"). The Support URL, Marketing URL, copyright (the year and the
+owner's LLC) and manual release were entered the same way.
+
+- **Promotional text:** Chat with the AI that runs on your own Mac at home. Your questions and its answers stay between this device and that Mac.
+- **Keywords** (88 bytes): `local AI,private AI,chat,assistant,home server,self-hosted,LLM,household,writing,privacy`
+- **Description:**
+
+> Auster AI is the chat for Auster, a free, open-source AI server that runs on a Mac at home. Ask questions, get help with writing, and think things through on your iPhone or iPad, with the model running on your own Mac rather than in someone else's data center.
+>
+> What you need
+> • A Mac with Apple Silicon, 32 GB of memory or more and macOS 27 or later, with Auster installed. auster.build says how: a download, three questions and a wait while the model arrives.
+> • This iPhone or iPad on the same home network as that Mac.
+>
+> How it works
+> • Each device pairs once. Whoever runs the Mac shows a code on its screen. Point this iPhone or iPad at it and keep pointing while a second code follows.
+> • Up to four people can chat at once, each with an account of their own if the household wants that.
+> • It can look at a photo on a Mac that runs the smaller of Auster's two models, as a Mac with 32 GB of memory does. On a Mac that runs the larger one it cannot.
+> • It answers only at home, on the network Auster was installed on, unless someone at the Mac chooses otherwise.
+>
+> Private by design
+> Your questions and its answers go between this device and your Mac, encrypted, and nowhere else. The developer collects nothing from the app: no account, no analytics, no advertising and no tracking.
+>
+> Good to know
+> • Answers can be wrong. Check what matters.
+> • It does not search the web; it answers from what its model learned.
+> • The Mac has to be on and awake, with its account logged in.
+> • Conversations are kept on this device, and are not on your other devices.
+> • When a game or another program needs the Mac's memory, Auster steps aside, and the app says the Mac is busy. It comes back when enough memory is free again, which can mean closing other programs on the Mac.
+
 **From April 2027** an app built with the iOS 27.1 SDK or later also needs screenshots of both displays of the iPhone Duo
 (Apple's Screenshot specifications). Xcode on the development Mac is 27.3. A first submission before then needs none.
 
