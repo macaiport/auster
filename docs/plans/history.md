@@ -5,12 +5,12 @@
 > 2026-12-11: "Yes, start now"), and their answers and that check's findings are folded in (second pass, below). HD15 and
 > HD16 were then decided and HD16's measurement, HM6, taken and folded (third pass, below). The whole plan was then checked
 > by three lenses, and what survived is folded (fourth pass, below).
-> **Triple-checked 2026-12-11 — build-ready-with-fixes (pass 5), corrections folded.** Pass 6 folded 2026-12-20; its re-check follows. One fitted re-check
-> then read that fold, and its corrections are folded too (fifth pass, below). HD17 was then decided (owner, 2026-12-11: "Yes", the yes is kept) and folded; no decision is open, and measurements wait for a real iPhone and a real model (section 3).
+> **Triple-checked 2026-12-20 — build-ready-with-fixes (pass 7), corrections folded.** Before that: the whole plan checked
+> on 2026-12-11 (fourth pass), and one fitted re-check then read that fold, and its corrections are folded too (fifth pass, below). HD17 was then decided (owner, 2026-12-11: "Yes", the yes is kept) and folded; no decision is open, and measurements wait for a real iPhone and a real model (section 3).
 > The sixth pass (2026-12-20, after v0.2.0 went out) read the whole plan against the code as it then stood, HD17's fold
 > with it, and a builder built steps 3 and 4 of section 9 in a scratch copy, with their tests and mutants. HD18 and HD19
-> were decided the same day. All of it is folded (sixth pass, below). That fold is new material: one fitted re-check
-> reads it before the build.
+> were decided the same day. All of it is folded (sixth pass, below). One fitted re-check read that fold, found one
+> blocker (no test of the Mac's `from`), and its corrections are folded (seventh pass, below).
 > The Mac's side comes before the device's, which is chosen after the Mac's side is done (HD1). Tracking: `SPEC.md`,
 > Next, item 12. Its place is `SPEC.md`'s: after v0.2.0, the app in the App Store and the ease check with that app
 > (item 8), and ahead of the coding recipe (owner, 2026-12-10: "Right after v0.2.0", said before the App Store moved up
@@ -578,7 +578,7 @@ store check and the joining rule) load under the stand-ins of `tests/door-js.js`
 - **Notes of another account.** When the script's notes are of this Mac's store and name another account than the
   device's now, the pairing page's clearing did not finish (below, "The device's copy and the Mac's"). The
   conversations the notes mark as carried, with nothing left to send, are taken off the device. Those with changes not
-  yet sent stay on the device as its own and are not sent to the new account; the notes keep which they are.
+  yet sent stay on the device as its own and are never sent to the new account; the notes keep which they are.
 - **On a household device** (`off`, `household`) it shows the shared line (section 5b), makes no database and sends
   nothing. It does one thing in the page's store, and only on a device that was a person's before and whose clearing at
   the pairing page did not finish (below, "The device's copy and the Mac's"). When the notes that
@@ -776,21 +776,25 @@ conversation goes on.
       the admin is the one who knows. Nothing is given without the yes; Return alone is asked again, and the end of
       input is a no.
     - **The date** is the day of the newest file in the folder's `c/`, by the file's own time. Bash opens no document.
+      With no file in `c/`, the sentence leaves the date out ("…from an earlier account. Give them to this account?…").
     - **On yes,** bash renames `history/restored/<old id>/` to `history/<new id>/`, in place of making an empty
-      folder, empties its `seen/` (those devices are gone), and makes any of the five folders it lacks. One rename, so
+      folder, empties its `seen/` (those devices are gone), writes its `name` again with the new account's label (the
+      case may differ), and makes any of the five folders it lacks. One rename, so
       the program meets the account's folder either absent or whole. The marks and the kept documents come with it, so
       what was deleted stays deleted and can still be brought back for the rest of its 30 days.
     - **On no,** the account gets an empty folder, the old one stays in `history/restored/`, and Terminal says:
-      "They stay on this Mac, in history/restored. Delete that folder in Finder to remove them." Nothing offers them
+      "They stay on this Mac, in history/restored/<old id>. Delete that folder in Finder to remove them.", with the old
+      id written out: it names that folder alone, where `history/restored/` may hold other people's. Nothing offers them
       to that account again; giving a set-aside folder to an account that already exists is not in this plan
       (section 13).
     - **With more than one folder under that name,** the newest is offered, and the rest stay.
     - **It comes after everything that can refuse the command,** and after HD17's yes where that is asked: the name
       checked as a label, the account not already there. So a no to HD17 asks nothing more.
   - **`auster status` says what is set aside,** in words that are true whichever way the folders came: "Conversations
-    of N earlier account(s) are kept on this Mac, in history/restored: Sam, Alex. `auster account add` and one of
-    those names offers that person's back. To remove them, delete that folder in Finder." A folder with no `name`, or
-    one that is not a label Auster prints (`au_label_ok`'s rule), is counted and not named.
+    of N earlier account(s) are kept on this Mac, in history/restored: Sam, Alex. Making an account with one of those
+    names offers that person's back. Deleting history/restored in Finder removes all of them." A folder with no `name`,
+    one that is not a label Auster prints (`au_label_ok`'s rule), or one whose name an account already has (making that
+    account is refused, so nothing would offer it) is counted and not named.
   - **What the devices do.** Each pairs again with the new Mac, empty, and once confirmed pulls the account's
     conversations like a new phone (below). Nothing needs to be sent back from them.
 - **WebKit's seven-day rule** (`phone-app.md`, section 3) stops being a loss: an emptied page store is filled from the Mac.
@@ -870,7 +874,10 @@ The owner's decisions are HD12, HD13 and HD14.
     and the end of input is a no. A no says: "No account was made, and nothing was paired.", or at the question of
     whose device, "No account was made, so iPhone stays shared."
   - **The yes comes last of all that can stop the command.** First everything that refuses: the door not ready, a
-    device's label Auster does not take, and the name itself checked as a label (`au_label_ok`). So a name that could
+    device's label Auster does not take, the name itself checked as a label (`au_label_ok`), and the checks
+    `au_cmd_pair` makes today after it looks the account up (`common/auster:2594-2603`): a stopped server
+    (`au_refuse_stopped`), `au_door_why`, a Mac off its home network, and a front door that is not whole. The yes moves
+    after that block, so a refused pairing leaves no account behind. So a name that could
     be no account's is refused with exit 2 and no question, where v0.2.0 said no account has that label and exited 1
     (`auster pair '../x'`; T82 and T178 change with it). Then the yes; then the account; then HD19's offer, when
     history is kept under that name (section 5); then the code.
@@ -1198,7 +1205,8 @@ conversation on the device, as the page's own code can.
    same place, for the same reason.
    **A newer release's records.** `au_newer_records` (`common/auster:588`) is what keeps an older Auster from running
    over files of a format it does not know; its list is fixed, and names nothing of history's. It gains the records
-   bash and the program share here: `history/id`, `history/off`, each account's `name` and `back`, and the files in
+   bash and the program share here: `history/id`, `history/off`, `history/page`, each account's `name` and `back` (those
+   under `history/restored/` too), the files in its `seen/` and the marks in its `x/`, and the files in
    `door/confirmed`, `door/declined`, `door/moves`, `door/moved` and `door/pins`. Documents are not on it: the program
    answers `newer` for each by itself (section 5). T202 holds it.
    `auster
@@ -1238,7 +1246,8 @@ answers for the page's files, each gzipped (`page_file`, `:208-212`; `:311-317`)
 `/`, and its stream carries `timings` (`:119-127`). What it still gains, shown to work by
 `scripts/history/stub-page.pl` (HM5): the page's real folder served as the engine serves it (each file's own bytes,
 with its ETag and 304, and 415 without gzip), and the rest of the engine's fields in the stream (`id`, `model`, and
-`reasoning_content` for a reasoning model's row).
+`reasoning_content` for a reasoning model's row); and a switch that has `/health` answer 503, as the engine's does while
+it is away, since `tests/stub-engine.pl:251` answers 200 always (the row "While open").
 
 **Where the page comes from, in each runner.**
 - **`tests/run.sh`** runs with an empty HOME and no python, and its fixtures' test fails a stub or helper that names
@@ -1255,7 +1264,8 @@ with its ETag and 304, and 415 without gzip), and the rest of the engine's field
 list has its line); `tests/door-helpers.sh` (its list of `door/`'s folders, line 98, and a way to start the door
 with the limits' flag); T47 (the
 kind `h`); T39 and T48 (the kind `page`); T176's file (a case for each of the pairing page's three texts, what each
-clears, and the number
+clears, that the page keeps only on `from` `household` with `to` `person`, with the mutant "kept on any `from`
+but household", and the number
 in `POST /pair`'s answer); T82 and T178 (`tests/t82-key-revoke.sh`, `tests/t178-pair.sh`), which hold today that
 `auster pair` with a name no account has makes nothing and exits 1, and come to hold HD17's question and its no, and
 exit 2 for a name that is no label; and `tests/run.sh`, which finds Go for T206 and hands it on (section 8). One new
@@ -1263,8 +1273,8 @@ helper, `tests/history-helpers.sh`, holds what T192 to T199 share: a person's de
 shared fixture's documents (section 5).
 
 **In the app's test build only,** `phone/test` needs two things it lacks today, and has the third. It has one simulator, one app and one web
-view store with a fixed id (`phone/Auster/Chat.swift`); it presses elements by id (`phone/Auster/TestWays.swift:138`) and can type one message into the real page and send
-it (the `ask` way, `:84-108`, `:140-143`); and
+view store with a fixed id (`phone/Auster/Chat.swift`); it presses elements by id (`phone/Auster/TestWays.swift:141`) and can type one message into the real page and send
+it (the `ask` way, `:84-108`, `:144`); and
 it reads only the app's screen names, never the page. So `TestWays` gains:
 - **two devices:** the second simulator the harness can already make, both booted, each with the test app (or, if two booted
   simulators prove too slow, a test way that names the store's id). `phone/test` is written for one device today, with
@@ -1328,11 +1338,11 @@ once more at step 6, against the built door.
 
 | Test | Passes when | Mutants |
 |---|---|---|
-| T192 By account | Two devices of one account and one of another: a document one puts, the second lists and gets byte for byte. The third lists nothing, and its GET, PUT, DELETE and `changes` for that id are refused, for `c/` and for `g/`. A PUT with the cookie and no `Origin` is refused. A household device gets `off` (`household`) and every path refused. On the loopback listener no history path answers | the store keyed by device; the account taken from the request; the paths on both listeners; a household device served |
+| T192 By account | Two devices of one account and one of another: a document one puts, the second lists and gets byte for byte. The third lists nothing, and its GET, PUT, DELETE and `changes` for that id are refused, for `c/` and for `g/`. A PUT with the cookie and no `Origin` is refused. A household device gets `off` (`household`) and every path refused. On the loopback listener no history path answers. With the stub engine stopped, a PUT and `changes` still answer | the store keyed by device; the account taken from the request; the paths on both listeners; a household device served; the history paths refused while the engine is away |
 | T193 A stale write | A write based on an old number gets 409 `stale` with the Mac's number and changes nothing, and so does one based on a number above the Mac's; on the right number it is taken. Three writes, the front door restarted, and the fourth gets number 4 | the number not compared; the counter only in memory and not rebuilt |
-| T194 Not confirmed, and moved | A device paired for a person: state `waiting` with its `pin`, which is in `door/pins/<its id>` and in no record, every history path refused, a chat answered. Confirmed: `on`, the `pins` file gone and no `pin` in the state. A `confirmed` file that names another account confirms nothing. Declined: `off` (`declined`), and so with both files there. Declined, its `pins` file is still there, and with the `declined` file taken away the same number shows again. Revoked: its `confirmed`, `declined`, `moves`, `moved` and `pins` files gone. **Revoked with a write under way** (T206's hook): the write is dropped and no file is left. A person's device with no `pins` file, as before this release, gets one at its first state. The probe device never gets one. **After each of these the device's record is byte for byte what pairing wrote.** **The race,** in Go, with T206's hook: a revoke between the program's read of the record and its write of a `pins` file, and the same at a move, leaves the device revoked and no file of its behind. **Moved:** a household device with `door/moves/<its id>` naming a person's account is, at its next state or `whoami`, of that account, `waiting` with a `pin`, and the file is in `moved/`; `whoami` names the new account; with the household's id, an unknown id, another device's file, a device already on a person's account or a file past its `end`, it stays as it was and the file is gone. The person's account then removed: the moved device is refused at its next request, `auster account remove` counted it, and its five files are gone. The `self` clauses are `mac-app.md`'s (T240), written when that app is built | the paths open before the number; the file left behind; a move with no `pin`; a move to an account that is gone; the record written a second time; a move acted on past its `end`; a `confirmed` file for another account honoured; a moved device falling back to the household account |
+| T194 Not confirmed, and moved | A device paired for a person: state `waiting` with its `pin`, which is in `door/pins/<its id>` and in no record, every history path refused, a chat answered. Confirmed: `on`, the `pins` file gone and no `pin` in the state. A `confirmed` file that names another account confirms nothing. Declined: `off` (`declined`), and so with both files there. Declined, its `pins` file is still there, and with the `declined` file taken away the same number shows again. Revoked: its `confirmed`, `declined`, `moves`, `moved` and `pins` files gone. **Revoked with a write under way** (T206's hook): the write is dropped and no file is left. A person's device with no `pins` file, as before this release, gets one at its first state. The probe device never gets one. **After each of these the device's record is byte for byte what pairing wrote.** **The race,** in Go, with T206's hook: a revoke between the program's read of the record and its write of a `pins` file, and the same at a move, leaves the device revoked and no file of its behind. **Moved:** a household device with `door/moves/<its id>` naming a person's account is, at its next state or `whoami`, of that account, `waiting` with a `pin`, and the file is in `moved/`; `whoami` names the new account; with the household's id, an unknown id, another device's file, a device already on a person's account or a file past its `end`, it stays as it was and the file is gone. The person's account then removed: the moved device is refused at its next request, `auster account remove` counted it, and its five files are gone. **`POST /pair`'s `from` and `to`** (HD18), for each way: a household device's cookie and a person's code, `household` and `person`; a person's device and another person's code, `person` and `person`; a person's device and the household's code, `person` and `household`; a moved device, its record still the household's and its `moved` file naming A, with B's code, `person` and `person`; a code with no record behind the cookie and a `was`, `gone`. The `self` clauses are `mac-app.md`'s (T240), written when that app is built | a moved device's `from` read from its record; `from` taken from `was`; the device not looked for again before the rename; the paths open before the number; the file left behind; a move with no `pin`; a move to an account that is gone; the record written a second time; a move acted on past its `end`; a `confirmed` file for another account honoured; a moved device falling back to the household account |
 | T195 Whose device, and the number, at the Mac | `auster pair NAME` asks after the code's window closed. The right number confirms; so does `4 7 1 9` for `4719`, and `0471` for `0471`. `471` and `47190` do not. Return alone, and the end of input on `AU_TTY`, record declined, and Terminal says the device is paired without the conversations. Three wrong ones end with the words on revoking, the device still waiting, and exit 0. With no `pins` file five seconds after the pairing, no number is asked and the words on `auster device confirm` are said. With two devices waiting, the other one's number is refused. A code used by a waiting device of that account asks for its number. `auster device confirm` does the same later, for a declined device too. `auster pair NAME` for a name with no account asks its yes before any code is shown; on yes it makes the account and its folders, and tells who can read; a no, and the end of input on `AU_TTY`, make no account, show no code and pair nothing; Return alone is asked again (HD17). A name that is no label (`../x`) is refused with exit 2 and no question. **With history set aside under that name** (`history/restored/<id>/name`, T204's fixture): after HD17's yes the offer is made, with the name and the date; yes gives the folder to the new account whole, and `restored` no longer has it; a no, Return alone asked again, and the end of input leave it where it was and give the account an empty folder; a name that differs only in case is offered, another name is not (HD19). With `history/off`, `auster pair NAME` pairs, says that no number is asked, and asks none. **`auster pair` with no name** shows the code at once and asks nothing before a device has paired (the test waits one second with no device, and nothing has been read from `AU_TTY`); then it asks whose device it is, with its sentence on leaving it shared. Return alone, and the end of input, leave the device on the household account with no `moves` file and no number asked. A person's number, or a new name after its yes, which makes the account and tells who can read, writes `door/moves/<device id>`, with its `end`, for the device this session paired and no other; a no to that yes, and the end of input at it, make no account, write no `moves` file and leave the device on the household account; a reply of digits is the list's number even when an account's label is those digits. The words on waiting for the number are said; once the test client has asked its state the number is asked, and the right one confirms. With the state never asked, the words on opening Auster on the device come after the wait (shortened by a test's variable, as `AU_PAIR_SECS` is), and the request stands until its `end`. Every question comes through `au_ask` or `au_yes`: the test answers each on `AU_TTY`, and a search of `common/auster` finds no `read` from the terminal in this plan's commands outside those two. A code from `auster pair NAME` is never confirmed without its number, whatever the session. The number is in no log, `status` or `report` | any number taken; a number matched in part; the number compared as a number; another waiting device's number taken; the number logged; the question asked before a device paired; Return alone taken as the first person; the move written for another device; any session's device confirmed unasked; the number asked while history is off; the account made without its yes; Return alone taken as the yes; a no that still makes the account; a no to `auster pair NAME` that still shows a code; a no at the question that still writes the move; set-aside history given without its yes; offered under another name; a no that still gives it |
-| T196 What `auster status` says | For a person's account with a confirmed device, a waiting one, a declined one and one waiting to be moved: each is said so, with the day a device last carried anything, from `seen/`. With `history/off`: that it is switched off. With an `unfit` line for a device: the sentence for its code, and none for a code not on the list. With `history/restored/` holding two folders, one with a `name` and one without: the sentence, the one name, and the count of two. With a `name` that is no label Auster prints: counted and not named. A household-only Mac says nothing of numbers. No number, id or name of a conversation is in what it prints | a waiting device said confirmed; the restored sentence left out; a `name` printed unchecked; the number printed |
+| T196 What `auster status` says | For a person's account with a confirmed device, a waiting one, a declined one and one waiting to be moved: each is said so, with the day a device last carried anything, from `seen/`. With `history/off`: that it is switched off. With an `unfit` line for a device: the sentence for its code, and none for a code not on the list. With `history/restored/` holding two folders, one with a `name` and one without: the sentence, the one name, and the count of two. With a `name` that is no label Auster prints, or one an account already has: counted and not named. A household-only Mac says nothing of numbers. No number, id or name of a conversation is in what it prints | a waiting device said confirmed; the restored sentence left out; a `name` printed unchecked; the number printed |
 | T197 Deleted, kept and back | A delete moves the file to `k/` and leaves a mark that holds kind, sha256, number and the time of the deletion, and no id. The change list gives `deleted` with a `name` and no `id`. A GET, a later PUT and a second DELETE of that id get 410 with the mark's number; a DELETE of an id never seen gets 404. A conversation and a group of the same id are deleted, kept and marked apart. `auster history restore NAME` asks its yes, and then the document is listed again with a higher number and its mark is gone. A kept document past its days is removed and its mark stays. A document last written 40 days ago and deleted now is still kept, and comes back with `restore`. A group is deleted, kept and brought back the same way | the file left in `c/`; no mark; the mark holding the id; a kept document served; never removed; the age taken from the last write |
 | T198 With its account | `auster account add` makes the account's folders and its `name`, a record whose `label` is the account's; `auster account remove` deletes that account's folder and no other, and its question tells it, that nothing can be brought back, and what its devices still hold; nothing of it is in `history/restored/`; `auster device revoke` says the same of the one device; the household's is refused. A device moved to the account is counted and forgotten with it. A PUT for an account whose folder is gone gets 500 `failed` and makes no folder. A folder the program does not know inside an account's (`s/`) changes no answer and goes with the account | the folder left; every account's deleted; the program making the folder; no `name` written |
 | T199 Names, sizes and identity | An id with a slash, dots, a percent escape or 65 characters is refused; a file's name is the id's sha256. Each gets its own refusal: no `Content-Type`; a body that is not JSON; a conversation row with another id; a message with another `convId`; a body over the limit; a group over 64 KiB; an account over each of its limits, groups counted with conversations; the disk under its floor; `since`, a base or a database's version that is not digits (`invalid_request`); a page not on the list (`not_this_page`); a base of 3 for a document that is not there (404); an `unfit` body over 4,096 bytes; an `unfit` body with a second key. The documents are the shared fixture's (section 5), and a document missing `conv` or `messages` is refused. A document taken has, in its second line, the page and the version its headers gave. A waiting device's PUT is refused before its body is read: the test sends the headers and holds the body back (above). A delete is taken with the account at its limits and the disk under its floor; at the marks' limit the oldest mark with no kept document is dropped. The test flag is in no launchd file | the id as the file's name; no limit; identity not checked; the body read before the state; a delete refused for a limit; the page's header not checked |
@@ -1413,26 +1423,29 @@ One piece of work after v0.2.0: after the App Store's app and the ease check wit
      rebuild: T192, T193, T206, and T199's clauses on names, identity and the body held back.
    - **3b. Deleted and kept.** `k/`, the marks, the sweep, `back` and `auster history restore`; the account's folders,
      its `name`, and `auster account add` and `remove`: T197, T198.
-   - **3c. Limits and the root.** The limits and their flag, `unfit`, and the data root's checks: the rest of T199,
-     and T202's clauses on the store.
+   - **3c. Limits and the root.** The limits and their flag, `unfit`, `auster history off` and `on` (section 7, item 5),
+     and the data root's checks: the rest of T199, and T202's clauses on the store.
    Clauses that join later: T206's on the script's line and `/sw.js`, and T199's on the page's header, at step 6;
-   T202's on `door/moves` and `door/pins`, and T206's revoke races, at step 4; T202's on Time Machine at step 7.
+   T202's on `door/moves` and `door/pins`, T206's revoke races, and T198's on a moved device, at step 4; T202's on Time
+   Machine at step 7.
    Until steps 4 and 7 the tests make `door/`'s folders, `history/` and `history/id` themselves
    (`tests/history-helpers.sh`).
 4. Whose device, the move and the number: T194, T195 but for its clause on the offer, and the pairing page's part of
    HD18 with T176. This is the first step that makes a folder in `door/`, so T204's
    clause on a v0.2.0 `door/` kept byte for byte is written here, before anything else of the step.
 5. `phone/test`'s two new test ways and its mutant runner; the stub engine serving the page's real folder and the rest
-   of the engine's stream. **And HM5's open comparison, as part of this step:** a real model's rows, made through the
+   of the engine's stream, and a switch that has its `/health` answer 503, for the row "While open". **And HM5's open comparison, as part of this step:** a real model's rows, made through the
    front door, held against the stub's and against the shared fixture (section 5); a difference changes the stub and
    the fixture before step 6 reads either.
 6. The script, the page's serving and the list: T200, T203, T205, T207, and `phone/test`'s table. Before it: a photo
    and a PDF under the page's policy with `connect-src 'self'` joined (section 5), by a tool; HM4's times on
    the owner's iPhone, in the devices' session, since they decide whether whole documents stay (section 12); and, in the
    same session, a device put down at once (section 5, "Sending on leaving"). After it, HM6 by hand once more, against
-   the built door. T205's clause on the registry's `page` lines joins at step 7.
+   the built door. At step 7 join T205's clause on the registry's `page` lines, T200's on `auster status`'s sentence,
+   and the restored half of `phone/test`'s row "The Mac went back".
 7. The update's and the install's part, what is set aside and offered back (HD19), `auster status`, and the registry's
-   `page` kind: T196, T201, T204, T195's clause on the offer, and T202's on Time Machine.
+   `page` kind: T196, T201, T204, T195's clause on the offer, T202's on Time Machine, T200's on `auster status`, and
+   the restored half of "The Mac went back".
 8. The ease check, with the App Store's app (criterion 6).
 9. The guide and the other documents.
 
@@ -1444,7 +1457,8 @@ The store alone changes nothing a household sees, so it can go to `main` first.
    2026-12-11; HM3 passed). What is still open is listed in section 3 ("Still open"); each is taken before the step of
    section 9 that waits for it, and its answer folded.
 2. This plan checked whole once more (`check it`: done, 2026-12-11), its fixes folded (fourth pass) and that fold checked
-   by one fitted re-check (done, 2026-12-11; fifth pass), before anything is built. HD17 answered (done, 2026-12-11: the yes is kept), and its answer folded into section 5b, T195 and
+   by one fitted re-check (done, 2026-12-11; fifth pass), before anything is built. Checked again against `main` after
+   v0.2.0 (sixth pass, 2026-12-20), folded, and the fold re-checked (done, 2026-12-20), its corrections folded. HD17 answered (done, 2026-12-11: the yes is kept), and its answer folded into section 5b, T195 and
    criterion 6.
 3. Section 8's tests pass, each mutant seen red, and the whole suite, `phone/test` and `phone/test --ipad` are green.
 4. The page of every engine build a recipe pins has its line in `door/history-pages`, printed by `phone/test` passing against
@@ -1500,7 +1514,9 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 - **A device confirmed by mistake:** `auster device revoke`. It keeps what it already pulled (section 6).
 - **An account removed while the release before is running** leaves its folder, which that release does not know. The
   next update sets it aside in `history/restored/` (section 5), and HD19's offer would then name it if an account of
-  that name is made again. The offer's yes is what stands between; `auster status` names the folder meanwhile.
+  that name is made again. The offer's yes is what stands between; `auster status` names the folder meanwhile. So does
+  an `auster account remove` stopped between unlinking the record and deleting the folder, under this release, though
+  its question said nothing could be brought back: the yes still decides.
 - **Conversations deleted by mistake, or by a fault:** `auster history restore NAME`, for 30 days.
 
 ## 11. The owner's decisions
@@ -1967,6 +1983,29 @@ compared as text).
   while an older release ran after a rollback is set aside and would be offered too (section 10, rollback).
 - `auster account remove` puts nothing in `history/restored/`: a removal is meant (section 6).
 
+### Seventh pass (2026-12-20): the fitted re-check of the sixth fold
+
+One agent read the fold (`52572ac..b1c1dd3`) against the code and against the plan itself. Every new code claim it
+opened was true. Its verdict, build-ready-with-fixes, with one blocker; all of it folded here, by Opus 5.5:
+- **The Mac's `from` had no test** (blocker, checked inline: no row of section 8 named it). A household device moved to
+  Sam at the Mac keeps a record that says household; a door that read `from` from the record would let it keep, and
+  Sam's conversations would go to Alex with every test green. T194 now holds `POST /pair`'s `from` and `to` for each
+  way, the moved device among them, with the mutants "a moved device's `from` read from its record" and "`from` taken
+  from `was`"; T176's file holds that the page keeps only on `household` to `person`.
+- **Steps that ran a clause before what it tests:** T200's on `auster status`, and the restored half of "The Mac went
+  back", join at step 7; T198's on a moved device at step 4; `auster history off` and `on` are named in step 3c.
+- **A clause with no mutant:** the write's second look for its device gains "the device not looked for again before
+  the rename". The paths answering while the engine is away gain a clause in T192, and the stub a switch for `/health`.
+- **Words:** `auster status` no longer says `auster account add` offers back a name an account already has (counted,
+  not named, as T196 holds); after a no, Terminal names `history/restored/<old id>`, not the folder that holds
+  everyone's; the offer with no file in `c/` leaves the date out; `name` is written again on the yes.
+- **Smaller:** the one "never" the rewording dropped from a cross-account rule is back (section 5, "Notes of another
+  account"); `TestWays.swift`'s cites; section 5b names `au_cmd_pair`'s other refusals, so the yes lands after them;
+  `au_newer_records` gains `history/page`, `seen/`, the marks and `history/restored/*/name`; criterion 2 and the
+  rollback (an interrupted `auster account remove`) say so.
+- **Left as it is:** HD18's text says the conversations "will then be kept on the Mac"; they are, once the device is
+  confirmed, which follows at the Mac. It warns a moment early, never late.
+
 ## Review log
 
 | Date | Pass | Lenses | Method | Model | Verified against | Verdict |
@@ -1976,8 +2015,8 @@ compared as text).
 | 2026-12-11 | 3, a fold only: HD15 and HD16 decided, HM6's answer | None: no lens; the fold's own two-sided grep and `tests/run.sh 148` | One agent | Fable | `4254a02` (no key path of code moved since `cfeeade`) | Not checked. One fresh check of the whole plan comes next, before the build |
 | 2026-12-11 | 4, the whole plan, then its fold | Design and facts; safety, privacy and ease; a simulated build with the test plan's audit | Three agents, read-only, the builder's running `tests/run.sh`, `go test` and `tests/run.sh --mutants 176`; three of the five blockers checked inline against `common/driver.sh` and the plan; then the fold, by one agent, with a two-sided grep and `tests/run.sh 148` | Fable (two lenses), Opus (the build); the fold by Fable | `70f993b` (no key path of code moved since `cfeeade`) | Each lens: build-ready-with-fixes, five blockers between them. Folded the same day. **Triple-checked 2026-12-11 — build-ready-with-fixes, one fitted re-check of this fold to come.** HD17 is open |
 | 2026-12-11 | 5, the fitted re-check of the fourth fold, then its own fold | One: every accepted finding landed, new contradictions, the declines, the `blocked` claim, the fixture's licence, HD17 both ways | One agent, read-only for the check, against `common/driver.sh`, `common/auster`, `door/records.go`, `door/routes.go` and `tests/`; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable | `0610e80` (no key path of code moved since `cfeeade`) | build-ready-with-fixes, one blocker; corrections folded. **Triple-checked 2026-12-11 — build-ready-with-fixes (pass 5), corrections folded; HD17 then open (decided since: the yes is kept)** |
-
-| 2026-12-20 | 6, full | Design against code; safety, privacy and ease; llama.cpp platform facts; a builder's simulation of steps 3 and 4 | Three agents, read-only; the builder in a worktree, with its tests and mutants run; then the fold, by one agent, each claim opened at `52572ac`, with a two-sided grep and `tests/run.sh 148` | Fable 5.2 (three lenses), Opus 5.5 (the builder); the fold by Fable 5.2 | `9098240`; folded at `52572ac` | Verdict pending its re-check |
+| 2026-12-20 | 6, full | Design against code; safety, privacy and ease; llama.cpp platform facts; a builder's simulation of steps 3 and 4 | Three agents, read-only; the builder in a worktree, with its tests and mutants run; then the fold, by one agent, each claim opened at `52572ac`, with a two-sided grep and `tests/run.sh 148` | Fable 5.2 (three lenses), Opus 5.5 (the builder); the fold by Fable 5.2 | `9098240`; folded at `52572ac` | The lenses': build-ready-with-fixes; the builder's one blocker taken as a should-fix (section 5 named the shape in prose). Folded the same day |
+| 2026-12-20 | 7, the fitted re-check of the sixth fold, then its own fold | One: every new code claim opened, the fold against itself across sections 5 to 13, the words, safety, "never", the gate, "Does it ship?" | One agent, read-only; the blocker checked inline; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable 5.2; its corrections folded by Opus 5.5 | `b1c1dd3` | build-ready-with-fixes, one blocker; corrections folded. **Triple-checked 2026-12-20 — build-ready-with-fixes (pass 7), corrections folded** |
 
 Key paths: `door/` (`routes.go`, `records.go`, `engine.go`, `main.go`, `pair.js` and its clearing, `reuse.go`, `follow.go`, `door_test.go`), `common/auster`
 (`au_cmd_pair`, `au_qr_leave`, `au_cmd_account_remove`, `au_cmd_device_revoke`, `au_device_forget`, `au_root_check`,
