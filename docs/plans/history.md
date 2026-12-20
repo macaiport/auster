@@ -990,6 +990,10 @@ conversation on the device, as the page's own code can.
 10. **`docs/api.md`;** `docs/conventions.md`, section 2; `docs/plans/backup.md`; and the guide: its Phones and iPads page (what
     carries over, that household devices do not, what the admin can read, the number, what a lost device holds, what a
     restored Mac brings back) and its page on removing. Each sentence here that the guide is to carry gets its row in `docs/plans/site.md`, section 9, at the build.
+    The privacy page (`site/pages/privacy.html`) keeps its promise: the household's Mac is the household's own device, so
+    conversations kept there have not left it (owner, 2026-12-20, on the sixth pass: "The server is the device"). Only its
+    wording follows history: a new phone no longer "starts with no conversations" once it is confirmed, and "kept on that
+    person's devices" names the Mac too. Changed in the same release, with its `data-obligation` rows.
 
 **In the app, nothing changes in the build households get.** The number is the pairing page's and the script's, and so are
 the shared line and its message.
