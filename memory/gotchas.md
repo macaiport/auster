@@ -309,6 +309,24 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 
 ## Deployment
 
+### An app installed over an earlier build keeps that build's data (2026-12-20)
+- **Symptom:** filming for App Review, the iPhone said "A different Mac" at the first code, though the app had just been put
+  on it by `phone/install` and was described as new. It still held a pairing from a test with the second Mac.
+- **Root cause:** installing a build of the same bundle identifier over one already on the device (`devicectl device install
+  app`, as Xcode does) replaces the app and keeps its container: the kept Mac and its names in `UserDefaults` survived.
+- **Prevention:** where a check or a film needs the app's first run, the app is deleted on the device first, and the step
+  says "installed again, from nothing", not "installed". A fresh install is the only state a reviewer or a household sees.
+
+### App Store Connect's forms, driven from a script (2026-12-20)
+- **Symptom:** none lost; found entering the store record. Most fields take a value set by script, but the App Privacy
+  dialog's URL field kept its Save disabled under every scripted input, and a dropdown item clicked by its menu role did nothing.
+- **Root cause:** the page's React state listens for different events per control. The privacy dialog's field enables Save
+  only after a real click in it; the price menu's items are `button[type=submit]` elements carrying the text.
+- **Prevention:** set text with the native value setter, then `input`, `change` and `focusout`, and read the field back after a
+  reload. Ask the owner to click where a dialog will not take a scripted value. Files go into an `input[type=file]` as a
+  `DataTransfer`; anything over a few MB goes in through AppleScript's `execute javascript` in 4 MB base64 pieces, kept on
+  `window` between calls. The App Information page's Save is enabled on load, so an enabled Save there proves no change.
+
 ### Wrangler's first upload chooses the production branch from the folder's git branch (2026-11-29)
 - **Symptom:** none here; found by reading Wrangler 4.169.0's code before the first upload.
 - **Root cause:** when `wrangler pages deploy` names a project that does not exist, it creates it and suggests
