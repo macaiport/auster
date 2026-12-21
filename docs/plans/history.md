@@ -26,16 +26,16 @@
 > (`door/`'s five new folders, made by `au_door_prepare` on a list of their own, `AU_DOOR_MORE`, at every install and
 > every update that prepares `door/`, reused or new, with `AU_DOOR_DIRS` as v0.2.0 has it; `au_root_check` and
 > `au_newer_records` take them; T204's clause on a v0.2.0 `door/` kept byte for byte, and T202's on `door/`) in
-> `6acaa43`; 4b (the number and the move in the program: `pin` in the waiting state and in `POST /pair`'s answer,
+> `7a9099e`; 4b (the number and the move in the program: `pin` in the waiting state and in `POST /pair`'s answer,
 > `h.pin` and `h.move`, each looking for its device again after it writes; `accountOf`, by which `lookup` and pairing
 > take a moved device's account and never fall back; `from` and `to` in the `other-account` answer; `forget` and bash's
 > `au_device_forget` removing the five files and both `seen` files; bash's `au_device_account` for `au_devices` and
-> `auster account remove`; T194, T206's two races, T198's moved device) in `4a68fbc`; 4c (the pairing page: its three
+> `auster account remove`; T194, T206's two races, T198's moved device) in `071bc73`; 4c (the pairing page: its three
 > texts by `from` and `to`, nothing cleared from the household account to a person's, `AusterHistory` deleted last, a
 > clearing that does not finish stopped with its words and a button, the number shown for two seconds; T176) in
-> `817d11a`; 4d (`auster pair`: HD17's yes after everything that refuses, the number for a person's device, whose
+> `4035a22`; 4d (`auster pair`: HD17's yes after everything that refuses, the number for a person's device, whose
 > device it is when no account is named, the move and the wait for it; `auster device confirm`; T195 but for its clause
-> on the offer, and T82's and T178's clauses for HD17) in the commit that carries this line. Steps 5 to 9 are not,
+> on the offer, and T82's and T178's clauses for HD17) in `6811962`. Steps 5 to 9 are not,
 > nor the clauses section 9 joins later (T199's page, T202's Time Machine, T206's script line and `/sw.js`, T195's
 > offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and

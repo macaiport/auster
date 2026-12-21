@@ -347,7 +347,10 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    and HD19 decided that day (a shared device's conversations kept when it becomes a person's; a restored Mac's history
    offered back), the plan checked again (pass 6, its fold re-checked as pass 7: build-ready with fixes), and step 3 of its
    section 9, the store on the Mac, built and tested (3a to 3c). The build found that deleted documents still kept had to
-   count among an account's 20,000, or a device could fill the Mac with them; the plan says so now. Steps 4 to 9 are next.
+   count among an account's 20,000, or a device could fill the Mac with them; the plan says so now. Step 4 followed the
+   same day: the number a person's device shows, typed at the Mac before it carries their conversations (`auster device
+   confirm` for later), whose device it is when `auster pair` names no one, and the pairing page's three texts (HD18),
+   with a v0.2.0 front door's data kept byte for byte through the update. Steps 5 to 9 are next.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
