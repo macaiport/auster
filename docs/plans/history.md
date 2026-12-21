@@ -51,8 +51,9 @@
 > (`stub_page`); `t_two`; `t_rows`, the page's rows held to the shared fixture field by field (`phone/rows.js`), and
 > `--rows MODEL [DIR]`, the same with a real model on the CPU; mutants `rows-a` to `rows-e` and `two-a`) with HM5's
 > comparison (the shared fixture gained the system prompt's row and the front door's `timings`; `docs/history.md`,
-> HM5) in the commit that adds `phone/rows.js`. Steps 6 to 9 are not, nor the clauses section 9 joins later (T199's
-> page, T202's Time Machine, T206's script line and `/sw.js`, T195's offer).
+> HM5) in `70867de`. On `70867de`, the whole suite (273 files, 0 failed), `phone/test` and `phone/test --ipad` (387 ok
+> each, 0 failed) and `phone/test --mutants` (106, all red) passed. Steps 6 to 9 are not, nor the clauses section 9
+> joins later (T199's page, T202's Time Machine, T206's script line and `/sw.js`, T195's offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
 > clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step
