@@ -39,8 +39,12 @@
 > `DIR/pagedir`, a folder of the page's files served as the engine serves them, byte for byte with their ETag, 304 and
 > 415 and the two Cache-Control forms; `DIR/full` and `DIR/reasoning`, the stream as b12359 writes it, with `id`, `model`,
 > `reasoning_content`, and `timings` on the last chunk or, asked `timings_per_token`, on every one; `DIR/away`, `/health`
-> answering 503; T290, mutants T290a to T290i) in the commit that adds T290. The rest of step 5 and steps 6 to 9 are not,
-> nor the clauses section 9 joins later (T199's page, T202's Time Machine, T206's script line and `/sw.js`, T195's
+> answering 503; T290, mutants T290a to T290i) in `c6d0cb6`; 5b (`phone/test` builds its own front door at every run, from
+> a copy of `door/`, `tools/`, `common/`, `tests/` and `assets/`, and runs that copy's door, commands and helpers;
+> `--mutants` takes a mutant whose file is named from `phone/` as `../door/...` or the like, applies it in a copy of
+> that, and builds its door again; `pair_start` gives `auster pair` `AU_TTY=/dev/null`; the mutant `newcode-c`, of
+> `door/pair.js`, seen red by `t_newcode`) in the commit that adds `newcode-c`. The rest of step 5 and steps 6 to 9 are
+> not, nor the clauses section 9 joins later (T199's page, T202's Time Machine, T206's script line and `/sw.js`, T195's
 > offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
@@ -78,8 +82,8 @@
 > `auster status` says nothing yet of a device waiting for its number or its move (step 7).
 > `phone/test`'s `pair_start` runs `auster pair` with no `AU_TTY`: from a tool, with no terminal to open, each question
 > goes unanswered (a person's device recorded declined, a household device left shared), and the run passed, 371 ok and
-> 0 failed, on 4d; from Terminal, its questions would be asked on that terminal. Giving it `AU_TTY=/dev/null` is a
-> change to `phone/`, not made here.
+> 0 failed, on 4d; from Terminal, its questions would be asked on that terminal. At 5b it is given `AU_TTY=/dev/null`,
+> which answers each with the end of input, the same outcome; 371 ok and 0 failed again.
 > **Where the plan says nothing, at 4c:** the button that tries a clearing again reads "Try again"; a list of the
 > databases that cannot be had (`indexedDB.databases()` refused, or missing) counts as a clearing that did not finish,
 > since what was kept could not be known gone; a `pin` that is not four digits is not shown; `from` `gone` with `to`
@@ -118,7 +122,8 @@
 > `tests/t197-history-deleted.sh`, `tests/t198-history-accounts.sh`, `tests/t199-history-names.sh`,
 > `tests/t202-history-root.sh`, `tests/t202-history-log.sh`, `tests/t203-history-off.sh`,
 > `tests/t204-history-update.sh`, `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md`
-> (section 2), `tests/stub-engine.pl` (`page_of`, `real_page`, `full_chunk`, `/health`), `tests/t290-stub-page.sh`.
+> (section 2), `tests/stub-engine.pl` (`page_of`, `real_page`, `full_chunk`, `/health`), `tests/t290-stub-page.sh`,
+> `phone/test` (`door_copy`, `door_build`, `pair_start`, `--mutants`), `phone/mutants/newcode-c`.
 
 ## 1. Why, and what decides
 

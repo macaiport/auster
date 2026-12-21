@@ -8,13 +8,14 @@
 #   phone/test --look DIR         a picture of each screen in DIR: light, dark, and at the largest text
 #   phone/test --page MODEL       the app paired with the engine's own page and a real model, on the CPU, until it is told to end
 #   phone/test --pictures DIR [MODEL]   phone/store's: the pictures of the store's page, on a simulator of the store's size
-#   phone/test --mutants [NAME]   each mutant (phone/mutants/<test>-<letter>) applied to a copy of the app's source; its
-#                                 test must turn red
+#   phone/test --mutants [NAME]   each mutant (phone/mutants/<test>-<letter>) applied to a copy of the app's source, or of
+#                                 the Mac's side when its file is named `../door/...` or the like; its test must turn red
 #
-# The Mac's side is real: the committed front door (tests/door-helpers.sh, no launchd) and `auster pair`, in front of the
-# suite's stub engine. Everything is on 127.0.0.1: the test Mac's name is in no DNS, and a proxy (net.pl) leads there. The
-# simulated iPhone and iPad are its own, `Auster test iPhone` and `Auster test iPad`, made when missing, and for the store's
-# pictures `Auster store iPhone`, `Auster store iPhone, large` and `Auster store iPad`, deleted afterwards; no other is touched.
+# The Mac's side is real: a front door each run builds for itself from door/ (door_copy; tests/door-helpers.sh, no
+# launchd) and `auster pair`, in front of the suite's stub engine. Everything is on 127.0.0.1: the test Mac's name is in
+# no DNS, and a proxy (net.pl) leads there. The simulated iPhone and iPad are its own, `Auster test iPhone` and `Auster
+# test iPad`, made when missing, and for the store's pictures `Auster store iPhone`, `Auster store iPhone, large` and
+# `Auster store iPad`, deleted afterwards; no other is touched.
 set -u
 PHONE=$(cd "$(dirname "$0")" && pwd -P)
 export ROOT=${AUSTER_ROOT:-${PHONE%/*}}; export TESTS="$ROOT/tests"   # AUSTER_ROOT: a mutant's copy of phone/ has no repo around it
@@ -51,6 +52,16 @@ for r in json.load(sys.stdin)["runtimes"]:
   ! xcrun simctl list devices booted | grep -qF "$UDID" || MINE=
   xcrun simctl bootstatus "$UDID" -b > /dev/null
 }
+
+# Every run builds its own front door (docs/plans/history.md, section 8): door/, tools/, common/, tests/ and assets/ copied
+# to DEST, and the copy's tools/build-frontdoor run, so that the tests run that copy's front door, commands and helpers,
+# and a mutant of the Mac's side is run as it is. Step 6 of that plan's section 9 writes the copy's door/history-pages line,
+# for the page under test and the copy's own script, between the copy and the build.
+door_copy() { # DEST
+  mkdir -p "$1" && for p in door tools common tests assets; do cp -R "$ROOT/$p" "$1/" || return 1; done
+  door_build "$1"
+}
+door_build() { "$1/tools/build-frontdoor" > "$1/door-build.log" 2>&1 || { tail -n 3 "$1/door-build.log" >&2; return 1; }; }
 
 build() { # SOURCE CONFIGURATION OUT
   xcodebuild -project "$1/Auster.xcodeproj" -target Auster -configuration "$2" -sdk iphonesimulator -arch arm64 \
@@ -111,9 +122,11 @@ mac_records() { # door/start and door/ports as the door job writes them, the old
 }
 mac_again() { door_up --https "127.0.0.1:$HP" --trust "127.0.0.1:$TP"; }   # at the ports it had
 
-pair_start() { # [PERSON]: `auster pair`, its codes as text in $DW/screen; with no device it gives up after 2 minutes, not 30
+pair_start() { # [PERSON]: `auster pair`, its codes as text in $DW/screen; with no device it gives up after 2 minutes, not 30.
+  # Its questions (whose device it is, the number) are given the end of input, as no one answers them here; without AU_TTY
+  # they would be asked on the terminal phone/test runs in.
   : > "$DW/screen"
-  HOME="$DH" AU_PAIR_SECS=120 SSH_TTY=test AU_SCREEN="$DW/screen" /bin/bash "$ROOT/common/auster" pair "$@" > "$DW/pair.out" 2>&1 &
+  HOME="$DH" AU_PAIR_SECS=120 SSH_TTY=test AU_SCREEN="$DW/screen" AU_TTY=/dev/null /bin/bash "$ROOT/common/auster" pair "$@" > "$DW/pair.out" 2>&1 &
   PAIR=$!
 }
 link() { # http|https -> the last such link on the Mac's screen, within 15 s
@@ -1005,18 +1018,30 @@ MINE=
 trap '[ -z "$MINE" ] || xcrun simctl shutdown "$UDID"; [ -z "${STORE:-}" ] || xcrun simctl delete "$UDID"; rm -rf "$B"' EXIT
 mkdir "$B/release"
 sim || exit 1
+door_copy "$B/repo" || { echo "this run's own front door did not build" >&2; exit 1; }
+export AUSTER_ROOT="$B/repo"
 
 if [ "${1:-}" = --mutants ]; then
+  # A mutant names its file from phone/: `../door/pair.js` is the Mac's side, applied to a copy of this run's own whose
+  # front door is built again, as tests/run.sh does for door/ (docs/plans/history.md, section 8)
   shift; bad=0 n=0
   for m in "$PHONE"/mutants/*; do
     t=${m##*/}; t=${t%-*}
     [ $# -eq 0 ] || case " $* " in *" $t "* | *" ${m##*/} "*) ;; *) continue ;; esac
     n=$((n + 1))
-    rm -rf "$B/src"; cp -R "$PHONE" "$B/src"; mkdir -p "$B/m"
-    f="$B/src/$(sed -n '1s/^# file: //p' "$m")"
+    rm -rf "$B/src" "$B/mrepo"; cp -R "$PHONE" "$B/src"; mkdir -p "$B/m"
+    file=$(sed -n '1s/^# file: //p' "$m")
+    case "$file" in
+    ../*) cp -R "$B/repo" "$B/mrepo"; f="$B/mrepo/${file#../}" was="$ROOT/${file#../}" ;;
+    *) f="$B/src/$file" was="$PHONE/$file" ;;
+    esac
     sed -E -i '' -f "$m" "$f"
-    cmp -s "$f" "$PHONE/${f#"$B/src/"}" && { echo "NOT APPLIED  ${m##*/}"; bad=$((bad + 1)); continue; }
-    export AUSTER_ROOT=$ROOT MUTANT=1
+    cmp -s "$f" "$was" && { echo "NOT APPLIED  ${m##*/}"; bad=$((bad + 1)); continue; }
+    export AUSTER_ROOT="$B/repo" MUTANT=1
+    case "$file" in ../*)
+      door_build "$B/mrepo" 2> /dev/null || { echo "DOES NOT BUILD  ${m##*/}"; bad=$((bad + 1)); continue; }
+      AUSTER_ROOT="$B/mrepo" ;;
+    esac
     SRC="$B/src" APP="$B/m/out/Test-iphonesimulator/Auster.app"
     build "$B/src" Test "$B/m" || { echo "DOES NOT BUILD  ${m##*/}"; bad=$((bad + 1)); continue; }
     if /bin/bash "$PHONE/test" --one "$t" > "$B/mutant.out" 2>&1; then echo "SURVIVED  ${m##*/}: $(sed -n 2p "$m")"; bad=$((bad + 1))

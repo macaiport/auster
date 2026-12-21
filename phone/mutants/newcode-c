@@ -1,0 +1,3 @@
+# file: ../door/pair.js
+# the page's settings left when the device is someone else's
+s/^      localStorage\.clear\(\);$//
