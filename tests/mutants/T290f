@@ -1,0 +1,3 @@
+# file: tests/stub-engine.pl
+# no id in the chunks
+s/created => $t, id => $id, model/created => $t, model/

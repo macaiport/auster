@@ -25,6 +25,17 @@
 # DIR/error, the answer ends after its first chunk with a `data: {"error":...}` line; DIR/refuse (400 or 404), a chat
 # gets that status; DIR/garble, a whole answer of 200 that is not JSON. Each error body carries id_slot, its keys out of
 # order. Without DIR/reuse it answers as before.
+# The engine's own chat page and the rest of its stream (docs/plans/history.md, section 7, "The suite's stub engine";
+# HM5's method, scripts/history/stub-page.pl): DIR/pagedir (when present, a folder's path) holds the page's files gzipped
+# as the engine keeps them, each at its path and `/` as index.html (phone/page.pl makes it). A GET or HEAD for a path that
+# names one is answered as the engine answers it: its bytes as they are with Content-Encoding: gzip, an ETag that is the
+# sha256 of those bytes, 304 to an If-None-Match that names it, 415 without gzip in Accept-Encoding, and Cache-Control
+# no-cache for index.html, sw.js, manifest.webmanifest, _app/version.json and build.json, a year and immutable for the
+# rest; a path it does not name gets the stand-in. DIR/full: a streamed answer's chunks as b12359 writes them, each with
+# id, object, created, model and system_fingerprint, a first with the role, a last with finish_reason, usage and timings,
+# and timings on every chunk when the request asks timings_per_token; DIR/reasoning, with it, that many chunks of
+# reasoning_content before the answer's. DIR/away (when present): /health answers 503, as the engine's does while it
+# loads its model.
 #
 # Routes: GET /health; GET /props, with a model_path; GET /v1/models, naming the model by the build; POST
 # /v1/chat/completions, streamed or not; POST /v1/streams/lookup, an entry for each running answer whose id equals
@@ -36,6 +47,7 @@ use warnings;
 use IO::Socket::INET;
 use IO::Select;
 use IO::Compress::Gzip qw(gzip);
+use Digest::SHA ();
 use JSON::PP;
 use Time::HiRes qw(sleep);
 use POSIX ();
@@ -105,7 +117,8 @@ sub send_all {
 
 sub answer {
   my ($c, $status, $type, $body, @extra) = @_;
-  my %text = (200 => 'OK', 204 => 'No Content', 401 => 'Unauthorized', 404 => 'Not Found');
+  my %text = (200 => 'OK', 204 => 'No Content', 304 => 'Not Modified', 401 => 'Unauthorized', 404 => 'Not Found',
+    415 => 'Unsupported Media Type', 503 => 'Service Unavailable');
   my $h = "HTTP/1.1 $status " . ($text{$status} // 'Status') . "\r\nConnection: close\r\n";
   $h .= "Content-Type: $type\r\n" if $type;
   $h .= "$_\r\n" for @extra;
@@ -131,6 +144,26 @@ sub reuse_chunk { # I N -> the Ith of N chunks' line, or the last's (I = N + 1)
   return 'data: ' . $J->encode(\%c) . "\n\n";
 }
 
+# full_chunk: REQ -> a sub that gives a chunk's line as b12359 writes it (DIR/full), from DELTA, FINISH (undef until the
+# last) and I, the tokens written so far: timings come on every chunk when the request asked timings_per_token, and on the
+# last always, with usage. One id and one time for the whole answer.
+sub full_chunk {
+  my $req = shift;
+  my $per = (slurp("$req/body") // '') =~ /"timings_per_token"\s*:\s*true/;
+  my $t = time;
+  my $id = 'chatcmpl-' . join '', map { ('a' .. 'z', 'A' .. 'Z', 0 .. 9)[int rand 62] } 1 .. 32;
+  return sub {
+    my ($delta, $finish, $i) = @_;
+    my %c = (choices => [{delta => $delta, finish_reason => $finish, index => 0}], created => $t, id => $id, model => $alias,
+      object => 'chat.completion.chunk', system_fingerprint => 'b12359-stub');
+    $c{timings} = {cache_n => 0, prompt_n => 9, prompt_ms => 12.5, prompt_per_token_ms => 1.25, prompt_per_second => 800,
+      predicted_n => $i, predicted_ms => $i * 50.5, predicted_per_token_ms => 50.5, predicted_per_second => 19.8} if $per || defined $finish;
+    $c{usage} = {completion_tokens => $i, prompt_tokens => 9, total_tokens => $i + 9, prompt_tokens_details => {cached_tokens => 0}}
+      if defined $finish;
+    return 'data: ' . $J->encode(\%c) . "\n\n";
+  };
+}
+
 # stream: an answer in server-sent events, chunk by chunk. A kept answer (id) goes on after its client leaves, as
 # the engine's does, until its chunks are spent or a DELETE removes it; any other stops when its client leaves.
 sub stream {
@@ -140,15 +173,27 @@ sub stream {
   my $run = defined $id ? "$dir/running/" . hexid($id) : undef;
   put($run, "$id\n") if $run;
   return reuse_stream($c, $req, $id, $run, $chunks, $gap) if -e "$dir/reuse";
+  my $full = -e "$dir/full" ? full_chunk($req) : undef;
+  my $think = $full ? setting('reasoning', 0) : 0;
   my $open = send_all($c, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n");
-  for my $i (1 .. $chunks) {
+  if ($full && $open && (gone($c) || !send_all($c, $full->({role => 'assistant', content => undef}, undef, 0)))) {
+    $open = 0;
+    put("$req/closed", '');
+  }
+  for my $i (1 .. $chunks + $think) {
     if ($run && !-e $run) { put("$req/evicted", ''); last; }
-    if ($open && (gone($c) || !send_all($c, "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"word$i \"}}]}\n\n"))) {
+    my $data = !$full ? "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"word$i \"}}]}\n\n"
+      : $full->($i <= $think ? {reasoning_content => "thought$i "} : {content => 'word' . ($i - $think) . ' '}, undef, $i);
+    if ($open && (gone($c) || !send_all($c, $data))) {
       $open = 0;
       put("$req/closed", '');
     }
     last if !$open && !$run;
-    sleep $gap if $i < $chunks;
+    sleep $gap if $i < $chunks + $think;
+  }
+  if ($full && $open && (gone($c) || !send_all($c, $full->({}, 'stop', $chunks + $think)))) {
+    $open = 0;
+    put("$req/closed", '');
   }
   if ($open) {
     if (gone($c) || !send_all($c, "data: [DONE]\n\n")) { put("$req/closed", ''); }
@@ -211,6 +256,35 @@ sub page_file {
   return $p =~ m{^/[^/]+\.(js|json|webmanifest|png|svg|ico)$};
 }
 
+# page_of: PATH -> the name of DIR/pagedir's file that the engine answers it with, `/` being index.html; undef for none
+sub page_of {
+  my $p = shift;
+  my $pd = slurp("$dir/pagedir");
+  return undef unless defined $pd;
+  $pd =~ s/\s+$//;
+  my $name = $p eq '/' ? 'index.html' : substr($p, 1);
+  return undef if $name eq '' || $name =~ m{(^|/)\.} || !-f "$pd/$name";
+  return $name;
+}
+
+# real_page: the page's file NAME from DIR/pagedir, as the engine serves it (above).
+sub real_page {
+  my ($c, $method, $name, $hdr) = @_;
+  if (($hdr->{'accept-encoding'} // '') !~ /gzip/) { answer($c, 415, 'text/plain', 'Error: gzip is not supported by this browser'); return; }
+  my $pd = slurp("$dir/pagedir");
+  $pd =~ s/\s+$//;
+  my $gz = slurp("$pd/$name") // '';
+  my $etag = '"' . Digest::SHA::sha256_hex($gz) . '"';
+  my %nocache = map { $_ => 1 } qw(index.html sw.js manifest.webmanifest _app/version.json build.json);
+  my @h = ('Cache-Control: ' . ($nocache{$name} ? 'no-cache' : 'public, max-age=31536000, immutable'), "ETag: $etag");
+  if (($hdr->{'if-none-match'} // '') eq $etag) { answer($c, 304, '', '', @h); return; }
+  my $type = $name =~ /\.js$/ ? 'application/javascript' : $name =~ /\.json$/ ? 'application/json'
+    : $name =~ /\.webmanifest$/ ? 'application/manifest+json' : $name =~ /\.css$/ ? 'text/css'
+    : $name =~ /\.png$/ ? 'image/png' : $name =~ /\.svg$/ ? 'image/svg+xml' : $name =~ /\.ico$/ ? 'image/x-icon'
+    : 'text/html; charset=utf-8';
+  answer($c, 200, $type, $method eq 'HEAD' ? '' : $gz, @h, 'Content-Encoding: gzip');
+}
+
 sub serve {
   my $c = shift;
   my $req = newreq();
@@ -248,6 +322,10 @@ sub serve {
   put("$req/headers", join('', map { "$_\n" } @raw));
   put("$req/body", $body);
 
+  if ($path eq '/health' && -e "$dir/away") {
+    json_answer($c, 503, {error => {code => 503, message => 'Loading model', type => 'unavailable_error'}});
+    return;
+  }
   if ($path eq '/health') { json_answer($c, 200, {status => 'ok'}); return; }
   if (($hdr{authorization} // '') ne "Bearer $key") {
     json_answer($c, 401, {error => {code => 401, message => 'Invalid API Key', type => 'authentication_error'}});
@@ -308,6 +386,8 @@ sub serve {
       sleep $gap;
     }
     put("$req/done", '');
+  } elsif (($method eq 'GET' || $method eq 'HEAD') && defined(my $name = page_of($path))) {
+    real_page($c, $method, $name, \%hdr);
   } elsif (($method eq 'GET' || $method eq 'HEAD') && page_file($path)) {
     my $type = $path =~ /\.js$/ ? 'application/javascript' : $path =~ /\.json$|\.webmanifest$/ ? 'application/json'
       : $path =~ /\.png$/ ? 'image/png' : $path =~ /\.svg$/ ? 'image/svg+xml' : $path =~ /\.ico$/ ? 'image/x-icon'

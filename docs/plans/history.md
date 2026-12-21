@@ -18,7 +18,7 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-20): partial. Steps 3 and 4 of section 9 are built.** Step 3 in three commits: 3a (the
+> **🔧 As-built (2026-12-21): partial. Steps 3 and 4 of section 9 are built, and step 5 is under way.** Step 3 in three commits: 3a (the
 > store's documents, the paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind
 > `h`) in `cd80652`; 3b (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and
 > `name`, made by `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their
@@ -35,7 +35,11 @@
 > clearing that does not finish stopped with its words and a button, the number shown for two seconds; T176) in
 > `4035a22`; 4d (`auster pair`: HD17's yes after everything that refuses, the number for a person's device, whose
 > device it is when no account is named, the move and the wait for it; `auster device confirm`; T195 but for its clause
-> on the offer, and T82's and T178's clauses for HD17) in `6811962`. Steps 5 to 9 are not,
+> on the offer, and T82's and T178's clauses for HD17) in `6811962`. **Step 5** in parts: 5a (the suite's stub engine:
+> `DIR/pagedir`, a folder of the page's files served as the engine serves them, byte for byte with their ETag, 304 and
+> 415 and the two Cache-Control forms; `DIR/full` and `DIR/reasoning`, the stream as b12359 writes it, with `id`, `model`,
+> `reasoning_content`, and `timings` on the last chunk or, asked `timings_per_token`, on every one; `DIR/away`, `/health`
+> answering 503; T290, mutants T290a to T290i) in the commit that adds T290. The rest of step 5 and steps 6 to 9 are not,
 > nor the clauses section 9 joins later (T199's page, T202's Time Machine, T206's script line and `/sw.js`, T195's
 > offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
@@ -114,7 +118,7 @@
 > `tests/t197-history-deleted.sh`, `tests/t198-history-accounts.sh`, `tests/t199-history-names.sh`,
 > `tests/t202-history-root.sh`, `tests/t202-history-log.sh`, `tests/t203-history-off.sh`,
 > `tests/t204-history-update.sh`, `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md`
-> (section 2).
+> (section 2), `tests/stub-engine.pl` (`page_of`, `real_page`, `full_chunk`, `/health`), `tests/t290-stub-page.sh`.
 
 ## 1. Why, and what decides
 
