@@ -27,7 +27,7 @@ Auster was touched: not its engine, its front door, its data root or its apps.
 | HM3: rows the script wrote show whole, the unreloaded edit is safe, and the page starts clean on a new device | **Yes**, with one rule: the page's delete of a message also deletes what a pull wrote under it unseen | B stands. The rule: a pull does not write into the conversation the page has open (its id is in `location.hash`) until the page has left it or been loaded again |
 | HM3: the page works whole with `connect-src 'self'` | **Yes** for every feature tried; MCP servers on another origin were not tried | The policy as written. What it costs is under HM3 |
 | HM3: the list shows within about two seconds of opening, the second load counted | **Yes:** two loads took 0.31 s on the Mac and 0.41 s in the simulator (the simulator's pass is provisional) | As written |
-| HM4: a 10 MB photo's conversation fits, is sent without blocking the page for more than about a tenth of a second, and three photos with ten messages after them do not make every save slow | **Fits and does not block, in both WebKits; the times over Wi-Fi are open.** The longest block was 55 ms; each save of a two-photo conversation is 27 MB again | Whole documents, as written, for now. A limit of 32 MiB takes two such photos and refuses three. Whether every save is slow needs the iPhone's times |
+| HM4: a 10 MB photo's conversation fits, is sent without blocking the page for more than about a tenth of a second, and three photos with ten messages after them do not make every save slow | **Fits and does not block, in both WebKits, and on the owner's iPhone over the home Wi-Fi** (2026-12-21). The longest block was 55 ms on the Mac and 46 ms on the iPhone; each save of a two-photo conversation is 27 MB again, and took 0.8 to 1.2 s over Wi-Fi | Whole documents, as written. A limit of 32 MiB takes two such photos and refuses three |
 | HM5: the stub engine can serve the real page, a tool can drive it, and its rows match a real model's | **Yes, yes and yes** (step 5, 2026-12-21): Magistral Small's rows through the front door were the stub's field by field, types and order included, with the household's UI config and an answer without reasoning, and without the system prompt and an answer with it. Rows match `b12359`'s fields when the stub's stream carries `id`, `model`, `timings` and `reasoning_content` | The first column: the real-page tests run at every `phone/test`, with a stub that sends those fields (`rows`, `two`), and the page's rows are held to the shared fixture, which was changed to them (HM5 below) |
 | HM6 (HD16): a worker of Auster's own takes the page's worker and its copies away without showing the prompt or loading the page again | **Yes, with B,** in Safari and the Mac's web view: no prompt in two of the page's checks, no reload, the typed text kept, and `/` from the Mac at every load after. A reloads the open page at the page's first check; C shows the prompt | The door answers `sw.js` with B's text (HM6 below), for every page, and it need never change. What is left on a device: WebKit keeps `b12359`'s registration, with no copies, until the page is once loaded again in place. Until then every request still goes to the Mac, and away from home Safari names a fetch error instead of its usual message |
 
@@ -319,6 +319,25 @@ None was refused. A control showed that the policy was in force and that its ref
 - **The limit.** A limit of 32 MiB (33.6 MB) takes the two-photo conversation and refuses the three-photo one, so it
   can be reached. Through the chat, each request carries only the shown branch: 13.4 MB here, with one photo.
 
+**On the owner's iPhone (2026-12-21, `hm4-phone.py`, run `hm4-phone-20261221-100132`).** What the simulator could not
+say is the phone's own: its processor, its memory and the home Wi-Fi. They are the same for any page in iOS's WebKit,
+so this was a page of its own in Safari, not the app: the same three documents and ten saves as above, made from rows
+in a database of the page's shape, each sent over plain HTTP on the home network to a program on the Mac that counted
+the bytes and kept none. One address and one tap; tried first in the simulator's Safari.
+
+| | Document | Read | JSON | Sent (Wi-Fi) | Longest block | Next frame |
+|---|---|---|---|---|---|---|
+| One photo | 13.4 MB | 34 ms | 6 ms | 0.52 s | 29 ms | 1 ms |
+| Two branches with a photo each | 26.9 MB | 39 ms | 5 ms | 1.10 s | 29 ms | 0 ms |
+| Each of the ten messages after them | 26.9 MB | 54–64 ms | 7–10 ms | 0.78–1.16 s | 36–42 ms | 0–2 ms |
+| Three branches | 40.3 MB | 75 ms | 9 ms | 1.34 s | 46 ms | 0 ms |
+
+- **The page's process was never ended,** and every document arrived at its full size. WebKit gives a page no measure
+  of its memory; a process ended for it would have been reported where it stopped, and none was.
+- **The home Wi-Fi carried 23 to 34 MB a second,** so a save of the two-photo conversation takes about a second, in the
+  background, and the page answers the next frame at once.
+- **So whole documents stay** (the plan's section 12): rows need not travel apart.
+
 ## HM5: whether `phone/test` can drive the real page with no model (2026-12-11)
 
 **Answers** section 3's HM5, as corrected before the run:
@@ -530,8 +549,7 @@ What B did, point by point, the same in Safari and the Mac's web view unless sai
 
 ## What only a real device or the owner can answer
 
-- **HM4's times:** a 27 MB save over the home Wi-Fi from the owner's iPhone, the longest block there, and the web
-  process's memory. They decide whether whole documents stay or rows travel apart.
+- **HM4's times:** answered on 2026-12-21 (HM4 above): whole documents stay.
 - **HM3's two seconds on a real iPhone.** The simulator's pass is provisional.
 - **How often iOS ends the page's web process** in the background, which decides how often a device runs into HM2's
   last column and HM3's second load.
