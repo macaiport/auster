@@ -290,7 +290,8 @@ scripts (`scripts/history/`) against `b12359`'s page, through the committed fron
 forwards what is asked. The results are in [`docs/history.md`](../history.md), and section 12 has what each answer changes.
 The table below is the measurements as they were run, after the check of 2026-12-11 corrected them, each with its answer.
 
-**Still open, and when:** HM3's two seconds on the owner's iPhone, in the devices' session before step 6c of section 9; and how often iOS ends the page's web process in the background, which only use will tell.
+**Still open, and when:** HM3's two seconds on the owner's iPhone, in criterion 5's session, with the built script
+(section 10; moved there 2026-12-21, section 9, step 6); and how often iOS ends the page's web process in the background, which only use will tell.
 (A photo and a PDF under the door's policy with `connect-src 'self'` joined: done, 2026-12-21, section 5. HM4 on the
 owner's iPhone: done, 2026-12-21, below.)
 **For a build from `b12475` on,** before a recipe moves to it: HM6 again, against that page's own worker
@@ -789,8 +790,9 @@ store check and the joining rule) load under the stand-ins of `tests/door-js.js`
   the body is under 60 KiB, about the most a browser lets such a request carry. Nothing is promised of it, since iOS may
   suspend the page before a large document is through. What did not arrive stays marked as changed and goes when the
   page next comes to the front. The send three seconds after the last change has usually carried it already. `pagehide`
-  starts nothing more. What a real iPhone does with a device put down at once is measured in the devices' session
-  (section 9, step 6); the simulator's row cannot prove it.
+  starts nothing more. What a real iPhone does with a device put down at once is measured in criterion 5's session,
+  with the built script on the development Mac's own install (section 10; section 9, step 6); the simulator's row
+  cannot prove it.
 - **Applying a pulled document.** A conversation with changes to send is never overwritten by a pull: its pulled document
   is joined (below) and sent. Otherwise the pull removes only local rows whose ids are in the notes' ids of the last
   pull and that the document lacks. A local row the notes do not know was made here unseen: it is kept, and marks the
@@ -1532,7 +1534,7 @@ page's store itself, since the page's own writing is what is under test. Mutants
 | Before the page's start | On a device whose page has never started, and on one given the old database `LlamacppWebui` (the fixture `scripts/history/hm1.py` makes, brought into `phone/`): the script writes nothing until the marker names all twelve, the page's own copy from the old database is whole, and it is then sent. A marker of another form: `start` is at the Mac within 40 seconds | written before the marker was complete |
 | A household device | The line shows at the top and stays after a tap; the tap shows the message with its steps, drawn over the page, and the page's store has no row of it; at the first new conversation of a day it opens by itself, once, and folds when typing starts; nothing is sent for 40 seconds; a message is sent and answered, and one stopped with the page's button. The page on the loopback listener has no line. Moved to a person at the Mac (T195's way, with the page left in front): the number shows within 40 seconds with nothing done on the device, and once confirmed the line is gone and its conversations are on the Mac. **A device that was a person's, paired again for the household on the same Mac:** the pairing page asks with its words for that case, every conversation leaves the device, the unsent with them, and nothing is sent | the line on a person's device; the message written into the store; opened at every new conversation; the state asked only at the page's start; carried conversations left on a household device; a wrapper's fault passed to the page |
 | At rest | Two devices in step for 90 seconds: the Mac's counter does not rise and neither page loads again | the script's own writes counted as changes |
-| Leaving | A conversation made and the device put down at once: it is on the Mac (provisional in the simulator; a real iPhone's answer is the devices' session's). With `network hang`, a conversation made, then `network ok`: it arrives without the app being opened again | nothing sent on leaving; a failed send counted as sent |
+| Leaving | A conversation made and the device put down at once: it is on the Mac (provisional in the simulator; a real iPhone's answer is criterion 5's session's). With `network hang`, a conversation made, then `network ok`: it arrives without the app being opened again | nothing sent on leaving; a failed send counted as sent |
 | Renamed and deleted | Each on the first shows on the second; a delete moves the Mac's file to `k/`. Deleted on the first and changed on the second meanwhile: it stays deleted on both | deletes not sent; a 410 answered by sending again |
 | The store emptied | With the app ended, the database's folder is removed, in two forms: both databases gone; and `LlamaUi` alone gone with `AusterHistory` kept. Each time the Mac keeps everything and the device gets it back | missing taken for deleted |
 | Both write | With `network hang` on both devices, each writes in one conversation; then `network ok`: both messages are in both, as two branches | the second write dropped; the first written over |
@@ -1546,8 +1548,9 @@ page's store itself, since the page's own writing is what is under test. Mutants
 | Off and on, at the device | `auster history off` at the Mac: a device with the page open, and one opened after, send nothing for 40 seconds and show nothing new, and on each a message is sent and answered meanwhile; `on`, and they carry again | the state not asked before working |
 | Changed while off | `auster history off`; each device adds a message to one carried conversation; `on`: both messages are on both devices and on the Mac, as two branches, and nothing either device held is gone | a pull removing rows the notes do not know; nothing compared when the state turns `on` |
 
-**By hand, only what no tool reaches:** the ease check; HM3's two seconds on a real iPhone (HM4's times there: done,
-2026-12-21, in Safari), and in the same session a device put down at once (section 5, "Sending on leaving"); and `scripts/phase-4/codes.sh`'s check of the keyboard, which now covers the question of whose device as well.
+**By hand, only what no tool reaches:** the ease check; HM3's two seconds on a real iPhone and, in the same session, a
+device put down at once (section 5, "Sending on leaving"), both in criterion 5's session with the built script (HM4's
+times there: done, 2026-12-21, in Safari); and `scripts/phase-4/codes.sh`'s check of the keyboard, which now covers the question of whose device as well.
 
 ## 9. Phase and order of work
 
@@ -1589,8 +1592,11 @@ One piece of work after v0.2.0: after the App Store's app and the ease check wit
 6. The script, the page's serving and the list: T200, T203, T205, T207, and `phone/test`'s table. Before it: a photo
    and a PDF under the page's policy with `connect-src 'self'` joined (section 5), by a tool (done, 2026-12-21); HM4's
    times on the owner's iPhone, since they decide whether whole documents stay (section 12) (done, 2026-12-21: they
-   stay); and, in the devices'
-   session, a device put down at once (section 5, "Sending on leaving"). **HM4 is a page of its own in Safari** on the
+   stay). **HM3's two seconds and a device put down at once moved to criterion 5's session** (owner, 2026-12-21:
+   "Yes", to moving them until the script exists): measured then with the built script and the store's app on the
+   development Mac's own install, where now they could only be stand-ins. HM3's answer can change how the script shows
+   what arrived (its line in place of loading again, section 12); the put-down's can change the app, which would then
+   ask iOS for time to finish a send, in a store update before the ease check. **HM4 is a page of its own in Safari** on the
    home Wi-Fi (`scripts/history/hm4-phone.py`, 2026-12-21), not the app: what it measures is the phone's processor and
    memory and the Wi-Fi, which every page in iOS's WebKit shares, and it costs the owner one address and one tap. It
    makes hm4.py's three documents (13.4, 26.9 and 40.3 MB) and its ten saves, and reports each step before it starts,
@@ -1625,7 +1631,9 @@ The store alone changes nothing a household sees, so it can go to `main` first.
 4. The page of every engine build a recipe pins has its line in `door/history-pages`, printed by `phone/test` passing against
    it with the script as released, and the registry records each page's sha256 (T205).
 5. On the development Mac's own install: two of the owner's devices carry a conversation both ways; a conversation is deleted
-   and brought back; one device is revoked; an account is made, used and removed, and its folder is gone.
+   and brought back; one device is revoked; an account is made, used and removed, and its folder is gone. In the same
+   session, on the owner's iPhone: HM3's two seconds, and a conversation that reaches the Mac when the phone is put
+   down as soon as the answer ends (section 9, step 6).
 6. **The ease check, counted.** Someone in the household who is not the owner, with an account of their own, **on the
    App Store's app,** installed from the store on each device: it is what a household gets, and a stand-in is not
    counted (`SPEC.md`, item 8). The app needs no release for this plan (section 7), so the store's build as it then is

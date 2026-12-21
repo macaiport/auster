@@ -550,7 +550,8 @@ What B did, point by point, the same in Safari and the Mac's web view unless sai
 ## What only a real device or the owner can answer
 
 - **HM4's times:** answered on 2026-12-21 (HM4 above): whole documents stay.
-- **HM3's two seconds on a real iPhone.** The simulator's pass is provisional.
+- **HM3's two seconds on a real iPhone.** The simulator's pass is provisional. Measured with the built script, in the
+  history plan's criterion 5 session (moved there 2026-12-21).
 - **How often iOS ends the page's web process** in the background, which decides how often a device runs into HM2's
   last column and HM3's second load.
 - **HM6 in a real iPhone's Safari,** and how long the emptied registration lingers there in ordinary use.
