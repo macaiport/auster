@@ -18,7 +18,7 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-21): partial. Steps 3, 4 and 5 of section 9 are built.** Step 3 in three commits: 3a (the
+> **🔧 As-built (2026-12-21): partial. Steps 3, 4 and 5 of section 9 are built, and step 6's first part, 6a.** Step 3 in three commits: 3a (the
 > store's documents, the paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind
 > `h`) in `cd80652`; 3b (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and
 > `name`, made by `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their
@@ -52,8 +52,26 @@
 > `--rows MODEL [DIR]`, the same with a real model on the CPU; mutants `rows-a` to `rows-e` and `two-a`) with HM5's
 > comparison (the shared fixture gained the system prompt's row and the front door's `timings`; `docs/history.md`,
 > HM5) in `70867de`. On `70867de`, the whole suite (273 files, 0 failed), `phone/test` and `phone/test --ipad` (387 ok
-> each, 0 failed) and `phone/test --mutants` (106, all red) passed. Steps 6 to 9 are not, nor the clauses section 9
-> joins later (T199's page, T202's Time Machine, T206's script line and `/sw.js`, T195's offer).
+> each, 0 failed) and `phone/test --mutants` (106, all red) passed. **Step 6a** (the page's serving) in `e7806db`, with
+> T174 changed in `5da1505`:
+> `connect-src 'self'` joined to the one policy, `pagePolicy`, so on every file of the page on both listeners (issue 7
+> of `macaiport/auster`); `door/sw.js`, embedded and answered by the door for `GET /sw.js` on the HTTPS listener without
+> the engine asked, the loopback listener passing the engine's; `/` on the HTTPS listener asked of the engine with gzip
+> and none of the device's conditional headers (`asRoot`), read and unpacked under 32 MiB and judged by the sha256 of
+> its unpacked bytes (`root`), and for a listed page sent with the script's line after its first `<head>` (`withLine`),
+> no `ETag`, its own `Content-Length`, gzipped again for a device that takes it, and `no-cache`; `door/history-pages`
+> and `door/history.js`, a placeholder that does nothing and says so in its first comment, embedded with `door/sw.js`
+> (`door/chatpage.go`); `GET /auster/v1/history.js?p=`, the script or the idle one, `no-store`; `history/page` written
+> when the judged page changes, and the state's `off` with `page` after a `/` not listed; a PUT whose page has no line,
+> 422 `not_this_page`. The tracked page `tests/fixtures/pages/b12359.html`, with llama.cpp's license and a README;
+> `HP_PAGE` is its sha256, and `door/history-pages` holds its line, as a green `phone/test` run printed it. Tests: T200,
+> new (`tests/t200-history-page.sh`, mutants T200a to T200i); T203's clause on `/` (T203d); T206's `TestHistoryLine`
+> and `TestHistoryWorker` (`door/chatpage_test.go`, T206f); T199's `not_this_page` (T199k); T0's on the page's files.
+> `tests/run.sh --mutants` for T174, T199, T200, T203, T206 and T252: 42, all red. `phone/test` and `phone/test --ipad`:
+> 387 ok each, 0 failed, each ending with the line now on the list; `phone/test --mutants`: 106, all red. The whole suite
+> found one file red, T174, which held that the engine's `/sw.js` passes on the HTTPS listener; it leaves that to T200
+> now (`5da1505`).
+> Steps 6b, 6c and 7 to 9 are not, nor the clauses section 9 joins later (T202's Time Machine, T195's offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
 > clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step
@@ -137,6 +155,35 @@
 > document read back lacks them where the page's own row has them as undefined. `timings` come through the door with
 > their keys sorted. `door_copy` in `phone/test` is where each run writes its `door/history-pages` line, between the copy
 > and the build; `js` and `on2` are there for section 8's rows.
+> **Step 6a's deviations, and where the plan says nothing:** a page is listed when a line pairs its sha256 with the
+> sha256 of the `door/history.js` the program holds; a line naming another script counts as none, for `/`, the state,
+> `history/page` and `not_this_page` alike, as T205 asks of every line. `/` is judged for GET and HEAD on the HTTPS
+> listener while there is no `history/off`; with it, and on loopback, `/` is passed as before, not judged, and
+> `history/page` is not written, so that `auster history off` leaves `history/` as it is (T203). A HEAD of `/` is asked
+> of the engine as a GET, so that its headers are those of the page the door sends. The device's `Accept-Encoding`
+> decides the packing: gzip when it names gzip with no `q=0`. An answer for `/` other than 200 is passed on, not judged;
+> one that cannot be read or unpacked under 32 MiB, or that comes in an encoding other than gzip, is refused as any
+> rewritten answer is (502 `engine_unavailable`, and logged). A page not listed is the engine's bytes and headers, its
+> `ETag` kept; its conditional headers were not sent, so it gets 200, never 304. `/sw.js` carries the page's policy, as
+> every file of the page does, and `application/javascript`. `history.js` is answered on the HTTPS listener alone; one
+> `p` that is listed gives the script, and none, two or another give the idle script, which posts `{"code":"page"}` to
+> `unfit` and touches nothing; both go with `nosniff`. `history/page` is written at the first `/` judged after the door
+> starts and whenever the page or its listing differs from the last; a failure to write it is logged and the page still
+> goes. `not_this_page` comes after the headers' format (400) and before the body is read. In `phone/test`, the copy's
+> `door/history-pages` becomes the one line for the page under test and the copy's own script, written by `door_build`
+> (`page_line`) before each build, the mutants' included, so that a mutant of `door/history.js` is served as the
+> script; without the page the committed list stays. The page is unpacked before the copy is made, and a green run whose
+> tests served the page (`rows` or `two`) ends with the page's line, with the repo's script. The words of the two new
+> codes: `page`, "This engine's chat page is not one Auster has been tested with.", after `auster status`'s sentence;
+> `not_this_page`, "The page that sent this document is not one Auster has been tested with." T252's policy, `docs/api.md`
+> and `photos.md`, section 7, carry the third directive. T206's `go test` has `-timeout 300s`, and `TestHistoryBusy`
+> waits for its hook with a time limit: when 6a first refused the fixture's page, that test waited for good
+> (`memory/gotchas.md`).
+> **For 6b, 6c and step 7:** `au_history_on` (bash) still reads `history/off` alone; once it reads `history/page`'s
+> `listed` too, `auster pair` asks no number while the page is not listed (section 5b, "While history is off"), as the
+> plan's "For steps 5 to 7" above expects at step 6; no test of 6a's asks it. `door/history.js` is
+> replaced whole at 6c, and `door/history-pages` remade then by a green run (T205); every line until then names the
+> placeholder's sha256. The idle script is a constant in `door/chatpage.go`, not a file, so that it needs no line.
 > `docs/api.md`'s section and `site/pages/remove.html` wait for step 9.
 > **Verify against:** `common/driver.sh` (`AU_DOOR_MORE`, `au_door_more`, `au_door_prepare`), `door/history.go`,
 > `door/history_test.go`, `door/records.go` (`lookup`, `accountOf`, `kindWord`, `forget`), `door/routes.go` (the history
@@ -152,9 +199,13 @@
 > `tests/t202-history-root.sh`, `tests/t202-history-log.sh`, `tests/t203-history-off.sh`,
 > `tests/t204-history-update.sh`, `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md`
 > (section 2), `tests/stub-engine.pl` (`page_of`, `real_page`, `full_chunk`, `/health`), `tests/t290-stub-page.sh`,
-> `phone/test` (`door_copy`, `door_build`, `pair_start`, `--mutants`, `sim2`, `page_unpack`, `on2`, `js`, `answered`,
-> `ui_config`, `stub_page`, `model_up`, `t_rows`, `t_two`, `--rows`), `phone/page.pl`, `phone/rows.js`,
-> `phone/Auster/TestWays.swift` (`js`), `phone/mutants/newcode-c`, `rows-a` to `rows-e`, `two-a`.
+> `phone/test` (`door_copy`, `door_build`, `page_line`, `pair_start`, `--mutants`, `sim2`, `page_unpack`, `on2`, `js`,
+> `answered`, `ui_config`, `stub_page`, `model_up`, `t_rows`, `t_two`, `--rows`), `phone/page.pl`, `phone/rows.js`,
+> `phone/Auster/TestWays.swift` (`js`), `phone/mutants/newcode-c`, `rows-a` to `rows-e`, `two-a`; for 6a,
+> `door/engine.go` (`pagePolicy`, `pageMax`, `rootKey`, `asRoot`, `takesGzip`, `root`, `withLine`), `door/chatpage.go`,
+> `door/chatpage_test.go`, `door/sw.js`, `door/history.js`, `door/history-pages`, `door/routes.go` (`/sw.js`,
+> `history.js`, `/`), `door/history.go` (`stateOf`, `put`, `histWords`), `tests/t200-history-page.sh`,
+> `tests/t252-door-props.sh`, `tests/fixtures/pages/`, `tests/t00-fixtures.sh`.
 
 ## 1. Why, and what decides
 

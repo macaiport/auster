@@ -353,7 +353,11 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    with a v0.2.0 front door's data kept byte for byte through the update. Step 5 followed on 2026-12-21: `phone/test` serves
    the pinned engine's own page through the front door, drives two devices at once and reads the page's rows; a real
    model's rows were the stub's, field by field (HM5), and the shared fixture gained the system prompt's row, which the
-   page writes into every household's conversation. Steps 6 to 9 are next.
+   page writes into every household's conversation. Step 6a followed the same day: the front door now serves the chat
+   page itself where history needs it. The page's requests reach the Mac alone (`connect-src 'self'`, issue 7); `/sw.js`
+   is Auster's own worker, which removes the page's; and a page the script was tested with, by its sha256 on
+   `door/history-pages`, gets the line that loads the script, which is still a placeholder that does nothing. A page not
+   on the list goes as the engine sends it, and the state says why. Steps 6b, 6c and 7 to 9 are next.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
