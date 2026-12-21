@@ -290,9 +290,10 @@ scripts (`scripts/history/`) against `b12359`'s page, through the committed fron
 forwards what is asked. The results are in [`docs/history.md`](../history.md), and section 12 has what each answer changes.
 The table below is the measurements as they were run, after the check of 2026-12-11 corrected them, each with its answer.
 
-**Still open, and when:** HM4's times, longest block and memory on the owner's iPhone over the home Wi-Fi, and HM3's two
-seconds there, in the devices' session before step 6 of section 9; a photo and a PDF under the door's policy with `connect-src
-'self'` joined to it, before step 6 (section 5); and how often iOS ends the page's web process in the background, which only use will tell.
+**Still open, and when:** HM4's times and longest block on the owner's iPhone over the home Wi-Fi, and whether its web
+process is ended, before step 6b of section 9, by a page of its own in Safari (`scripts/history/hm4-phone.py`, section
+9); HM3's two seconds there, in the devices' session before step 6c; and how often iOS ends the page's web process in the background, which only use will tell.
+(A photo and a PDF under the door's policy with `connect-src 'self'` joined: done, 2026-12-21, section 5.)
 **For a build from `b12475` on,** before a recipe moves to it: HM6 again, against that page's own worker
 (`service-worker.js`), and what the door answers for each of the two names.
 **HM6 left three things unmeasured:** a real iPhone's Safari, and how long the old worker's record lingers there in ordinary
@@ -610,6 +611,11 @@ the device's account); else `waiting`. To tell a household's device the program 
   or it is done sooner on its own. T200 holds all three on `/`, so that the photos plan's two are still there. **Measured before step 6:** a photo, a PDF's text and a PDF's
   pages as pictures, in Chromium and in WebKit, under the three together, as `photos.md`'s PH3a measured the two. HM3
   tried `connect-src` alone, before the other two existed; pdf.js starts its worker from a blob and may fetch from it.
+  **Measured, 2026-12-21** (`scripts/photos/ph3a.py connect`, runs `ph3a-20261221-095533` and
+  `ph3a-webkit-20261221-095757`): in both, the page loads, a photo is made smaller, sent and answered, a PDF's text and
+  its pages as pictures are read and answered, and the CDN's import is still refused. The only `connect-src` refusal was
+  the tool's own probe, which in WebKit now falls back to a picture to show its dead end is in the way. The three stand
+  as written.
 - **When the door knows the engine's page.** It judges each `/` it passes, remembers the last, and writes `history/page`
   when that changes. The state's `page` and `auster status`'s sentence follow the last `/` passed; before the first one
   after the door starts, the state does not say `page`. The guard does not wait for it: a script is the working one only
@@ -1582,10 +1588,21 @@ One piece of work after v0.2.0: after the App Store's app and the ease check wit
    the fixture before step 6 reads either. (Done, 2026-12-21: the stub needed nothing, and the fixture gained the system
    prompt's row and the door's `timings`.)
 6. The script, the page's serving and the list: T200, T203, T205, T207, and `phone/test`'s table. Before it: a photo
-   and a PDF under the page's policy with `connect-src 'self'` joined (section 5), by a tool; HM4's times on
-   the owner's iPhone, in the devices' session, since they decide whether whole documents stay (section 12); and, in the
-   same session, a device put down at once (section 5, "Sending on leaving"). After it, HM6 by hand once more, against
-   the built door. At step 7 join T205's clause on the registry's `page` lines, T200's on `auster status`'s sentence,
+   and a PDF under the page's policy with `connect-src 'self'` joined (section 5), by a tool (done, 2026-12-21); HM4's
+   times on the owner's iPhone, since they decide whether whole documents stay (section 12); and, in the devices'
+   session, a device put down at once (section 5, "Sending on leaving"). **HM4 is a page of its own in Safari** on the
+   home Wi-Fi (`scripts/history/hm4-phone.py`, 2026-12-21), not the app: what it measures is the phone's processor and
+   memory and the Wi-Fi, which every page in iOS's WebKit shares, and it costs the owner one address and one tap. It
+   makes hm4.py's three documents (13.4, 26.9 and 40.3 MB) and its ten saves, and reports each step before it starts,
+   so a process that is ended says where; tried first in the simulator's Safari, where every case passed. After it, HM6
+   by hand once more, against the built door. In three parts, each green with its mutants before the next:
+   - **6a. The page's serving,** which no device's answer changes: `connect-src 'self'` joined to the one policy
+     (issue 7 of `macaiport/auster`), `door/sw.js`, `/` with the script's line for a listed page, `door/history-pages`,
+     `history.js?p=` with the idle script, `history/page` and the state's `page`, and `not_this_page`: T200 but its
+     clause on `auster status`, T203's clause on `/`, T206's on the line and `/sw.js`, and T199's on the page's header.
+   - **6b. The script's pure parts,** once HM4 has answered: T207.
+   - **6c. The script whole** and `phone/test`'s table, then the list's line made by a green run: T205.
+   At step 7 join T205's clause on the registry's `page` lines, T200's on `auster status`'s sentence,
    and the restored half of `phone/test`'s row "The Mac went back".
 7. The update's and the install's part, what is set aside and offered back (HD19), `auster status`, and the registry's
    `page` kind: T196, T201, T204, T195's clause on the offer, T202's on Time Machine, T200's on `auster status`, and

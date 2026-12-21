@@ -21,7 +21,8 @@
 #   - every refusal by the policy (securitypolicyviolation), and the browser's errors.
 # The policies: none, as a control; the front door's as step 6 built it; 'unsafe-eval' given way to
 # 'wasm-unsafe-eval'; neither (the front door's since); the inline start script named by its sha256 in place of
-# 'unsafe-inline'; and worker-src without blob:.
+# 'unsafe-inline'; worker-src without blob:; and the front door's with connect-src 'self' joined (docs/plans/history.md,
+# section 5, measured before its step 6).
 # Chromium resolves no name but 127.0.0.1, so the CDN is never reached, with or without a policy: without one, the
 # import fails as a name not found; with one, the policy refuses it before any request. WebKit's pages have a dead end
 # as their proxy (ph3lib.Nowhere), shown to be in the way by a probe before the HEIC is given; what reaches it is
@@ -57,7 +58,8 @@ def policies(h):
             ('wasm', "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:"),
             ('noeval', "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:"),
             ('hash', "script-src 'self' %s; worker-src 'self' blob:" % h),
-            ('noblob', "script-src 'self' 'unsafe-inline'; worker-src 'self'")]
+            ('noblob', "script-src 'self' 'unsafe-inline'; worker-src 'self'"),
+            ('connect', "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'")]
 
 
 def chats(proxy, since):
@@ -97,6 +99,10 @@ def one(run, proxy, name, pics, webkit):
         if webkit:  # the dead end must be in the way before the page is given a HEIC
             out['probe'] = t.js("try { await fetch('http://ph3-probe.invalid/'); return 'fetched' }"
                                 " catch (e) { return String(e) }")
+            if not any('ph3-probe.invalid' in l for l in b.nowhere.seen):  # connect-src 'self' refuses the fetch
+                out['probe'] += '; then a picture: ' + t.js(
+                    "return await new Promise(r => { const i = new Image(); i.onload = () => r('loaded');"
+                    " i.onerror = () => r('failed'); i.src = 'http://ph3-probe.invalid/p.png' })")
             if not any('ph3-probe.invalid' in l for l in b.nowhere.seen):
                 raise RuntimeError('the probe did not reach the dead end: stopped before the HEIC')
         doc = [e for e in t.events('Network.responseReceived') if e['response']['url'] == url]
