@@ -72,7 +72,7 @@
 > --mutants` on `c401ba1`: 106, all red. The whole suite found one file red on `c401ba1`, T174, which held that the
 > engine's `/sw.js` passes on the HTTPS listener; it leaves that to T200 now (`9cafe5c`), and on `d17af8a` the whole
 > suite passed (274 files, 0 failed). (The commits as rebased onto `main`'s docs commits; the code is the code tested.)
-> **Step 6b** (the script's pure parts) in one commit, on 6a: `door/history.js` holds them, each synchronous and
+> **Step 6b** (the script's pure parts) in `1d5c317`: `door/history.js` holds them, each synchronous and
 > reaching nothing but its arguments, and hands them to one hook, `AusterHistoryTest`, which only the suite sets; loaded
 > in a page, the file defines them and does nothing at all. They are `conversation` and `group` (a document made from
 > the page's rows), `read` (the Mac's identity check, keys matched exactly), `row` and `join` (section 5's joining rule),
@@ -84,7 +84,9 @@
 > builders, and `history-bare`, the file loaded as a page loads it with every global it could reach to fetch, store,
 > wait or listen made a trap. Its documents are the fixture's byte for byte, both ways. `tests/run.sh --mutants 207`:
 > T207a to T207aa, 27, all red. `door/history-pages` holds the page's line with this script, as a green `phone/test`
-> printed it (T0), and `common/frontdoor` is rebuilt with it.
+> printed it (T0), and `common/frontdoor` is rebuilt with it. With this script, `phone/test` (387 ok, 0 failed, ending
+> with that line) and T0, T176, T199, T200, T203, T206 and T207 passed, and on `1d5c317` the whole suite (275 files, 0
+> failed).
 > Steps 6c and 7 to 9 are not, nor the clauses section 9 joins later (T202's Time Machine, T195's offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
