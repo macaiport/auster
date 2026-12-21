@@ -17,7 +17,7 @@ for a tap. Each step is reported before it starts, so a page whose process was e
 deletes its database. Development Mac only; RUN is a folder outside the repo (results.jsonl, report.txt). The address
 with ?auto starts at once, which is how the simulator's Safari tries the page first (xcrun simctl openurl).
 """
-import json, os, socket, sys, threading, time
+import json, os, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PAGE = r'''<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -187,12 +187,12 @@ class H(BaseHTTPRequestHandler):
 
 
 def address():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        s.connect(('10.255.255.255', 1))
-        return s.getsockname()[0]
-    finally:
-        s.close()
+    """The Mac's address on its own network (en0, else en1): the route a socket would pick can be a tunnel's."""
+    for i in ('en0', 'en1'):
+        a = subprocess.run(['/usr/sbin/ipconfig', 'getifaddr', i], capture_output=True, text=True).stdout.strip()
+        if a:
+            return a
+    return '<this Mac>'
 
 
 srv = ThreadingHTTPServer(('0.0.0.0', 8460), H)
