@@ -6,6 +6,7 @@
 // would give it, and `open` in it is a device with nothing to open an address with; `answer` (a path, then JSON) is what the
 // Mac says to the app's own question for that path. `do` is what a button does, by its name in the model, or an element of
 // the page to click, by its id; that the buttons are there is told by AusterUITests. `ask` is a question for the model.
+// `js` is the body of an async function, run in the chat page; its result is added to `js.out`.
 #if AUSTER_TEST
   import Network
   import WebKit
@@ -55,8 +56,8 @@
       if let s, s.noMail, was?.noMail == false { write("mail\t\(Model.support)\n") }
     }
 
-    private static func write(_ line: String) {
-      let f = folder.appending(path: "said")
+    private static func write(_ line: String, to name: String = "said") {
+      let f = folder.appending(path: name)
       if let h = try? FileHandle(forWritingTo: f) {
         h.seekToEndOfFile()
         h.write(Data(line.utf8))
@@ -106,6 +107,21 @@
       }
     }
 
+    // `js`: run in the page, in its own world, as the body of an async function. Its result, as JSON on one line, is added
+    // to `js.out` after `ok`, or what went wrong after `error`: so a test reads what the page holds, its store among it.
+    private static func js(_ body: String, _ web: WKWebView) async {
+      let line: String
+      do {
+        let r = try await web.callAsyncJavaScript(
+          "return JSON.stringify(await (async () => {\n" + body + "\n})()) ?? null", arguments: [:], contentWorld: .page)
+        line = "ok\t\((r as? String) ?? "null")"
+      } catch {
+        let why = (error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription
+        line = "error\t\(why.replacingOccurrences(of: "\n", with: " "))"
+      }
+      write(line + "\n", to: "js.out")
+    }
+
     private static func take(_ file: String, _ key: String) -> String? {
       guard let t = text(file), t == key || t.hasPrefix(key + " ") else { return nil }
       try? FileManager.default.removeItem(at: folder.appending(path: file))
@@ -144,6 +160,10 @@
         if let q = text("ask"), !q.isEmpty {
           try? FileManager.default.removeItem(at: folder.appending(path: "ask"))
           await ask(q, m.chat.web)
+        }
+        if let j = text("js"), !j.isEmpty {
+          try? FileManager.default.removeItem(at: folder.appending(path: "js"))
+          await js(j, m.chat.web)
         }
         if let e = text("fail")?.split(separator: " "), e.count == 3, let code = Int(e[2]) {
           try? FileManager.default.removeItem(at: folder.appending(path: "fail"))

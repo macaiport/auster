@@ -12,7 +12,7 @@ Auster was touched: not its engine, its front door, its data root or its apps.
 | HM2 | **Measured** in the three places asked for. The phone app's web view has no service worker at all. Safari and the Mac's web view run the new page at the second cold opening. None loads it when only brought back to the front |
 | HM3 | **Measured** in macOS's WebKit and the simulator's. B stands, with one rule for the conversation that is open |
 | HM4 | **Measured for fit and responsiveness** in macOS's WebKit and the simulator's. Times over Wi-Fi, the longest block and memory on a real iPhone are open |
-| HM5 | **Measured in part.** The stub serves the real page and a tool drives it; the rows match once the stub's stream carries what `b12359`'s does. The comparison with a real model's rows is open: no model small enough is on this Mac |
+| HM5 | **Measured.** The stub serves the real page and a tool drives it; the rows match once the stub's stream carries what `b12359`'s does. At step 5 (2026-12-21), a real model's rows through the front door were the stub's, field by field, with reasoning and without; the shared fixture lacked the system prompt's row and had the engine's `timings`, and was changed |
 | HM6 | **Measured** in the simulator's Safari and macOS's WebKit, and the phone app checked. Of four workers tried, one passes: B, which deletes the page's copies and never installs. Of the other three, one loses typed text, one shows the prompt, and one stays "installing" for good |
 
 ## Section 12's rows, answered
@@ -28,15 +28,16 @@ Auster was touched: not its engine, its front door, its data root or its apps.
 | HM3: the page works whole with `connect-src 'self'` | **Yes** for every feature tried; MCP servers on another origin were not tried | The policy as written. What it costs is under HM3 |
 | HM3: the list shows within about two seconds of opening, the second load counted | **Yes:** two loads took 0.31 s on the Mac and 0.41 s in the simulator (the simulator's pass is provisional) | As written |
 | HM4: a 10 MB photo's conversation fits, is sent without blocking the page for more than about a tenth of a second, and three photos with ten messages after them do not make every save slow | **Fits and does not block, in both WebKits; the times over Wi-Fi are open.** The longest block was 55 ms; each save of a two-photo conversation is 27 MB again | Whole documents, as written, for now. A limit of 32 MiB takes two such photos and refuses three. Whether every save is slow needs the iPhone's times |
-| HM5: the stub engine can serve the real page, a tool can drive it, and its rows match a real model's | **Yes for the first two; the third is open.** Rows match `b12359`'s fields when the stub's stream carries `id`, `model`, `timings` and `reasoning_content` | Provisionally the first column: the real-page tests run at every `phone/test`, with a stub that sends those fields. It stands once a real model's rows have been compared, which is still to do |
+| HM5: the stub engine can serve the real page, a tool can drive it, and its rows match a real model's | **Yes, yes and yes** (step 5, 2026-12-21): Magistral Small's rows through the front door were the stub's field by field, types and order included, with the household's UI config and an answer without reasoning, and without the system prompt and an answer with it. Rows match `b12359`'s fields when the stub's stream carries `id`, `model`, `timings` and `reasoning_content` | The first column: the real-page tests run at every `phone/test`, with a stub that sends those fields (`rows`, `two`), and the page's rows are held to the shared fixture, which was changed to them (HM5 below) |
 | HM6 (HD16): a worker of Auster's own takes the page's worker and its copies away without showing the prompt or loading the page again | **Yes, with B,** in Safari and the Mac's web view: no prompt in two of the page's checks, no reload, the typed text kept, and `/` from the Mac at every load after. A reloads the open page at the page's first check; C shows the prompt | The door answers `sw.js` with B's text (HM6 below), for every page, and it need never change. What is left on a device: WebKit keeps `b12359`'s registration, with no copies, until the page is once loaded again in place. Until then every request still goes to the Mac, and away from home Safari names a fetch error instead of its usual message |
 
 ## How it was measured
 
 - **The page.** `unpack-page.py` takes the page's 70 files out of the engine's library as the engine keeps them,
   gzipped, each with its ETag (the sha256 of the gzipped bytes). It checks them against the sizes known: `/` is
-  12,659 bytes with ETag `48ac08bf…`, `sw.js` 6,829 bytes with `5396541b…`, and the bundle,
-  `_app/immutable/bundle.DG7eroDT.js`, 9,810,310 bytes.
+  12,659 bytes unpacked (sha256 `48ac08bf…`) with ETag `47550b54…`, `sw.js` 6,829 bytes (`5396541b…`) with ETag
+  `93d4e488…`, and the bundle, `_app/immutable/bundle.DG7eroDT.js`, 9,810,310 bytes. (Until 2026-12-21 this line gave the
+  sha256 of the unpacked bytes as the ETags; `phone/page.pl` measured both.)
 - **The engine.** `stub-page.pl` is a throwaway copy of `tests/stub-engine.pl` that also serves those files. Each
   measurement sets what it needs in the stub's folder: a Content-Security-Policy on `/`, a line put after `<head>` in
   `/`, a changed `sw.js`, or the throwaway scripts under `/_app/hm/` (HM5 below).
@@ -355,8 +356,51 @@ and the root.
 - So the stream must gain `id`, `model` and `timings`, and `reasoning_content` to make a reasoning model's row.
 - Those fields were taken from the strings in the engine's library (`chat.completion.chunk`, `completion_tokens`,
   `predicted_per_second`, `prompt_progress`, `reasoning_content`, `system_fingerprint`, `timings`), not from a real
-  answer. **That is the comparison still open:** a real model's rows beside the stub's. No model small enough to run
-  beside the household's engine is on this Mac, and none was downloaded.
+  answer. **That was the comparison left open:** a real model's rows beside the stub's. No model small enough to run
+  beside the household's engine was on this Mac, and none was downloaded. It was made at step 5 (below).
+
+### The comparison with a real model (2026-12-21, step 5)
+
+**How.** `phone/test --rows MODEL DIR`: the test app in the simulator, paired by code through a front door the run
+built for itself, and `b12359`'s engine serving its own page and answering through that door. The model was Magistral
+Small 2509 at Q4_K_M (14.3 GB, already on the Mac), on the CPU (`--device none -ngl 0`), with the recipe's template
+and the household's UI config, its system prompt among it (`common/auster-engine`, step 8). One question was typed
+into the page and sent by the test build's `ask` way: "Describe a plimble, a made-up flower, in three short points."
+The page's rows were read whole by its `js` way (`phone/rows.js`). The stub's rows were made the same way with
+`phone/test rows`, the same question and the same UI config, with no reasoning (`REASONING=0`) and with three chunks
+of it.
+
+**Numbers.** `memory_pressure` gave 85% free before the model was loaded, and 84% to 86% while it ran; the household's
+engine was not running then. The engine's resident memory reached 27.2 GB. The answer was 41 tokens at 13.5 a
+second, 3.0 s of writing, and whole on the page 8 s after Send; the run took 43 s. The engine was stopped by the run's
+end, and no engine of the run was left.
+
+**The rows,** field by field, types and order included:
+- **The real model's and the stub's without reasoning were the same.** Three tables, `conversations`, `groups` and
+  `messages`; five rows: the conversation, the root, the system prompt, the question and the answer, each with the same
+  fields in the same order. Both also hold four fields with no value, which JSON.stringify leaves out of a document:
+  `cwd`, `groupId` and `disabledToolCategories` on the conversation, and `isSynthetic` on the question.
+- **The answer** has `completionId` (the stream's `id`), `model` (`Assistant` from the engine, the stub's own name
+  from the stub) and `timings`. The model did not reason, since with a system prompt its template leaves out the
+  instruction to, and the page then writes no `reasoningContent`, not even an empty one. With the stub's reasoning,
+  `reasoningContent` comes between `completionId` and `timings`, where the fixture has it.
+- **The stub needed no change.**
+- **The shared fixture differed twice, and was changed** (`tests/fixtures/history/`; T192 to T199 pass with it):
+  - **The system prompt's row.** Every household's engine has a system prompt in its UI config, and the page writes
+    it into each new conversation as a row of its own, of type `system`, between the root and the question, with no
+    `toolCalls`. The fixture was made from HM3's runs, which had no system prompt, and had no such row.
+  - **`timings`.** Through the front door they are the writing speed alone, `predicted_ms`, `predicted_n`,
+    `predicted_per_second` and `predicted_per_token_ms`, in that order: the door decodes each chunk and writes it
+    again, and Go writes an object's keys sorted (`door/reuse.go`, `cleanValue`). The fixture had `prompt_n` and
+    `prompt_ms`, which the door takes out, in the engine's order.
+
+**A real model's row with reasoning,** asked without the household's system prompt (`PLAIN=1`), so that the model's own
+template asks it to reason. It waited at first: the household's engine had come back, and `memory_pressure` gave 16% to
+17% free, under the 20 GB the run waits for. Once it gave 87%, the run was made: 85% to 87% free while it ran, the
+engine's resident memory again 27.2 GB. The model reasoned (799 characters) and answered (405), 299 tokens at 13.2 a
+second, whole on the page 28 s after Send; the run took 60 s. Its rows and the stub's with three chunks of reasoning
+were the same, field by field: four rows with no system prompt's row, and the answer's `reasoningContent` between
+`completionId` and `timings`, where the fixture has it.
 
 ## HM6: taking the page's worker away (2026-12-11)
 
@@ -509,6 +553,9 @@ What B did, point by point, the same in Safari and the Mac's web view unless sai
 - **HM6's runs** keep their logs, the probe's reports in the stub's folder, the results (`hm6.json`) and Safari's
   screenshots. A first run of B on the Mac, before the reload in place and WebKit's record were added, was deleted;
   `hm6-mac-B-short` measures what it showed.
+- **Step 5's comparison** (2026-12-21) ran in `phone/test`'s own folders and devices: its front door, engine and data
+  root went with each run, and the rows it kept were deleted once they were written here. Nothing was written under
+  `runs/`.
 - **Earlier tries** of HM1 and HM3 on the Mac, before their drivers were fixed, were deleted. The runs named above are
   kept, under `~/Library/Developer/Auster/phase-1/runs/`. They go with that folder, when phases 2 and 3 no longer
   measure by hand (`CLAUDE.md`).

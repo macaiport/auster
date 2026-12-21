@@ -7,6 +7,9 @@
 #   phone/test --ipad ...         any of these on an iPad
 #   phone/test --look DIR         a picture of each screen in DIR: light, dark, and at the largest text
 #   phone/test --page MODEL       the app paired with the engine's own page and a real model, on the CPU, until it is told to end
+#   phone/test --rows MODEL [DIR] `rows` with a real model on the CPU in place of the stub, the rows kept in DIR (HM5).
+#                                 With PLAIN=1, `rows` leaves out the household's system prompt, so that the model's own
+#                                 template asks it to reason; REASONING=N gives the stub's answer N chunks of reasoning (3)
 #   phone/test --pictures DIR [MODEL]   phone/store's: the pictures of the store's page, on a simulator of the store's size
 #   phone/test --mutants [NAME]   each mutant (phone/mutants/<test>-<letter>) applied to a copy of the app's source, or of
 #                                 the Mac's side when its file is named `../door/...` or the like; its test must turn red
@@ -14,7 +17,8 @@
 # The Mac's side is real: a front door each run builds for itself from door/ (door_copy; tests/door-helpers.sh, no
 # launchd) and `auster pair`, in front of the suite's stub engine. Everything is on 127.0.0.1: the test Mac's name is in
 # no DNS, and a proxy (net.pl) leads there. The simulated iPhone and iPad are its own, `Auster test iPhone` and `Auster
-# test iPad`, made when missing, and for the store's pictures `Auster store iPhone`, `Auster store iPhone, large` and
+# test iPad`, with `Auster test iPhone 2` or `Auster test iPad 2` beside it for a test of two devices, made when missing;
+# and for the store's pictures `Auster store iPhone`, `Auster store iPhone, large` and
 # `Auster store iPad`, deleted afterwards; no other is touched.
 set -u
 PHONE=$(cd "$(dirname "$0")" && pwd -P)
@@ -32,7 +36,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -52,13 +56,42 @@ for r in json.load(sys.stdin)["runtimes"]:
   ! xcrun simctl list devices booted | grep -qF "$UDID" || MINE=
   xcrun simctl bootstatus "$UDID" -b > /dev/null
 }
+# The second device (docs/plans/history.md, section 7), `Auster test iPhone 2` or `Auster test iPad 2`, booted beside the
+# first only for a test that needs it (TWO), and shut down at the end when this run booted it.
+TWO="two"
+sim2() { # -> UDID2, booted
+  [ -z "${UDID2:-}" ] || return 0
+  local SIM="$SIM 2" UDID MINE
+  sim || return 1
+  UDID2=$UDID MINE2=$MINE
+}
 
-# Every run builds its own front door (docs/plans/history.md, section 8): door/, tools/, common/, tests/ and assets/ copied
-# to DEST, and the copy's tools/build-frontdoor run, so that the tests run that copy's front door, commands and helpers,
-# and a mutant of the Mac's side is run as it is. Step 6 of that plan's section 9 writes the copy's door/history-pages line,
-# for the page under test and the copy's own script, between the copy and the build.
+# The engine's own page, whole, as the pinned engine keeps it (docs/plans/history.md, section 7, "Where the page comes
+# from"): the archive registry.tsv names for this Mac, its size and sha256 checked, the server library taken out of it,
+# and the page's files carved from that by page.pl, gzipped as the engine serves them. None of it is tracked; it goes
+# with the run's folder.
+ENGINES=${ENGINES:-$HOME/Library/Developer/Auster/phase-1/engine}
+page_unpack() { # DEST -> PAGE, the page's folder; 1, and why, when the archive is not here or not the one pinned
+  local l
+  l=$(awk -F'\t' '$1 == "engine" && $3 == "macos-arm64" { print $4, $5, $6, $7; exit }' "$ROOT/registry.tsv")
+  [ -n "$l" ] || { echo "no engine for this Mac in $ROOT/registry.tsv" >&2; return 1; }
+  set -- "$1" $l   # DEST BUILD FILE SIZE SHA256
+  [ -f "$ENGINES/$3" ] || { echo "no engine archive at $ENGINES/$3" >&2; return 1; }
+  [ "$(stat -f %z "$ENGINES/$3")" = "$4" ] && [ "$(shasum -a 256 "$ENGINES/$3" | cut -c1-64)" = "$5" ] ||
+    { echo "$ENGINES/$3 is not the archive registry.tsv pins" >&2; return 1; }
+  mkdir -p "$1/x" "$1/page" && tar -xzf "$ENGINES/$3" -C "$1/x" "llama-$2/libllama-server-impl.dylib" &&
+    /usr/bin/perl "$PHONE/page.pl" "$1/x/llama-$2/libllama-server-impl.dylib" "$1/page" > "$1/files.tsv" 2> "$1/page.out" ||
+    { echo "the page could not be taken out of $ENGINES/$3: $(cat "$1/page.out" 2> /dev/null)" >&2; return 1; }
+  rm -rf "$1/x"
+  PAGE="$1/page"
+}
+
+# Every run builds its own front door (docs/plans/history.md, section 8): door/, tools/, common/, tests/, assets/ and
+# registry.tsv copied to DEST, and the copy's tools/build-frontdoor run, so that the tests run that copy's front door,
+# commands and helpers, and a mutant of the Mac's side is run as it is. Step 6 of that plan's section 9 writes the copy's
+# door/history-pages line, for the page under test and the copy's own script, between the copy and the build.
 door_copy() { # DEST
-  mkdir -p "$1" && for p in door tools common tests assets; do cp -R "$ROOT/$p" "$1/" || return 1; done
+  mkdir -p "$1" && for p in door tools common tests assets registry.tsv; do cp -R "$ROOT/$p" "$1/" || return 1; done
   door_build "$1"
 }
 door_build() { "$1/tools/build-frontdoor" > "$1/door-build.log" 2>&1 || { tail -n 3 "$1/door-build.log" >&2; return 1; }; }
@@ -149,6 +182,43 @@ see2() { local l; l=$(link https) && see "$l"; }
 label() { sed -n 's/^label	//p' "$DOOR/names/$(sed -n 's/^id	//p' "$(devices)")"; }   # the one device's
 devices() { grep -L "^probe	1$" "$DOOR"/devices/* 2> /dev/null; }
 other_key() { mv "$DOOR/tls" "$DW/tls.was" && door_tls; }
+
+on2() { # COMMAND ...: a helper run on the second device, whose UDID and BOX it takes for the while
+  local UDID=$UDID2 BOX=${BOX2:-} r
+  "$@"; r=$?
+  BOX2=$BOX
+  return $r
+}
+js() { # BODY [SECONDS]: run in the chat page by the test build's `js` way -> its result, as JSON; 1, with what the page
+  # said on stderr, when it threw or nothing came within SECONDS (60)
+  local f="$BOX/Documents/test/js.out" had n=0 l
+  had=$(cat "$f" 2> /dev/null | wc -l | tr -d ' ')
+  tell js "$1"
+  until [ "$(cat "$f" 2> /dev/null | wc -l | tr -d ' ')" -gt "$had" ]; do
+    n=$((n + 1)); [ $n -le $((${2:-60} * 5)) ] || { echo "nothing from the page in ${2:-60} s" >&2; return 1; }; sleep 0.2
+  done
+  l=$(sed -n "$((had + 1))p" "$f")
+  case "$l" in "ok	"*) printf '%s\n' "${l#ok	}" ;; *) printf '%s\n' "${l#*	}" >&2; return 1 ;; esac
+}
+answered() { # QUESTION [SECONDS]: typed into the page and sent by the `ask` way -> 0 once its answer is whole on the page
+  local n=0
+  tell ask "$1"
+  until [ -n "$(noted asked)" ]; do n=$((n + 1)); [ $n -le $((${2:-120} * 5)) ] || break; sleep 0.2; done
+  [ "$(noted asked)" = done ]
+}
+ui_config() { # the UI config as the household's engine has it (common/auster-engine, step 8), its system prompt the recipe's
+  /usr/bin/perl -MJSON::PP -e 'open my $f, "<:raw", $ARGV[0] or die "$ARGV[0]: $!\n"; local $/; my $s = <$f>; utf8::decode($s);
+    print JSON::PP->new->utf8->canonical->encode({systemMessage => $s, showMessageStats => JSON::PP::false,
+      customJson => "{\"tools\":[]}", maxImageMPixels => 1})' "$ROOT/assets/household-system.txt"
+}
+stub_page() { # [REASONING]: the stub serves the engine's own page, its /props with the household's UI config, and answers
+  # as b12359 writes an answer, REASONING (3) chunks of reasoning first
+  [ -n "${PAGE:-}" ] || { bad "no page to serve: $(cat "$B/page.why" 2> /dev/null)"; return 1; }
+  printf '%s\n' "$PAGE" > "$ER/pagedir"
+  : > "$ER/full"; printf '%s\n' "${1:-3}" > "$ER/reasoning"; printf '24\n' > "$ER/chunks"; printf '20\n' > "$ER/gap"
+  printf '{"build_info":"b12359-stub","default_generation_settings":{"n_ctx":4096},"modalities":{"audio":false,"vision":false},"model_alias":"bstubstubstub","model_path":"/Users/someone/Library/Application Support/Auster/store/stub.gguf","total_slots":1,"ui_settings":%s}\n' \
+    "$([ -n "${PLAIN:-}" ] && echo '{"customJson":"{\"tools\":[]}","maxImageMPixels":1,"showMessageStats":false}' || ui_config)" > "$ER/props"
+}
 
 t_codes() {
   local f good
@@ -639,10 +709,10 @@ t_email() {
   do_ copyAddress; sleep 1; same "$(xcrun simctl pbpaste "$UDID")" support@auster.build "and Copy copies it"
 }
 
-model_up() { # the engine's own page and a real model
-  local i
+model_up() { # [UI-CONFIG]: the engine's own page and a real model; the UI config the household's without its system prompt
+  local i ui='{"showMessageStats":false,"customJson":"{\"tools\":[]}","maxImageMPixels":1}'
   engine_down
-  printf '%s\n' '{"showMessageStats":false,"customJson":"{\"tools\":[]}","maxImageMPixels":1}' > "$DW/ui.json"   # as the household's (common/auster-engine)
+  printf '%s\n' "${1:-$ui}" > "$DW/ui.json"   # (common/auster-engine)
   "$LLAMA" -m "$MODEL" --alias "Assistant" -c 8192 -np 1 --device none -ngl 0 --host 127.0.0.1 --port "$EPORT" --api-key-file "$DOOR/engine.keys" \
     --chat-template-file "$TEMPLATE" --offline --no-slots --ui-config-file "$DW/ui.json" > "$DW/llama.log" 2>&1 & EPID=$!; disown $EPID
   for i in $(seq 600); do curl -s "http://127.0.0.1:$EPORT/health" | grep -q '"ok"' && break; sleep 0.5; done
@@ -651,6 +721,72 @@ model_up() { # the engine's own page and a real model
 t_page() { # the engine's own page, to be looked at
   model_up; paired; ok "paired; it ends once this file is there: $B/end"
   until [ -e "$B/end" ]; do sleep 1; done
+}
+
+# The engine's own page, served by the stub from the pinned build's own files (with MODEL, by a real model on the CPU, as
+# --rows does), through the front door, with the household's UI config: a question typed into it leaves the rows the
+# shared fixture has, field by field with their types (docs/plans/history.md, section 9, step 5), the answer's with its
+# completionId, reasoningContent, timings and model. With LOOK, the rows are kept there as rows.json.
+t_rows() {
+  local t0 secs
+  if [ -n "${MODEL:-}" ]; then
+    if [ -n "${PLAIN:-}" ]; then model_up; else model_up "$(ui_config)"; fi
+    curl -s "http://127.0.0.1:$EPORT/health" | grep -q '"ok"' && ok "the model is up" || { bad "the model did not start: $(tail -n 3 "$DW/llama.log")"; return; }
+  else
+    stub_page "${REASONING:-3}" || return
+  fi
+  paired
+  t0=$(date +%s)
+  answered "Describe a plimble, a made-up flower, in three short points." 900 &&
+    ok "a question typed into the page is answered there" || { bad "the page did not answer: [$(noted asked)]"; return; }
+  secs=$(($(date +%s) - t0))
+  printf 'const fixture = %s;\n' "$(cat "$TESTS/fixtures/history/conversation.json")" > "$DW/rows.js"
+  cat "$PHONE/rows.js" >> "$DW/rows.js"
+  js "$(cat "$DW/rows.js")" > "$DW/rows.json" 2> "$DW/rows.err" || { bad "the page's rows were not read: $(cat "$DW/rows.err")"; return; }
+  row() { plutil -extract "$1" raw -o - "$DW/rows.json" 2> /dev/null; }
+  same "$(row tables)" conversations,groups,messages "the page's database, with its three tables"
+  if [ -n "${PLAIN:-}" ]; then
+    same "$(row kinds)" "conversation root/system text/user text/assistant" "a conversation, its root, the question and the answer"
+  else
+    same "$(row kinds)" "conversation root/system system/system text/user text/assistant" \
+      "a conversation, its root, the household's system prompt, the question and the answer"
+  fi
+  same "$(row differ)" "" "each row has the shared fixture's fields, in its order and of its types"
+  case "$(row completionId)" in chatcmpl-?*) ok "the answer's completionId is the stream's id" ;; *) bad "its completionId is [$(row completionId)]" ;; esac
+  if [ -n "${MODEL:-}" ]; then
+    case "$(row reasoningContent)" in undefined | "") ok "the model answered without reasoning" ;; *) ok "the model reasoned first" ;; esac
+  elif [ "${REASONING:-3}" -gt 0 ]; then
+    same "$(row reasoningContent)" "$(seq -f 'thought%g ' 1 "${REASONING:-3}" | tr -d '\n')" "the answer's reasoningContent is the stream's"
+  fi
+  same "$(row model)" "$([ -n "${MODEL:-}" ] && echo Assistant || echo bstubstubstub)" "the answer's model is the stream's"
+  case " $(row answer) " in
+  *" timings:object{predicted_ms:number,predicted_n:number,predicted_per_second:number,predicted_per_token_ms:number} "*)
+    ok "the answer's timings are the writing speed alone, as the door passes it" ;;
+  *) bad "the answer's fields are [$(row answer)]" ;;
+  esac
+  [ -z "${LOOK:-}" ] || { printf '{"seconds":%d,"rows":%s}\n' "$secs" "$(cat "$DW/rows.json")" > "$LOOK/rows.json"; ok "kept in $LOOK/rows.json"; }
+}
+
+# Two devices, both booted, each with the test app, paired and showing the page, each page with its own store, and the
+# `js` way giving back what each page holds (docs/plans/history.md, section 7).
+t_two() {
+  local count='if (!(await indexedDB.databases()).some((d) => d.name === "LlamaUi")) return -1;
+const db = await new Promise((ok, no) => { const r = indexedDB.open("LlamaUi"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const n = await new Promise((ok) => { const r = db.transaction("conversations").objectStore("conversations").count(); r.onsuccess = () => ok(r.result); });
+db.close(); return n;'
+  stub_page || return
+  [ -n "${UDID2:-}" ] && [ "$UDID2" != "$UDID" ] && xcrun simctl list devices booted | grep -qF "$UDID2" &&
+    ok "a second simulator is booted beside the first" || { bad "there is no second simulator"; return; }
+  on2 app_fresh && ok "and the test app is on it" || { bad "the test app is not on the second"; return; }
+  paired; on2 paired
+  ok "both are paired and show the page"
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer: [$(noted asked)]"; return; }
+  same "$(js "$count")" 1 "the first page holds the conversation"
+  same "$(on2 js "$count" 60)" 0 "and the second's holds none"
+  same "$(js 'localStorage.setItem("auster-test", "first"); return [location.pathname, localStorage.getItem("auster-test")];')" '["/","first"]' \
+    "the first page keeps what it is given"
+  same "$(on2 js 'return localStorage.getItem("auster-test");')" null "and the second's has nothing of it"
+  same "$(on2 js 'throw new Error("a made-up fault")' 2>&1 > /dev/null)" "Error: a made-up fault" "what the page throws is said as it is"
 }
 
 t_shots() { # the store's pictures (phone/store): every name in them is made up here
@@ -998,13 +1134,13 @@ t_release() { # the build households get has none of the test's ways in
   xcrun simctl uninstall "$UDID" local.auster.mobile
 }
 
-one() { # TEST, in a process of its own: B, APP, SRC and UDID are set
+one() { # TEST, in a process of its own: B, APP, SRC and UDID are set, and UDID2 and PAGE where there are
   cd "$TESTS" || exit 1
   . "$TESTS/lib.sh"
   DOOR_HOME=1 . "$TESTS/door-helpers.sh"
   [ -z "${MUTANT:-}" ] || bad() { printf 'FAIL  %s\n' "$1"; exit 1; }   # red once is red: the rest would only wait
   DNAME=Test-Mac.local PAIR= HOSTILE= UI= LOOKS=
-  trap '[ -z "$LOOKS" ] || { xcrun simctl ui "$UDID" content_size large; xcrun simctl ui "$UDID" appearance light; }; [ -z "$UI" ] || kill $UI 2> /dev/null; app_kill; [ -z "$PAIR" ] || kill $PAIR 2> /dev/null; [ -z "$HOSTILE" ] || kill $HOSTILE 2> /dev/null; proxy_down; door_cleanup' EXIT
+  trap '[ -z "$LOOKS" ] || { xcrun simctl ui "$UDID" content_size large; xcrun simctl ui "$UDID" appearance light; }; [ -z "$UI" ] || kill $UI 2> /dev/null; app_kill; [ -z "${BOX2:-}" ] || on2 app_kill; [ -z "$PAIR" ] || kill $PAIR 2> /dev/null; [ -z "$HOSTILE" ] || kill $HOSTILE 2> /dev/null; proxy_down; door_cleanup' EXIT
   door_fixture && engine_up && door_up && mac_records && proxy_up && app_fresh || { bad "the test Mac did not start"; done_; }
   "t_$1"
   done_
@@ -1012,13 +1148,14 @@ one() { # TEST, in a process of its own: B, APP, SRC and UDID are set
 
 if [ "${1:-}" = --one ]; then one "$2"; fi
 
-export B UDID APP SRC
+export B UDID APP SRC UDID2 PAGE
 B=$(mktemp -d "${TMPDIR:-/tmp}/auster-phone.XXXXXX")
-MINE=
-trap '[ -z "$MINE" ] || xcrun simctl shutdown "$UDID"; [ -z "${STORE:-}" ] || xcrun simctl delete "$UDID"; rm -rf "$B"' EXIT
+MINE= MINE2= UDID2= PAGE=
+trap '[ -z "$MINE" ] || xcrun simctl shutdown "$UDID"; [ -z "$MINE2" ] || xcrun simctl shutdown "$UDID2"; [ -z "${STORE:-}" ] || xcrun simctl delete "$UDID"; rm -rf "$B"' EXIT
 mkdir "$B/release"
 sim || exit 1
 door_copy "$B/repo" || { echo "this run's own front door did not build" >&2; exit 1; }
+page_unpack "$B/p" 2> "$B/page.why" || PAGE=   # a test that serves the page says why there is none
 export AUSTER_ROOT="$B/repo"
 
 if [ "${1:-}" = --mutants ]; then
@@ -1042,6 +1179,7 @@ if [ "${1:-}" = --mutants ]; then
       door_build "$B/mrepo" 2> /dev/null || { echo "DOES NOT BUILD  ${m##*/}"; bad=$((bad + 1)); continue; }
       AUSTER_ROOT="$B/mrepo" ;;
     esac
+    case " $TWO " in *" $t "*) sim2 || { echo "NO SECOND DEVICE  ${m##*/}"; bad=$((bad + 1)); continue; } ;; esac
     SRC="$B/src" APP="$B/m/out/Test-iphonesimulator/Auster.app"
     build "$B/src" Test "$B/m" || { echo "DOES NOT BUILD  ${m##*/}"; bad=$((bad + 1)); continue; }
     if /bin/bash "$PHONE/test" --one "$t" > "$B/mutant.out" 2>&1; then echo "SURVIVED  ${m##*/}: $(sed -n 2p "$m")"; bad=$((bad + 1))
@@ -1052,6 +1190,7 @@ if [ "${1:-}" = --mutants ]; then
 fi
 
 [ "${1:-}" != --page ] || { export MODEL=${2:?a model file}; set -- page; }
+[ "${1:-}" != --rows ] || { export MODEL=${2:?a model file} LOOK=${3:-}; [ -z "$LOOK" ] || { mkdir -p "$LOOK"; LOOK=$(cd "$LOOK" && pwd -P); }; set -- rows; }
 [ "${1:-}" != --pictures ] || { export LOOK=${2:?a folder for the pictures} MODEL=${3:-}; set -- shots; }
 [ "${1:-}" != --look ] || { export LOOK=${2:?a folder for the pictures}; mkdir -p "$LOOK"; LOOK=$(cd "$LOOK" && pwd -P); set -- look; }
 SRC=$PHONE APP="$B/out/Test-iphonesimulator/Auster.app"
@@ -1059,6 +1198,7 @@ build "$PHONE" Test "$B" || exit 1
 bad=0
 for t in ${*:-$ALL}; do
   echo "== $t"
+  case " $TWO " in *" $t "*) sim2 || { bad=$((bad + 1)); continue; } ;; esac
   /bin/bash "$PHONE/test" --one "$t" || bad=$((bad + 1))
 done
 echo "phone tests failed: $bad"

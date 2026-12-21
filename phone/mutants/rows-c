@@ -1,0 +1,3 @@
+# file: Auster/TestWays.swift
+# the js way's result not given
+s/line = "ok\\t\\\(\(r as\? String\) \?\? "null"\)"/line = "ok\\tnull"/

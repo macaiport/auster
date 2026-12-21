@@ -18,7 +18,7 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-21): partial. Steps 3 and 4 of section 9 are built, and step 5 is under way.** Step 3 in three commits: 3a (the
+> **🔧 As-built (2026-12-21): partial. Steps 3, 4 and 5 of section 9 are built.** Step 3 in three commits: 3a (the
 > store's documents, the paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind
 > `h`) in `cd80652`; 3b (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and
 > `name`, made by `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their
@@ -43,9 +43,16 @@
 > a copy of `door/`, `tools/`, `common/`, `tests/` and `assets/`, and runs that copy's door, commands and helpers;
 > `--mutants` takes a mutant whose file is named from `phone/` as `../door/...` or the like, applies it in a copy of
 > that, and builds its door again; `pair_start` gives `auster pair` `AU_TTY=/dev/null`; the mutant `newcode-c`, of
-> `door/pair.js`, seen red by `t_newcode`) in the commit that adds `newcode-c`. The rest of step 5 and steps 6 to 9 are
-> not, nor the clauses section 9 joins later (T199's page, T202's Time Machine, T206's script line and `/sw.js`, T195's
-> offer).
+> `door/pair.js`, seen red by `t_newcode`) in `bd48c49`; 5c (the test build's `js` way, which runs a file's content in
+> the chat page and adds its result, as JSON, to `js.out`; a second simulator, `Auster test iPhone 2` or `Auster test
+> iPad 2`, booted beside the first only for a test that needs it (`TWO`), and `on2`, which runs any helper on it; the
+> engine's own page taken out of the pinned engine's archive at every run, checked against `registry.tsv`
+> (`page_unpack`, `phone/page.pl`, in perl), and served by the stub with the household's UI config in its `/props`
+> (`stub_page`); `t_two`; `t_rows`, the page's rows held to the shared fixture field by field (`phone/rows.js`), and
+> `--rows MODEL [DIR]`, the same with a real model on the CPU; mutants `rows-a` to `rows-e` and `two-a`) with HM5's
+> comparison (the shared fixture gained the system prompt's row and the front door's `timings`; `docs/history.md`,
+> HM5) in the commit that adds `phone/rows.js`. Steps 6 to 9 are not, nor the clauses section 9 joins later (T199's
+> page, T202's Time Machine, T206's script line and `/sw.js`, T195's offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
 > clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step
@@ -108,6 +115,27 @@
 > **Measured cost to weigh at step 7:** `au_newer_records` now opens each mark in `x/` and each file in `seen/` on
 > every command that writes, as section 7, item 6 asks; at about two processes a file, an account with thousands of
 > deletions adds seconds to each such command.
+> **Step 5's deviations, and where the plan says nothing:** the `js` way runs with `callAsyncJavaScript`, in the page's
+> own world, not `evaluateJavaScript`, so that what it runs can wait on the page's database; it adds `ok` and the
+> result as JSON.stringify gives it, or `error` and the words. Typing is the `ask` way as it was: nothing a row of step 5
+> needs was missing. Two booted simulators were quick enough (both tests in under a minute), so the plan's other way, a
+> test way naming the store's id, was not made. The stub's `/props` for the page is a file `phone/test` writes, the
+> household's UI config under `ui_settings`, where `b12359` gives it; the stub's own `/props` is as it was. `model_up`
+> takes a UI config, and `--page` and `--pictures` keep theirs, without the system prompt. `rows` takes `PLAIN=1`
+> (no system prompt, so that a real model's template asks it to reason) and `REASONING=N` (the stub's). The page comes
+> from `ENGINES` (the archive's folder on the development Mac); without the archive, `rows` and `two` fail and say why.
+> `door_copy` copies `registry.tsv` too since 5c: a `phone/test` run inside another (`pictures`, through `phone/store`)
+> has the outer run's copy as its root, and reads the page's line there.
+> `page.pl` names the page's files as `unpack-page.py` does and writes the list on its output, so that nothing but the
+> page is in the folder the stub serves. HM5's comparison was made twice with a real model, with the household's
+> system prompt (no reasoning) and without it (reasoning), each beside the stub set the same way.
+> **For step 6:** every household's conversation has the system prompt's row, of type `system` and with no
+> `toolCalls`, between the root and the question, and the script carries it as any other message. An answer that did
+> not reason has no `reasoningContent` at all. The store holds four fields with no value (`cwd`, `groupId` and
+> `disabledToolCategories` on a conversation, `isSynthetic` on a question), which JSON.stringify leaves out, so a
+> document read back lacks them where the page's own row has them as undefined. `timings` come through the door with
+> their keys sorted. `door_copy` in `phone/test` is where each run writes its `door/history-pages` line, between the copy
+> and the build; `js` and `on2` are there for section 8's rows.
 > `docs/api.md`'s section and `site/pages/remove.html` wait for step 9.
 > **Verify against:** `common/driver.sh` (`AU_DOOR_MORE`, `au_door_more`, `au_door_prepare`), `door/history.go`,
 > `door/history_test.go`, `door/records.go` (`lookup`, `accountOf`, `kindWord`, `forget`), `door/routes.go` (the history
@@ -123,7 +151,9 @@
 > `tests/t202-history-root.sh`, `tests/t202-history-log.sh`, `tests/t203-history-off.sh`,
 > `tests/t204-history-update.sh`, `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md`
 > (section 2), `tests/stub-engine.pl` (`page_of`, `real_page`, `full_chunk`, `/health`), `tests/t290-stub-page.sh`,
-> `phone/test` (`door_copy`, `door_build`, `pair_start`, `--mutants`), `phone/mutants/newcode-c`.
+> `phone/test` (`door_copy`, `door_build`, `pair_start`, `--mutants`, `sim2`, `page_unpack`, `on2`, `js`, `answered`,
+> `ui_config`, `stub_page`, `model_up`, `t_rows`, `t_two`, `--rows`), `phone/page.pl`, `phone/rows.js`,
+> `phone/Auster/TestWays.swift` (`js`), `phone/mutants/newcode-c`, `rows-a` to `rows-e`, `two-a`.
 
 ## 1. Why, and what decides
 
@@ -260,8 +290,7 @@ forwards what is asked. The results are in [`docs/history.md`](../history.md), a
 The table below is the measurements as they were run, after the check of 2026-12-11 corrected them, each with its answer.
 
 **Still open, and when:** HM4's times, longest block and memory on the owner's iPhone over the home Wi-Fi, and HM3's two
-seconds there, in the devices' session before step 6 of section 9; HM5's comparison with a real model's rows, with `phone/test
---page` and through the front door, as part of step 5; a photo and a PDF under the door's policy with `connect-src
+seconds there, in the devices' session before step 6 of section 9; a photo and a PDF under the door's policy with `connect-src
 'self'` joined to it, before step 6 (section 5); and how often iOS ends the page's web process in the background, which only use will tell.
 **For a build from `b12475` on,** before a recipe moves to it: HM6 again, against that page's own worker
 (`service-worker.js`), and what the door answers for each of the two names.
@@ -277,7 +306,7 @@ again a household's way in (section 13); the third is HM6 measured again when a 
 | HM3 | **Rows written by the script, then the page loaded again.** Each kind shows whole, opens, and takes a new message: a plain conversation; one with an attachment; one with a branch whose `currNode` is off the default leaf; a group; a pin. Then: pull into the conversation that is open, do not reload, and edit a message (the page's edit and delete paths build `children` from memory). Then: a device that has never opened the page, where the script must make no database. All of it with `Content-Security-Policy: connect-src 'self'` on the page, and the page's own features tried once each under it. And the time from opening to the list showing, since a pull with news means a second load; in the simulator a fail is decisive and a pass provisional. **B is dropped** if a written row does not show whole or cannot take a message, if the unreloaded edit damages a conversation and no rule of the script's can prevent it, or if the script cannot avoid making the database. A slow second load, or a page feature that needs a wider policy, changes the design and does not drop B. **Answer: B stands. Every kind showed whole and took a message; a new message and an edit after an unreloaded pull kept both branches; the page's delete of a message also deleted what the pull had written under it, which one rule prevents (section 5, "Applying a pulled document"); no database before the page; no violation of the policy; the list in 140 to 210 ms** | macOS's WebKit and the simulator's | Whether the design stands at all (section 14) |
 | HM4 | **Size and time.** A conversation with a photo of about 10 MB (the door takes no chat request over 16 MiB, `door/engine.go:23`, its history included, so a second such photo on the same branch cannot be sent, nor a 20 MB video at all); two branches with such a photo each, about 27 MB, then ten short messages on one branch, since each save sends everything again; and three branches, about 40 MB, which the limit must refuse. First: whether anything makes a photo smaller before it is kept. "Fits" means that the page's web process makes the document and sends it to a throwaway path without being ended, and the page still answers a tap. Also the longest block of the page's main thread. **Answer: nothing makes the photo smaller; every case fitted, in both WebKits, with a longest block of 55 ms; each of the ten later saves sent 26.9 MB again; 32 MiB takes two photos and refuses three. The times over Wi-Fi, the block and the memory on a real iPhone are open** | macOS's WebKit and the simulator's, where a fail is decisive and a pass provisional: they have the Mac's processor and memory. The owner's iPhone, in the devices' session, for the pass | Section 5's size limit, and whether rows travel apart |
 | HM6 | **Whether a worker of Auster's own, answered for `sw.js`, takes the page's worker and its copies away without showing the page's prompt or loading the page again** (HD16). From a device holding `b12359`'s worker, with the page open and text typed: 135 s watched, past two of the page's checks; the open page used; four cold openings and one reload in place; `/` changed again; the Mac out of reach. Four workers: A, `skipWaiting` then unregister on `activate`; B, `install` deletes the caches, unregisters without waiting for it, and fails; Bw, B waiting for the unregister; C, an empty worker that stays. **Answer: B passes in both places. A loads the open page again and loses the text; C shows the prompt and keeps the copies; Bw stays "installing" for good. The phone app's web view asked for no `sw.js` and was not touched** | The simulator's Safari and a macOS `WKWebView` with a store of its own; the app's web view checked | What the door answers for `sw.js` (section 5) |
-| HM5 | **Whether `phone/test` can drive the real page with no model.** When this was measured the suite's stub engine served only `/` from a file and streamed only `delta.content`. (Since then it answers for the page's files, each gzipped, though with a stand-in for all but `/`, `tests/stub-engine.pl:208-212` and `:311-317`; and its stream carries `timings`, `:119-127`. Section 7 says what is left.) So: what it must serve (the page's folder: `/_app/immutable/*`, `sw.js`, `workbox-b3c04f83.js`, `manifest.webmanifest`, each gzipped with its ETag); which fields its stream must gain; then whether the page starts and takes a stubbed answer, a tool can type into the real page, press its button and read its list, and the rows match a real model's. **Answer: yes to serving and driving, through the front door, in both WebKits; the rows have `b12359`'s fields once the stream carries `id`, `model`, `timings` and `reasoning_content`. The comparison with a real model's rows is open: no model small enough is on the development Mac. It is made through the front door, which takes the reuse counts out of `timings` (`door/reuse.go`), and is part of step 5. The file list is `b12359`'s: `workbox-b3c04f83.js` and `sw.js` are gone or changed from `b12475` on** | macOS's WebKit and the simulator's | Whether the real-page tests run at every `phone/test`, or only with a real model |
+| HM5 | **Whether `phone/test` can drive the real page with no model.** When this was measured the suite's stub engine served only `/` from a file and streamed only `delta.content`. (Since then it answers for the page's files, each gzipped, though with a stand-in for all but `/`, `tests/stub-engine.pl:208-212` and `:311-317`; and its stream carries `timings`, `:119-127`. Section 7 says what is left.) So: what it must serve (the page's folder: `/_app/immutable/*`, `sw.js`, `workbox-b3c04f83.js`, `manifest.webmanifest`, each gzipped with its ETag); which fields its stream must gain; then whether the page starts and takes a stubbed answer, a tool can type into the real page, press its button and read its list, and the rows match a real model's. **Answer: yes to serving and driving, through the front door, in both WebKits; the rows have `b12359`'s fields once the stream carries `id`, `model`, `timings` and `reasoning_content`. The comparison with a real model's rows is open: no model small enough is on the development Mac. It is made through the front door, which takes the reuse counts out of `timings` (`door/reuse.go`), and is part of step 5. The file list is `b12359`'s: `workbox-b3c04f83.js` and `sw.js` are gone or changed from `b12475` on. At step 5 (2026-12-21; `docs/history.md`, HM5), Magistral Small on the CPU, through the front door with the household's UI config, answered without reasoning, and its rows were the stub's field by field, types and order included, as were its rows with reasoning, asked without the system prompt; the shared fixture gained the system prompt's row and the door's `timings`** | macOS's WebKit and the simulator's | Whether the real-page tests run at every `phone/test`, or only with a real model |
 
 ## 4. How history gets to the Mac and back: the choice
 
@@ -396,7 +425,9 @@ sentence's worry is right, and the list above is the answer to it. It is the own
   conversation's document and a group's, with the fields `b12359`'s page writes (section 3) and made-up words. The
   tests' helper (`tests/history-helpers.sh`) reads them, so T192 to T199, at step 3, put them to the store; T207, at
   step 6, has the script's pure parts make and read the same files; and step 5's comparison with the real page's rows
-  (HM5) is where they are held to the page. So the Mac's half and the device's are not each tested against a stand-in
+  (HM5) is where they are held to the page: from step 5, `phone/test`'s `rows` holds them there at every run. That
+  comparison gave the conversation's document a row for the system prompt, which the page writes into every
+  household's conversations, and the answer's `timings` as the front door passes them. So the Mac's half and the device's are not each tested against a stand-in
   of its own (the gotcha of 2026-12-09, "Two halves tested against stand-ins").
 - **What the Mac reads in a document:** that it is JSON, how large it is, and its identity. The conversation row's `id` must be
   the path's id, and every message's `convId` must equal it; a group's `id` must be the path's. Anything else is refused. It
@@ -1354,11 +1385,11 @@ the shared line and its message.
 
 **The suite's stub engine** (`tests/stub-engine.pl`) is partly there already, from the photos and reuse plans: it
 answers for the page's files, each gzipped (`page_file`, `:208-212`; `:311-317`), though with a stand-in for all but
-`/`, and its stream carries `timings` (`:119-127`). What it still gains, shown to work by
+`/`, and its stream carries `timings` (`:119-127`). What it gained at step 5 (`page_of`, `real_page`, `full_chunk`; T290), shown to work by
 `scripts/history/stub-page.pl` (HM5): the page's real folder served as the engine serves it (each file's own bytes,
 with its ETag and 304, and 415 without gzip), and the rest of the engine's fields in the stream (`id`, `model`, and
 `reasoning_content` for a reasoning model's row); and a switch that has `/health` answer 503, as the engine's does while
-it is away, since `tests/stub-engine.pl:251` answers 200 always (the row "While open").
+it is away, where `tests/stub-engine.pl` had answered 200 always (the row "While open"; `DIR/away`).
 
 **Where the page comes from, in each runner.**
 - **`tests/run.sh`** runs with an empty HOME and no python, and its fixtures' test fails a stub or helper that names
@@ -1471,7 +1502,7 @@ under `door/` (`tests/run.sh:63`). T202's old mutant "`history` not checked" cou
 refuses a folder others can write; it is replaced above.
 
 **The real page, in `phone/test`,** with two devices (section 7), a front door each run builds for itself (below), and the engine's own page (HM5
-decides whether from the stub or a real model). The stub's rows are held to a real model's once, through the front door, as part of step 5 (HM5's open comparison). The test types into the page and presses its button; it does not write the
+decides whether from the stub or a real model). The stub's rows were held to a real model's once, through the front door, at step 5 (HM5, `docs/history.md`): they were the same. The test types into the page and presses its button; it does not write the
 page's store itself, since the page's own writing is what is under test. Mutants in `phone/mutants/`.
 
 - **`phone/test --mutants` changes.** It copies only `phone/` today (`phone/test:1015`) and runs the committed
@@ -1547,7 +1578,8 @@ One piece of work after v0.2.0: after the App Store's app and the ease check wit
 5. `phone/test`'s two new test ways and its mutant runner; the stub engine serving the page's real folder and the rest
    of the engine's stream, and a switch that has its `/health` answer 503, for the row "While open". **And HM5's open comparison, as part of this step:** a real model's rows, made through the
    front door, held against the stub's and against the shared fixture (section 5); a difference changes the stub and
-   the fixture before step 6 reads either.
+   the fixture before step 6 reads either. (Done, 2026-12-21: the stub needed nothing, and the fixture gained the system
+   prompt's row and the door's `timings`.)
 6. The script, the page's serving and the list: T200, T203, T205, T207, and `phone/test`'s table. Before it: a photo
    and a PDF under the page's policy with `connect-src 'self'` joined (section 5), by a tool; HM4's times on
    the owner's iPhone, in the devices' session, since they decide whether whole documents stay (section 12); and, in the
@@ -1694,7 +1726,7 @@ still has to say.
 | HM3: the page works whole with `connect-src 'self'`. **Yes,** for all that was tried | **Holds.** The policy as written | The policy names what the page needs and no more; if that is "anything", it is left out and section 6 loses that protection, which the owner is told |
 | HM3: the list shows within about two seconds of opening, the second load counted. **Yes** on the Mac's processor (0.31 and 0.41 s for two loads); a real iPhone is open | **Holds, provisionally.** As written | The script pulls before the page's first read where it can, or shows the line in place of loading again |
 | HM4: a 10 MB photo's conversation fits, is sent without blocking the page for more than about a tenth of a second, and two photos on two branches with ten messages after them do not make every save slow. **Fits and does not block** on the Mac's processor; **open** on a real iPhone over Wi-Fi, where a 27 MB save at 5 to 20 MB a second would take 1.3 to 5.4 s | **Holds, provisionally.** Whole documents, as written; the limit stays 32 MiB, which takes two such photos and refuses three | Messages' rows travel and are kept one by one, each with its own number, and a save sends only the rows that changed. More to build in the store and the script, and T193 is written for rows |
-| HM5: the stub engine can serve the real page, a tool can drive it, and its rows match a real model's. **Yes, yes, and open:** the rows have the engine's fields once the stub's stream carries them | **Holds, provisionally.** The real-page tests run at every `phone/test`, with the stub of section 7 | They run with a real model, on the CPU, only when `door/history.js` or a recipe's engine changes, and at the release gate |
+| HM5: the stub engine can serve the real page, a tool can drive it, and its rows match a real model's. **Yes, yes, and yes** (step 5): the rows have the engine's fields once the stub's stream carries them, and a real model's rows through the front door were the stub's, with reasoning and without | **Holds.** The real-page tests run at every `phone/test`, with the stub of section 7, and hold the page's rows to the shared fixture | They run with a real model, on the CPU, only when `door/history.js` or a recipe's engine changes, and at the release gate |
 
 ## 13. Not in this plan
 

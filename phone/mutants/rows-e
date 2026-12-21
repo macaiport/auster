@@ -1,0 +1,3 @@
+# file: ../tests/fixtures/history/conversation.json
+# the fixture's timings in another order
+s/"timings":\{"predicted_ms":310\.2,"predicted_n":14,/"timings":{"predicted_n":14,"predicted_ms":310.2,/

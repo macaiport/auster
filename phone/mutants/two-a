@@ -1,0 +1,3 @@
+# file: Auster/TestWays.swift
+# the js way never run
+s/if let j = text\("js"\)/if let j = text("js-")/
