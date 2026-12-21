@@ -1,0 +1,3 @@
+# file: site/pages/devices.html
+# another address at Apple's: the link to the app given another app's page in the store
+s|https://apps\.apple\.com/app/id[0-9]*|https://apps.apple.com/app/id284882215|

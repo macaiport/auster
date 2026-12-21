@@ -1,0 +1,3 @@
+# file: site/pages/devices.html
+# the link to the app gone from Phones and iPads
+s|<a href="https://apps\.apple\.com/app/id[0-9]*">\(Get Auster AI from the App Store\)</a>|\1|
