@@ -18,7 +18,7 @@
 > their reasons: "Accept all six"). AS11, AS16 and AS19 fall with AS20. Where a section below still builds the model's
 > name or its rename, that part is left out of 1.0. The rest of section 17 stays as recommended there until the owner says otherwise.
 
-> **🔧 As-built (2026-12-20): build 1.0 (1), sent to App Store Connect 2026-12-19, was submitted for review by the owner on 2026-12-20, to be released by hand (section 13, step 8).** The app's record is made, as "Auster AI" (AS5). Section 12's items 1 to 7 and the
+> **🔧 As-built (2026-12-21): build 1.0 (1), sent to App Store Connect 2026-12-19, was submitted for review by the owner on 2026-12-20, to be released by hand (section 13, step 8), and approved by Apple on 2026-12-21; the owner released it the same day, and App Store Connect said it would show in the store within about 24 hours (steps 9 and 10).** The app's record is made, as "Auster AI" (AS5). Section 12's items 1 to 7 and the
 > pairing page's half of item 8 (`9fa82a9` to `a961d81`, and the commit that carries this header). Left: item 9 (the trust page's link, and the pairing page's words for another browser, once the app is live), item 10 (`/privacy/`, with
 > v0.2.0's guide), the oldest iOS (section 13, step 4), and the rest of the owner's in section 13. Deviations, each marked where it belongs:
 > a device revoked before it is paired for someone else is asked too (section 5, the second row of its table); a code of another Mac
@@ -789,7 +789,10 @@ v0.2.0.
 9. Review. **Apple's holiday week:** in 2024 Apple kept taking submissions but warned that reviews from December 20 to 26 could
    take longer (as reported by MacRumors, 2024-12-02); no notice for 2026 was found on 2026-12-17, so a submission that week may
    wait (**unverified** for 2026). A rejection is answered in App Store Connect first; what it asks is weighed as `CLAUDE.md` weighs a gate.
-10. Approved: the owner releases the app; the store's page is seen to load. Then the trust page's link, the pairing page's words (item 9) and Phones and iPads'
+   *Done 2026-12-21:* approved, the day after the submission, with nothing asked (owner: "your app, Auster AI, has been
+   approved for distribution").
+10. Approved: the owner releases the app; the store's page is seen to load. *Released by the owner 2026-12-21* (owner: "It Says it
+    will take about 24 hours to show up on the App Store"); the store's page is still to be seen loading. Then the trust page's link, the pairing page's words (item 9) and Phones and iPads'
     link are merged and go out in **the next release of Auster,** on the owner's word, with the site uploaded from it.
 11. **The ease check, whole** (section 16, criterion 10; `phone-app.md`, section 12, criterion 5), on a Mac with that release. Until it
     passes, no other household is invited.
