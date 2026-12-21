@@ -583,6 +583,8 @@ runs `import("https://cdn.jsdelivr.net/npm/heic-to@1.5.2/dist/heic-to.js")` (rea
   WebAssembly here, since the page gives it no `wasmUrl`. The start script's hash could stand for `'unsafe-inline'`, but
   it changes with each engine build. **The policy is now that one** (`0c97e30`): `script-src 'self' 'unsafe-inline';
   worker-src 'self' blob:`, with T252's new mutant T252e, which puts `'unsafe-eval'` back; `common/frontdoor` rebuilt.
+  **Since `docs/plans/history.md`'s step 6a (2026-12-21) the policy also holds `connect-src 'self'`**, so that the page's
+  requests reach the Mac alone; a photo and a PDF were measured under the three first (that plan, section 5).
 - A HEIC file from Files is then refused the same way in the app and in a browser. It is rare, and section 14 holds it.
 
 **Video: the front door says no until it is measured.** `withoutModelPath` (`door/engine.go:284`) already rewrites every

@@ -1,0 +1,3 @@
+# file: door/routes.go
+# Auster's worker served on loopback
+s/^	case p == "\/sw.js" \&\& get \&\& l.kind == kindHTTPS:$/	case p == "\/sw.js" \&\& get:/

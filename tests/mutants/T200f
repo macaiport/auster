@@ -1,0 +1,3 @@
+# file: door/chatpage.go
+# the list not read
+s/^	for _, l := range strings.Split(historyPages, "\\n") {$/	for _, l := range strings.Split(page+"  "+script, "\\n") {/

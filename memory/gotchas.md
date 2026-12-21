@@ -306,6 +306,10 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   `engine_wait` returns as soon as `start` names a code, and T248 then read the job's output for the sentence, which under load was
   not there yet (about one run in four). Prevention: a program says what happened before it writes the record a reader waits on
   (`651ffd3`); a test that waits on one file and then reads another is a race unless the writer orders them.
+- **A hook that waits for a point the code no longer reaches holds `go test` for ten minutes (2026-12-21).** Once a PUT for a page
+  not on the list was refused before its body was read, `TestHistoryBusy`, whose hook holds the first PUT at its body, waited on
+  that hook for good, and nothing was printed until `go test`'s own limit. Prevention: a test that waits for its hook waits with
+  a time limit and fails saying which point was not reached; T206 gives `go test` `-timeout 300s`.
 
 ## Deployment
 

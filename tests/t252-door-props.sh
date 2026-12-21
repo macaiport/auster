@@ -6,13 +6,14 @@
 # - One with no modalities comes through as today: no model_path, nothing added. One that is not JSON is answered as
 #   today, 502 engine_unavailable.
 # - The chat page's files (/, a file under /_app/, /sw.js, the manifest, an icon), asked with GET and HEAD, carry the
-#   page's Content-Security-Policy, scripts from 'self', no eval of either kind and no host named; /props,
-#   /v1/models, a chat answer and /auster/v1/whoami carry none.
+#   page's Content-Security-Policy, scripts from 'self', no eval of either kind, no host named, and the page's requests
+#   to the Mac alone (connect-src 'self', docs/plans/history.md, step 6); /props, /v1/models, a chat answer and
+#   /auster/v1/whoami carry none.
 # Mutants: T252a (the rewrite of video left out), T252b (vision set false too), T252c (the policy left out), T252d (the
 # policy naming another host), T252e (the policy allowing eval again).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
-POLICY="script-src 'self' 'unsafe-inline'; worker-src 'self' blob:"
+POLICY="script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
 c=$(door_code "$HA" - "$(door_session)")
 [ "$(dc_pair "$c" "$DW/j")" = 200 ] && A=$(dc_cred "$DW/j") && [ -n "$A" ] && ok "a device paired" ||

@@ -1,0 +1,3 @@
+# file: door/sw.js
+# skipWaiting added
+s/^  throw new Error("no worker");$/  self.skipWaiting(); throw new Error("no worker");/

@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -31,8 +32,14 @@ const (
 // start script is inline and changes with each build of the engine, and pdf.js starts its worker from a blob, without
 // which a PDF reaches the model with no text. No eval of either kind: a photo, a PDF's text and a PDF's pages as
 // pictures all worked without, the page gives pdf.js no WebAssembly to load, and what evaluates code in the page
-// (its tools) is off, since the engine job's customJson sends no tools. No host is named.
-const pagePolicy = "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:"
+// (its tools) is off, since the engine job's customJson sends no tools. No host is named. And the page's requests reach
+// the Mac alone (docs/plans/history.md, section 5), so that a script that got into the page cannot send a person's
+// history anywhere else; a photo and a PDF, as text and as pictures, still work under the three, measured in Chromium
+// and in WebKit on 2026-12-21 (scripts/photos/ph3a.py connect).
+const pagePolicy = "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'"
+
+// pageMax: the most of `/` the front door reads, and unpacks, to judge it (docs/plans/history.md, section 5).
+const pageMax = 32 << 20
 
 type ctxKey struct{}
 
@@ -40,6 +47,10 @@ type ctxKey struct{}
 type pageKey struct{}
 
 func forPeople(r *http.Request) bool { on, _ := r.Context().Value(pageKey{}).(bool); return on }
+
+// rootKey: `/` asked by a device on the HTTPS listener with history not switched off, which the front door judges
+// (asRoot, root); its value is whether the device takes gzip.
+type rootKey struct{}
 
 // reqInfo: what the proxy's hooks need to know of the request they serve.
 type reqInfo struct {
@@ -58,6 +69,7 @@ type engine struct {
 	logf   func(string, ...any)
 	proxy  *httputil.ReverseProxy
 	client *http.Client
+	judge  func(page string) bool // the history's (history.judge): whether `/` as unpacked is listed
 }
 
 func newEngine(addr, key, recipe string, st store, logf func(string, ...any)) *engine {
@@ -72,6 +84,9 @@ func newEngine(addr, key, recipe string, st store, logf func(string, ...any)) *e
 		Transport: tr,
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(e.target)
+			if _, ok := pr.Out.Context().Value(rootKey{}).(bool); ok {
+				pr.Out.Method = http.MethodGet // a HEAD of `/` too: its headers are those of the page the door sends
+			}
 			h := pr.Out.Header
 			for _, k := range []string{"Cookie", "Authorization", "Origin", "Proxy-Authorization", "Forwarded",
 				"X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "Referer"} {
@@ -365,11 +380,14 @@ func setBody(r *http.Request, b []byte) {
 // rewrite: the answers the front door rewrites: a chat's answer and a replay, cleaned of what tells of the engine's
 // reuse (cleanAnswer); and, each read whole, GET /props for a device, /v1/models by the recipe's public id, and the
 // lookup with each device's prefix taken off and anything without it left out. The chat page's files get the page's
-// policy, whatever their status.
+// policy, whatever their status, and `/` asked to be judged is judged (root).
 func (e *engine) rewrite(resp *http.Response) error {
 	path := resp.Request.URL.Path
 	if pageFile(path) {
 		resp.Header.Set("Content-Security-Policy", pagePolicy)
+		if gz, ok := resp.Request.Context().Value(rootKey{}).(bool); ok && resp.StatusCode == http.StatusOK {
+			return e.root(resp, gz)
+		}
 		return nil
 	}
 	if resp.StatusCode == http.StatusOK && cleaned(resp.Request) {
@@ -415,6 +433,98 @@ func (e *engine) rewrite(resp *http.Response) error {
 	resp.Header.Set("Content-Length", strconv.Itoa(len(out)))
 	resp.Header.Set("Content-Type", "application/json; charset=utf-8")
 	return nil
+}
+
+// asRoot: `/` as the front door asks the engine for it, to judge it (docs/plans/history.md, section 5, "How the front
+// door serves / and sw.js"): with gzip, the only way the engine serves it, and without the device's If-None-Match and
+// If-Modified-Since, so that the whole page always comes; a HEAD is asked as a GET (newEngine's Rewrite). Whether the
+// device takes gzip is kept for the answer.
+func asRoot(r *http.Request) *http.Request {
+	gz := takesGzip(strings.Join(r.Header.Values("Accept-Encoding"), ","))
+	r.Header.Del("If-None-Match")
+	r.Header.Del("If-Modified-Since")
+	r.Header.Set("Accept-Encoding", "gzip")
+	return r.WithContext(context.WithValue(r.Context(), rootKey{}, gz))
+}
+
+// takesGzip: whether an Accept-Encoding names gzip, with no q of 0.
+func takesGzip(v string) bool {
+	for _, part := range strings.Split(v, ",") {
+		name, params, _ := strings.Cut(part, ";")
+		if !strings.EqualFold(strings.TrimSpace(name), "gzip") {
+			continue
+		}
+		if k, q, ok := strings.Cut(params, "="); ok && strings.EqualFold(strings.TrimSpace(k), "q") {
+			if f, err := strconv.ParseFloat(strings.TrimSpace(q), 64); err == nil && f == 0 {
+				continue
+			}
+		}
+		return true
+	}
+	return false
+}
+
+// root: `/` judged by the sha256 of its bytes unpacked, under pageMax, gzipped or not as the engine sent it (section 5).
+// A page not listed goes on as the engine sent it, byte for byte. A listed page gets the script's line straight after
+// its <head> (withLine), and goes with no ETag, with its own Content-Length, gzipped again for a device that takes it,
+// and Cache-Control no-cache, so that every load asks the Mac and no device is told "not changed" and goes on with a
+// page that names an older script. A page that cannot be read or unpacked is refused as any rewritten answer is.
+func (e *engine) root(resp *http.Response, gz bool) error {
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, pageMax+1))
+	resp.Body.Close()
+	if err != nil || len(raw) > pageMax {
+		return errors.New("the chat page could not be read")
+	}
+	page := raw
+	switch resp.Header.Get("Content-Encoding") {
+	case "gzip":
+		zr, err := gzip.NewReader(bytes.NewReader(raw))
+		if err == nil {
+			page, err = io.ReadAll(io.LimitReader(zr, pageMax+1))
+		}
+		if err != nil || len(page) > pageMax {
+			return errors.New("the chat page could not be unpacked")
+		}
+	case "":
+	default:
+		return errors.New("the chat page came in an encoding the front door does not unpack")
+	}
+	sum := hashHex(string(page))
+	out := raw
+	if e.judge != nil && e.judge(sum) {
+		out = withLine(page, sum)
+		h := resp.Header
+		h.Del("ETag")
+		h.Del("Content-Encoding")
+		h.Set("Cache-Control", "no-cache")
+		if gz {
+			var b bytes.Buffer
+			zw := gzip.NewWriter(&b)
+			zw.Write(out)
+			zw.Close()
+			out = b.Bytes()
+			h.Set("Content-Encoding", "gzip")
+		}
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(out))
+	resp.ContentLength = int64(len(out))
+	resp.Header.Set("Content-Length", strconv.Itoa(len(out)))
+	return nil
+}
+
+// withLine: the page with the script's line straight after its first <head>, so that the script runs before any of the
+// page's own code and names the page it came with; the page as it is when it has no <head>.
+func withLine(page []byte, sum string) []byte {
+	i := bytes.Index(page, []byte("<head>"))
+	if i < 0 {
+		return page
+	}
+	i += len("<head>")
+	line := "\n<script src=\"/auster/v1/history.js?p=" + sum + "\"></script>"
+	out := make([]byte, 0, len(page)+len(line))
+	out = append(out, page[:i]...)
+	out = append(out, line...)
+	return append(out, page[i:]...)
 }
 
 func decodeAny(b []byte) (any, error) {

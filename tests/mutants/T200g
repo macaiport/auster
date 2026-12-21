@@ -1,0 +1,3 @@
+# file: door/chatpage.go
+# the script served for any p
+s/len(p) == 1 \&\& listed(p\[0\])/len(p) == 1/

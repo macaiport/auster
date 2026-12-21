@@ -1,0 +1,3 @@
+# file: door/sw.js
+# await put before the unregister
+s/^  self.registration.unregister();$/  await self.registration.unregister();/

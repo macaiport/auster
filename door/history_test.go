@@ -29,6 +29,17 @@ type fixture struct {
 
 const testAccount = "asamsamsamsam"
 
+// testPage: the page the fixture's writes name, put on the list with the script this program holds for each test.
+var testPage = strings.Repeat("ab", 32)
+
+// withList: door/history-pages as a test needs it, put back when the test ends.
+func withList(t *testing.T, list string) {
+	t.Helper()
+	was := historyPages
+	historyPages = list
+	t.Cleanup(func() { historyPages = was })
+}
+
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	root := t.TempDir()
@@ -41,6 +52,7 @@ func newFixture(t *testing.T) *fixture {
 	}
 	must(t, writeRecord(filepath.Join(root, "history", "id"), "id", "hidididididid"))
 	must(t, writeRecord(filepath.Join(door, "accounts", testAccount), "kind", "person"))
+	withList(t, testPage+"  "+hashHex(historyJS)+"\n")
 	st := store{door: door}
 	f := &fixture{root: root, st: st}
 	f.dev = f.device(t, "dsamphoneone2")
@@ -70,7 +82,7 @@ func (f *fixture) do(d *device, method, path string, base string, body []byte) (
 	if method == http.MethodPut {
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Auster-History-Base", base)
-		r.Header.Set("Auster-History-Page", strings.Repeat("ab", 32))
+		r.Header.Set("Auster-History-Page", testPage)
 		r.Header.Set("Auster-History-Db", "20")
 	}
 	w := httptest.NewRecorder()
@@ -241,7 +253,11 @@ func TestHistoryBusy(t *testing.T) {
 		code, _ := f.do(f.dev, http.MethodPut, "c/conv-1", "0", conv("conv-1", "first"))
 		done <- code
 	}()
-	<-held
+	select {
+	case <-held:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the first PUT never reached its body")
+	}
 	code, out := f.do(f.dev, http.MethodPut, "c/conv-2", "0", conv("conv-2", "second"))
 	other := f.device(t, "dsamphonetwo2")
 	code2, _ := f.do(other, http.MethodPut, "c/conv-3", "0", conv("conv-3", "x"))

@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the photos plan's directives dropped from /
+s/^		h.Set("Cache-Control", "no-cache")$/		h.Set("Cache-Control", "no-cache"); h.Set("Content-Security-Policy", "connect-src 'self'")/

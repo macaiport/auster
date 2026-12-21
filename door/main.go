@@ -177,6 +177,7 @@ func main() {
 	go d.hist.run()
 	d.eng = newEngine(*engineAt, key, *recipe, st, logf)
 	d.eng.start, d.eng.boot = filepath.Join(*data, "builds", *recipe, "start"), *boot
+	d.eng.judge = d.hist.judge
 
 	listen := func(addr string, port int) net.Listener {
 		l, err := net.Listen("tcp", net.JoinHostPort(addr, strconv.Itoa(port)))

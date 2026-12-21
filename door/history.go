@@ -113,6 +113,7 @@ type history struct {
 	accts map[string]*acct
 	busy  map[string]bool // devices that have a PUT being read
 	hook  func(point string)
+	page  *judged // the page the door last passed (judge), nil before the first
 }
 
 func newHistory(root string, st store, lim limits, now func() time.Time, logf func(string, ...any)) *history {
@@ -140,12 +141,16 @@ func (h *history) storeID() string {
 }
 
 // stateOf: the first that holds (section 5, "The state's order"): off with switched-off (history/off is there); off
-// with household (the device's account is not a person's, by its record's kind); off with declined (a declined file,
-// which wins over a confirmed file); on (a confirmed file that names the device's account), and its number, done
-// with, removed (section 6); else waiting. The account is the moved file's when there is one (accountOf).
+// with page (the last `/` the door passed since it started is not listed); off with household (the device's account
+// is not a person's, by its record's kind); off with declined (a declined file, which wins over a confirmed file); on
+// (a confirmed file that names the device's account), and its number, done with, removed (section 6); else waiting.
+// The account is the moved file's when there is one (accountOf).
 func (h *history) stateOf(d *device) (state, code string) {
 	if isFile(h.path("off")) {
 		return "off", "switched-off"
+	}
+	if h.pageOff() {
+		return "off", "page"
 	}
 	if rec := readRecord(h.st.path("accounts", d.account)); rec == nil || rec["kind"] != "person" {
 		return "off", "household"
@@ -175,6 +180,7 @@ var histWords = map[string]string{
 	"declined":        "This device was paired without its person's conversations.",
 	"household":       "Devices paired for the household carry no conversations.",
 	"switched-off":    "Conversations are not being carried now.",
+	"page":            "This engine's chat page is not one Auster has been tested with.",
 	"unknown":         "No such document.",
 	"stale":           "The Mac has another version of this document.",
 	"deleted":         "This document was deleted.",
@@ -182,6 +188,7 @@ var histWords = map[string]string{
 	"too_large":       "The document is too large to carry.",
 	"not_json":        "The document is not JSON.",
 	"not_this_id":     "The document is not the one its path names.",
+	"not_this_page":   "The page that sent this document is not one Auster has been tested with.",
 	"busy":            "This device is already sending a document.",
 	"failed":          "The document could not be written.",
 	"account_full":    "This person's conversations kept on the Mac are at their limit.",
@@ -541,6 +548,10 @@ func (h *history) put(w http.ResponseWriter, r *http.Request, d *device, kind, i
 		r.Header.Get("Auster-History-Db")
 	if !reDigits.MatchString(base) || !reDigits.MatchString(db) || !reHex64.MatchString(page) {
 		histError(w, http.StatusBadRequest, "invalid_request", nil)
+		return
+	}
+	if !listed(page) {
+		histError(w, http.StatusUnprocessableEntity, "not_this_page", nil)
 		return
 	}
 	baseN, _ := strconv.ParseInt(base, 10, 64)

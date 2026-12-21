@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the line always put in
+s/^	if e.judge != nil \&\& e.judge(sum) {$/	if e.judge != nil { e.judge(sum)/

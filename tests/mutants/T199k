@@ -1,0 +1,3 @@
+# file: door/history.go
+# a page not on the list taken
+s/^	if !listed(page) {$/	if false {/

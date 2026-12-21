@@ -126,4 +126,5 @@ See also the [security policy](SECURITY.md), the [code of conduct](CODE_OF_CONDU
 ## License
 
 Auster's own files are under the [MIT license](LICENSE). Each model and engine has its own license,
-which its recipe names.
+which its recipe names. One file of llama.cpp's chat page is kept under `tests/fixtures/pages/` for the tests, under its
+own MIT license.

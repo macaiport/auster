@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the engine's sw.js passed on
+s/^	case p == "\/sw.js" \&\& get \&\& l.kind == kindHTTPS:$/	case false:/

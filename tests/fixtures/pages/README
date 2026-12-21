@@ -1,0 +1,10 @@
+The engine's own chat page as build b12359 of llama.cpp serves it at `/`, unpacked, byte for byte (docs/plans/history.md,
+section 7, "Where the page comes from"): index.html, taken out of llama-b12359/libllama-server-impl.dylib in
+llama-b12359-bin-macos-arm64.tar.gz, the archive registry.tsv pins for macOS on Apple silicon, by phone/page.pl and
+unpacked with gunzip. b12359.html: 12,659 bytes, sha256
+48ac08bf0bbfbe56c4f82aa1fd60da1707305c45e930c3cf9f8fbe16d4538bca. MIT, llama.cpp's: LICENSE.llama.cpp is the license
+file of the same archive, whole, with its copyright line.
+
+The suite cannot unpack the engine (tests/run.sh has an empty HOME and no python), so this one file of the page is
+tracked. The stub engine serves it gzipped as `/` for T200 and T203, and its sha256 is the first field of its line in
+door/history-pages, which tests/history-helpers.sh's HP_PAGE names. Each engine build a recipe pins adds its own file.

@@ -233,6 +233,10 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(p, "/auster/v1/history/") && l.kind == kindHTTPS:
 		l.d.hist.serve(w, r, d) // the door's own, so it answers while the engine is away (docs/plans/history.md, section 5)
+	case p == "/auster/v1/history.js" && get && l.kind == kindHTTPS:
+		l.d.hist.script(w, r) // for any paired device, whatever its state (docs/plans/history.md, section 5)
+	case p == "/sw.js" && get && l.kind == kindHTTPS:
+		worker(w) // Auster's own, and the engine is not asked (docs/plans/history.md, HD16)
 	case p == "/auster/v1/whoami" && get:
 		if d = l.d.hist.move(d); d == nil { // revoked while it moved (docs/plans/history.md, section 6)
 			refuse(w, r, l.local())
@@ -302,6 +306,9 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 		r.Header.Del("Accept-Encoding")
 		l.d.eng.pass(w, r, d, l.local(), "", 0)
 	case pageFile(p) && get:
+		if p == "/" && l.kind == kindHTTPS && !l.d.hist.off() {
+			r = asRoot(r) // judged against the pages the script was tested with (docs/plans/history.md, section 5)
+		}
 		l.d.eng.pass(w, r, d, l.local(), "", 0)
 	default:
 		refuse(w, r, l.local())

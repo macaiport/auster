@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the line put in while off
+s/^		if p == "\/" \&\& l.kind == kindHTTPS \&\& !l.d.hist.off() {$/		if p == "\/" \&\& l.kind == kindHTTPS {/

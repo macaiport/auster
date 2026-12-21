@@ -18,7 +18,7 @@
 #                            and WORDS in place of its answer when given
 #   hgroup ID                the shared fixture's group with ID in place of its id
 #   ans KEY                  a key's value from $DW/hb's JSON (perl), KEY's parts joined by dots
-HP_PAGE=$(printf 'b12359 page' | shasum -a 256 | cut -c1-64)
+HP_PAGE=$(shasum -a 256 < "$TESTS/fixtures/pages/b12359.html" | cut -c1-64)   # the pinned engine's page, on door/history-pages
 HF="$TESTS/fixtures/history"
 HF_CONV=be2409ff-cb77-4d9c-8a1c-18fcddd4d872 HF_GROUP=486da8c5-b610-4d84-a2f3-41d20372c7b4
 HF_ANSWER='Leeks, a potato, stock and a little butter.'

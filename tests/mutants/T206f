@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the line put in twice
+s/^	return append(out, page\[i:\]...)$/	return append(append(out, line...), page[i:]...)/

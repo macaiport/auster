@@ -403,6 +403,16 @@ same "$(cd "$V4" && find . -type f ! -name README | sort | tr '\n' ' ')" \
   "./common/auster ./common/capability-lib.js ./common/capability.js ./common/registry-lib.js ./common/registry.js ./common/updates.sh " \
   "v0.1.4: no other file"
 
+# --- the engine's chat page (tests/fixtures/pages/README): b12359's `/` unpacked, its license, and its line on the list
+P=$TESTS/fixtures/pages
+same "$(wc -c < "$P/b12359.html" | tr -d ' ') $(shasum -a 256 < "$P/b12359.html" | cut -c1-64)" \
+  "12659 48ac08bf0bbfbe56c4f82aa1fd60da1707305c45e930c3cf9f8fbe16d4538bca" "the page: its size and sha256 as the README gives"
+same "$(head -n 1 "$P/LICENSE.llama.cpp")|$(grep -c '^Copyright (c) 2023-2026 The ggml authors$' "$P/LICENSE.llama.cpp")" \
+  "MIT License|1" "the page's license: llama.cpp's MIT license, with its copyright line"
+same "$(grep -c "^48ac08bf0bbfbe56c4f82aa1fd60da1707305c45e930c3cf9f8fbe16d4538bca  $(shasum -a 256 < "$ROOT/door/history.js" | cut -c1-64)\$" "$ROOT/door/history-pages")" \
+  1 "door/history-pages has the page's line, with the script as it is"
+same "$(cd "$P" && ls | tr '\n' ' ')" "LICENSE.llama.cpp README b12359.html " "the pages' folder: no other file"
+
 P=$TESTS/fixtures/phase-1
 if [ -f "$ROOT/scripts/phase-1/questions.json" ]; then   # not in the copies tests/run.sh makes for mutants
   cmp -s "$P/questions.json" "$ROOT/scripts/phase-1/questions.json" && ok "phase 1: the questions are the repo's" || bad "phase 1: questions differ"

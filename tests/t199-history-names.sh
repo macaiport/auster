@@ -8,19 +8,19 @@
 #   too_large); an account over its count, groups counted with conversations and kept documents among them, and over
 #   its bytes, kept documents counted in them too (507 account_full); the disk under its floor (507 disk_low);
 #   `since`, a base or a database's version that is not digits, and a page that is not a sha256 (400
-#   invalid_request); a base of 3 for a document that is not there (404 unknown); an `unfit` body over 4,096 bytes,
-#   and one with a second key (400, written nowhere).
+#   invalid_request); a page that is not the first field of a line of door/history-pages, the second field of
+#   b12359's line among them (422 not_this_page); a base of 3 for a document that is not there (404 unknown); an
+#   `unfit` body over 4,096 bytes, and one with a second key (400, written nowhere).
 # - A document taken has, in its second line, the page and the version its headers gave.
 # - A waiting device's PUT is refused before its body is read: the test sends the headers and holds the body back.
 # - With two documents and one kept, at a limit of three, a new document is refused, and an update of one there and a
 #   delete are taken. A delete is taken with the account at its limits and with the disk under its floor; past the
 #   marks' limit the oldest mark with no kept document is dropped.
 # - A key the flag does not know stops the front door at its start; the flag is in no launchd file and no command.
-# (A page not on the list, `not_this_page`, joins at step 6.)
 # Mutants: T199a (the id as the file's name), T199b (no limit), T199c (identity not checked), T199d (the body read
 # before the state), T199e (a delete refused for a limit), T199f (the page's header not checked), T199g (kept
 # documents not counted in the bytes), T199h (no mark dropped), T199i (a key the flag does not know passed over), T199j
-# (kept documents not counted among the documents).
+# (kept documents not counted among the documents), T199k (a page not on the list taken).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 . "$TESTS/history-helpers.sh"
@@ -91,6 +91,10 @@ same "$(putx "$C1" "c/$B" '' "$HP_PAGE" 20 "$DW/a")" 400 "no base"
 same "$(putx "$C1" "c/$B" 0 "$HP_PAGE" 2x "$DW/a")" 400 "a database's version that is not digits"
 same "$(putx "$C1" "c/$B" 0 b12359 20 "$DW/a")" 400 "a page that is not a sha256"
 same "$(putx "$C1" "c/$B" 0 "$(printf '%s' "$HP_PAGE" | tr a-f A-F)" 20 "$DW/a")" 400 "  ...one in capitals"
+same "$(putx "$C1" "c/$B" 0 "$(printf 'another page' | shasum -a 256 | cut -c1-64)" 20 "$DW/a")" 422 "a page not on the list"
+same "$(ans error.type)" not_this_page "  ...not_this_page"
+same "$(putx "$C1" "c/$B" 0 "$(shasum -a 256 < "$ROOT/door/history.js" | cut -c1-64)" 20 "$DW/a")" 422 \
+  "  ...and the script's sha256, the second field of the page's line"
 hdoc "$B" > "$DW/b"
 same "$(hput "$C1" c "$B" 3 "$DW/b")" 404 "a base of 3 for a document that is not there: 404"
 same "$(ans error.type)" unknown "  ...unknown"

@@ -2,7 +2,8 @@
 # The phone app's tests (docs/plans/phone-app.md, section 11), in Apple's simulator. They need Xcode with an iOS
 # simulator, so they are apart from tests/run.sh.
 #
-#   phone/test                    every test
+#   phone/test                    every test; when green, and `rows` or `two` served the engine's page, that page's line
+#                                 for door/history-pages, with door/history.js as it is
 #   phone/test pairing key        those tests
 #   phone/test --ipad ...         any of these on an iPad
 #   phone/test --look DIR         a picture of each screen in DIR: light, dark, and at the largest text
@@ -88,13 +89,21 @@ page_unpack() { # DEST -> PAGE, the page's folder; 1, and why, when the archive 
 
 # Every run builds its own front door (docs/plans/history.md, section 8): door/, tools/, common/, tests/, assets/ and
 # registry.tsv copied to DEST, and the copy's tools/build-frontdoor run, so that the tests run that copy's front door,
-# commands and helpers, and a mutant of the Mac's side is run as it is. Step 6 of that plan's section 9 writes the copy's
-# door/history-pages line, for the page under test and the copy's own script, between the copy and the build.
+# commands and helpers, and a mutant of the Mac's side is run as it is. Between the copy and the build, the copy's
+# door/history-pages becomes the one line for the page under test and the copy's own script (page_line), so that a
+# mutant of door/history.js is served as the script; with no page, the list stays the committed one.
 door_copy() { # DEST
   mkdir -p "$1" && for p in door tools common tests assets registry.tsv; do cp -R "$ROOT/$p" "$1/" || return 1; done
   door_build "$1"
 }
-door_build() { "$1/tools/build-frontdoor" > "$1/door-build.log" 2>&1 || { tail -n 3 "$1/door-build.log" >&2; return 1; }; }
+door_build() {
+  [ -z "${PAGE:-}" ] || page_line "$1" > "$1/door/history-pages" || return 1
+  "$1/tools/build-frontdoor" > "$1/door-build.log" 2>&1 || { tail -n 3 "$1/door-build.log" >&2; return 1; }
+}
+page_line() { # TREE -> door/history-pages's line for the page under test: the sha256 of its `/` unpacked, two spaces, and
+  # the sha256 of TREE's door/history.js
+  printf '%s  %s\n' "$(gunzip -c < "$PAGE/index.html" | shasum -a 256 | cut -c1-64)" "$(shasum -a 256 < "$1/door/history.js" | cut -c1-64)"
+}
 
 build() { # SOURCE CONFIGURATION OUT
   xcodebuild -project "$1/Auster.xcodeproj" -target Auster -configuration "$2" -sdk iphonesimulator -arch arm64 \
@@ -1154,8 +1163,8 @@ MINE= MINE2= UDID2= PAGE=
 trap '[ -z "$MINE" ] || xcrun simctl shutdown "$UDID"; [ -z "$MINE2" ] || xcrun simctl shutdown "$UDID2"; [ -z "${STORE:-}" ] || xcrun simctl delete "$UDID"; rm -rf "$B"' EXIT
 mkdir "$B/release"
 sim || exit 1
-door_copy "$B/repo" || { echo "this run's own front door did not build" >&2; exit 1; }
 page_unpack "$B/p" 2> "$B/page.why" || PAGE=   # a test that serves the page says why there is none
+door_copy "$B/repo" || { echo "this run's own front door did not build" >&2; exit 1; }
 export AUSTER_ROOT="$B/repo"
 
 if [ "${1:-}" = --mutants ]; then
@@ -1202,4 +1211,8 @@ for t in ${*:-$ALL}; do
   /bin/bash "$PHONE/test" --one "$t" || bad=$((bad + 1))
 done
 echo "phone tests failed: $bad"
+# Green, with tests that served the page: the page's line for door/history-pages, with the repo's script (section 7)
+if [ "$bad" -eq 0 ] && [ -n "$PAGE" ]; then
+  case " ${*:-$ALL} " in *" rows "* | *" two "*) echo "the page's line for door/history-pages: $(page_line "$ROOT")" ;; esac
+fi
 [ "$bad" -eq 0 ]

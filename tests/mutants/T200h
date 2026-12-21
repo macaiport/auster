@@ -1,0 +1,3 @@
+# file: door/engine.go
+# a 304 passed on
+/^	r.Header.Del("If-None-Match")$/d
