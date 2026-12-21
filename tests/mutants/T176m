@@ -1,0 +1,3 @@
+# file: door/pair.js
+# the script's notes deleted first, with the others
+/^          if (d\.name === 'AusterHistory') { notes = true; return; }$/d

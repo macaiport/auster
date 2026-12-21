@@ -1,0 +1,3 @@
+# file: door/pair.js
+# kept on any `from` but household
+s/^        var own = x\.j\.from === 'household' \&\& x\.j\.to === 'person';/        var own = x.j.to === 'person';/

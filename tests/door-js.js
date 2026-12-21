@@ -7,16 +7,20 @@
 //       the hash becomes T with no hashchange and the timer fires; both load; the hash becomes U and hashchange fires
 //   osascript -l JavaScript tests/door-js.js trust-ua SCRIPT CONFIG USER-AGENT
 //       the trust page loaded with session S in another browser, its probes left unanswered
-//   osascript -l JavaScript tests/door-js.js pair SCRIPT USER-AGENT HASH [ERROR [WAS]]
+//   osascript -l JavaScript tests/door-js.js pair SCRIPT USER-AGENT HASH [ERROR [WAS [PIN [FAIL]]]]
 //       the pairing page loaded at /pair with HASH, on a device last paired for WAS where it is given; the post
-//       answered {"paired":true,"account":"anew"}, or the first one refused with
+//       answered {"paired":true,"account":"anew"}, with "pin":PIN where it is given, or the first one refused with
 //       ERROR and, where the page then offers its button, the button pressed. What the chat page kept is there to be
-//       cleared: two databases, One and Two, the second held open by another window until the script has said so.
-//       ERROR `other-account,used` refuses the button's post too, as a code that has run out does
+//       cleared: the script's notes, AusterHistory, listed first, then two databases, One and Two, the second held
+//       open by another window until the script has said so; FAIL names one whose first deletion fails, and the
+//       button the page then offers is pressed too. ERROR `other-account,used` refuses the button's post too, as a
+//       code that has run out does; `other-account/FROM/TO` is the refusal with its "from" and "to" (history.md,
+//       HD18). `-` stands for a WAS or PIN not given. Timers the script set fire once all else is done
 //
 // It prints what the script did, a line each: `probe URL`, `shown STATE` (the one s-* section not hidden), `when
 // TEXT`, `href ID URL`, `timer MS`, `fetch METHOD URL BODY`, `replaceState URL`, `replace URL`, `msg TEXT`, `button
-// shown`, `storage cleared`, `delete DATABASE`, for the one held open `blocked MSG`, and `keep KEY VALUE` for a setting written.
+// shown`, `storage cleared`, `delete DATABASE`, for the one held open `blocked MSG`, `failed DATABASE` for FAIL's first
+// deletion, and `keep KEY VALUE` for a setting written.
 ObjC.import('Foundation');
 var S = 'Ab3_dE-fGh1', T = 'Tt0_tT-tTt2', U = 'Uu9-uU_uUu3';
 var SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ' +
@@ -33,7 +37,7 @@ function run(argv) {
   var out = [];
   function say() { out.push(Array.prototype.join.call(arguments, ' ')); }
   var mode = argv[0], src = read(argv[1]);
-  var els = {}, winOn = {}, docOn = {}, timers = [], images = [], seen = 0, refusals = [];
+  var els = {}, winOn = {}, docOn = {}, timers = [], images = [], seen = 0, refusals = [], pin = '', fail = '';
   function el(id) {
     if (!els[id]) els[id] = { id: id, hidden: true, href: undefined, textContent: '', onclick: null };
     return els[id];
@@ -49,8 +53,10 @@ function run(argv) {
   globalThis.setTimeout = function (f, ms) { timers.push(f); say('timer', ms); return timers.length; };
   globalThis.fetch = function (url, o) {
     say('fetch', o.method, url, o.body);
-    var e = refusals.shift();
-    return thenable({ ok: !e, json: function () { return thenable(e ? { error: e } : { paired: true, account: 'anew' }); } });
+    var e = refusals.shift(), w = (e || '').split('/'), j = { paired: true, account: 'anew' };
+    if (e) j = w.length === 3 ? { error: w[0], from: w[1], to: w[2] } : { error: e };
+    else if (pin) j.pin = pin;
+    return thenable({ ok: !e, json: function () { return thenable(j); } });
   };
   var kept = {};
   globalThis.localStorage = { clear: function () { kept = {}; say('storage cleared'); },
@@ -58,14 +64,19 @@ function run(argv) {
     setItem: function (k, v) { kept[k] = String(v); say('keep', k, v); } };
   var asked = [];   // the databases asked to go, each settled once the script has set what it waits for
   globalThis.indexedDB = {
-    databases: function () { return thenable([{ name: 'One', version: 1 }, { name: 'Two', version: 1 }]); },
+    databases: function () {
+      return thenable([{ name: 'AusterHistory', version: 1 }, { name: 'One', version: 1 }, { name: 'Two', version: 1 }]);
+    },
     deleteDatabase: function (n) { var r = { name: n }; say('delete', n); asked.push(r); return r; }
   };
-  function settle() {
-    asked.forEach(function (r) {
+  function settle() {   // those asked while it runs too, as the notes are once the others are gone
+    for (var i = 0; i < asked.length; i++) {
+      var r = asked[i];
+      if (r.settled) continue;
+      r.settled = true;
       if (r.name === 'Two') { r.onblocked(); say('blocked', el('msg').textContent); }
-      r.onsuccess();
-    });
+      if (r.name === fail) { fail = ''; say('failed', r.name); r.onerror(); } else r.onsuccess();
+    }
   }
   function probes() { for (; seen < images.length; seen++) say('probe', images[seen].src); }
   function answer(ping, trusted) {
@@ -107,11 +118,19 @@ function run(argv) {
     loc.pathname = '/pair';
     loc.hash = argv[3];
     refusals = (argv[4] || '').split(',').filter(Boolean);
-    if (argv[5]) kept['auster.account'] = argv[5];
+    if (argv[5] && argv[5] !== '-') kept['auster.account'] = argv[5];
+    if (argv[6] && argv[6] !== '-') pin = argv[6];
+    fail = argv[7] || '';
     (0, eval)(src);
     say('msg', el('msg').textContent);
     if (el('replace').onclick) { say('button', el('replace').hidden ? 'hidden' : 'shown'); el('replace').onclick(); settle(); }
     if (argv[4]) say('msg', el('msg').textContent);
+    if (argv[7] && !el('replace').hidden) {
+      say('button', el('replace').textContent);
+      el('replace').onclick();
+      settle();
+    }
+    for (var t = 0; t < timers.length; t++) timers[t]();
   }
   return out.join('\n');
 }

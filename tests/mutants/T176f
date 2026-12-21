@@ -1,3 +1,3 @@
 # file: door/pair.js
 # what the page kept cleared before the replace is posted
-s/^        b\.onclick = function () { b\.hidden = true; post(true); };/        b.onclick = function () { b.hidden = true; clear(function () { post(true); }); };/
+s/^        b\.onclick = function () { b\.hidden = true; post(true, own); };/        b.onclick = function () { b.hidden = true; clear(function () { post(true, own); }); };/
