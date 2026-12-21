@@ -343,7 +343,11 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    sentence on a script against a script used only in pages it was tested with; the measurements (HM1 to HM6, in
    `docs/history.md`, scripts in `scripts/history/`) found the script's way sound. The owner's decisions are in its section 11.
    The check and the measurements were done on 2026-12-11 while v0.2.0 waits on the developer account (owner: "Yes, start
-   now"); the build itself still comes after v0.2.0. Two measurements wait for a real iPhone and a real model.
+   now"). Two measurements wait for a real iPhone and a real model. **The build began on 2026-12-20,** after v0.2.0: HD18
+   and HD19 decided that day (a shared device's conversations kept when it becomes a person's; a restored Mac's history
+   offered back), the plan checked again (pass 6, its fold re-checked as pass 7: build-ready with fixes), and step 3 of its
+   section 9, the store on the Mac, built and tested (3a to 3c). The build found that deleted documents still kept had to
+   count among an account's 20,000, or a device could fill the Mac with them; the plan says so now. Steps 4 to 9 are next.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
