@@ -67,10 +67,11 @@
 > `HP_PAGE` is its sha256, and `door/history-pages` holds its line, as a green `phone/test` run printed it. Tests: T200,
 > new (`tests/t200-history-page.sh`, mutants T200a to T200i); T203's clause on `/` (T203d); T206's `TestHistoryLine`
 > and `TestHistoryWorker` (`door/chatpage_test.go`, T206f); T199's `not_this_page` (T199k); T0's on the page's files.
-> `tests/run.sh --mutants` for T174, T199, T200, T203, T206 and T252: 42, all red. `phone/test` and `phone/test --ipad`:
-> 387 ok each, 0 failed, each ending with the line now on the list; `phone/test --mutants`: 106, all red. The whole suite
-> found one file red, T174, which held that the engine's `/sw.js` passes on the HTTPS listener; it leaves that to T200
-> now (`5da1505`).
+> `tests/run.sh --mutants` for T174, T199, T200, T203, T206 and T252: 42, all red. `phone/test --ipad` on `e7806db`
+> and `phone/test` on `34fc4cb`: 387 ok each, 0 failed, each ending with the line now on the list; `phone/test
+> --mutants` on `e7806db`: 106, all red. The whole suite found one file red on `e7806db`, T174, which held that the
+> engine's `/sw.js` passes on the HTTPS listener; it leaves that to T200 now (`5da1505`), and on `34fc4cb` the whole
+> suite passed (274 files, 0 failed).
 > Steps 6b, 6c and 7 to 9 are not, nor the clauses section 9 joins later (T202's Time Machine, T195's offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
