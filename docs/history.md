@@ -11,7 +11,7 @@ Auster was touched: not its engine, its front door, its data root or its apps.
 | HM1 | **Measured** in macOS's WebKit and the simulator's. Watching IndexedDB's own calls gave exactly the difference in every action, in both. The page does not save an answer while it is written |
 | HM2 | **Measured** in the three places asked for. The phone app's web view has no service worker at all. Safari and the Mac's web view run the new page at the second cold opening. None loads it when only brought back to the front |
 | HM3 | **Measured** in macOS's WebKit and the simulator's. B stands, with one rule for the conversation that is open |
-| HM4 | **Measured for fit and responsiveness** in macOS's WebKit and the simulator's. Times over Wi-Fi, the longest block and memory on a real iPhone are open |
+| HM4 | **Measured** in macOS's WebKit and the simulator's, and on the owner's iPhone over the home Wi-Fi (2026-12-21, in Safari): every case fits, a 27 MB save takes about a second there with no block over 46 ms, and whole documents stay |
 | HM5 | **Measured.** The stub serves the real page and a tool drives it; the rows match once the stub's stream carries what `b12359`'s does. At step 5 (2026-12-21), a real model's rows through the front door were the stub's, field by field, with reasoning and without; the shared fixture lacked the system prompt's row and had the engine's `timings`, and was changed |
 | HM6 | **Measured** in the simulator's Safari and macOS's WebKit, and the phone app checked. Of four workers tried, one passes: B, which deletes the page's copies and never installs. Of the other three, one loses typed text, one shows the prompt, and one stays "installing" for good |
 
