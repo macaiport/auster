@@ -1,0 +1,4 @@
+# file: common/driver.sh
+# a device confirmed by the update
+/^  for sub in \$AU_DOOR_MORE; do au_mkdir "\$1\/\$sub" || { AU_DOOR_WHY="its folders could not be made"; return 1; }; done$/a\
+  local f; for f in "$1"/devices/*; do au_rec_read "$f" id account probe \&\& [ "$AU_RV_probe" != 1 ] \&\& au_rec_write "$1/confirmed/$AU_RV_id" account "$AU_RV_account"; done; return 0

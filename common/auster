@@ -527,7 +527,7 @@ au_root_check() { # DATA -> 0 when DATA is absent (AU_ROOT_NEW=1) or is Auster's
     au_say "$d is not Auster's data root (it has no $AU_ROOT_MARKER); nothing was changed."
     return 1
   fi
-  for sub in builds store engines keys logs bin jobs _update app door door/tls door/accounts door/names door/devices door/codes door/sessions door/seen history history/restored; do
+  for sub in builds store engines keys logs bin jobs _update app door door/tls door/accounts door/names door/devices door/codes door/sessions door/seen door/confirmed door/declined door/moves door/moved door/pins history history/restored; do
     if [ -e "$d/$sub" ] || [ -L "$d/$sub" ]; then
       au_dir_ok "$d/$sub" || { au_say "$d/$sub must be a folder that only $AU_USER owns and can write; nothing was changed."; return 1; }
     fi
@@ -597,7 +597,8 @@ au_newer_records() { # -> AU_NEWER: every record of D3.1 in the data root of a n
     "$AU_DATA"/_update/noted "$AU_DATA"/_update/engine "$AU_DATA"/_update/withdrawn "$AU_DATA"/builds/r*/start "$AU_DATA"/builds/r*/hold \
     "$AU_DATA"/builds/r*/serving "$AU_DATA"/builds/r*/kept/* "$AU_DATA"/builds/r*/failed/* "$AU_DATA"/door/name "$AU_DATA"/door/start \
     "$AU_DATA"/door/ports "$AU_DATA"/door/accounts/* "$AU_DATA"/door/names/* "$AU_DATA"/door/devices/* "$AU_DATA"/door/codes/* \
-    "$AU_DATA"/door/sessions/* "$AU_DATA"/door/seen/* "$AU_DATA"/history/id "$AU_DATA"/history/off "$AU_DATA"/history/page \
+    "$AU_DATA"/door/sessions/* "$AU_DATA"/door/seen/* "$AU_DATA"/door/confirmed/* "$AU_DATA"/door/declined/* \
+    "$AU_DATA"/door/moves/* "$AU_DATA"/door/moved/* "$AU_DATA"/door/pins/* "$AU_DATA"/history/id "$AU_DATA"/history/off "$AU_DATA"/history/page \
     "$AU_DATA"/history/a*/name "$AU_DATA"/history/a*/back "$AU_DATA"/history/restored/a*/name \
     "$AU_DATA"/history/restored/a*/back "$AU_DATA"/history/a*/seen/* "$AU_DATA"/history/a*/x/*; do
     if au_newer "$f"; then AU_NEWER+=("$f"); fi

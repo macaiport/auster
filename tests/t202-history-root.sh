@@ -6,8 +6,11 @@
 #   of record format 2, stop `auster account add` with `au_newer_records`' words, with nothing changed.
 # - `auster report` holds no id, name or text of a conversation, and no label of an account's history.
 # - `auster remove` lists history and its question tells of everyone's conversations; answered no, all is kept.
-# (door/moves and door/pins join at step 4, Time Machine at step 7; the log's clauses are t202-history-log.sh.)
-# Mutants: T202a (`history` left out of the list's message), T202f (history's records left off au_newer_records' list).
+# - From step 4, `au_root_check` refuses a door/moves and a door/pins that is not a folder (a file in its place), and a
+#   door/pins file and a door/confirmed file of record format 2 stop `auster account add` with the same words.
+# (Time Machine joins at step 7; the log's clauses are t202-history-log.sh.)
+# Mutants: T202a (`history` left out of the list's message), T202f (history's records left off au_newer_records' list),
+# T202h (door/'s five left out of the list's message), T202i (door/'s records left off au_newer_records' list).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -53,25 +56,34 @@ rm "$HI"; mv "$W/history.d" "$HI"
 chmod 770 "$HI/$A1/k"
 refused "an account's k/ writable by the group" "$HI/$A1/k must be a folder that only tester owns and can write"
 chmod 700 "$HI/$A1/k"
+for s in moves pins; do
+  mv "$DATA/door/$s" "$W/door-$s.d"; printf 'x\n' > "$DATA/door/$s"
+  refused "a door/$s that is a file" "$DATA/door/$s must be a folder that only tester owns and can write; nothing was changed."
+  rm "$DATA/door/$s"; mv "$W/door-$s.d" "$DATA/door/$s"
+done
 auster account add Studio
 same "$RC" 0 "with history/ as the program leaves it, \`auster account add\` runs"
 ANSWERS=$'yes\n' auster account remove Studio
 same "$RC" 0 "  ...and \`auster account remove\`"
 
 # --- the newer-format rule
-newer() { # PATH -> history/PATH in format 2 stops `auster account add`, with nothing changed
-  local f=$HI/$1 d0
+newer() { # PATH -> PATH under the data root in format 2 stops `auster account add`, with nothing changed
+  local f=$DATA/$1 d0
   cp -p "$f" "$W/kept"
   { printf 'auster-record 2\n'; tail -n +2 "$W/kept"; } > "$f"
   d0=$(data)
   auster account add Studio
-  [ "$RC" != 0 ] && ok "history/$1 in format 2: \`auster account add\` refuses (exit $RC)" || bad "history/$1 in format 2: \`auster account add\` ran"
+  [ "$RC" != 0 ] && ok "$1 in format 2: \`auster account add\` refuses (exit $RC)" || bad "$1 in format 2: \`auster account add\` ran"
   outsays "$f was written by a newer version of Auster, so this one leaves it as it is." "  ...naming it"
   outsays "Paste the installer line from the guide to update, or remove Auster with:" "  ...saying how to update or remove"
   same "$(data)" "$d0" "  ...with nothing changed"
   cp -p "$W/kept" "$f"
 }
-for p in id off "$A1/name" "$A1/back" "$A1/seen/$DV" "$A1/x/g-$NAME" "restored/$A1/name"; do newer "$p"; done
+for p in id off "$A1/name" "$A1/back" "$A1/seen/$DV" "$A1/x/g-$NAME" "restored/$A1/name"; do newer "history/$p"; done
+rec "$DATA/door/pins/$DV" 'auster-record 1' 'pin	4719'
+rec "$DATA/door/confirmed/$DV" 'auster-record 1' "account	$A1"
+for p in pins confirmed; do newer "door/$p/$DV"; done
+rm "$DATA/door/pins/$DV" "$DATA/door/confirmed/$DV"
 
 # --- the report
 report

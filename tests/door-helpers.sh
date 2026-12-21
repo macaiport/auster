@@ -95,7 +95,7 @@ EOF
 door_fixture() {
   mkdir -p "$DDATA/logs" "$ER" && chmod 700 "$DDATA" && : > "$DDATA/.auster-data-root"
   mkdir -m 700 "$DOOR"
-  for s in accounts names devices codes sessions seen; do mkdir -m 700 "$DOOR/$s"; done
+  for s in accounts names devices codes sessions seen confirmed declined moves moved pins; do mkdir -m 700 "$DOOR/$s"; done
   door_tls || return 1
   ( umask 077; printf '%s\n%s\n' "$($O rand -hex 16)" "$($O rand -hex 16)" > "$DOOR/engine.keys" )
   rec "$DOOR/accounts/$HA" kind household

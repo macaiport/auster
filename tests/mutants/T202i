@@ -1,0 +1,4 @@
+# file: common/auster
+# door/'s records left off au_newer_records' list
+s/ "\$AU_DATA"\/door\/confirmed\/\* "\$AU_DATA"\/door\/declined\/\* \\$/ \\/
+s/^    "\$AU_DATA"\/door\/moves\/\* "\$AU_DATA"\/door\/moved\/\* "\$AU_DATA"\/door\/pins\/\* /    /

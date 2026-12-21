@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# the new folders added to AU_DOOR_DIRS
+s/^AU_DOOR_DIRS="tls accounts names devices codes sessions seen"$/AU_DOOR_DIRS="tls accounts names devices codes sessions seen confirmed declined moves moved pins"/

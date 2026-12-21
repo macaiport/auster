@@ -22,9 +22,12 @@
 > paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind `h`) in `cd80652`; 3b
 > (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and `name`, made by
 > `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their flag, `unfit`,
-> `auster history off` and `on`, and the data root's checks) in the commit that carries this line. Steps 4 to 9 are
-> not, nor the clauses section 9 joins later (T199's page, T202's `door/moves`, `door/pins` and Time Machine, T206's
-> script line, `/sw.js` and revoke races, T198's moved device).
+> `auster history off` and `on`, and the data root's checks) in `0cca117`. **Step 4 is under way:** 4a (`door/`'s five
+> new folders, made by `au_door_prepare` on a list of their own, `AU_DOOR_MORE`, at every install and every update that
+> prepares `door/`, reused or new, with `AU_DOOR_DIRS` as v0.2.0 has it; `au_root_check` and `au_newer_records` take
+> them; T204's clause on a v0.2.0 `door/` kept byte for byte, and T202's on `door/`) in the commit that carries this
+> line. The rest of step 4 and steps 5 to 9 are not, nor the clauses section 9 joins later (T199's page, T202's Time
+> Machine, T206's script line, `/sw.js` and revoke races, T198's moved device).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
 > clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step
@@ -33,8 +36,10 @@
 > makes `history/` (step 7), `auster account add` makes no folders and says nothing of conversations, `account
 > remove`, `device revoke` and `remove` add their words only where there is a folder, and `history off` refuses;
 > T203's clauses but `/` are built with `off` and `on` (t203-history-off.sh), since the commands ship here;
-> `au_newer_records` and `au_root_check` take history's files and folders, and `door/`'s five wait for step 4, which
-> makes them.
+> `au_newer_records` and `au_root_check` take history's files and folders, and from 4a `door/`'s five.
+> **Step 4's deviations so far:** `door_fixture` (`tests/door-helpers.sh`) makes `door/`'s five folders, as the install
+> now does, and `history_fixture` no longer does; T202 gains two mutants of its own for `door/` (T202h, T202i), since
+> T202a and T202f hold history's entries alone.
 > **Found at the build, and corrected in the plan** (section 5, "Limits"; HD10; T199; the fourth pass's list): kept
 > documents count among the 20,000 documents. Counted in the bytes alone, a device could PUT a small document and DELETE
 > it over and over, each round leaving a file in `k/` and a mark for 30 days, with only the 2 GB to stop it. A new
@@ -54,14 +59,16 @@
 > every command that writes, as section 7, item 6 asks; at about two processes a file, an account with thousands of
 > deletions adds seconds to each such command.
 > `docs/api.md`'s section and `site/pages/remove.html` wait for step 9.
-> **Verify against:** `door/history.go`, `door/history_test.go`, `door/routes.go` (the history case), `door/main.go`
-> (`--history-test-limits`, the sweep), `tools/mint-id`, `common/auster` (`AU_RE_HISTID`, `au_root_check`,
+> **Verify against:** `common/driver.sh` (`AU_DOOR_MORE`, `au_door_more`, `au_door_prepare`), `door/history.go`,
+> `door/history_test.go`, `door/routes.go` (the history case), `door/main.go` (`--history-test-limits`, the sweep),
+> `tools/mint-id`, `common/auster` (`AU_RE_HISTID`, `au_root_check`,
 > `au_newer_records`, `au_cmd_account_add`, `au_history_folders`, `au_cmd_account_remove`, `au_cmd_device_revoke`,
 > `au_cmd_history_restore`, `au_cmd_history_off`, `au_cmd_history_on`, `au_remove`), `tests/history-helpers.sh`,
 > `tests/fixtures/history/`, `tests/t192-history-account.sh`, `tests/t193-history-stale.sh`,
 > `tests/t197-history-deleted.sh`, `tests/t198-history-accounts.sh`, `tests/t199-history-names.sh`,
 > `tests/t202-history-root.sh`, `tests/t202-history-log.sh`, `tests/t203-history-off.sh`,
-> `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md` (section 2).
+> `tests/t204-history-update.sh`, `tests/door-helpers.sh`, `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`),
+> `docs/conventions.md` (section 2).
 
 ## 1. Why, and what decides
 

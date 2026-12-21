@@ -1,5 +1,5 @@
 # file: common/auster
 # history's records left off au_newer_records' list
-s/^\(    "\$AU_DATA"\/door\/sessions\/\* "\$AU_DATA"\/door\/seen\/\*\) "\$AU_DATA"\/history\/id .*$/\1; do/
+s/ "\$AU_DATA"\/door\/pins\/\* "\$AU_DATA"\/history\/id .*$/ "$AU_DATA"\/door\/pins\/*; do/
 /^    "\$AU_DATA"\/history\/a\*\/name /d
 /^    "\$AU_DATA"\/history\/restored\/a\*\/back /d

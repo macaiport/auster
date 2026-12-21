@@ -1,0 +1,3 @@
+# file: common/auster
+# door/'s five left out of the list's message
+s/ door\/seen door\/confirmed door\/declined door\/moves door\/moved door\/pins history / door\/seen history /

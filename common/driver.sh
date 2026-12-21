@@ -1090,6 +1090,9 @@ au_step10_test() { # -> 0 on a pass; on a fail the descriptor goes to failed/ an
 
 AU_DOOR_FILES="tls/root.crt tls/ca.crt tls/ca.key tls/server.crt tls/server.key engine.keys probe ports"
 AU_DOOR_DIRS="tls accounts names devices codes sessions seen"
+# door/'s folders of docs/plans/history.md, section 6, on a list of their own: made at every prepare, a reused door/
+# too, and never on AU_DOOR_DIRS, so that a door/ v0.2.0 made, which lacks them, is whole and kept with its devices (T204)
+AU_DOOR_MORE="confirmed declined moves moved pins"
 AU_DOOR_NEW=   # the folder au_door_prepare is making, which au_cleanup deletes when the run ends before its rename
 
 au_door_whole() { # DIR -> 0 when DIR holds every file au_door_prepare makes, as it makes them: its folders this account's
@@ -1174,6 +1177,11 @@ EOF
   return "$rc"
 }
 
+au_door_more() { # DIR -> AU_DOOR_MORE's folders in DIR, those missing made; 1 with AU_DOOR_WHY when one cannot be
+  local sub
+  for sub in $AU_DOOR_MORE; do au_mkdir "$1/$sub" || { AU_DOOR_WHY="its folders could not be made"; return 1; }; done
+}
+
 au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). A door/ that holds every file this step makes
   # is reused (no device can trust its authority yet: `auster pair` refuses while keys/ exists, au_door_ready); one that
   # does not is deleted first, so that a rename never targets a folder that exists. Otherwise made as .door.new.<pid>,
@@ -1188,7 +1196,7 @@ au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). 
   # AU_DOOR_WHY, the reason in words, and nothing of this step's left
   local d="$AU_DATA/door" n="$AU_DATA/.door.new.$$" name sub k1 k2 c h ha pd hp ep day
   AU_DOOR_WHY=
-  au_door_whole "$d" && return 0
+  if au_door_whole "$d"; then au_door_more "$d"; return; fi
   name=$(/bin/bash "$AU_MINT" d 2>/dev/null)
   [[ $name =~ $AU_RE_DEVID ]] || { AU_DOOR_WHY="its address could not be made"; return 1; }
   name=auster-${name:1:6}   # a kind's letter, then base32: six of its characters, 30 random bits
@@ -1202,6 +1210,7 @@ au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). 
     return 1
   fi
   for sub in $AU_DOOR_DIRS; do au_mkdir "$n/$sub" || { AU_DOOR_WHY="its folders could not be made"; break; }; done
+  [ -n "$AU_DOOR_WHY" ] || au_door_more "$n"
   [ -n "$AU_DOOR_WHY" ] || au_door_authority "$n/tls" "$name.local" || AU_DOOR_WHY="its certificate authority could not be made"
   if [ -z "$AU_DOOR_WHY" ]; then
     k1=$(openssl rand -hex 16 2>/dev/null) k2=$(openssl rand -hex 16 2>/dev/null) c=$(openssl rand -hex 32 2>/dev/null)

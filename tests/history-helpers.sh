@@ -1,9 +1,9 @@
 # Sourced by the tests of a person's history kept on the Mac (docs/plans/history.md, section 8), after
 # tests/door-helpers.sh: the committed front door against the stub engine, the test client with /usr/bin/curl.
-# Until steps 4 and 7 of the plan's section 9 make them, the tests make door/'s five new folders, history/,
-# history/id and each person's folders themselves.
+# door_fixture makes door/'s five new folders, as the install and the update do from step 4; until step 7 of the plan's
+# section 9 makes them, the tests make history/, history/id and each person's folders themselves.
 #
-#   history_fixture          door/'s five folders, history/ and history/id ($HID), on door_fixture's data root
+#   history_fixture          history/ and history/id ($HID), on door_fixture's data root
 #   history_folders ACCOUNT  history/<account>/ and its five folders, as `auster account add` makes them
 #   person LABEL             a person's account (door_account) with its history folders; prints its id
 #   pair_to ACCOUNT JAR      a device paired with a code of `auster pair` for ACCOUNT: its credential in CRED, its
@@ -23,8 +23,6 @@ HF_CONV=be2409ff-cb77-4d9c-8a1c-18fcddd4d872 HF_GROUP=486da8c5-b610-4d84-a2f3-41
 HF_ANSWER='Leeks, a potato, stock and a little butter.'
 
 history_fixture() {
-  local s
-  for s in confirmed declined moves moved pins; do mkdir -m 700 "$DOOR/$s" || return 1; done
   mkdir -m 700 "$DDATA/history" || return 1
   HID=$("$ROOT/tools/mint-id" h) && rec "$DDATA/history/id" id "$HID"
 }
