@@ -177,7 +177,7 @@
 > tests served the page (`rows` or `two`) ends with the page's line, with the repo's script. The words of the two new
 > codes: `page`, "This engine's chat page is not one Auster has been tested with.", after `auster status`'s sentence;
 > `not_this_page`, "The page that sent this document is not one Auster has been tested with." T252's policy, `docs/api.md`
-> and `photos.md`, section 7, carry the third directive. T206's `go test` has `-timeout 300s`, and `TestHistoryBusy`
+> and `photos.md`, section 7, carry the third directive; T252's mutant T252f, added at the merge, takes it out and is red. T206's `go test` has `-timeout 300s`, and `TestHistoryBusy`
 > waits for its hook with a time limit: when 6a first refused the fixture's page, that test waited for good
 > (`memory/gotchas.md`).
 > **For 6b, 6c and step 7:** `au_history_on` (bash) still reads `history/off` alone; once it reads `history/page`'s

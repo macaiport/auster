@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the page's requests let out of the Mac again (issue 7)
+s/^const pagePolicy = "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'"$/const pagePolicy = "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:"/
