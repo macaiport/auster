@@ -1,0 +1,3 @@
+# file: common/auster
+# the move written for another device
+s/^  if ! au_rec_write "\$AU_DATA\/door\/moves\/\$dev" account "\${AU_AC_IDS\[\$to\]}" end \$(( \$(date +%s) + 3600 )); then$/  if ! au_rec_write "$AU_DATA\/door\/moves\/$(ls "$AU_DATA\/door\/names" | grep '^d' | grep -v "$dev" | head -n 1)" account "${AU_AC_IDS[$to]}" end $(( $(date +%s) + 3600 )); then/

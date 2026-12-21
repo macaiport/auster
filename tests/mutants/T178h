@@ -1,0 +1,3 @@
+# file: common/auster
+# the yes asked before what refuses the command
+s/^    if au_account_find "\$1"; then ac=\$AU_AC; else au_label_ok "\$1" || return 2; make=\$1; fi$/    if au_account_find "$1"; then ac=$AU_AC; else au_label_ok "$1" || return 2; make=$1; au_yes "No account is named $make. Make one, for $make's devices and conversations?" || { au_say "No account was made, and nothing was paired."; return 1; }; fi/

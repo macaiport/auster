@@ -13,11 +13,13 @@
 # - Two runs at once: two sessions, two codes, two devices, each named, each for its own account and label.
 # - Interrupted (INT or HUP), it deletes its session, its marks and its code, which is then unknown.
 # - A code past its life (AU_PAIR_CODE_SECS) is replaced on screen, the old one deleted and unknown; the new one pairs.
-# - Refused, making no session: a label Auster does not take, an unknown account, away from home under --any (no
-#   trust listener), not home, and while keys/ exists.
+# - Refused, making no session: a label Auster does not take, an unknown account whose yes is not given (the end of
+#   input; docs/plans/history.md, HD17), with no account made, away from home under --any (no trust listener), not home,
+#   and while keys/ exists. Not home, `auster pair` with an unknown account is refused before its yes is asked.
 # Mutants: T178a (the code drawn before the session is marked), T178b (the exit trap leaves the code's record), T178c
 # (one session file for every run), T178d (the code added to the trust link), T178e (the account required), T178f
-# (caffeinate left out), T178g (run with no trust listener, away from home under --any).
+# (caffeinate left out), T178g (run with no trust listener, away from home under --any), T178h (the yes asked before
+# what refuses the command).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 stub_env
@@ -150,7 +152,9 @@ A x pair Household $'bad\033[31m' > "$DW/out.x" 2>&1; rc=$?
 same "$rc" 2 "a label Auster does not take is refused"
 grep -q $'\033' "$DW/out.x" && bad "and echoed" || ok "and not echoed"
 A x pair Nobody > "$DW/out.x" 2>&1
-same "$?:$(grep -c 'No account has that label' "$DW/out.x")" 1:1 "an unknown account is refused"
+same "$?:$(grep -c 'No account is named Nobody' "$DW/out.x")" 1:1 "an unknown account: its yes is asked, and with no yes it is refused"
+grep -qF 'No account was made, and nothing was paired.' "$DW/out.x" && ok "  ...saying so" || bad "  ...its words are [$(cat "$DW/out.x")]"
+grep -rqx 'label	Nobody' "$DOOR/names" && bad "  ...an account was made" || ok "  ...and no account was made"
 door_bash_records -
 AU_PAIR_SECS=2 A x pair > "$DW/out.x" 2>&1   # bounded, should a mutant let it wait for a device
 same "$?" 1 "away from home under --any, with no trust listener, it is refused"
@@ -158,6 +162,9 @@ grep -qF 'pairing waits for home' "$DW/out.x" && ok "saying why" || bad "its wor
 rec "$DOOR/start" code not-home address - trust - name "$DNAME" boot - time "$(date +%s)"
 AU_PAIR_SECS=2 A x pair > "$DW/out.x" 2>&1   # bounded, should a mutant let it wait for a device
 same "$?:$(grep -c 'not on its home network' "$DW/out.x")" 1:1 "not home, it is refused"
+AU_PAIR_SECS=2 A x pair Nobody > "$DW/out.x" 2>&1
+same "$?:$(grep -c 'not on its home network' "$DW/out.x"):$(grep -c 'No account is named' "$DW/out.x")" 1:1:0 \
+  "  ...and \`auster pair\` with an unknown account is refused before its yes is asked"
 door_bash_records
 mkdir -m 700 "$DDATA/keys"
 AU_PAIR_SECS=2 A x pair > "$DW/out.x" 2>&1   # bounded, should a mutant let it wait for a device

@@ -1,0 +1,6 @@
+# file: common/auster
+# any session's device confirmed unasked
+/^    if \[\[ \$dev =~ \$AU_RE_DEVID \]\] && \[ "\${AU_AC_KINDS\[\$ac\]}" = person \]; then$/{
+n
+s/^      au_number .*$/      au_rec_write "$AU_DATA\/door\/confirmed\/$dev" account "${AU_AC_IDS[$ac]}"/
+}

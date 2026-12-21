@@ -7,15 +7,16 @@
 # - Auster's own credential cannot be revoked: `auster device revoke "Auster probe"`, the probe's label, names no device.
 # - Labels such as ../x, -rf, $(touch f), one holding a tab or an escape sequence, and one of 41 characters are refused,
 #   unechoed, as `auster pair`'s label, `auster device rename`'s new label and `auster account add`'s name (exit 2; an
-#   empty name too); as a label for `device revoke` and `device rename`, or an account for `pair`, they name nothing (exit
-#   1); an account's label taken again is refused (exit 1). None of them changes door/, byte for byte; a file outside
+#   empty name too); as a label for `device revoke` and `device rename` they name nothing (exit 1); as an account for
+#   `pair` they are refused as labels, with no question asked (exit 2; docs/plans/history.md, HD17); an account's label
+#   taken again is refused (exit 1). None of them changes door/, byte for byte; a file outside
 #   door/ survives, and f is never made.
 # - `auster key revoke ipad` and `auster key show ipad`, gone with keys/, are refused as commands Auster no longer has
 #   (exit 2, the usage), changing nothing.
 # What it covered elsewhere now: revoke by number, a revoked device refused at its next request and no launchctl (T179),
 # a code drawn for a removed account (T179), and the probe never listed (T179e).
 # Mutants: tests/mutants/T82a (revoke deletes the device's label and last use but leaves its record), T82b (a label
-# Auster does not take, taken).
+# Auster does not take, taken), T82c (the yes asked for an account's name that is no label).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 stub_env
@@ -62,7 +63,9 @@ for label in '../x' '-rf' '$(touch f)'; do
   A device rename "$label" "Good label"
   same "$RC" 1 "device rename [$label]: no device has that label"
   A pair "$label"
-  same "$RC" 1 "pair [$label]: no account has that label"
+  same "$RC" 2 "pair [$label]: refused as a label"
+  outsays "That is not a label Auster takes" "pair [$label]: it says why"
+  grep -qF "No account is named" "$DW/out" && bad "pair [$label]: a yes was asked" || ok "pair [$label]: no question asked"
 done
 A account add Sam
 same "$RC" 1 "account add of a label an account has: refused"

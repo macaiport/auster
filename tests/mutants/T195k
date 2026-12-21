@@ -1,0 +1,3 @@
+# file: common/auster
+# the account made without its yes
+s/^    au_yes "No account is named \$make. Make one, for \$make's devices and conversations?" ||$/    true ||/

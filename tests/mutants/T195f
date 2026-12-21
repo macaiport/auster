@@ -1,0 +1,3 @@
+# file: common/auster
+# the question asked before a device paired
+s/^  t0=\$SECONDS   # bash's own clock: never the stub date's$/  [ -n "${1:-}" ] || au_ask "Whose device will it be? Return alone leaves it shared:" || :; t0=$SECONDS/

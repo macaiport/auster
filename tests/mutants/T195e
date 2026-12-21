@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the number logged
+s/^	l.d.logf("paired: device %s, account %s", d.id, c.account)$/	l.d.logf("paired: device %s, account %s, number %s", d.id, c.account, pin)/

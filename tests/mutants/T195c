@@ -1,0 +1,3 @@
+# file: common/auster
+# the number compared as a number
+s/^    if \[\[ \$n =~ \^\[0-9\]{4}\$ \]\] && \[ "\$n" = "\$pin" \]; then$/    if [[ $n =~ ^[0-9]{1,9}$ ]] \&\& [ "$n" -eq "$pin" ]; then/

@@ -1,0 +1,5 @@
+# file: common/auster
+# a no to `auster pair NAME` that still shows a code
+s/^      { au_say "No account was made, and nothing was paired."; return 1; }$/      { au_say "No account was made, and nothing was paired."; make=; }/
+s/^    au_cmd_account_add "\$make" || return 1$/    [ -z "$make" ] || au_cmd_account_add "$make" || return 1/
+s/^    au_account_find "\$make" || return 1$/    if [ -n "$make" ]; then au_account_find "$make" || return 1; else AU_AC=0; fi/

@@ -1,0 +1,3 @@
+# file: common/auster
+# Return alone taken as the yes
+s/^    case "\$AU_REPLY" in yes|YES|Yes) return 0 ;; no|NO|No) return 1 ;; esac$/    case "$AU_REPLY" in yes|YES|Yes|'') return 0 ;; no|NO|No) return 1 ;; esac/

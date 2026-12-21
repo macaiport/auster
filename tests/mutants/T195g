@@ -1,0 +1,3 @@
+# file: common/auster
+# Return alone taken as the first person
+s/^  if ! au_ask "Number or name, then Return:" || \[ -z "\$AU_REPLY" \]; then au_say "\$label stays shared."; return 0; fi$/  if ! au_ask "Number or name, then Return:"; then au_say "$label stays shared."; return 0; fi; [ -n "$AU_REPLY" ] || AU_REPLY=1/

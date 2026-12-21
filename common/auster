@@ -213,6 +213,7 @@ AU_RE_DEVID='^d[a-z2-7]{12}$'
 AU_RE_HISTID='^h[a-z2-7]{12}$'   # the id of a household's history store, history/id (docs/plans/history.md, section 5), as door/history.go has it
 AU_CODE_LIFE=300   # a pairing code's life in seconds (front-door.md, section 7)
 AU_PAIR_LIMIT=1800   # how long `auster pair` waits for a device, since it keeps the display awake meanwhile
+AU_MOVE_SECS=60   # how long `auster pair` waits for a moved device to show its number (docs/plans/history.md, section 6)
 AU_RE_UTC='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
 AU_RE_DATE='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$'   # mac's, as capability-lib.js has it
 AU_RE_NUM='^(0|[1-9][0-9]{0,8})$'       # A3's numbers
@@ -228,6 +229,7 @@ AU_COPY=     # the copy that is to replace ~/.zshrc or ~/.zprofile while it is w
 if [[ ${AU_SERVER_CHECK_SECS:-} =~ ^[1-9][0-9]{0,2}$ ]]; then AU_CHECK_SECS=$AU_SERVER_CHECK_SECS; fi   # a test's limit
 if [[ ${AU_PAIR_CODE_SECS:-} =~ ^[1-9][0-9]{0,2}$ ]]; then AU_CODE_LIFE=$AU_PAIR_CODE_SECS; fi   # a test's pairing code life
 if [[ ${AU_PAIR_SECS:-} =~ ^[1-9][0-9]{0,3}$ ]]; then AU_PAIR_LIMIT=$AU_PAIR_SECS; fi   # a test's wait for a device
+if [[ ${AU_PAIR_MOVE_SECS:-} =~ ^[1-9][0-9]{0,2}$ ]]; then AU_MOVE_SECS=$AU_PAIR_MOVE_SECS; fi   # a test's wait for a move
 
 # B6: the line the installer adds to ~/.zshrc on a yes, so that Terminal finds `auster`. Quoted, marked as
 # Auster's, and the same on every Mac, so that `remove` takes out exactly it and nothing that resembles it.
@@ -2671,14 +2673,15 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
   # code; once the device trusts the Mac the pairing code for ACCOUNT (the household's when none is named), a fresh one
   # whenever one expires, until a device pairs; then which device it was and how to revoke it. It takes no lock, so two
   # can run at once; it reads the marks beside its session every half second. 0 once a device paired; 1 refused; 2 a
-  # label Auster does not take. Over SSH it works as at the Mac, the codes drawn on that terminal (au_code_show)
-  local ac label=${2:--} fp rfp link s now dev t0 w
+  # label Auster does not take. Over SSH it works as at the Mac, the codes drawn on that terminal (au_code_show). Then
+  # docs/plans/history.md, sections 5b and 6: for a person's account, the number (au_number); with no account named,
+  # whose device it is (au_whose). An ACCOUNT no account has is made after a yes, once nothing else can refuse (HD17)
+  local ac label=${2:--} fp rfp link s now dev t0 w make=
   au_door_ready || return 1
   if [ "$label" != - ]; then au_label_ok "$label" || return 2; fi
   au_accounts
   if [ -n "${1:-}" ]; then
-    au_account_find "$1" || { au_say "No account has that label. \`auster status\` lists the accounts, and \`auster account add <name>\` makes one."; return 1; }
-    ac=$AU_AC
+    if au_account_find "$1"; then ac=$AU_AC; else au_label_ok "$1" || return 2; make=$1; fi
   else
     [ -n "$AU_HH" ] || { au_say "This Mac's household account is missing (door/accounts), so nothing can pair to it."; return 1; }
     for ((ac = 0; ac < ${#AU_AC_IDS[@]}; ac++)); do [ "${AU_AC_IDS[$ac]}" = "$AU_HH" ] && break; done
@@ -2692,6 +2695,14 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
   if ! au_door_ports_read || [ "$AU_DS_NAME" = - ] || ! fp=$(au_door_fp) || ! rfp=$(au_root_fp); then
     au_say "Auster's front door is not whole (door/ports, door/start or door/tls), so no device can pair. \`auster status\` says more."
     return 1
+  fi
+  if [ -n "$make" ]; then   # HD17: the yes, last of all that can stop the command, and before any code is shown
+    au_yes "No account is named $make. Make one, for $make's devices and conversations?" ||
+      { au_say "No account was made, and nothing was paired."; return 1; }
+    au_cmd_account_add "$make" || return 1
+    au_accounts
+    au_account_find "$make" || return 1
+    ac=$AU_AC
   fi
   au_session_new || { au_say "A pairing session could not be made in door/sessions, so nothing was changed."; return 1; }
   s=$AU_PAIR_SESSION
@@ -2738,11 +2749,138 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
   if [[ $dev =~ $AU_RE_DEVID ]] && au_rec_read "$AU_DATA/door/names/$dev" label && [[ $AU_RV_label =~ $AU_RE_LABEL ]]; then label_now=$AU_RV_label; fi
   if [ "$AU_RV_already" = 1 ]; then
     au_say "${label_now:-The device} was already paired with this Mac for ${AU_AC_LABELS[$ac]:-this account}, so nothing changed."
+    # a device of that account still waiting is asked for the number it already shows (history.md, section 6)
+    if [ "${AU_AC_KINDS[$ac]}" = person ] && [[ $dev =~ $AU_RE_DEVID ]] && au_waiting "$dev"; then
+      au_number "$dev" "${AU_AC_IDS[$ac]}" "${label_now:-The device}" "${AU_AC_LABELS[$ac]:-this account}"
+    fi
   else
     au_say "Paired with this Mac, for ${AU_AC_LABELS[$ac]:-the account with no label}: ${label_now:-a device with no label}."
     au_say "If that was not the device you meant, \`auster device revoke\` revokes it."
+    if [[ $dev =~ $AU_RE_DEVID ]] && [ "${AU_AC_KINDS[$ac]}" = person ]; then
+      au_number "$dev" "${AU_AC_IDS[$ac]}" "${label_now:-The device}" "${AU_AC_LABELS[$ac]:-this account}"
+    elif [[ $dev =~ $AU_RE_DEVID ]] && [ -z "${1:-}" ]; then
+      au_whose "$dev" "${label_now:-the device}"
+    fi
   fi
+  return 0   # the device paired, whatever was answered after (history.md, section 6)
 }
+
+au_history_on() { # -> 0 unless history is switched off (history/off); otherwise says that no number is asked
+  [ -e "$AU_DATA/history/off" ] || [ -L "$AU_DATA/history/off" ] || return 0
+  au_say "Conversations are not being carried now, so no number is asked. Once they are, type \`auster device confirm\`."
+  return 1
+}
+
+au_waiting() { # DEVICE -> 0 when it waits for its number: neither confirmed nor declined
+  [ ! -e "$AU_DATA/door/confirmed/$1" ] && [ ! -e "$AU_DATA/door/declined/$1" ]
+}
+
+au_number() { # DEVICE ACCOUNT LABEL WHO -> docs/plans/history.md, section 6: the number in door/pins/<DEVICE>, which the
+  # device shows and the program writes just after the pairing, waited for five seconds, then asked for in Terminal,
+  # three tries. What is typed loses its spaces and tabs, must be four digits and is compared as text, never as a
+  # number. The right one writes door/confirmed/<DEVICE>, naming ACCOUNT; Return alone or the end of input
+  # door/declined/<DEVICE>. The number itself is never printed. 1 when nothing was recorded
+  local dev=$1 acid=$2 label=$3 who=$4 pin= n i
+  au_history_on || return 0
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    if au_rec_read "$AU_DATA/door/pins/$dev" pin && [[ $AU_RV_pin =~ ^[0-9]{4}$ ]]; then pin=$AU_RV_pin; break; fi
+    sleep 0.5
+  done
+  if [ -z "$pin" ]; then
+    au_say "$label shows no number yet. Open Auster on it; it will show a number; then type \`auster device confirm\`."
+    return 1
+  fi
+  au_say "$label has paired, for $who. To let it carry $who's conversations, type the number it shows, then Return. Return alone leaves it without them. If the device in your hand shows no number, another device took the code: \`auster device revoke\` revokes the one that paired, $label."
+  for i in 1 2 3; do
+    if ! au_ask "Its number:" || [ -z "$AU_REPLY" ]; then
+      au_rec_write "$AU_DATA/door/declined/$dev" time "$(date +%s)" ||
+        { au_say "Its answer could not be recorded in door/declined."; return 1; }
+      au_say "$label is paired without $who's conversations. \`auster device confirm\` adds them later."
+      return 0
+    fi
+    n=${AU_REPLY//[[:blank:]]/}
+    if [[ $n =~ ^[0-9]{4}$ ]] && [ "$n" = "$pin" ]; then
+      au_rec_write "$AU_DATA/door/confirmed/$dev" account "$acid" || { au_say "Its number could not be recorded in door/confirmed."; return 1; }
+      au_say "$label now carries $who's conversations."
+      return 0
+    fi
+    au_say "That is not the number."
+  done
+  au_say "If the device in your hand shows another number, another device took the code: \`auster device revoke\` revokes the one that paired, $label. \`auster device confirm\` asks for its number again."
+  return 1
+}
+
+au_whose() { # DEVICE LABEL -> docs/plans/history.md, section 5b: whose device, asked once a pairing with no account named
+  # is done. The people listed by number; digits alone are always a number on the list; a new name makes its account
+  # after a yes (HD17). Return alone, the end of input, or a no leave it shared with no move written. A person chosen
+  # writes door/moves/<DEVICE>, its end an hour on; then the wait for the device to show its number, and the number
+  local dev=$1 label=$2 i n=0 to= name t0
+  local ix=()
+  au_accounts
+  au_say "Whose device is $label? Type a person's number below, or a new person's name."
+  for ((i = 0; i < ${#AU_AC_IDS[@]}; i++)); do
+    [ "${AU_AC_KINDS[$i]}" = person ] || continue
+    ix+=("$i"); n=$((n + 1))
+    printf '  %d. %s\n' "$n" "${AU_AC_LABELS[$i]:-an account with no label}"
+  done
+  au_say "Return alone leaves it shared: nothing said on it is remembered or carried to other devices."
+  if ! au_ask "Number or name, then Return:" || [ -z "$AU_REPLY" ]; then au_say "$label stays shared."; return 0; fi
+  if [[ $AU_REPLY =~ ^[0-9]+$ ]]; then
+    if [[ $AU_REPLY =~ ^[1-9][0-9]{0,3}$ ]] && [ "$AU_REPLY" -le "$n" ]; then to=${ix[$((AU_REPLY - 1))]}
+    else au_say "No person has that number, so $label stays shared."; return 0; fi
+  elif au_account_find "$AU_REPLY" && [ "${AU_AC_KINDS[$AU_AC]}" = person ]; then
+    to=$AU_AC
+  else
+    name=$AU_REPLY
+    au_label_ok "$name" || { au_say "$label stays shared."; return 0; }
+    au_yes "No account is named $name. Make one, for $name's devices and conversations?" || {
+      au_say "No account was made, so $label stays shared."; return 0; }
+    au_cmd_account_add "$name" || { au_say "$label stays shared."; return 0; }
+    au_accounts
+    au_account_find "$name" || return 1
+    to=$AU_AC
+  fi
+  if ! au_rec_write "$AU_DATA/door/moves/$dev" account "${AU_AC_IDS[$to]}" end $(( $(date +%s) + 3600 )); then
+    au_say "Its move could not be written in door/moves, so $label stays shared."
+    return 1
+  fi
+  au_history_on || return 0
+  au_say "Waiting for $label to show its number…"
+  t0=$SECONDS
+  while [ -e "$AU_DATA/door/moves/$dev" ] && [ $((SECONDS - t0)) -lt "$AU_MOVE_SECS" ]; do sleep 0.5; done
+  if [ -e "$AU_DATA/door/moves/$dev" ]; then
+    au_say "Open Auster on $label. It will show a number; then type \`auster device confirm\`."
+    return 0
+  fi
+  if [ ! -f "$AU_DATA/door/moved/$dev" ]; then au_say "$label could not be moved, so it stays shared."; return 0; fi
+  au_number "$dev" "${AU_AC_IDS[$to]}" "$label" "${AU_AC_LABELS[$to]:-this account}"
+}
+
+au_cmd_device_confirm() { # -> docs/plans/history.md, section 6: the devices of people's accounts that wait for their
+  # number or were declined, listed by number; the one chosen asked its number (au_number). A declined device's
+  # declined file goes first, so that it shows its number again
+  local i n=0 k dev
+  local ix=()
+  au_door_ready || return 1
+  au_history_on || return 0
+  au_accounts
+  au_devices
+  for ((i = 0; i < ${#AU_DV_IDS[@]}; i++)); do
+    [ "${AU_AC_KINDS[${AU_DV_ACS[$i]}]}" = person ] && [ ! -e "$AU_DATA/door/confirmed/${AU_DV_IDS[$i]}" ] || continue
+    ix+=("$i"); n=$((n + 1))
+  done
+  if [ "$n" = 0 ]; then au_say "No device waits for its number."; return 0; fi
+  au_say "The devices that wait for their number, or were paired without their person's conversations:"
+  for ((k = 0; k < n; k++)); do
+    i=${ix[$k]}
+    printf '  %d. %s (%s)\n' $((k + 1)) "${AU_DV_LABELS[$i]:-a device with no label}" "${AU_AC_LABELS[${AU_DV_ACS[$i]}]:-an account with no label}"
+  done
+  au_pick device "$n" || return 1
+  i=${ix[$AU_PICK]} dev=${AU_DV_IDS[${ix[$AU_PICK]}]}
+  rm -f "$AU_DATA/door/declined/$dev"
+  au_number "$dev" "${AU_AC_IDS[${AU_DV_ACS[$i]}]}" "${AU_DV_LABELS[$i]:-The device}" "${AU_AC_LABELS[${AU_DV_ACS[$i]}]:-this account}"
+}
+
 
 # --- the app (docs/plans/app.md, sections 3 to 5) --------------------------------------------------------
 
@@ -3772,7 +3910,7 @@ au_cmd_report() { # -> docs/plans/report.md: the report shown in full, then a bl
 au_usage() {
   au_say "usage: auster status | report | update [--retry] | stop | start | restart | network [--any | --home] | verify | people <n> | remove" \
     "              auster rollback [--withdrawn-ok] [<recipe id>] | unhold [<recipe id>] | cleanup [<recipe id>]" \
-    "              auster pair [<account> [<label>]] | device rename [<label> [<new label>]] | device revoke [<label>]" \
+    "              auster pair [<account> [<label>]] | device rename [<label> [<new label>]] | device revoke [<label>] | device confirm" \
     "              auster account add <name> | account remove [<name>] | history off | history on | history restore <name>" \
     "              auster open | app" >&2
   return 2
@@ -3820,6 +3958,7 @@ auster_main() {
       case "$2:$#" in
         rename:*) au_cmd_device_rename "${3:-}" "${4:-}"; rc=$? ;;
         revoke:2|revoke:3) au_cmd_device_revoke "${3:-}"; rc=$? ;;
+        confirm:2) au_cmd_device_confirm; rc=$? ;;   # docs/plans/history.md, section 6
         *) au_usage ;;
       esac ;;
     account:2) if [ "$2" = remove ]; then au_cmd_account_remove ""; rc=$?; else au_usage; fi ;;

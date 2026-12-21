@@ -18,23 +18,26 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-20): partial. Step 3 of section 9 is built,** in three commits: 3a (the store's documents, the
-> paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind `h`) in `cd80652`; 3b
-> (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and `name`, made by
-> `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their flag, `unfit`,
-> `auster history off` and `on`, and the data root's checks) in `0cca117`. **Step 4 is under way:** 4a (`door/`'s five
-> new folders, made by `au_door_prepare` on a list of their own, `AU_DOOR_MORE`, at every install and every update that
-> prepares `door/`, reused or new, with `AU_DOOR_DIRS` as v0.2.0 has it; `au_root_check` and `au_newer_records` take
-> them; T204's clause on a v0.2.0 `door/` kept byte for byte, and T202's on `door/`) in `6acaa43`; 4b (the number
-> and the move in the program: `pin` in the waiting state and in `POST /pair`'s answer, `h.pin` and `h.move`, each
-> looking for its device again after it writes; `accountOf`, by which `lookup` and pairing take a moved device's account
-> and never fall back; `from` and `to` in the `other-account` answer; `forget` and bash's `au_device_forget` removing
-> the five files and both `seen` files; bash's `au_device_account` for `au_devices` and `auster account remove`; T194,
-> T206's two races, T198's moved device) in `4a68fbc`; 4c (the pairing page: its three texts by `from` and `to`,
-> nothing cleared from the household account to a person's, `AusterHistory` deleted last, a clearing that does not
-> finish stopped with its words and a button, the number shown for two seconds; T176) in the commit that carries this
-> line. The rest of step 4 and steps 5 to 9 are not, nor the clauses section 9 joins later (T199's page, T202's Time
-> Machine, T206's script line and `/sw.js`).
+> **🔧 As-built (2026-12-20): partial. Steps 3 and 4 of section 9 are built.** Step 3 in three commits: 3a (the
+> store's documents, the paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind
+> `h`) in `cd80652`; 3b (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and
+> `name`, made by `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their
+> flag, `unfit`, `auster history off` and `on`, and the data root's checks) in `0cca117`. **Step 4** in four: 4a
+> (`door/`'s five new folders, made by `au_door_prepare` on a list of their own, `AU_DOOR_MORE`, at every install and
+> every update that prepares `door/`, reused or new, with `AU_DOOR_DIRS` as v0.2.0 has it; `au_root_check` and
+> `au_newer_records` take them; T204's clause on a v0.2.0 `door/` kept byte for byte, and T202's on `door/`) in
+> `6acaa43`; 4b (the number and the move in the program: `pin` in the waiting state and in `POST /pair`'s answer,
+> `h.pin` and `h.move`, each looking for its device again after it writes; `accountOf`, by which `lookup` and pairing
+> take a moved device's account and never fall back; `from` and `to` in the `other-account` answer; `forget` and bash's
+> `au_device_forget` removing the five files and both `seen` files; bash's `au_device_account` for `au_devices` and
+> `auster account remove`; T194, T206's two races, T198's moved device) in `4a68fbc`; 4c (the pairing page: its three
+> texts by `from` and `to`, nothing cleared from the household account to a person's, `AusterHistory` deleted last, a
+> clearing that does not finish stopped with its words and a button, the number shown for two seconds; T176) in
+> `817d11a`; 4d (`auster pair`: HD17's yes after everything that refuses, the number for a person's device, whose
+> device it is when no account is named, the move and the wait for it; `auster device confirm`; T195 but for its clause
+> on the offer, and T82's and T178's clauses for HD17) in the commit that carries this line. Steps 5 to 9 are not,
+> nor the clauses section 9 joins later (T199's page, T202's Time Machine, T206's script line and `/sw.js`, T195's
+> offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
 > clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step
@@ -44,13 +47,35 @@
 > remove`, `device revoke` and `remove` add their words only where there is a folder, and `history off` refuses;
 > T203's clauses but `/` are built with `off` and `on` (t203-history-off.sh), since the commands ship here;
 > `au_newer_records` and `au_root_check` take history's files and folders, and from 4a `door/`'s five.
-> **Step 4's deviations so far:** `door_fixture` (`tests/door-helpers.sh`) makes `door/`'s five folders, as the install
+> **Step 4's deviations:** `door_fixture` (`tests/door-helpers.sh`) makes `door/`'s five folders, as the install
 > now does, and `history_fixture` no longer does; T202 gains two mutants of its own for `door/` (T202h, T202i), since
 > T202a and T202f hold history's entries alone. `pair_to` (`tests/history-helpers.sh`) waits out the pairing limit
 > (ten at once, then one each six seconds), since T194 pairs more than ten devices. A pins file that is there but cannot
 > be read gives no `pin` and is left as it is; one the program writes is removed again when the device's record is gone
 > by then (T206d), and a move's rename the same (T206e). An already-paired answer carries no `pin`: bash asks for the
 > number the device already shows, from its pins file. The program has no `self` yet (that is `mac-app.md`'s).
+> **Where the plan says nothing, at 4d:** `auster pair NAME` naming the household's own account asks no question of
+> whose device it is (the plan asks it when no name is given); digits that are no number on the list leave the device
+> shared, with "No person has that number, so iPhone stays shared.", where a name that cannot be a label does the same;
+> three wrong numbers end with the words on revoking and "`auster device confirm` asks for its number again.";
+> `auster device confirm` exits 1 after three wrong numbers, where `auster pair` exits 0; `auster device confirm` with
+> history off says that no number is asked, before listing anything; a person's account made at pairing is made by
+> `auster account add`, so its words, "`auster pair "Sam"` pairs a device to it." among them, are said before the code;
+> with no terminal to ask on (`au_ask`'s "Auster needs a terminal to ask its questions."), the number is taken as not
+> given and the device recorded declined, and whose device as not answered. History counts as off only by
+> `history/off` until step 6 brings `history/page` (section 5b: "or the engine's page not listed").
+> **For steps 5 to 7:** the state gives `pin` while `waiting` and `whoami` names a moved device's new account, so the
+> script's waiting line (step 6) reads both; the pairing page already shows the number for two seconds and deletes the
+> database `AusterHistory` last, so the script's notes must be that database, by that name; on the way that keeps
+> (household to person) the page calls no clearing at all, `localStorage` included, so the script will find a
+> household device's `AusterHistory.shared` key still there on a device that is now a person's. `au_history_on` is
+> where `history/page` joins (step 6). HD19's offer (step 7) goes where an account is made by name: after the yes in
+> `au_cmd_pair`'s `make` block and at `au_whose`'s new name, both of which make it with `au_cmd_account_add`.
+> `auster status` says nothing yet of a device waiting for its number or its move (step 7).
+> `phone/test`'s `pair_start` runs `auster pair` with no `AU_TTY`: from a tool, with no terminal to open, each question
+> goes unanswered (a person's device recorded declined, a household device left shared), and the run passed, 371 ok and
+> 0 failed, on 4d; from Terminal, its questions would be asked on that terminal. Giving it `AU_TTY=/dev/null` is a
+> change to `phone/`, not made here.
 > **Where the plan says nothing, at 4c:** the button that tries a clearing again reads "Try again"; a list of the
 > databases that cannot be had (`indexedDB.databases()` refused, or missing) counts as a clearing that did not finish,
 > since what was kept could not be known gone; a `pin` that is not four digits is not shown; `from` `gone` with `to`
@@ -82,12 +107,14 @@
 > (`--history-test-limits`, the sweep), `tools/mint-id`, `common/auster` (`AU_RE_HISTID`, `au_root_check`,
 > `au_newer_records`, `au_cmd_account_add`, `au_history_folders`, `au_cmd_account_remove`, `au_cmd_device_revoke`,
 > `au_device_account`, `au_devices`, `au_device_forget`, `au_cmd_history_restore`, `au_cmd_history_off`,
-> `au_cmd_history_on`, `au_remove`), `tests/history-helpers.sh`, `tests/door-helpers.sh`, `tests/door-js.js`,
-> `tests/fixtures/history/`, `tests/t176-door-scripts.sh`, `tests/t192-history-account.sh`,
-> `tests/t193-history-stale.sh`, `tests/t194-history-number.sh`, `tests/t197-history-deleted.sh`,
-> `tests/t198-history-accounts.sh`, `tests/t199-history-names.sh`, `tests/t202-history-root.sh`,
-> `tests/t202-history-log.sh`, `tests/t203-history-off.sh`, `tests/t204-history-update.sh`, `tests/t206-history-go.sh`,
-> `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md` (section 2).
+> `au_cmd_history_on`, `au_remove`, `au_cmd_pair`, `au_history_on`, `au_number`, `au_whose`, `au_cmd_device_confirm`),
+> `tests/history-helpers.sh`, `tests/door-helpers.sh`, `tests/door-js.js`, `tests/fixtures/history/`,
+> `tests/t82-key-revoke.sh`, `tests/t176-door-scripts.sh`, `tests/t178-pair.sh`, `tests/t192-history-account.sh`,
+> `tests/t193-history-stale.sh`, `tests/t194-history-number.sh`, `tests/t195-history-pair.sh`,
+> `tests/t197-history-deleted.sh`, `tests/t198-history-accounts.sh`, `tests/t199-history-names.sh`,
+> `tests/t202-history-root.sh`, `tests/t202-history-log.sh`, `tests/t203-history-off.sh`,
+> `tests/t204-history-update.sh`, `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`), `docs/conventions.md`
+> (section 2).
 
 ## 1. Why, and what decides
 

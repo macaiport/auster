@@ -1,0 +1,3 @@
+# file: common/auster
+# any number taken
+s/^    if \[\[ \$n =~ \^\[0-9\]{4}\$ \]\] && \[ "\$n" = "\$pin" \]; then$/    if [ -n "$n" ]; then/
