@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# nothing pulled at the start
+s/^( +)if \(!leaving\) await pull\(refetch\);$/\1if (!leaving \&\& !fresh) await pull(refetch);/

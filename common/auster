@@ -2765,8 +2765,13 @@ au_cmd_pair() { # [ACCOUNT [LABEL]] -> section 7, at the Mac: the display kept a
   return 0   # the device paired, whatever was answered after (history.md, section 6)
 }
 
-au_history_on() { # -> 0 unless history is switched off (history/off); otherwise says that no number is asked
-  [ -e "$AU_DATA/history/off" ] || [ -L "$AU_DATA/history/off" ] || return 0
+au_history_on() { # -> 0 unless history is switched off (history/off) or the engine's page is not listed (history/page's
+  # `listed` 0, as the front door last judged it), when no device runs the working script; otherwise says that no
+  # number is asked (docs/plans/history.md, section 5b, "While history is off")
+  if [ ! -e "$AU_DATA/history/off" ] && [ ! -L "$AU_DATA/history/off" ]; then
+    au_rec_read "$AU_DATA/history/page" listed
+    [ "$AU_RV_listed" = 0 ] || return 0
+  fi
   au_say "Conversations are not being carried now, so no number is asked. Once they are, type \`auster device confirm\`."
   return 1
 }

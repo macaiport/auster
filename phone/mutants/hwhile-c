@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# loaded again mid-answer
+s/writing: writing > 0,$/writing: false,/

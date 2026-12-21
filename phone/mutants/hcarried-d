@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# currNode not written
+s/^( +)t\.objectStore\('conversations'\)\.put\(r\.conv\);$/\1var cv = copy(r.conv); delete cv.currNode; t.objectStore('conversations').put(cv);/

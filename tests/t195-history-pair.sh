@@ -10,7 +10,8 @@
 # - `auster pair NAME` with no account asks its yes before any code; on yes it makes the account and its folders and
 #   tells who can read; a no, and the end of input, make no account, show no code and pair nothing; Return alone is
 #   asked again (HD17). (A name that is no label, and the yes after every refusal, are T82's and T178's.) With
-#   history/off it pairs, says that no number is asked, and asks none. (HD19's offer joins at step 7.)
+#   history/off, and with the engine's page not listed (history/page's `listed` 0), it pairs, says that no number is
+#   asked, and asks none. (HD19's offer joins at step 7.)
 # - `auster pair` with no name shows the code at once and asks nothing before a device has paired; then whose device,
 #   with its sentence on leaving it shared. Return alone and the end of input leave it on the household account, no
 #   moves file, no number. A person's number, or a new name after its yes, writes door/moves/<device id> with its end,
@@ -25,7 +26,8 @@
 # paired), T195g (Return alone taken as the first person), T195h (the move written for another device), T195i (any
 # session's device confirmed unasked), T195j (the number asked while history is off), T195k (the account made without
 # its yes), T195l (Return alone taken as the yes), T195m (a no that still makes the account), T195n (a no to `auster
-# pair NAME` that still shows a code), T195o (a no at the question that still writes the move).
+# pair NAME` that still shows a code), T195o (a no at the question that still writes the move), T195p (the number asked
+# while the engine's page is not listed).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 stub_env
@@ -207,6 +209,13 @@ outhas o1 "Conversations are not being carried now, so no number is asked. Once 
 outnot o1 "type the number it shows" "  ...and asks none"
 [ ! -e "$DOOR/declined/$DEV" ] && [ ! -e "$DOOR/confirmed/$DEV" ] && ok "  ...nothing recorded for it" || bad "  ...a file was written"
 rm -f "$DDATA/history/off"
+rec "$DDATA/history/page" page "$(printf '%064d' 0 | tr 0 b)" listed 0   # as the front door writes it
+run o2 "$DW/empty" pair Sam
+device o2 "$(mktemp "$DW/jar.XXXXXX")"; ended "$P"; same "$?" 0 "the engine's page not listed: auster pair Sam pairs, 0"
+outhas o2 "Conversations are not being carried now, so no number is asked. Once they are, type \`auster device confirm\`." "  ...and says no number is asked"
+outnot o2 "type the number it shows" "  ...and asks none"
+[ ! -e "$DOOR/declined/$DEV" ] && [ ! -e "$DOOR/confirmed/$DEV" ] && ok "  ...nothing recorded for it" || bad "  ...a file was written"
+rm -f "$DDATA/history/page"
 
 # --- auster pair, no name
 pipe; run u1 "$DW/tty" pair

@@ -1,0 +1,93 @@
+// Helpers for phone/test's history rows (docs/plans/history.md, section 8), put before each body the test sends by the
+// test build's `js` way. They act as a person would, by the page's own buttons and menus, and read the page's store
+// without writing it, since the page's own writing is what is under test. From scripts/history/drive.js (HM1).
+const S = (ms) => new Promise((r) => setTimeout(r, ms));
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const txt = (e) => (e.innerText || e.textContent || '').trim().replace(/\s+/g, ' ');
+const btn = (t, root = document) => $$('button,[role=menuitem],a', root).find((b) => txt(b) === t ||
+  txt(b).startsWith(t + ' ') || b.getAttribute('aria-label') === t);
+const until = async (f, ms = 10000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { const v = await f(); if (v) return v; await S(150); }
+  return null;
+};
+// The three tables, read whole; null where the page's store is not there, which this makes no more than the script does
+const snap = async () => {
+  if (!(await indexedDB.databases()).some((d) => d.name === 'LlamaUi')) return null;
+  const db = await new Promise((ok, no) => { const r = indexedDB.open('LlamaUi'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const out = {}, names = [...db.objectStoreNames];
+  if (names.length) {
+    const t = db.transaction(names, 'readonly');
+    for (const s of names) out[s] = await new Promise((ok) => { const r = t.objectStore(s).getAll(); r.onsuccess = () => ok(r.result); });
+  }
+  db.close();
+  return out;
+};
+// A conversation's messages in the tree's order, from its root along each last child: what the page shows
+const thread = (all, id) => {
+  const by = {}; all.messages.filter((m) => m.convId === id).forEach((m) => { by[m.id] = m; });
+  const out = []; let m = Object.values(by).find((x) => !x.parent || !by[x.parent]);
+  while (m) { out.push(m); m = by[(m.children || [])[(m.children || []).length - 1]]; }
+  return out;
+};
+// What one line of the script's shows, or null
+const line = (k) => { const e = document.getElementById('auster-line-' + k); return e ? e.textContent : null; };
+// The list of conversations, unfolded if the page has it folded away (at a first start, or on a narrow screen)
+const navOpen = async () => { const e = document.querySelector('[aria-label="Expand navigation"]'); if (e) { e.click(); await S(600); } };
+const row = (id) => document.querySelector(`[data-conversation-row="${id}"]`);
+// A conversation's menu, opened as a finger opens it, held for longer than the page's 450 ms, or, where the page takes
+// no finger's hold (a wider screen), as a right click opens it
+const menu = async (id) => {
+  await navOpen();
+  const b = await until(() => row(id), 5000);
+  if (!b) throw new Error('no row for ' + id);
+  const r = b.getBoundingClientRect(), at = { bubbles: true, cancelable: true, clientX: r.x + 10, clientY: r.y + 5 };
+  const f = { ...at, pointerType: 'touch', isPrimary: true, pointerId: 7 };
+  b.dispatchEvent(new PointerEvent('pointerdown', f)); await S(700); b.dispatchEvent(new PointerEvent('pointerup', f));
+  if (!(await until(() => $$('[role=menuitem]').length, 1500))) b.dispatchEvent(new MouseEvent('contextmenu', { ...at, button: 2 }));
+  if (!(await until(() => $$('[role=menuitem]').length, 3000))) throw new Error('no menu for ' + id);
+};
+const item = async (t) => {
+  const m = await until(() => $$('[role=menuitem]').find((e) => txt(e).startsWith(t)), 3000);
+  if (!m) throw new Error('no menu item ' + t + ' among ' + $$('[role=menuitem]').map(txt).join(', '));
+  m.click(); await S(600);
+};
+const dlg = () => $$('[role=alertdialog],[role=dialog]').pop();
+const setv = (inp, v) => {
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(inp), 'value').set.call(inp, v);
+  inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+};
+// Typed into the message box (the last on the page, or the one given) and sent by its Send. It returns at once: a first
+// message moves the page to its new conversation's address, and in this WebKit that ends the call that is waiting
+const send = async (text, box) => {
+  const c = box || $$('.cm-content').pop();
+  c.focus(); await S(100);
+  const r = document.createRange(); r.selectNodeContents(c); getSelection().removeAllRanges(); getSelection().addRange(r);
+  document.execCommand('insertText', false, text); await S(300);
+  if (txt(c) !== text) throw new Error('the box holds [' + txt(c) + ']');
+  const sends = $$('button').filter((b) => txt(b) === 'Send' || b.getAttribute('aria-label') === 'Send');
+  (box ? sends.find((b) => box.closest('form') && box.closest('form').contains(b)) || sends[0] : sends.pop()).click();
+  return 1;
+};
+// -> true once no answer is being written
+const idle = () => until(() => !$$('[aria-label=Stop],[aria-label="Stop generation"]').length &&
+  $$('button').some((b) => txt(b) === 'Send'), 90000).then((v) => !!v);
+// A photo of noise, as a camera's would be, as a File
+const photo = async (w = 640, h = 480) => {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), im = g.createImageData(w, h);
+  for (let i = 0; i < im.data.length; i += 65536) crypto.getRandomValues(im.data.subarray(i, Math.min(i + 65536, im.data.length)));
+  for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255;
+  g.putImageData(im, 0, 0);
+  return new File([await new Promise((r) => c.toBlob(r, 'image/png'))], 'photo.png', { type: 'image/png' });
+};
+const chosen = async (file) => {   // given to the page's file input, as a person's choice would be
+  const inp = $$('input[type=file]')[0];
+  if (!inp) throw new Error('no file input');
+  const imgs = $$('img').length, d = new DataTransfer(); d.items.add(file); inp.files = d.files;
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
+  if (!(await until(() => txt(document.body).includes(file.name) || $$('img').length > imgs, 20000))) {
+    throw new Error('the page did not take ' + file.name + ': ' + $$('input[type=file]').map((i) => i.accept).join(' | '));
+  }
+  await S(1000);
+};

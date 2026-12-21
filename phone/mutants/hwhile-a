@@ -1,0 +1,4 @@
+# file: ../door/history.js
+# loaded again whenever
+s/^( +)if \(!s\.tapped && s\.used\) return line\('arrived', WORDS\.arrived, tap\);$/\1;/
+s/^( +)var a = again\(s\);$/\1var a = 'load';/

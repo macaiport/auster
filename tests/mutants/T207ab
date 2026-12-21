@@ -1,0 +1,3 @@
+# file: door/history.js
+# a row's text not compared at the start
+s/^      if (typeof n\.text === 'string' && typeof h\.row === 'string' && h\.row !== n\.text) { n\.dirty = true; n\.row = true; }$/      ;/

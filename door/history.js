@@ -1,10 +1,11 @@
 // The history script (docs/plans/history.md, section 5, "On the device: the script"), which the front door serves at
-// /auster/v1/history.js for a page on door/history-pages. These are its pure parts, step 6b of that plan's section 9:
+// /auster/v1/history.js for a page on door/history-pages. Its pure parts come first (step 6b of that plan's section 9):
 // making and reading a document, the joining rule, applying a pull, the start's compare, the store check with its
 // marker and address, the watcher's reduction, whose device it is, and the decision to load the page again. Each is
-// synchronous and reaches nothing but its arguments. Loaded in a page, the file does nothing at all: it defines them,
-// and hands them to the suite's stand-ins (tests/door-js.js, T207) only when the suite has set its hook. What calls
-// them (the Mac's paths, IndexedDB, timers and the lines shown) is step 6c's.
+// synchronous and reaches nothing but its arguments, and the suite's stand-ins reach them through one hook
+// (tests/door-js.js, T207); with the hook set, that is all the file does. Then the wiring (step 6c), which runs in the
+// page: it asks the Mac's state first and touches no store until the state is `on`, watches the page's own IndexedDB
+// calls and its chat request, keeps its notes in a database of its own, pulls and sends, and shows its lines.
 //
 // The script's notes, as these parts read and write them: {store: the Mac's history/id, account: the account's id,
 // counter: the last counter seen, kept: the documents kept from another account, never sent, docs: a note for each
@@ -158,7 +159,11 @@
       var n = copy(notes.docs[k]), h = here[k];
       if (k.charAt(0) === 'c' && !h && !n.deleted) { again.push(k); return; }
       docs[k] = n;
-      if (k.charAt(0) !== 'c' || !h) return;
+      if (!h) return;
+      // a row changed with no later lastModified (b12359 moves a conversation into a group so), seen only now because
+      // the page was loaded again before the watcher's round: its text against the note's
+      if (typeof n.text === 'string' && typeof h.row === 'string' && h.row !== n.text) { n.dirty = true; n.row = true; }
+      if (k.charAt(0) !== 'c') return;
       var known = set(n.ids), fresh = h.ids.filter(function (id) { return !known[id]; });
       if (fresh.length) { n.dirty = true; n.changed = union(n.changed, fresh); }
       if (h.lastModified > n.lastModified) { n.dirty = true; n.row = true; }
@@ -294,10 +299,776 @@
     return s.health === 200 ? 'load' : 'wait';
   }
 
+  // --- the wiring (step 6c): what calls the parts above, in the page
+
+  var API = '/auster/v1/history/', DAY = 'AusterHistory.shared', KEEPALIVE = 60 * 1024;
+  var WORDS = {   // given whole for the word pass (section 12)
+    shared: 'Shared device: Auster won\'t remember anything said here. Why?',
+    arrived: 'Changes from your other devices. Tap to show them. Text you have typed and not sent will be lost.',
+    unfit: 'Conversations aren\'t being carried to your other devices. Tell whoever runs the Mac.',
+    large: 'One conversation is too large to carry to your other devices. It stays on this device.',
+    why: ['This device is shared, so Auster keeps nothing said on it: no conversation is kept on the Mac or carried ' +
+      'to another device, and nothing here is remembered.',
+      'With an account of your own, your conversations are kept on the Mac and carried to each of your devices, and ' +
+      'later Auster will remember what you tell it. Whoever runs the Mac can read what is kept there.',
+      'If this is your own device: ask whoever runs the Mac to type [auster pair] and your name, then scan the code ' +
+      'it shows. In the Auster app, touch and hold its icon on the Home Screen and choose Scan a code; in a browser, ' +
+      'point the Camera at the code. The conversations on this device then go to your account.',
+      'If several people use this device, leave it shared: every conversation on it would go to that one person.'],
+    close: 'Close'
+  };
+  // waiting: the number's line (section 6); told: the line shown once a device is on
+  function waiting(name, pin) {
+    return (name ? name + ', the' : 'The') + ' conversations on this device, and new ones, will be kept on the Mac. ' +
+      'Whoever runs the Mac can read them. To carry them between your devices, the Mac needs this number: ' +
+      pin.split('').join(' ') + '. If the Mac is not asking for it, type [auster device confirm] there.';
+  }
+  function told(name) {
+    return name ? name + '\'s conversations are now kept on the Mac and carried to ' + name + '\'s other devices. ' +
+      'Whoever runs the Mac can read them.' : 'Your conversations are now kept on the Mac and carried to your other ' +
+      'devices. Whoever runs the Mac can read them.';
+  }
+
+  function wire(W) {
+    var doc = W.document, P = /[?&]p=([0-9a-f]{64})(?:&|$)/.exec(String(doc.currentScript.src));
+    if (!P) return;
+    P = P[1];
+    var F = W.fetch, loadedAt = Date.now();
+    var st = null, first = null, stopped = false, busy = false, rerun = 0, tapNext = false, timer = null, quick = false;
+    var used = false, typed = false, writing = 0, shown = false, cleaned = false, unfitCode = '', auto = false;
+    var pend = [], ours = new WeakSet(), txs = new WeakMap(), reported = map(), large = map(), hashes = map();
+    var pdb = null, ndb = null, notes = null, held = map(), owned = null, box = null, lines = map(), why = null;
+
+    // --- requests to the Mac, by the page's own credential and never through the wrapped fetch
+    function ask(path, o) {
+      o = o || {};
+      return F.call(W, path, { method: o.method || 'GET', headers: o.headers, body: o.body, keepalive: !!o.keepalive,
+        cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
+        return r.text().then(function (t) { return { status: r.status, text: t, headers: r.headers }; });
+      }).catch(function () { return { status: 0, text: '', headers: null }; });
+    }
+    function parsed(r) { try { return JSON.parse(r.text); } catch (e) { return null; } }
+    function report(code) {   // `unfit`, once a code for each load of the page
+      if (reported[code]) return;
+      reported[code] = true;
+      ask(API + 'unfit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code }) });
+    }
+    function unfit(code) { unfitCode = code; report(code); line('unfit', WORDS.unfit); }
+
+    // --- IndexedDB, as promises
+    function req(r) {
+      return new Promise(function (ok, no) {
+        r.onsuccess = function () { ok(r.result); };
+        r.onerror = function (e) { e.preventDefault(); no(r.error); };
+      });
+    }
+    function done(t) {
+      return new Promise(function (ok, no) {
+        t.oncomplete = function () { ok(); };
+        t.onabort = function () { no(t.error); };
+      });
+    }
+    function quiet(r) {   // a request of the script's in the page's transaction: its failure never reaches the page's
+      r.addEventListener('error', function (e) { e.preventDefault(); e.stopPropagation(); });
+      return r;
+    }
+    function keep(d, forget) {   // hold(), and the script forgets a connection once it is closed
+      hold(d);
+      d.addEventListener('versionchange', forget);
+      d.addEventListener('close', forget);
+      return d;
+    }
+
+    // --- its notes: AusterHistory, at its fixed version, `notes` (the notes, and `told`) and `held` (section 5)
+    function notesDb() {
+      if (ndb) return Promise.resolve(ndb);
+      return new Promise(function (ok, no) {
+        var r = W.indexedDB.open(NOTES, NOTES_VERSION);
+        r.onupgradeneeded = function () {
+          ['notes', 'held'].forEach(function (s) {
+            if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s);
+          });
+        };
+        r.onsuccess = function () {
+          var d = r.result;
+          ok(ndb = keep(d, function () { if (ndb === d) ndb = null; }));
+        };
+        r.onerror = function (e) { e.preventDefault(); no(r.error); };
+      });   // blocked, it waits: nothing is done until it opens, and that is not `unfit` (section 5)
+    }
+    function nget(s, k) { return notesDb().then(function (d) { return req(d.transaction(s).objectStore(s).get(k)); }); }
+    function nput(s, k, v) {
+      return notesDb().then(function (d) {
+        var t = d.transaction(s, 'readwrite');
+        if (v === undefined) t.objectStore(s).delete(k); else t.objectStore(s).put(v, k);
+        return done(t);
+      });
+    }
+    function nclear() {   // in one transaction, never by deleteDatabase, which another tab would hold up
+      return notesDb().then(function (d) {
+        var t = d.transaction(['notes', 'held'], 'readwrite');
+        t.objectStore('notes').clear();
+        t.objectStore('held').clear();
+        return done(t);
+      });
+    }
+    function nheld() {
+      return notesDb().then(function (d) {
+        return new Promise(function (ok, no) {
+          var out = map(), r = d.transaction('held').objectStore('held').openCursor();
+          r.onsuccess = function () { var c = r.result; if (!c) return ok(out); out[c.key] = c.value; c.continue(); };
+          r.onerror = function (e) { e.preventDefault(); no(r.error); };
+        });
+      });
+    }
+    function hold1(k, v) { held[k] = v; return nput('held', k, v); }
+    function unhold(k) { delete held[k]; return nput('held', k); }
+
+    // --- the page's store: checked before it is opened, opened with no version, never made (section 5)
+    function pageDb() {
+      if (pdb) return Promise.resolve(pdb);
+      return new Promise(function (ok) {
+        var r = W.indexedDB.open(DB), made = false;
+        r.onupgradeneeded = function () { made = true; r.transaction.abort(); };
+        r.onsuccess = function () { ok(r.result); };
+        r.onerror = function (e) { e.preventDefault(); ok(made ? 'db-missing' : null); };
+      }).then(function (d) {
+        if (!d || typeof d === 'string') return d;
+        var names = Array.prototype.slice.call(d.objectStoreNames), ks = {};
+        var t = names.length ? d.transaction(names) : null;
+        names.forEach(function (n) { ks[n] = t.objectStore(n).keyPath; });
+        var f = fit([{ name: d.name, version: d.version }], ks);
+        if (f) { d.close(); return f; }
+        return (pdb = keep(d, function () { if (pdb === d) pdb = null; }));
+      });
+    }
+    function tx(stores, write) {   // a transaction of the script's own, which the watcher passes over
+      var t = pdb.transaction(stores, write ? 'readwrite' : 'readonly');
+      ours.add(t);
+      return t;
+    }
+    function pairs() {   // [message id, its conversation's id], keys alone, so that no attachment is read
+      return new Promise(function (ok, no) {
+        var s = tx('messages').objectStore('messages'), out = [], ix = s.indexNames.contains('convId');
+        var r = ix ? s.index('convId').openKeyCursor() : s.openCursor();
+        r.onsuccess = function () {
+          var c = r.result;
+          if (!c) return ok(out);
+          out.push(ix ? [c.primaryKey, c.key] : [c.primaryKey, c.value && c.value.convId]);
+          c.continue();
+        };
+        r.onerror = function (e) { e.preventDefault(); no(r.error); };
+      });
+    }
+    function owners() {   // each message's conversation, for apply's OWNER; made again after the script writes
+      if (owned) return Promise.resolve(owned);
+      return pairs().then(function (ps) {
+        owned = map();
+        ps.forEach(function (p) { owned[p[0]] = p[1]; });
+        return owned;
+      });
+    }
+    function getConv(id) {   // {conv, messages}, or null with no row
+      var t = tx(['conversations', 'messages']), m = t.objectStore('messages');
+      var b = m.indexNames.contains('convId') ? req(m.index('convId').getAll(id)) : req(m.getAll()).then(function (a) {
+        return a.filter(function (x) { return x.convId === id; });
+      });
+      return Promise.all([req(t.objectStore('conversations').get(id)), b]).then(function (x) {
+        return x[0] ? { conv: x[0], messages: x[1] } : null;
+      });
+    }
+    function getGroup(id) {
+      return req(tx('groups').objectStore('groups').get(id)).then(function (g) { return g || null; });
+    }
+    function local() {   // `c/<id>` and `g/<id>` of what the page holds
+      var t = tx(['conversations', 'groups']);
+      return Promise.all([req(t.objectStore('conversations').getAllKeys()), req(t.objectStore('groups').getAllKeys())])
+        .then(function (x) {
+          return x[0].map(function (k) { return 'c/' + k; }).concat(x[1].map(function (k) { return 'g/' + k; }));
+        });
+    }
+    function shape() {   // compare's HERE
+      var t = tx(['conversations', 'groups']);
+      return Promise.all([req(t.objectStore('conversations').getAll()), pairs(), req(t.objectStore('groups').getAll())])
+        .then(function (x) {
+        var here = {};
+        x[0].forEach(function (c) {
+          here['c/' + c.id] = { lastModified: c.lastModified, ids: [], row: JSON.stringify(c) };
+        });
+        x[1].forEach(function (p) { if (here['c/' + p[1]]) here['c/' + p[1]].ids.push(p[0]); });
+        x[2].forEach(function (g) { here['g/' + g.id] = { row: JSON.stringify(g) }; });
+        return here;
+      });
+    }
+    function write(kind, r) {   // a pull's or a join's rows, in a transaction of the script's own: no change here
+      var t = tx(TABLES, true);
+      owned = null;
+      if (kind === 'g') t.objectStore('groups').put(r.group);
+      else {
+        t.objectStore('conversations').put(r.conv);
+        r.messages.forEach(function (x) { t.objectStore('messages').put(x); });
+        r.del.forEach(function (k) { t.objectStore('messages').delete(k); });
+      }
+      return done(t);
+    }
+    function remove(keys) {   // conversations and groups taken off the device, a conversation's messages with it
+      if (!keys.length) return Promise.resolve();
+      return pairs().then(function (ps) {
+        var t = tx(TABLES, true), convs = map();
+        owned = null;
+        keys.forEach(function (k) {
+          if (k.charAt(0) === 'c') { convs[k.slice(2)] = true; t.objectStore('conversations').delete(k.slice(2)); }
+          else t.objectStore('groups').delete(k.slice(2));
+        });
+        ps.forEach(function (p) { if (convs[p[1]]) t.objectStore('messages').delete(p[0]); });
+        return done(t);
+      });
+    }
+    function sha(id) {   // a deletion's `name`
+      if (hashes[id]) return Promise.resolve(hashes[id]);
+      return W.crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)).then(function (b) {
+        var hex = function (x) { return (x < 16 ? '0' : '') + x.toString(16); };
+        return (hashes[id] = Array.prototype.map.call(new Uint8Array(b), hex).join(''));
+      });
+    }
+
+    // --- the watcher (section 5, "How it learns what changed"): it only observes
+    function watching() { return !!st && st.state === 'on' && !stopped; }
+    function track(s) {
+      var t = s.transaction;
+      if (!t || ours.has(t) || t.db.name !== DB || TABLES.indexOf(s.name) < 0) return null;
+      var w = txs.get(t);
+      if (!w) {
+        w = { done: false, calls: [] };
+        txs.set(t, w);
+        t.addEventListener('complete', function () {
+          try {
+            w.done = true;
+            var conv = map();
+            w.calls.forEach(function (c) { if (c.table === 'messages' && c.conv) conv[c.key] = c.conv; });
+            reduce(w).forEach(function (c) { c.conv = conv[c.id]; pend.push(c); });
+            soon(3000);
+          } catch (e) {}
+        });
+      }
+      return w;
+    }
+    function inline(s, v, k) { return s.keyPath && v && typeof v === 'object' ? v[s.keyPath] : k; }
+    function isRange(q) { return !!W.IDBKeyRange && q instanceof W.IDBKeyRange; }
+    function storeOf(c) { var s = c.source; return s && s.objectStore ? s.objectStore : s; }
+    function wrap(proto, name, before) {
+      var orig = proto && proto[name];
+      if (typeof orig !== 'function') return;
+      proto[name] = function () {
+        try { if (watching()) before(this, arguments); } catch (e) {}
+        return orig.apply(this, arguments);
+      };
+    }
+    function written(op) {
+      return function (s, a) {
+        var w = track(s);
+        if (w) w.calls.push({ table: s.name, op: op, key: inline(s, a[0], a[1]), conv: a[0] && a[0].convId });
+      };
+    }
+    var OS = W.IDBObjectStore && W.IDBObjectStore.prototype, CU = W.IDBCursor && W.IDBCursor.prototype;
+    wrap(OS, 'put', written('put'));
+    wrap(OS, 'add', written('add'));
+    wrap(OS, 'delete', function (s, a) {
+      var w = track(s), c, r, g;
+      if (!w) return;
+      c = { table: s.name, op: 'delete' };
+      if (isRange(a[0])) {   // its keys, read before the delete runs
+        r = quiet(s.getAllKeys(a[0]));
+        r.addEventListener('success', function () { c.keys = r.result; });
+        c.keys = [];
+      } else {
+        c.key = a[0];
+        if (s.name === 'messages') {   // its conversation, read before the delete runs
+          g = quiet(s.get(a[0]));
+          g.addEventListener('success', function () { c.conv = g.result && g.result.convId; });
+        }
+      }
+      w.calls.push(c);
+    });
+    wrap(OS, 'clear', function (s) {
+      var w = track(s), c, r;
+      if (!w) return;
+      c = { table: s.name, op: 'clear', keys: [] };
+      r = quiet(s.getAllKeys());
+      r.addEventListener('success', function () { c.keys = r.result; });
+      w.calls.push(c);
+    });
+    wrap(CU, 'update', function (cur, a) {
+      var s = storeOf(cur), w = s && track(s);
+      if (w) w.calls.push({ table: s.name, op: 'update', key: cur.primaryKey, conv: a[0] && a[0].convId });
+    });
+    wrap(CU, 'delete', function (cur) {
+      var s = storeOf(cur), w = s && track(s);
+      if (w) w.calls.push({ table: s.name, op: 'delete', key: cur.primaryKey, conv: cur.value && cur.value.convId });
+    });
+    wrap(W.IDBFactory && W.IDBFactory.prototype, 'deleteDatabase', function (f, a) {
+      if (a[0] === DB) pend.push({ op: 'gone' });   // never a person's delete (section 5)
+    });
+    // An answer is being written from the page's request until its stream ends; read through a clone alone
+    W.fetch = function (input) {
+      var p = F.apply(this, arguments);
+      try {
+        var init = arguments[1], at = input && input.url !== undefined ? input.url : String(input);
+        var u = new W.URL(at, W.location.href);
+        var m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        if (u.origin === W.location.origin && ((u.pathname === '/v1/chat/completions' && m === 'POST') ||
+          (u.pathname === '/v1/stream' && m === 'GET'))) {
+          if (u.pathname === '/v1/chat/completions') typed = false;   // what was typed is sent
+          writing++;
+          var ended = false, end = function () { if (!ended) { ended = true; writing--; } };
+          p.then(function (r) {
+            try {
+              var b = r.clone().body, rd;
+              if (!b) return end();
+              rd = b.getReader();
+              (function pump() { rd.read().then(function (x) { if (x.done) end(); else pump(); }, end); })();
+            } catch (e) { end(); }
+          }, end);
+        }
+      } catch (e) {}
+      return p;
+    };
+
+    // --- what was changed here, into the notes
+    function mark(c) {
+      var k, n, id;
+      if (c.op === 'gone' || isKept(c.table === 'groups' ? 'g/' + c.id : 'c/' + c.id)) return;
+      if (c.table === 'messages') {
+        id = c.conv;
+        if (!id) Object.keys(notes.docs).some(function (d) {   // a delete whose row was not read: by the notes' ids
+          return (notes.docs[d].ids || []).indexOf(c.id) >= 0 && (id = d.slice(2));
+        });
+        if (!id) return;
+        k = 'c/' + id;
+      } else k = (c.table === 'groups' ? 'g/' : 'c/') + c.id;
+      n = notes.docs[k];
+      if (!n) return;   // never carried: it is sent as it is (outbox)
+      n.dirty = true;
+      if (c.table === 'messages') { if (c.op === 'put') n.changed = union(n.changed, [c.id]); }
+      else if (c.op === 'delete') n.deleted = true;
+      else n.row = true;
+    }
+    function isKept(k) { return !!notes && (notes.kept || []).indexOf(k) >= 0; }
+    function blank() { return { store: null, account: null, counter: 0, kept: [], docs: {} }; }
+    function clean(kind, here, number) {   // the note once the Mac holds what is here
+      return kind === 'g' ? { number: number, dirty: false, row: false, text: JSON.stringify(here) } : { number: number,
+        dirty: false, ids: here.messages.map(idOf), lastModified: here.conv.lastModified, changed: [], row: false,
+        text: JSON.stringify(here.conv) };
+    }
+    function text(kind, x) { return kind === 'g' ? group(x) : conversation(x.conv, x.messages); }
+    function blocked(id) {   // its conversation is the open one, or the address is of a form not known: held
+      var o = opened(W.location.hash);
+      if (o === null) report('address');
+      return o === null || o === id;
+    }
+
+    // --- a pulled document: held while its conversation is open (HM3), else applied
+    function take(k, t, number) {
+      if (k.charAt(0) === 'c' && blocked(k.slice(2))) { shown = true; return hold1(k, { text: t, number: number }); }
+      return place(k, t, number);
+    }
+    function place(k, t, number) {
+      var kind = k.charAt(0), id = k.slice(2);
+      var both = [kind === 'c' ? getConv(id) : getGroup(id), kind === 'c' ? owners() : null];
+      return Promise.all(both).then(function (x) {
+        var here = x[0], r = apply(kind, id, t, number, here, notes.docs[k] || null, x[1]);
+        if (!r.applied) return;
+        notes.docs[k] = r.note;
+        if (here && kind === 'c' && !r.del.length && text('c', here) === text('c', r)) return;
+        if (here && kind === 'g' && group(here) === group(r.group)) return;
+        shown = true;
+        return write(kind, r);
+      });
+    }
+    function gone(k) {   // deleted on the Mac
+      if (k.charAt(0) === 'c' && blocked(k.slice(2))) { shown = true; return hold1(k, { deleted: true }); }
+      delete notes.docs[k];
+      shown = true;
+      return remove([k]);
+    }
+    async function flush(all) {   // what is held, for every conversation no longer open; ALL, just before a load
+      var open = opened(W.location.hash);
+      for (var k of Object.keys(held)) {
+        if (!all && k.charAt(0) === 'c' && (open === null || open === k.slice(2))) continue;
+        var h = held[k], n = notes.docs[k];
+        if (h.deleted) { delete notes.docs[k]; shown = true; await remove([k]); }
+        else if (!n || h.number >= n.number) await place(k, h.text, h.number);
+        await unhold(k);
+      }
+    }
+
+    // --- one round: the state, then what it allows (section 5, "When it works")
+    function later() {
+      clearTimeout(timer);
+      timer = null;
+      if (stopped || doc.hidden) return;
+      var fast = quick || (!!st && st.state === 'off' && st.code === 'household' && Date.now() - loadedAt < 120000);
+      timer = setTimeout(function () { round(false); }, quick ? 1000 : fast ? 5000 : 30000);
+    }
+    function soon(ms) {
+      if (busy) { rerun = Math.max(rerun, 1); return; }
+      clearTimeout(timer);
+      timer = setTimeout(function () { round(false); }, ms);
+    }
+    async function round(leaving) {
+      if (busy) { rerun = leaving ? 2 : Math.max(rerun, 1); return; }
+      busy = true;
+      clearTimeout(timer);
+      timer = null;
+      quick = false;
+      owned = null;
+      try { await step(leaving); } catch (e) {}
+      if (tapNext) { tapNext = false; try { await show(true); } catch (e) {} }
+      busy = false;
+      if (rerun && !stopped) { var l = rerun === 2; rerun = 0; return round(l); }
+      later();
+    }
+    async function step(leaving) {
+      var r = await ask(API + 'state'), s = r.status === 200 && parsed(r);
+      if (!s || typeof s.state !== 'string') return;
+      var w = await ask('/auster/v1/whoami'), who = w.status === 200 && parsed(w);
+      var me = who && who.account && typeof who.account.id === 'string' ? who.account.id : '';
+      var name = who && who.account && typeof who.account.label === 'string' ? who.account.label : '';
+      if (me) { try { mine(W.localStorage, me); } catch (e) {} }
+      var household = s.state === 'off' && s.code === 'household';
+      var now = { account: s.state === 'on' ? s.account : me, household: household };
+      if (now.account) {   // one tab, one account (section 5)
+        if (!first) first = now;
+        else if (!stays(first, now)) return stop();
+        else if (first.household && !household) first = now;
+      }
+      var was = st;
+      st = s;
+      if (household) return shared(s, me);
+      line('shared', null);
+      panel(false);
+      line('number', s.state === 'waiting' && /^[0-9]{4}$/.test(s.pin || '') ? waiting(name, s.pin) : null);
+      if (s.state !== 'on') { line('told', null); line('unfit', null); return; }
+      await work(s, !was || was.state !== 'on', leaving, name);
+    }
+    function stop() {   // another account in this tab: it sends and writes nothing more, and the page is loaded again
+      stopped = true;
+      ['shared', 'number', 'told', 'unfit', 'large'].forEach(function (k) { line(k, null); });
+      panel(false);
+      shown = true;
+      return show(false);
+    }
+    async function work(s, fresh, leaving, name) {
+      if (unfitCode) return line('unfit', WORDS.unfit);
+      var t = await nget('notes', 'told');
+      line('told', t === s.account ? null : told(name), function () {
+        line('told', null);
+        nput('notes', 'told', s.account);
+      });
+      var dbs = await W.indexedDB.databases(), f = fit(dbs);   // before any open
+      if (f === 'db-missing') { if (Date.now() - loadedAt >= 30000) unfit(f); else quick = true; return; }
+      if (f) return unfit(f);
+      var mk = started(W.localStorage.getItem(MARK));   // nothing is written before the page's own start has finished
+      if (mk !== true) {
+        if (mk === 'start' || Date.now() - loadedAt >= 30000) unfit('start'); else quick = true;
+        return;
+      }
+      var d = await pageDb();
+      if (typeof d === 'string') return d === 'db-missing' ? (quick = true) : unfit(d);
+      if (!d) return;
+      notes = (await nget('notes', 'notes')) || null;
+      held = await nheld();
+      var a = another(notes || blank(), s.id || '', s.account);
+      if (a.notes !== notes) {   // notes of another account or store, or none
+        if (a.drop.length) { shown = true; await remove(a.drop); }
+        notes = a.notes;
+        await nput('notes', 'notes', notes);
+        for (var k of Object.keys(held)) await unhold(k);
+        fresh = true;
+      }
+      if (typeof s.counter === 'number' && s.counter < notes.counter) {   // the Mac's history/ went back: from nothing
+        var docs = {};
+        Object.keys(notes.docs).forEach(function (k) { if (notes.docs[k].deleted) docs[k] = notes.docs[k]; });
+        notes.docs = docs;
+        notes.counter = 0;
+        Object.keys(held).forEach(function (k) { held[k].number = 0; });
+        fresh = true;
+      }
+      var seen = pend;
+      pend = [];
+      seen.forEach(mark);
+      if (seen.length) await nput('notes', 'notes', notes);   // kept, whatever happens to this round
+      var refetch = [];
+      if (fresh) { var c = compare(notes, await shape()); notes = c.notes; refetch = c.again; }
+      if (!leaving) await pull(refetch);
+      await flush(false);
+      await nput('notes', 'notes', notes);
+      if (!stopped) await sendAll(leaving);
+      await nput('notes', 'notes', notes);
+      if (shown) await show(false);
+    }
+    async function pull(refetch) {   // first what changed on the Mac
+      for (var k of refetch) { if (!(await fetched(k, 0))) return; }
+      var r = await ask(API + 'changes?since=' + notes.counter), c = r.status === 200 && parsed(r), names = null;
+      if (!c || !Array.isArray(c.changes)) return;
+      for (var x of c.changes) {
+        if (x.kind !== 'c' && x.kind !== 'g') continue;
+        if (x.deleted) {
+          if (!names) names = await named();
+          var id = names[x.kind + '/' + x.name];
+          if (id && !isKept(x.kind + '/' + id)) await gone(x.kind + '/' + id);
+          continue;
+        }
+        var key = x.kind + '/' + x.id, n = notes.docs[key];
+        if (isKept(key) || (n && n.number >= x.number)) continue;
+        if (!(await fetched(key, x.number))) return;
+      }
+      if (typeof c.counter === 'number') notes.counter = Math.max(notes.counter, c.counter);
+    }
+    async function fetched(k, number) {   // false when the round is to stop here
+      var r = await ask(API + k);
+      if (r.status === 410) { await gone(k); return true; }
+      if (r.status === 404) return true;
+      if (r.status !== 200) return false;
+      await take(k, r.text, Number(r.headers.get('Auster-History-Number')) || number);
+      return true;
+    }
+    async function named() {   // sha256 of each id here, by kind
+      var out = map(), ids = (await local()).concat(Object.keys(notes.docs), Object.keys(held));
+      for (var k of ids) out[k.charAt(0) + '/' + (await sha(k.slice(2)))] = k.slice(2);
+      return out;
+    }
+    async function sendAll(leaving) {   // then what changed here
+      for (var k of Object.keys(notes.docs)) {
+        if (!notes.docs[k].deleted) continue;
+        var r = await ask(API + k, { method: 'DELETE' });
+        if (r.status === 200 || r.status === 404 || r.status === 410) delete notes.docs[k];
+        else return;
+      }
+      for (var o of outbox(notes, await local())) {
+        if (large[o] || (held[o] && held[o].deleted)) continue;
+        if ((await send(o, leaving)) === false) return;
+      }
+    }
+    function put(k, t, base, leaving) {
+      var small = leaving && t.length < KEEPALIVE && new TextEncoder().encode(t).length < KEEPALIVE;
+      return ask(API + k, { method: 'PUT', body: t, keepalive: small, headers: { 'Content-Type': 'application/json',
+        'Auster-History-Base': String(base), 'Auster-History-Page': P, 'Auster-History-Db': String(VERSION) } });
+    }
+    async function send(k, leaving) {   // false when the round is to stop here
+      var kind = k.charAt(0), id = k.slice(2), n = notes.docs[k] || null, h = held[k], mine1, base, owner;
+      var here = kind === 'c' ? await getConv(id) : await getGroup(id);
+      if (!here) return true;
+      if (kind === 'c') owner = await owners();
+      mine1 = here;
+      base = n ? n.number : 0;
+      if (h && !h.deleted) {   // what waits for the open conversation goes with it
+        var j = apply(kind, id, h.text, h.number, here, n, owner);
+        if (j.applied) { mine1 = kind === 'g' ? j.group : j; base = h.number; }
+      }
+      var t = text(kind, mine1), r = await put(k, t, base, leaving), e = (parsed(r) || {}).error || {};
+      if (r.status === 404 && base > 0) {   // the Mac has none of it: sent as new
+        base = 0;
+        r = await put(k, t, 0, leaving);
+        e = (parsed(r) || {}).error || {};
+      }
+      if (r.status === 409 && e.type === 'stale') {   // two devices at once: the Mac's, joined, on its number
+        var g = await ask(API + k);
+        if (g.status === 410) { await gone(k); return true; }
+        if (g.status !== 200) return false;
+        var m = Number(g.headers.get('Auster-History-Number'));
+        var jj = apply(kind, id, g.text, m, mine1, n, owner);
+        if (!jj.applied) return true;
+        if (kind === 'c') jj.del = without(here.messages, jj.messages);   // what this device's store holds now
+        t = text(kind, kind === 'g' ? jj.group : jj);
+        r = await put(k, t, m, leaving);
+        if (r.status !== 200) return r.status === 409;
+        var num = (parsed(r) || {}).number;
+        if (kind === 'c' && blocked(id)) {
+          notes.docs[k] = clean(kind, here, num);
+          await hold1(k, { text: t, number: num });
+        } else {
+          await write(kind, jj);
+          notes.docs[k] = clean(kind, kind === 'g' ? jj.group : jj, num);
+          if (held[k]) await unhold(k);
+          shown = true;
+        }
+        return true;
+      }
+      if (r.status === 200) {
+        var no = (parsed(r) || {}).number;
+        notes.docs[k] = clean(kind, here, no);
+        if (mine1 !== here) await hold1(k, { text: t, number: no });
+        return true;
+      }
+      if (r.status === 410) { await gone(k); return true; }   // deleted on another device: it stays deleted
+      if (r.status === 413) {
+        large[k] = true;
+        report('too-large');
+        line('large', WORDS.large, function () { line('large', null); });
+        return true;
+      }
+      return false;   // refused while not on, busy, away, or full: still to send, and not counted as sent
+    }
+
+    // --- showing what arrived (section 5)
+    async function show(tapped) {
+      var open = opened(W.location.hash), anyHeld = Object.keys(held).length > 0;
+      var s = { used: used || (open !== '' && anyHeld && (open === null || !!held['c/' + open])), writing: writing > 0,
+        tapped: !!tapped, health: 0 };
+      if (!s.tapped && s.used) return line('arrived', WORDS.arrived, tap);
+      s.health = (await ask('/health')).status;
+      var a = again(s);
+      if (a === 'line') return line('arrived', WORDS.arrived, tap);
+      if (a !== 'load') return;
+      if (!stopped && pdb) await flush(true);
+      if (!stopped && notes && pend.length) {   // what the watcher saw since the round, kept for the next load
+        pend.splice(0).forEach(mark);
+        await nput('notes', 'notes', notes);
+      }
+      W.location.reload();
+    }
+    function tap() {   // the line's tap, between rounds
+      if (busy) { tapNext = true; return; }
+      busy = true;
+      show(true).catch(function () {}).then(function () {
+        busy = false;
+        if (rerun && !stopped) { var l = rerun === 2; rerun = 0; round(l); } else later();
+      });
+    }
+
+    // --- a household device (section 5b)
+    async function shared(s, me) {
+      ['number', 'told', 'unfit', 'large'].forEach(function (k) { line(k, null); });
+      line('shared', WORDS.shared, function () { panel(true); });
+      daily();
+      if (cleaned) return;
+      var dbs = await W.indexedDB.databases();
+      if (!dbs.some(function (d) { return d && d.name === NOTES; })) { cleaned = true; return; }
+      var n = await nget('notes', 'notes');
+      if (n && n.docs && s.id && n.store === s.id) {   // carried, with nothing left to send: taken off
+        if (fit(dbs) || started(W.localStorage.getItem(MARK)) !== true) return;
+        var d = await pageDb();
+        if (!d) return;
+        if (typeof d === 'string') { cleaned = true; return; }   // a store it cannot check: left as it is
+        var a = another(n, s.id, me);
+        if (a.drop.length) { shown = true; await remove(a.drop); }
+      }
+      await nclear();
+      cleaned = true;
+      if (shown) await show(false);
+    }
+    function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+    function daily() {   // the message, by itself, at the first new conversation of a day
+      var o = opened(W.location.hash), k = {};
+      if (!o) return;
+      try { k = JSON.parse(W.localStorage.getItem(DAY)) || {}; } catch (e) {}
+      var seen = Array.isArray(k.seen) ? k.seen : [];
+      if (seen.indexOf(o) >= 0) return;
+      seen.push(o);
+      try { W.localStorage.setItem(DAY, JSON.stringify({ day: today(), seen: seen.slice(-500) })); } catch (e) {}
+      if (k.day !== today()) { panel(true); auto = true; }
+    }
+
+    // --- its lines over the page, and the household's message: drawn, never written into the page's store
+    function ready(f) {
+      if (doc.body) f(); else doc.addEventListener('DOMContentLoaded', f, { once: true });
+    }
+    function words(el, w) {   // [a command] shown as one
+      el.textContent = '';
+      w.split(/\[([^\]]+)\]/).forEach(function (p, i) {
+        var c = doc.createElement(i % 2 ? 'code' : 'span');
+        c.textContent = p;
+        if (i % 2) c.style.cssText = 'font:inherit;font-family:ui-monospace,Menlo,monospace;';
+        el.appendChild(c);
+      });
+    }
+    function line(kind, w, onTap) {
+      ready(function () {
+        var el = lines[kind];
+        if (w == null) { if (el) { el.remove(); delete lines[kind]; } return; }
+        if (!box) {
+          box = doc.createElement('div');
+          box.id = 'auster-lines';
+          box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;pointer-events:none;' +
+            'padding-top:env(safe-area-inset-top);';
+        }
+        if (!box.isConnected) doc.documentElement.appendChild(box);
+        if (!el || el.tagName !== (onTap ? 'BUTTON' : 'DIV')) {
+          if (el) el.remove();
+          el = doc.createElement(onTap ? 'button' : 'div');
+          el.id = 'auster-line-' + kind;
+          if (!onTap) el.setAttribute('role', 'status');
+          el.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0;border:0;' +
+            'border-bottom:1px solid #444;background:#1c1c1e;color:#fff;font:14px/1.35 -apple-system,system-ui,' +
+            'sans-serif;text-align:center;padding:6px 12px;pointer-events:auto;-webkit-appearance:none;' +
+            'appearance:none;';
+          box.appendChild(el);
+          lines[kind] = el;
+        }
+        if (el.getAttribute('data-words') !== w) { el.setAttribute('data-words', w); words(el, w); }
+        el.onclick = onTap ? function (e) { e.preventDefault(); onTap(); } : null;
+      });
+    }
+    function panel(open) {
+      ready(function () {
+        if (!open) { if (why) { why.remove(); why = null; } auto = false; return; }
+        if (why) return;
+        why = doc.createElement('div');
+        why.id = 'auster-why';
+        why.setAttribute('role', 'dialog');
+        why.setAttribute('aria-modal', 'true');
+        why.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.5);display:flex;' +
+          'align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+        var card = doc.createElement('div');
+        card.style.cssText = 'background:#fff;color:#111;max-width:34em;max-height:90%;overflow:auto;' +
+          'border-radius:12px;padding:16px 18px;font:15px/1.45 -apple-system,system-ui,sans-serif;text-align:left;';
+        WORDS.why.forEach(function (w) {
+          var p = doc.createElement('p');
+          p.style.margin = '0 0 10px';
+          words(p, w);
+          card.appendChild(p);
+        });
+        var b = doc.createElement('button');
+        b.id = 'auster-why-close';
+        b.textContent = WORDS.close;
+        b.style.cssText = 'font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #888;' +
+          'background:#f2f2f2;color:#111;';
+        b.onclick = function () { panel(false); };
+        card.appendChild(b);
+        why.appendChild(card);
+        why.onclick = function (e) { if (e.target === why) panel(false); };
+        doc.documentElement.appendChild(why);
+        b.focus();
+      });
+    }
+
+    // --- use, the front, the address
+    function use(e) {
+      used = true;
+      if (e.type !== 'pointerdown') { typed = true; if (auto) panel(false); }
+    }
+    ['pointerdown', 'keydown', 'input'].forEach(function (t) {
+      W.addEventListener(t, use, { capture: true, passive: true });
+    });
+    doc.addEventListener('visibilitychange', function () {
+      if (doc.hidden) { clearTimeout(timer); round(true); }   // sending on leaving: an ordinary send
+      else { used = typed; round(false); }
+    });
+    W.addEventListener('hashchange', function () {
+      if (st && st.state === 'off' && st.code === 'household') daily();
+      if (Object.keys(held).length) soon(0);
+    });
+    round(false);
+  }
+
   if (typeof hook === 'function') {
     hook({ DB: DB, VERSION: VERSION, NOTES: NOTES, NOTES_VERSION: NOTES_VERSION, MINE: MINE, MARK: MARK,
       conversation: conversation, group: group, read: read, join: join, apply: apply, compare: compare,
       outbox: outbox, fit: fit, started: started, opened: opened, hold: hold, reduce: reduce, another: another,
       stays: stays, mine: mine, again: again });
+    return;
   }
+  try { wire(window); } catch (e) {}
 })(typeof AusterHistoryTest === 'function' ? AusterHistoryTest : null);

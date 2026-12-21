@@ -188,10 +188,14 @@ function run(argv) {
     var traps = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'navigator', 'indexedDB', 'IDBFactory',
       'IDBObjectStore', 'IDBCursor', 'IDBTransaction', 'localStorage', 'sessionStorage', 'Storage', 'document',
       'window', 'location', 'history', 'crypto', 'Image', 'BroadcastChannel', 'setTimeout', 'setInterval',
-      'requestAnimationFrame', 'queueMicrotask', 'addEventListener', 'Promise'];
+      'requestAnimationFrame', 'queueMicrotask', 'addEventListener', 'Promise', 'clearTimeout'];
     var trap = function (name) {
       return new Proxy(function () {}, {
-        get: function (t, k) { say('touched', name + '.' + String(k)); return trap(name + '.' + String(k)); },
+        get: function (t, k) {
+          say('touched', name + '.' + String(k));
+          if (argv[2] && /document\.currentScript$/.test(name) && k === 'src') return argv[2];   // where it came from
+          return trap(name + '.' + String(k));
+        },
         set: function (t, k) { say('touched', name + '.' + String(k) + '='); return true; },
         apply: function () { say('touched', name + '()'); return trap(name + '()'); },
         construct: function () { say('touched', 'new ' + name); return trap('new ' + name); }

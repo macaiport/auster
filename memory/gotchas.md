@@ -316,6 +316,28 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   a `"` inside `[...]` as a quote even within single quotes, so what follows is unquoted; `e "$(e 'a ["] {x,y}')"` prints two
   words, and the same without `$( )`, or with `[a]`, one. Prevention: no `"` inside brackets in a test's JavaScript passed
   through `"$( ... )"`; make such strings in the script, with `JSON.stringify`.
+  **Again at 6c:** a T207 clause wrote JSON as `"{\"id\":\"c1\"}"` inside the same quoting, and `same` printed its expected
+  value as its words and passed, under the mutant too (T207ab survived). Prevention as above (`J({ id: "c1" })`), and a new
+  clause's `ok` line is read: its words, not its expected value, must be there.
+
+### Driving the engine's page in the simulator, and the watcher (2026-12-21)
+- **A call that changes `location.hash` and then waits is lost.** WebKit's `callAsyncJavaScript` (the test build's `js` way)
+  ends such a call with "Completion handler for function call is no longer reachable", and so does the script's own load of
+  the page again. Prevention: `phone/test`'s `go` navigates in a call of its own that returns at once, and `send` returns as
+  soon as Send is pressed; a later call waits for what should follow.
+- **`execCommand('selectAll')` then `insertText` does not replace the text of the page's edit box** (CodeMirror): it adds to
+  it. A `Range` over the box's contents, selected first, does. `send` checks that the box holds the text before it presses.
+- **Editing `phone/test` while it runs breaks that run.** bash reads a script as it goes, so an edit lands mid-function:
+  "n2: command not found", "ER: unbound variable". `--mutants` runs `phone/test` again for each mutant, so it counts as a run.
+- **Two sessions on one simulator break each other.** Another session's `phone/test` on "Auster test iPhone" reset the app's
+  container in the middle of this one's tests, and both went red for nothing in their code. `AUSTER_SIM="<name>"` gives a
+  run simulators of its own (`<name> iPhone`, `<name> iPhone 2`); a session deletes the ones it made when it ends.
+- **What the watcher saw was only in memory until the next round.** The page's move into a group (Dexie's `modify`, one
+  `put` of the row with no new `lastModified`) was seen, and the page was loaded again before the round: lost, and the
+  start's compare could not find it, since it compared only `lastModified` and the messages' ids. Found by `hcarried`, the
+  group on the second device empty. Prevention: the notes keep each row's text as sent, and the start's compare marks a
+  row whose text differs (T207ab); what was seen is written to the notes in the round, and before the script's own load.
+  A watcher that keeps what it saw in memory is only as good as the time to its next write.
 
 ## Deployment
 

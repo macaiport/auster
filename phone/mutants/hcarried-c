@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the attachment's field dropped
+s/^( +)var mine = messages\.filter\(function \(x\) \{ return x\.convId === conv\.id; \}\);$/\1var mine = messages.filter(function (x) { return x.convId === conv.id; }).map(function (x) { x = copy(x); delete x.extra; return x; });/

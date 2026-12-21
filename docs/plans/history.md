@@ -87,7 +87,36 @@
 > printed it (T0), and `common/frontdoor` is rebuilt with it. With this script, `phone/test` (387 ok, 0 failed, ending
 > with that line) and T0, T176, T199, T200, T203, T206 and T207 passed, and on `1d5c317` the whole suite (275 files, 0
 > failed).
-> Steps 6c and 7 to 9 are not, nor the clauses section 9 joins later (T202's Time Machine, T195's offer).
+> **Step 6c** (the script whole, `phone/test`'s table and T205) is partial; its first group is in this commit. The
+> script is wired (`wire()` in `door/history.js`): the state asked first and nothing touched while `off`, the number's
+> line while `waiting`, the store check before any open, the watcher on IndexedDB's own calls, the notes database
+> `AusterHistory`, the start's compare, rounds of pulling and sending on the counter every 30 seconds, sending on
+> leaving, pulls applied and joined and held for the open conversation, loading again and its line, whose device it is
+> with the household's line and message, and `unfit` reports; it uses 6b's parts and repeats none. `au_history_on` reads
+> `history/page`'s `listed`, so `auster pair` asks no number while the page is not listed (T195, mutant T195p). T205,
+> new (`tests/t205-history-list.sh`, mutants T205a and T205b; the registry's clause is step 7's). T207 gains a clause
+> on the start's compare of a row's text (T207ab); its bare clause now loads the file with a script address, as the
+> page does, and holds that nothing is read but `document` before the state is known. `phone/test`: the helpers of
+> section 8 (`person_paired`, which pairs for a person and types the number the page shows; `two_sams`; the 40-second
+> waits; `phone/drive.js`, which presses the page's own buttons), and the table's first two rows, `hcarried` ("Carried,
+> whole") and `hwhile` ("While open"), with mutants `hcarried-a` to `-e` and `hwhile-a` to `-d`, each seen red. The
+> other rows are not built yet; they are listed at the end of this paragraph as they are done.
+> **Found by the build:** the page moves a conversation into a group with one `put` of its row and no new
+> `lastModified`; seen by the watcher and the page loaded again before the round, it was lost, since the start's compare
+> read only `lastModified` and the messages' ids (`hcarried`: the group empty on the second). The notes now keep each
+> row's text as sent, and the start's compare marks a row whose text differs, a conversation's or a group's; and what
+> the watcher saw is written to the notes in the round and before the script's own load (`memory/gotchas.md`).
+> **Choices where the plan is silent, for the household's conversations:** with the test hook set, the file hands over
+> its parts and wires nothing; `used` is set again from typing when the page comes to the front, so a look at another
+> app is not use; a pull held for the open conversation counts as use, so the page is never loaded under it by
+> itself; an address of a form not known reports `address` and holds every pull; a household device takes its carried
+> conversations off before it clears its notes, and an unsent one stays; the round on leaving sends and does not pull;
+> the counter gone back keeps the notes' pending deletes and nothing else; the lines are put on `<html>`, outside the
+> page's own tree, so that the page's rendering never removes them; the household's message and the lines' words are a
+> draft for the word pass (section 12). `phone/test` gained `AUSTER_SIM`, simulators of a run's own, since two sessions
+> on one simulator break each other. "While open"'s slow answer is about 67 seconds (2.5 s between the stub's chunks),
+> not 20, so that a round falls inside it.
+> Steps 7 to 9 are not built, nor the clauses section 9 joins later (T202's Time Machine, T195's offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
 > clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step

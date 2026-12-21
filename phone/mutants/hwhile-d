@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the chat request not watched
+s/\(u\.pathname === '\/v1\/chat\/completions' && m === 'POST'\)/(u.pathname === '\/v1\/chat\/nothing' \&\& m === 'POST')/

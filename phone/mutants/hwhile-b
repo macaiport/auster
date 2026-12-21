@@ -1,0 +1,4 @@
+# file: ../door/history.js
+# the line never shown
+s/^( +)if \(!s\.tapped && s\.used\) return line\('arrived', WORDS\.arrived, tap\);$/\1if (!s.tapped \&\& s.used) return;/
+s/^( +)if \(a === 'line'\) return line\('arrived', WORDS\.arrived, tap\);$/\1if (a === 'line') return;/

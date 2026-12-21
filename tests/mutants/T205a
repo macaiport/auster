@@ -1,0 +1,3 @@
+# file: door/history-pages
+# the line kept for the script before: the second field not compared
+s/  [0-9a-f]\{64\}$/  388191b36ca83e5d014a95617d2edf2decb34b18806944643860c6be982f147b/

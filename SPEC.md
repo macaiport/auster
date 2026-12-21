@@ -362,8 +362,12 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    either side, apply what the Mac sends without removing what was written here, find at the start what changed while
    no script watched, check the page's store before touching it, tell a person's delete from an emptied store, keep a
    device's conversations apart when it changes hands, and load the page again only once the engine answers. Loaded in
-   the page they still do nothing: 6c wires them to the Mac, the page's store and the line a person sees. Steps 6c and 7
-   to 9 are next.
+   the page they still do nothing: 6c wires them to the Mac, the page's store and the line a person sees. Step 6c began
+   the same day: the script works in the page, and in the simulator a conversation made on one device, with a photo, a
+   group, a pin and an edited question, shows whole on the other at its next opening; an open page loads again by
+   itself only when unused, never mid-answer and never while the engine is away, and otherwise shows its line. The
+   build found that a move into a group could be lost when the page was loaded again at once; the script now notices it
+   at its start. The rest of 6c's table of rows, and steps 7 to 9, are next.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

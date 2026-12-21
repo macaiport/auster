@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# nothing sent
+s/^( +)if \(!stopped\) await sendAll\(leaving\);$/\1if (false) await sendAll(leaving);/

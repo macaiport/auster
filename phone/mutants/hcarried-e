@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# g/ not pulled
+s/^( +)if \(x\.kind !== 'c' && x\.kind !== 'g'\) continue;$/\1if (x.kind !== 'c') continue;/

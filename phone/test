@@ -14,6 +14,9 @@
 #   phone/test --pictures DIR [MODEL]   phone/store's: the pictures of the store's page, on a simulator of the store's size
 #   phone/test --mutants [NAME]   each mutant (phone/mutants/<test>-<letter>) applied to a copy of the app's source, or of
 #                                 the Mac's side when its file is named `../door/...` or the like; its test must turn red
+#   AUSTER_SIM=NAME phone/test ... the simulators `NAME iPhone` and `NAME iPhone 2` (or iPad) in place of `Auster test`'s,
+#                                 so that two runs at once do not take each other's: made when missing, and left for
+#                                 whoever set NAME to delete
 #
 # The Mac's side is real: a front door each run builds for itself from door/ (door_copy; tests/door-helpers.sh, no
 # launchd) and `auster pair`, in front of the suite's stub engine. Everything is on 127.0.0.1: the test Mac's name is in
@@ -27,7 +30,7 @@ export ROOT=${AUSTER_ROOT:-${PHONE%/*}}; export TESTS="$ROOT/tests"   # AUSTER_R
 ID=local.auster.phonetest
 export DEVICE=${DEVICE:-iPhone}
 [ "${1:-}" != --ipad ] || { DEVICE=iPad; shift; }
-SIM="Auster test $DEVICE" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
+SIM="${AUSTER_SIM:-Auster test} $DEVICE" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17   # AUSTER_SIM: another run's own
 [ $DEVICE = iPhone ] || TYPE=com.apple.CoreSimulator.SimDeviceType.iPad-9th-generation
 case "${STORE:-}" in   # the store's sizes (phone/store)
 iPhone) SIM="Auster store iPhone" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro ;;
@@ -37,7 +40,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -59,7 +62,7 @@ for r in json.load(sys.stdin)["runtimes"]:
 }
 # The second device (docs/plans/history.md, section 7), `Auster test iPhone 2` or `Auster test iPad 2`, booted beside the
 # first only for a test that needs it (TWO), and shut down at the end when this run booted it.
-TWO="two"
+TWO="two hcarried hwhile"
 sim2() { # -> UDID2, booted
   [ -z "${UDID2:-}" ] || return 0
   local SIM="$SIM 2" UDID MINE
@@ -1143,12 +1146,209 @@ t_release() { # the build households get has none of the test's ways in
   xcrun simctl uninstall "$UDID" local.auster.mobile
 }
 
+# --- the history rows (docs/plans/history.md, section 8): two devices of a person's, each paired by `auster pair NAME`
+# with its number read from the page and typed at the Mac, the engine's own page from the stub, and the script as built.
+# Each acts by the page's own buttons and reads the page's store and the Mac's files; nothing writes the page's store
+# but the page and the script.
+pj() { # BODY [SECONDS]: js, with phone/drive.js's helpers before BODY
+  js "$(cat "$PHONE/drive.js")
+$1" "${2:-60}"
+}
+hist_up() { # the Mac's history/ and Sam's account, its folders with it: SAM, and the page served
+  stub_page && history_fixture && SAM=$(person Sam) || { bad "the test Mac has no history"; done_; }
+}
+person_paired() { # NAME: the app paired by `auster pair NAME`, the number read from the page's line and typed at the Mac
+  # through the terminal's pipe, as a person would read it out -> 0 once the page shows the line that tells who can read
+  local pin n=0
+  : > "$DW/screen"; mkfifo "$DW/tty.$$.$PN"; exec 7<> "$DW/tty.$$.$PN"
+  HOME="$DH" AU_PAIR_SECS=120 SSH_TTY=test AU_SCREEN="$DW/screen" AU_TTY="$DW/tty.$$.$PN" /bin/bash "$ROOT/common/auster" \
+    pair "$1" > "$DW/pair.out" 2>&1 7>&- &
+  PAIR=$! PN=$((PN + 1))
+  app_open && shows 'scan(Auster.Screen.Scan.first)' 30 && see "$(link http)" && see2 && shows 'chat(nil)' 20 ||
+    { bad "the app did not pair: it shows [$(said)]"; done_; }
+  until pin=$(pj 'return line("number") || "";' | sed -n 's/.*this number: \([0-9 ]*\)\..*/\1/p' | tr -d ' ') && [ -n "$pin" ]; do
+    n=$((n + 1)); [ $n -le 40 ] || { bad "the page shows no number: $(pj 'return line("number");')"; done_; }; sleep 1
+  done
+  n=0; until grep -q 'type the number it shows' "$DW/pair.out"; do
+    n=$((n + 1)); [ $n -le 50 ] || { bad "the Mac asks no number: $(cat "$DW/pair.out")"; done_; }; sleep 0.2
+  done
+  printf '%s\n' "$pin" >&7; wait $PAIR; PAIR=; exec 7>&-
+  n=0; until [ -n "$(pj 'return line("told") || "";' | tr -d '"')" ]; do
+    n=$((n + 1)); [ $n -le 45 ] || { bad "the page did not turn on: $(pj 'return [line("number"), line("unfit")];')"; done_; }
+    sleep 1
+  done
+}
+
+two_sams() { # the history's Mac, and both devices Sam's, paired, confirmed and on
+  hist_up
+  on2 app_fresh || { bad "the test app is not on the second device"; done_; }
+  person_paired Sam; on2 person_paired Sam
+}
+at_mac() { # N [SECONDS]: -> 0 once the Mac holds N conversations of Sam's, within SECONDS (40)
+  local n=0
+  until [ "$(ls "$DDATA/history/$SAM/c" 2> /dev/null | wc -l | tr -d ' ')" -ge "$1" ]; do
+    n=$((n + 1)); [ $n -le $((${2:-40} * 2)) ] || return 1; sleep 0.5
+  done
+}
+until_js() { # BODY EXPECTED [SECONDS]: -> 0 once pj BODY gives EXPECTED, within SECONDS (40); the last answer in GOT
+  local n=0
+  until GOT=$(pj "$1" 30 2>&1) && [ "$GOT" = "$2" ]; do n=$((n + 1)); [ $n -le $((${3:-40} / 2)) ] || return 1; sleep 2; done
+}
+# A conversation's messages as the page shows them: from its root along each last child, role and words
+THREAD='const s = await snap(); return s ? thread(s, ID).map((m) => m.role + ": " + m.content) : null;'
+go() { # ADDRESS: the page moved to #ADDRESS, in a call of its own (in this WebKit, a move ends the call that waits), and
+  # a moment for it to settle
+  pj "location.hash = '#$1'; return 1;" > /dev/null; sleep 2
+}
+sent() { # TEXT [BOX]: typed and sent on the page, in a call of its own -> 0 once its answer is whole
+  local t
+  t=$(printf '%s' "$1" | /usr/bin/perl -MJSON::PP -0777 -ne 'print JSON::PP->new->allow_nonref->encode($_)')
+  pj "return await send($t${2:+, $2});" > /dev/null && sleep 2 && [ "$(pj 'return await idle();' 120)" = true ]
+}
+listed() { # ID: -> 0 once the page lists the conversation ID, within 45 s: so after its own load, when it loads again
+  until_js "await navOpen(); return !!row('$1');" true 45
+}
+holds() { # ID: what the store holds of conversation ID: its pin, its place, its group, the groups, its photo's kind, size
+  # and end, and the words along its thread
+  pj "const s = await snap(); const c = s && s.conversations.find((c) => c.id === '$1'); if (!c) return null;
+const m = s.messages.find((m) => m.convId === '$1' && m.extra && m.extra.length);
+return { pinned: !!c.pinned, curr: c.currNode, group: c.groupId || null, groups: s.groups.map((g) => g.name),
+  photo: m ? m.extra.map((e) => e.type + ':' + (e.base64Url || '').length + ':' + (e.base64Url || '').slice(-40)) : null,
+  thread: thread(s, '$1').map((x) => x.content) };"
+}
+until_holds() { # ID EXPECTED: -> 0 once holds ID gives EXPECTED, within 45 s; the last in GOT
+  local n=0
+  until GOT=$(holds "$1" 2>&1) && [ "$GOT" = "$2" ]; do n=$((n + 1)); [ $n -le 22 ] || return 1; sleep 2; done
+}
+
+# Carried, whole: made on the first, it shows on the second at its next opening, in order, opens there and takes a
+# message that then shows on the first; a photo, a group, a pin and an edited message each show on the second
+t_hcarried() {
+  local id id2 a b c gid q
+  two_sams
+  sed -i '' 's/"vision":false/"vision":true/' "$ER/props"   # so that the page takes a photo
+  on2 app_kill   # until its next opening
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer"; return; }
+  id=$(pj 'return location.hash.split("/").pop();' | tr -d '"') q="\"$id\""
+  at_mac 1 && ok "the conversation is on the Mac" || { bad "the Mac has no conversation of Sam's"; return; }
+  a=$(pj "${THREAD//ID/$q}")
+  on2 app_open
+  if on2 until_js "${THREAD//ID/$q}" "$a" 15; then ok "the second, at its next opening, holds it, every message in order"
+  else bad "the second's conversation is [$GOT], the first's [$a]"; fi
+  on2 listed "$id" && ok "  ...lists it" || bad "  ...and does not list it: [$GOT]"
+  on2 go "/chat/$id"
+  same "$(on2 pj "return txt(document.body).includes('plimble');")" true "  ...and opens it"
+  on2 sent "And what does it eat? One short sentence." && ok "  ...and takes a message there" || bad "the second did not answer"
+  go /
+  if until_js "const s = await snap(); return s.messages.some((m) => m.convId === '$id' && /what does it eat/.test(m.content));" true 45
+  then ok "the first, out of the conversation: the second's message is in its store"
+  else bad "the first's store has not the second's message: [$GOT]"; fi
+  go "/chat/$id"
+  same "$(pj "return txt(document.body).includes('what does it eat');")" true "  ...and on its page"
+  on2 app_kill
+  # a photo, a group, a pin and an edited message, on the first
+  go /
+  pj 'await chosen(await photo()); return 1;' > /dev/null && sent "What is in this photo? One sentence." ||
+    { bad "the photo was not sent"; return; }
+  id2=$(pj 'return location.hash.split("/").pop();' | tr -d '"')
+  [ -n "$id2" ] && [ "$id2" != "$id" ] && ok "the first: a photo sent, in a new conversation" || { bad "no new conversation: [$id2]"; return; }
+  go /
+  gid=$(pj "await navOpen(); btn('Recent conversations actions').click(); await S(800);
+const n = await until(() => \$\$('[role=menuitem],button').find((b) => txt(b) === 'New group'), 3000); n.click(); await S(800);
+const d = dlg(); setv(\$\$('input', d)[0], 'Cooking'); await S(300); btn('Create group', d).click(); await S(1000);
+await menu('$id2'); await item('Move to group'); await S(600);
+const g = await until(() => \$\$('[role=menuitem],button', dlg()).find((b) => txt(b) === 'Cooking'), 3000);
+if (!g) throw new Error('nowhere to move to: ' + txt(dlg()).slice(0, 300));
+g.click(); await S(1000);
+await menu('$id'); await item('Pin'); await S(800);
+const s = await snap(); return (s.groups[0] || {}).id;" | tr -d '"')
+  [ -n "$gid" ] && ok "  ...a group made and the photo's conversation put in it, and the first conversation pinned" ||
+    { bad "the group or the pin was not made: [$gid]"; return; }
+  go "/chat/$id"
+  pj 'const e = $$("button[aria-label=Edit]"); e[1].click(); return e.length;' > /dev/null
+  sleep 1
+  sent "Which made-up bird sings to a plimble? Answer in five words." '$$(".cm-content")[0]' &&
+    ok "  ...and its question edited, and answered" || { bad "the edit was not answered"; return; }
+  go /
+  b=$(holds "$id") c=$(holds "$id2")
+  case "$b" in '{"pinned":true,'*'"group":null,'*'Answer in five words'*) ok "  ...as the first's store holds them" ;;
+  *) bad "the first's store: $b" ;; esac
+  case "$c" in *'"group":"'"$gid"'","groups":["Cooking"],"photo":["'*) ;; *) bad "the photo's conversation in the first's store: $c" ;; esac
+  on2 app_open
+  if on2 until_holds "$id" "$b" && on2 until_holds "$id2" "$c"; then
+    ok "the second, at its next opening: the photo whole, the group with the conversation in it, the pin, and the edited question with its answer, where the first is"
+  else
+    bad "the second holds [$GOT], the first [$b] and [$c]; the Mac's: $(for f in "$DDATA/history/$SAM"/[cg]/*; do head -c 300 "$f" | tr '\n' ' '; echo; done)"
+  fi
+}
+
+behind() { # the app sent behind another and brought to the front again, as a person who looks at another app does
+  xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1; sleep 3
+  xcrun simctl launch "$UDID" $ID > /dev/null; sleep 3
+}
+mark() { pj "window.__austerMark = $1; return 1;" > /dev/null; }   # MARK: gone once the page loads again
+marked() { pj 'return window.__austerMark === undefined ? 0 : window.__austerMark;'; }
+ARRIVED="Changes from your other devices. Tap to show them. Text you have typed and not sent will be lost."
+
+# While open: the second has the page open. Unused, it loads again by itself; used, it shows the line, and the tap loads
+# it, the text being typed kept until then; while an answer is being written it waits for the end; while the engine is
+# away (/health 503) it waits for /health to answer 200
+t_hwhile() {
+  local id id2 n
+  two_sams
+  on2 mark 1
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer"; return; }
+  id=$(pj 'return location.hash.split("/").pop();' | tr -d '"')
+  if on2 until_js 'return window.__austerMark === undefined;' true 45 && on2 listed "$id"; then
+    ok "the second, open and unused, loads again by itself and lists the conversation"
+  else bad "the second did not load again with it: [$GOT]"; fi
+  on2 pj 'const c = $$(".cm-content").pop(); c.focus(); document.execCommand("insertText", false, "half a thought"); return 1;' > /dev/null
+  on2 mark 2
+  go /; answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the first page did not answer again"; return; }
+  id2=$(pj 'return location.hash.split("/").pop();' | tr -d '"')
+  if on2 until_js 'return line("arrived");' "\"$ARRIVED\"" 45; then ok "used, the second shows the line, with its words"
+  else bad "the second's line is [$GOT]"; fi
+  same "$(on2 marked):$(on2 pj 'return $$(".cm-content").pop().innerText.trim();')" '2:"half a thought"' \
+    "  ...and does not load again: what is being typed is still there"
+  sleep 35
+  same "$(on2 marked):$(on2 pj 'return $$(".cm-content").pop().innerText.trim();')" '2:"half a thought"' "  ...nor after another round"
+  on2 pj 'document.getElementById("auster-line-arrived").click(); return 1;' > /dev/null
+  if on2 until_js 'return window.__austerMark === undefined;' true 20 && on2 listed "$id2"; then
+    ok "  ...the tap loads it again, and the conversation shows"
+  else bad "the tap did not load the second again: [$GOT]"; fi
+  # an answer being written, a minute long, on the second; the second unused, by being sent behind and brought back
+  printf '2500\n' > "$ER/gap"
+  on2 pj 'return await send("Which made-up tree grows a long answer? Take your time.");' > /dev/null; sleep 3
+  on2 behind; on2 mark 3
+  same "$(on2 pj 'return $$("[aria-label=Stop],[aria-label=\"Stop generation\"]").length > 0;')" true "a slow answer is being written on the second"
+  pj "await menu('$id'); await item('Pin'); return 1;" > /dev/null && ok "  ...and the first pins a conversation" || bad "the first could not pin"
+  sleep 40
+  same "$(on2 marked):$(on2 pj 'return $$("[aria-label=Stop],[aria-label=\"Stop generation\"]").length > 0;')" 3:true \
+    "  ...past a round, the second has not loaded again, and the answer goes on"
+  if on2 until_js 'return window.__austerMark === undefined;' true 60; then ok "  ...it loads again once the answer ended"
+  else bad "the second did not load again after the answer: [$GOT]"; fi
+  same "$(on2 pj 'const s = await snap(); const m = s.messages.filter((m) => m.role === "assistant").sort((a, b) => a.timestamp - b.timestamp).pop(); return /word24/.test(m.content);')" \
+    true "  ...the answer whole in its store: it was not loaded mid-answer"
+  printf '20\n' > "$ER/gap"
+  # the engine away
+  on2 mark 4; : > "$ER/away"
+  pj "await menu('$id'); await item('Unpin'); return 1;" > /dev/null || bad "the first could not unpin"
+  until_js "const s = await snap(); return !s.conversations.find((c) => c.id === '$id').pinned;" true 10 || bad "not unpinned: [$GOT]"
+  sleep 40
+  same "$(on2 marked)" 4 "with the engine away (/health 503), the second does not load again by itself"
+  rm -f "$ER/away"
+  if on2 until_js 'return window.__austerMark === undefined;' true 40; then ok "  ...and does once /health answers 200"
+  else bad "the second did not load again once /health answered: [$GOT]"; fi
+  same "$(on2 pj "const s = await snap(); return !!s.conversations.find((c) => c.id === '$id').pinned;")" false "  ...with the unpin"
+}
+
 one() { # TEST, in a process of its own: B, APP, SRC and UDID are set, and UDID2 and PAGE where there are
   cd "$TESTS" || exit 1
   . "$TESTS/lib.sh"
   DOOR_HOME=1 . "$TESTS/door-helpers.sh"
+  . "$TESTS/history-helpers.sh"
   [ -z "${MUTANT:-}" ] || bad() { printf 'FAIL  %s\n' "$1"; exit 1; }   # red once is red: the rest would only wait
-  DNAME=Test-Mac.local PAIR= HOSTILE= UI= LOOKS=
+  DNAME=Test-Mac.local PAIR= HOSTILE= UI= LOOKS= PN=0
   trap '[ -z "$LOOKS" ] || { xcrun simctl ui "$UDID" content_size large; xcrun simctl ui "$UDID" appearance light; }; [ -z "$UI" ] || kill $UI 2> /dev/null; app_kill; [ -z "${BOX2:-}" ] || on2 app_kill; [ -z "$PAIR" ] || kill $PAIR 2> /dev/null; [ -z "$HOSTILE" ] || kill $HOSTILE 2> /dev/null; proxy_down; door_cleanup' EXIT
   door_fixture && engine_up && door_up && mac_records && proxy_up && app_fresh || { bad "the test Mac did not start"; done_; }
   "t_$1"
@@ -1213,6 +1413,7 @@ done
 echo "phone tests failed: $bad"
 # Green, with tests that served the page: the page's line for door/history-pages, with the repo's script (section 7)
 if [ "$bad" -eq 0 ] && [ -n "$PAGE" ]; then
-  case " ${*:-$ALL} " in *" rows "* | *" two "*) echo "the page's line for door/history-pages: $(page_line "$ROOT")" ;; esac
+  for t in ${*:-$ALL}; do case " rows $TWO " in *" $t "*)
+    echo "the page's line for door/history-pages: $(page_line "$ROOT")"; break ;; esac; done
 fi
 [ "$bad" -eq 0 ]

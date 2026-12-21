@@ -1,0 +1,3 @@
+# file: registry.tsv
+# an engine pinned whose page has no line
+s/^\(engine	[^	]*	[^	]*	\)b12359	/\1b12360	/

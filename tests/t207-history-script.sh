@@ -1,8 +1,10 @@
 # T207: the history script's pure parts (docs/plans/history.md, section 5, "On the device: the script", and section 8),
 # door/history.js as it is, run under osascript -l JavaScript with the stand-ins of tests/door-js.js, which reach the
 # parts through the script's one hook. Each is synchronous, and none needs the front door.
-# - Loaded as a page loads it, with no hook, the script does nothing at all: it fetches, stores, waits and listens for
-#   nothing, and leaves no global behind.
+# - Loaded as a page loads it, with no hook and every global a trap: with no page named in its own address it touches
+#   nothing more; with one, before the Mac's state is known, it puts in its wrappers (the page's store's writes,
+#   deleteDatabase, fetch), asks the state, and opens no store, reads no storage and leaves no global behind. What the
+#   wiring does after that is phone/test's table (section 8).
 # - Its documents are the shared fixture's (tests/fixtures/history/): from the fixture's rows it makes the fixture's
 #   conversation byte for byte, in whatever order the rows come and with another conversation's row among them, and the
 #   fixture's group; it reads each back into the same rows, and refuses a document whose identity is not the path's.
@@ -14,7 +16,8 @@
 #   document lacks; a conversation with changes is joined and sent, not overwritten; a document with a message that is
 #   here under another conversation, or of another identity, is not applied; a conversation deleted here and not yet
 #   sent is not brought back; a group with changes keeps its row.
-# - The start's compare: ids the notes lack mark a conversation as changed, and so does a later lastModified; one the
+# - The start's compare: ids the notes lack mark a conversation as changed, and so does a later lastModified, and so does
+#   a row whose text is not the note's (a conversation's or a group's); one the
 #   store lacks is pulled again, unless deleted here. What is sent: changed ones and new ones, never those kept.
 # - The store check, with near misses: another name, another version, a table missing or added, a key changed; the
 #   start's marker with all twelve, eleven, an id it does not know, and in other forms; the address in its forms; a
@@ -36,13 +39,24 @@
 # sent), T207t (a tab that goes on under another account), T207u (the page loaded while the engine is away), T207v (the
 # messages in the order they came), T207w (a document with another conversation's message applied), T207x (ids the
 # notes lack not marked at the start), T207y (a later lastModified not marked), T207z (auster.account kept when another),
-# T207aa (the script opens the page's store at load).
+# T207aa (the script opens the page's store at load), T207ab (a row's text not compared at the start).
 . "$TESTS/lib.sh"
 . "$TESTS/history-helpers.sh"
 H() { /usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history "$ROOT/door/history.js" "$HF" "$@" 2>&1; }
 
-same "$(/usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history-bare "$ROOT/door/history.js" 2>&1)" "" \
-  "loaded with no hook, the script touches nothing and leaves no global"
+bare() { /usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history-bare "$ROOT/door/history.js" "$@" 2>&1; }
+same "$(bare | grep -vxE 'touched window\.document(\.currentScript(\.src.*)?)?')" "" \
+  "loaded with no hook and no page named where it came from, the script reads that address, then touches nothing more"
+B=$(bare "https://test-mac.local/auster/v1/history.js?p=$(printf '%064d' 0 | tr 0 a)")
+same "$(printf '%s\n' "$B" | grep -cE 'indexedDB|localStorage|sessionStorage|crypto|^global')" 0 \
+  "  ...and with it, before the Mac's state is known, no store is opened, no storage read and no global left"
+same "$(printf '%s\n' "$B" | grep -E '=$' | sort | tr '\n' ' ')" "touched window.IDBCursor.prototype.delete= touched \
+window.IDBCursor.prototype.update= touched window.IDBFactory.prototype.deleteDatabase= touched \
+window.IDBObjectStore.prototype.add= touched window.IDBObjectStore.prototype.clear= touched \
+window.IDBObjectStore.prototype.delete= touched window.IDBObjectStore.prototype.put= touched window.fetch= " \
+  "  ...its wrappers put in at once: the page's store's writes, deleteDatabase, and fetch"
+printf '%s\n' "$B" | grep -q '^touched window\.fetch\.call()$' && ok "  ...and the state asked, by the fetch it kept" ||
+  bad "  ...no request: $B"
 same "$(H 'H.NOTES + " " + H.NOTES_VERSION + " " + H.MINE')" "AusterHistory 1 auster.account" \
   "its notes are AusterHistory, at version 1, as the pairing page deletes them; its note of the account, auster.account"
 
@@ -129,6 +143,15 @@ same "$(H '(function () { var r = H.compare({ store: "h1", account: "a1", counte
     return k + ":" + d.dirty + "/" + (d.changed || []).join() + "/" + d.row; }).join(" ") + " again " + r.again.join(); })()')" \
   "c/c1:true/x/false c/c2:true//true c/c3:false//false c/c5:true//false g/g1:false//false again c/c4" \
   "the start's compare: ids the notes lack mark it as changed, and so does a later lastModified; one the store lacks is pulled again, unless deleted here"
+same "$(H '(function () { var J = JSON.stringify, r = H.compare({ store: "h1", account: "a1", counter: 9, kept: [], docs: {
+    "c/c1": n({ ids: ["r"], lastModified: 10, text: J({ id: "c1" }) }), "c/c2": n({ ids: ["r"], lastModified: 10, text: J({ id: "c2" }) }),
+    "c/c3": n({ ids: ["r"], lastModified: 10 }), "g/g1": { number: 1, dirty: false, row: false, text: J({ id: "g1" }) },
+    "g/g2": { number: 1, dirty: false, row: false, text: J({ id: "g2" }) } } },
+  { "c/c1": { lastModified: 10, ids: ["r"], row: J({ id: "c1", groupId: "g1" }) }, "c/c2": { lastModified: 10, ids: ["r"], row: J({ id: "c2" }) },
+    "c/c3": { lastModified: 10, ids: ["r"], row: J({ id: "c3" }) }, "g/g1": { row: J({ id: "g1", name: "x" }) }, "g/g2": { row: J({ id: "g2" }) } });
+  return Object.keys(r.notes.docs).map(function (k) { var d = r.notes.docs[k]; return k + ":" + d.dirty + "/" + d.row; }).join(" "); })()')" \
+  "c/c1:true/true c/c2:false/false c/c3:false/false g/g1:true/true g/g2:false/false" \
+  "  ...and a row whose text is not the note's, with no later lastModified (a move into a group), a group's too; none without a text"
 same "$(H 'H.outbox({ kept: ["c/k"], docs: { "c/a": { dirty: true }, "c/b": { dirty: false } } }, ["c/a", "c/b", "c/k", "c/new"])')" \
   '["c/a","c/new"]' "what is sent: the changed ones and those never carried, not one kept from another account"
 
