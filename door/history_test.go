@@ -3,7 +3,8 @@ package main
 // T206 (docs/plans/history.md, section 8): the store, in Go, where the suite's tests would have to win a race by luck:
 // the file's name and its second line, the number's comparison, two writes at once with a hook that holds one between
 // reading the number and the rename, a device's second PUT while its first is read, a revoke while a write is under
-// way, and the counter rebuilt with an interrupted write swept. Run by tests/t206-history-go.sh.
+// way, and the counter rebuilt with an interrupted write swept. And T194's races: a revoke between the read of a
+// device's record and the write of its number, and the same at its move. Run by tests/t206-history-go.sh.
 
 import (
 	"bytes"
@@ -12,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -31,7 +33,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	root := t.TempDir()
 	door := filepath.Join(root, "door")
-	for _, d := range []string{"accounts", "devices", "names", "confirmed", "declined"} {
+	for _, d := range []string{"accounts", "devices", "names", "confirmed", "declined", "moves", "moved", "pins"} {
 		must(t, os.MkdirAll(filepath.Join(door, d), 0o700))
 	}
 	for _, d := range []string{"c", "g", "x", "k", "seen"} {
@@ -311,5 +313,63 @@ func TestHistoryRebuild(t *testing.T) {
 	}
 	if code, out := f.do(f.dev, http.MethodGet, "c/conv-2", "", nil); code != 410 || number(out) != 4 {
 		t.Errorf("the deleted one after a start: %d %v; 410 with the mark's number 4", code, out)
+	}
+}
+
+// TestHistoryPinRevoked: a revoke between the program's read of a device's record and its write of the device's
+// number leaves the device revoked and no pins file of its (T194's race; section 6).
+func TestHistoryPinRevoked(t *testing.T) {
+	f := newFixture(t)
+	d := f.device(t, "dsamphonethre")
+	os.Remove(f.st.path("confirmed", d.id))
+	f.h.hook = func(point string) {
+		if point == "pin" {
+			os.Remove(f.st.path("devices", d.hash))
+		}
+	}
+	if pin := f.h.pin(d); pin != "" {
+		t.Errorf("a number given to a device revoked meanwhile: %s", pin)
+	}
+	if isFile(f.st.path("pins", d.id)) {
+		t.Error("its pins file is left")
+	}
+	f.h.hook = nil
+	other := f.device(t, "dsamphonefour")
+	os.Remove(f.st.path("confirmed", other.id))
+	if pin := f.h.pin(other); !rePin.MatchString(pin) || !isFile(f.st.path("pins", other.id)) {
+		t.Errorf("a device still paired: number [%s]", pin)
+	}
+}
+
+// TestHistoryMoveRevoked: a revoke at a device's move, between the program's checks and its rename of the moves file,
+// leaves the device revoked and no file of its: whether the revoke took the moves file too (the rename fails) or
+// only the record so far (the rename is done, and undone).
+func TestHistoryMoveRevoked(t *testing.T) {
+	const household = "ahouseholdhhh"
+	for _, took := range []string{"the record and the moves file", "the record alone"} {
+		f := newFixture(t)
+		must(t, writeRecord(f.st.path("accounts", household), "kind", "household"))
+		id := "dhallmacmacmm"
+		d := &device{hash: hashHex(id), id: id, account: household, kind: "Mac", network: true}
+		must(t, writeRecord(f.st.path("devices", d.hash), "id", id, "account", household, "kind", "Mac", "paired",
+			"2026-12-20", "probe", "0", "reach", "network"))
+		must(t, writeRecord(f.st.path("moves", id), "account", testAccount, "end",
+			strconv.FormatInt(time.Now().Unix()+600, 10)))
+		f.h.hook = func(point string) {
+			if point == "move" {
+				os.Remove(f.st.path("devices", d.hash))
+				if took != "the record alone" {
+					os.Remove(f.st.path("moves", id))
+				}
+			}
+		}
+		if moved := f.h.move(d); moved != nil {
+			t.Errorf("revoked at its move (%s): a device came back, of account %s", took, moved.account)
+		}
+		for _, dir := range []string{"moves", "moved", "pins"} {
+			if isFile(f.st.path(dir, id)) {
+				t.Errorf("revoked at its move (%s): its %s file is left", took, dir)
+			}
+		}
 	}
 }

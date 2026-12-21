@@ -7,7 +7,8 @@
 #   history_folders ACCOUNT  history/<account>/ and its five folders, as `auster account add` makes them
 #   person LABEL             a person's account (door_account) with its history folders; prints its id
 #   pair_to ACCOUNT JAR      a device paired with a code of `auster pair` for ACCOUNT: its credential in CRED, its
-#                            id in DEV
+#                            id in DEV, the number in the pairing's answer in PIN (empty for none); the front door's
+#                            limit (ten pairings at once, then one each six seconds) waited out
 #   confirm DEVICE ACCOUNT   door/confirmed/<device>, as `auster pair` writes it once the number is typed
 #   decline DEVICE           door/declined/<device>
 #   hreq CRED METHOD PATH [CURL ARGS]   a history request by Bearer; prints the status, the body in $DW/hb, the
@@ -36,10 +37,15 @@ history_folders() {
 person() { local id; id=$(door_account "$1") && history_folders "$id" && echo "$id"; }
 
 pair_to() {
-  local c out; c=$(door_code "$1" - "$(door_session)")
-  CRED= DEV=
-  out=$(dc_pair "$c" "$2")
+  local c out i; c=$(door_code "$1" - "$(door_session)")
+  CRED= DEV= PIN=
+  for i in 1 2 3 4 5 6 7 8; do
+    out=$(dc_pair "$c" "$2")
+    [ "$out" = 429 ] || break
+    sleep 2
+  done
   [ "$out" = 200 ] || return 1
+  PIN=$(sed -n 's/.*"pin":"\([0-9]*\)".*/\1/p' "$2.answer")
   CRED=$(dc_cred "$2")
   DEV=$(sed -n 's/^id	//p' "$DOOR/devices/$(hash_of "$CRED")")
 }

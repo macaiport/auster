@@ -234,6 +234,10 @@ func (l *listener) serve(w http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(p, "/auster/v1/history/") && l.kind == kindHTTPS:
 		l.d.hist.serve(w, r, d) // the door's own, so it answers while the engine is away (docs/plans/history.md, section 5)
 	case p == "/auster/v1/whoami" && get:
+		if d = l.d.hist.move(d); d == nil { // revoked while it moved (docs/plans/history.md, section 6)
+			refuse(w, r, l.local())
+			return
+		}
 		who := map[string]any{
 			"account": map[string]string{"id": d.account, "label": l.d.st.label(d.account)},
 			"device":  map[string]string{"id": d.id, "label": l.d.st.label(d.id), "kind": d.kind},
@@ -434,7 +438,15 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 		return
 	}
 	if (cur != nil || in.Was != "" && in.Was != c.account) && !in.Replace {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "other-account"})
+		// whose the device was and whose the code is, which choose the pairing page's words and whether it clears
+		// (docs/plans/history.md, HD18): `from` as the Mac knows the device, by its account (a moved file's when there
+		// is one), or gone when only the device's `was` speaks
+		from := "gone"
+		if cur != nil {
+			from = l.d.st.kindWord(cur.account)
+		}
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "other-account", "from": from,
+			"to": l.d.st.kindWord(c.account)})
 		return
 	}
 	if c, err = l.d.st.takeCode(h, now); err == errUsed {
@@ -459,9 +471,17 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 		l.d.st.forget(cur)
 		l.d.logf("pairing: device %s replaced by %s", cur.id, d.id)
 	}
+	pin := "" // a person's device's number, written before the mark `auster pair` waits on (history.md, section 6)
+	if !l.local() {
+		pin = l.d.hist.pin(d)
+	}
 	l.d.st.mark(c.session, "paired", "device", d.id)
 	l.d.st.seen(d, now)
 	setCookie(w, cred, l.local())
 	l.d.logf("paired: device %s, account %s", d.id, c.account)
-	writeJSON(w, http.StatusOK, map[string]any{"paired": true, "account": c.account})
+	answer := map[string]any{"paired": true, "account": c.account}
+	if pin != "" {
+		answer["pin"] = pin
+	}
+	writeJSON(w, http.StatusOK, answer)
 }

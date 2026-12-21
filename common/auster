@@ -2189,9 +2189,19 @@ au_account_find() { # LABEL -> AU_AC, the index in AU_AC_IDS of the account so l
   return 1
 }
 
+au_device_account() { # ID RECORDED -> AU_DA, a device's account (docs/plans/history.md, section 6): the one
+  # door/moved/<ID> names when there is that file, and no other, else RECORDED, its record's; empty when a moved file
+  # names no account
+  AU_DA=$2
+  [ -e "$AU_DATA/door/moved/$1" ] || [ -L "$AU_DATA/door/moved/$1" ] || return 0
+  AU_DA=
+  if au_rec_read "$AU_DATA/door/moved/$1" account && [[ $AU_RV_account =~ $AU_RE_ACCOUNT ]]; then AU_DA=$AU_RV_account; fi
+}
+
 au_devices() { # -> AU_DV_HASHES, AU_DV_IDS, AU_DV_ACS (each its account's index in AU_AC_IDS), AU_DV_KINDS, AU_DV_PAIRED
   # and AU_DV_LABELS: every device of door/devices/ but Auster's own probe, whose account exists, in the order of the
-  # accounts, then by the day it paired and its label (au_accounts first). A label that does not read is empty
+  # accounts, then by the day it paired and its label (au_accounts first). A label that does not read is empty; its
+  # account is au_device_account's
   local f h i id ac kind paired label lines= l
   AU_DV_HASHES=() AU_DV_IDS=() AU_DV_ACS=() AU_DV_KINDS=() AU_DV_PAIRED=() AU_DV_LABELS=()
   for f in "$AU_DATA"/door/devices/*; do
@@ -2199,7 +2209,8 @@ au_devices() { # -> AU_DV_HASHES, AU_DV_IDS, AU_DV_ACS (each its account's index
     [[ $h =~ $AU_RE_SHA ]] && au_rec_read "$f" id account kind paired probe || continue
     [ "$AU_RV_probe" = 0 ] && [[ $AU_RV_id =~ $AU_RE_DEVID ]] || continue
     id=$AU_RV_id kind=$AU_RV_kind paired=$AU_RV_paired ac=
-    for ((i = 0; i < ${#AU_AC_IDS[@]}; i++)); do [ "${AU_AC_IDS[$i]}" = "$AU_RV_account" ] && ac=$i; done
+    au_device_account "$id" "$AU_RV_account"
+    for ((i = 0; i < ${#AU_AC_IDS[@]}; i++)); do [ "${AU_AC_IDS[$i]}" = "$AU_DA" ] && ac=$i; done
     [ -n "$ac" ] || continue
     case "$kind" in iPhone|iPad|Mac|Android|browser) ;; *) kind=browser ;; esac
     [[ $paired =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || paired=-
@@ -2254,12 +2265,14 @@ au_device_pick() { # [LABEL] -> AU_PICK, the device so labelled, matched whateve
   au_pick device "$n"
 }
 
-au_device_forget() { # HASH ID -> a device revoked: its record unlinked, the one file the front door looks at on every
-  # request (section 9a), so that it is refused from its next one; then its label and its last use. Only this device's
-  # files are touched: door/devices/ is never rebuilt, so a pairing under way is not lost (T179)
+au_device_forget() { # HASH ID ACCOUNT -> a device revoked: its record unlinked, the one file the front door looks at on
+  # every request (section 9a), so that it is refused from its next one; then its label, its last use, the files of
+  # docs/plans/history.md, section 6, named by its id, and its last use in ACCOUNT's history. Only this device's files
+  # are touched: door/devices/ is never rebuilt, so a pairing under way is not lost (T179)
   rm -f "$AU_DATA/door/devices/$1" 2>/dev/null
   [ ! -e "$AU_DATA/door/devices/$1" ] || return 1
-  rm -f "$AU_DATA/door/names/$2" "$AU_DATA/door/seen/$2" 2>/dev/null
+  rm -f "$AU_DATA/door/names/$2" "$AU_DATA/door/seen/$2" "$AU_DATA/door/confirmed/$2" "$AU_DATA/door/declined/$2" \
+    "$AU_DATA/door/moves/$2" "$AU_DATA/door/moved/$2" "$AU_DATA/door/pins/$2" "$AU_DATA/history/$3/seen/$2" 2>/dev/null
 }
 
 au_cmd_device_revoke() { # [LABEL] -> one device revoked (au_device_forget), with no restart of anything: the front
@@ -2274,7 +2287,7 @@ au_cmd_device_revoke() { # [LABEL] -> one device revoked (au_device_forget), wit
   if [ "${AU_AC_KINDS[$a]}" = person ] && [ -e "$AU_DATA/history/${AU_AC_IDS[$a]}" ]; then
     words=" It still holds every conversation of ${AU_AC_LABELS[$a]:-its account}'s that had reached it, until the app or its data is deleted on it."
   fi
-  au_device_forget "${AU_DV_HASHES[$i]}" "${AU_DV_IDS[$i]}" || { au_say "$label could not be revoked: its record in door/devices could not be deleted."; return 1; }
+  au_device_forget "${AU_DV_HASHES[$i]}" "${AU_DV_IDS[$i]}" "${AU_AC_IDS[$a]}" || { au_say "$label could not be revoked: its record in door/devices could not be deleted."; return 1; }
   au_say "$label is revoked: it is refused from its next request, and an answer it has under way ends within a few seconds.$words It can pair again only with a new code from \`auster pair\`."
 }
 
@@ -2362,8 +2375,10 @@ au_cmd_account_remove() { # [NAME] -> a person's account removed on a yes: its r
   [ ! -e "$AU_DATA/door/accounts/$id" ] || { au_say "The account's record could not be deleted, so nothing was removed."; return 1; }
   for f in "$AU_DATA"/door/devices/*; do
     h=${f##*/}
-    [[ $h =~ $AU_RE_SHA ]] && au_rec_read "$f" id account && [ "$AU_RV_account" = "$id" ] || continue
-    au_device_forget "$h" "$AU_RV_id"
+    [[ $h =~ $AU_RE_SHA ]] && au_rec_read "$f" id account || continue
+    au_device_account "$AU_RV_id" "$AU_RV_account"
+    [ "$AU_DA" = "$id" ] || continue
+    au_device_forget "$h" "$AU_RV_id" "$id"
   done
   rm -rf "$AU_DATA/history/$id" 2>/dev/null
   rm -f "$AU_DATA/door/names/$id"

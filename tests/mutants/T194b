@@ -1,0 +1,3 @@
+# file: common/auster
+# the file left behind
+s/ "\$AU_DATA\/door\/moved\/\$2" "\$AU_DATA\/door\/pins\/\$2" / "$AU_DATA\/door\/moved\/$2" /

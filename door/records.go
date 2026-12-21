@@ -123,7 +123,7 @@ type device struct {
 }
 
 // lookup: the device a credential names while its record and its account's both exist (section 9a), or nil. The
-// credential is 64 hex characters; anything else names nothing.
+// credential is 64 hex characters; anything else names nothing. Its account is accountOf's.
 func (s store) lookup(cred string) *device {
 	if !reHex64.MatchString(cred) {
 		return nil
@@ -133,11 +133,34 @@ func (s store) lookup(cred string) *device {
 	if rec == nil || !reDevice.MatchString(rec["id"]) || !reAccount.MatchString(rec["account"]) {
 		return nil
 	}
-	if !isFile(s.path("accounts", rec["account"])) {
+	account := s.accountOf(rec["id"], rec["account"])
+	if account == "" || !isFile(s.path("accounts", account)) {
 		return nil
 	}
-	return &device{hash: h, id: rec["id"], account: rec["account"], kind: rec["kind"], probe: rec["probe"] == "1",
+	return &device{hash: h, id: rec["id"], account: account, kind: rec["kind"], probe: rec["probe"] == "1",
 		network: rec["reach"] == "network"}
+}
+
+// accountOf: a device's account (docs/plans/history.md, section 6): the one door/moved/<its id> names when there is
+// that file, and no other, so that a moved device whose person's account is gone is refused and never falls back to
+// the household's; else its record's. "" when a moved file is there and names no account.
+func (s store) accountOf(id, recorded string) string {
+	p := s.path("moved", id)
+	if _, err := os.Lstat(p); err != nil {
+		return recorded
+	}
+	if rec := readRecord(p); rec != nil && reAccount.MatchString(rec["account"]) {
+		return rec["account"]
+	}
+	return ""
+}
+
+// kindWord: an account's kind as POST /pair's `from` and `to` say it: person, or household for any other.
+func (s store) kindWord(account string) string {
+	if rec := readRecord(s.path("accounts", account)); rec != nil && rec["kind"] == "person" {
+		return "person"
+	}
+	return "household"
 }
 
 // good: whether the device's record and its account's still exist.
@@ -272,9 +295,14 @@ func (s store) newDevice(account, kind, label string, network bool, now time.Tim
 	return cred, d, nil
 }
 
-// forget: a device replaced at pairing (section 7): its record, its label and its last use.
+// forget: a device replaced at pairing (section 7): its record first, then its label and its last use, the files of
+// docs/plans/history.md, section 6, named by its id, and its last use in its account's history.
 func (s store) forget(d *device) {
 	os.Remove(s.path("devices", d.hash))
 	os.Remove(s.path("names", d.id))
 	os.Remove(s.path("seen", d.id))
+	for _, f := range []string{"confirmed", "declined", "moves", "moved", "pins"} {
+		os.Remove(s.path(f, d.id))
+	}
+	os.Remove(filepath.Join(filepath.Dir(s.door), "history", d.account, "seen", d.id))
 }

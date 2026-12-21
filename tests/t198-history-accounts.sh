@@ -10,9 +10,11 @@
 #   nothing goes; on yes, that account's folder goes whole and no other account's, and nothing of it is in
 #   history/restored/. The household's is refused.
 # - A PUT, and the state, for an account whose folder is gone get 500 `failed`, and no folder is made.
-# (A device moved to the account, counted and forgotten with it, joins at step 4.)
+# - A household device moved to an account (door/moved/<its id>, its record still the household's) is counted with it,
+#   listed under it by `auster status`, and forgotten with it: refused, its five files and its seen files gone.
 # Mutants: T198a (the folder left), T198b (every account's deleted), T198c (the program making the folder), T198d (no
-# `name` written).
+# `name` written), T198e (a moved device counted under its record's account), T198f (a moved device not forgotten with
+# the account it was moved to).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 stub_env
@@ -74,11 +76,20 @@ A device revoke "Hall Mac"
 same "$RC" 0 "auster device revoke of a household device"
 outnot "still holds" "  ...says nothing of conversations"
 
+# A household device moved to Robin
+labelled "$HA" "Hall iPad" "$DW/j5"; C5=$CRED D5=$DEV
+rec "$DOOR/moves/$D5" account "$ROBIN" end $(( $(date +%s) + 600 ))
+same "$(dc /auster/v1/whoami -H "Authorization: Bearer $C5" -o "$DW/hb" -w '%{http_code}') $(ans account.id)" "200 $ROBIN" \
+  "a household device moved to Robin"
+rec "$HI/$ROBIN/seen/$D5" day 2026-12-20
+A status
+same "$(awk '/^[^ ]/ { a = $0 } /^  Hall iPad:/ { print a }' "$DW/out")" "Robin:" "  ...auster status lists it under Robin"
+
 # Remove
 sam_before=$(cd "$HI/$SAM" && find . | sort && cat c/*)
 ANSWERS=$'no\n' A account remove Robin
 same "$RC" 1 "auster account remove Robin, answered no"
-outsays "Its 1 paired device(s) are refused from their next request, and Robin's conversations kept on this Mac are deleted, those deleted in the last 30 days with them. They cannot be brought back." \
+outsays "Its 2 paired device(s) are refused from their next request, and Robin's conversations kept on this Mac are deleted, those deleted in the last 30 days with them. They cannot be brought back." \
   "  ...its question tells that its conversations go, the kept ones too, beyond recall"
 outsays "Its devices still hold every conversation that had reached them, until the app or its data is deleted on them." "  ...and what its devices still hold"
 [ -f "$HI/$ROBIN/c/$(hash_of "$R1")" ] && [ -f "$HI/$ROBIN/s/one" ] && ok "  ...and nothing goes" || bad "  ...Robin's folder: $(ls -R "$HI/$ROBIN")"
@@ -88,6 +99,11 @@ same "$RC" 0 "answered yes"
 same "$(cd "$HI/$SAM" && find . | sort && cat c/*)" "$sam_before" "  ...and Sam's is as it was"
 [ ! -e "$HI/restored" ] && ok "  ...nothing set aside in history/restored/" || bad "  ...history/restored holds: $(ls -R "$HI/restored")"
 same "$(hreq "$C1" GET 'changes?since=0')" 401 "  ...and Robin's device is refused"
+same "$(dc /auster/v1/whoami -H "Authorization: Bearer $C5" -o /dev/null -w '%{http_code}')" 401 "  ...and the device moved to Robin"
+for s in confirmed declined moves moved pins seen; do
+  [ ! -e "$DOOR/$s/$D5" ] && ok "  ...its door/$s file gone" || bad "  ...its door/$s file stays"
+done
+[ ! -e "$DOOR/devices/$(hash_of "$C5")" ] && ok "  ...and its record" || bad "  ...its record stays"
 same "$(hreq "$C3" GET "c/$S1")" 200 "Sam's device is served still"
 ANSWERS=$'yes\n' A account remove household
 same "$RC" 1 "the household's account is not removed"

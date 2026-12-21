@@ -1,0 +1,3 @@
+# file: door/records.go
+# a moved device falling back to the household account
+s/^	if account == "" || !isFile(s.path("accounts", account)) {$/	if account == "" || !isFile(s.path("accounts", account)) { account = rec["account"] }; if !isFile(s.path("accounts", account)) {/

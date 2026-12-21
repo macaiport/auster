@@ -1,0 +1,3 @@
+# file: door/history.go
+# the record written a second time
+s/^	moved.account = to$/	moved.account = to; writeRecord(h.st.path("devices", d.hash), "id", d.id, "account", to, "kind", d.kind, "paired", "2026-12-20", "probe", "0", "reach", "network")/

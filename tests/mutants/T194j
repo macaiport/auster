@@ -1,0 +1,3 @@
+# file: door/routes.go
+# `from` taken from `was`
+s/^		from := "gone"$/		from := l.d.st.kindWord(in.Was)/

@@ -141,7 +141,8 @@ func (h *history) storeID() string {
 
 // stateOf: the first that holds (section 5, "The state's order"): off with switched-off (history/off is there); off
 // with household (the device's account is not a person's, by its record's kind); off with declined (a declined file,
-// which wins over a confirmed file); on (a confirmed file that names the device's account); else waiting.
+// which wins over a confirmed file); on (a confirmed file that names the device's account), and its number, done
+// with, removed (section 6); else waiting. The account is the moved file's when there is one (accountOf).
 func (h *history) stateOf(d *device) (state, code string) {
 	if isFile(h.path("off")) {
 		return "off", "switched-off"
@@ -153,6 +154,7 @@ func (h *history) stateOf(d *device) (state, code string) {
 		return "off", "declined"
 	}
 	if rec := readRecord(h.st.path("confirmed", d.id)); rec != nil && rec["account"] == d.account {
+		os.Remove(h.st.path("pins", d.id))
 		return "on", ""
 	}
 	return "waiting", "waiting"
@@ -200,6 +202,12 @@ func (h *history) serve(w http.ResponseWriter, r *http.Request, d *device) {
 		h.unfit(w, r, d)
 		return
 	}
+	if p == "state" && m == http.MethodGet {
+		if d = h.move(d); d == nil { // revoked while it moved
+			refuse(w, r, false)
+			return
+		}
+	}
 	state, code := h.stateOf(d)
 	if p == "state" && m == http.MethodGet {
 		out := map[string]any{"state": state}
@@ -221,6 +229,10 @@ func (h *history) serve(w http.ResponseWriter, r *http.Request, d *device) {
 			out["code"] = code
 			if id := h.storeID(); code == "household" && id != "" {
 				out["id"] = id
+			}
+		case state == "waiting":
+			if pin := h.pin(d); pin != "" {
+				out["pin"] = pin
 			}
 		}
 		histJSON(w, http.StatusOK, out)
@@ -881,4 +893,80 @@ func (h *history) unfit(w http.ResponseWriter, r *http.Request, d *device) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusNoContent)
+}
+
+var rePin = regexp.MustCompile(`^[0-9]{4}$`)
+
+// newPin: four digits, each of the 10,000 numbers as likely as another.
+func newPin() string {
+	for {
+		b := randomBytes(2)
+		if v := int(b[0])<<8 | int(b[1]); v < 60000 {
+			return fmt.Sprintf("%04d", v%10000)
+		}
+	}
+}
+
+// pin: a device's number (section 6, "The number at pairing"), door/pins/<its id>, a file of this program's: read when
+// it is there; made for a device of a person's account that has none, one paired before this release among them,
+// and never for the probe. Once it is written the device's record is looked for again, and the file removed when the
+// record is gone, so that a revoke between stays a revoke. A file there that is not a record of format 1 is left as it
+// is, and no number given.
+func (h *history) pin(d *device) string {
+	p := h.st.path("pins", d.id)
+	if _, err := os.Lstat(p); err == nil {
+		if rec := readRecord(p); rec != nil && rePin.MatchString(rec["pin"]) {
+			return rec["pin"]
+		}
+		return ""
+	}
+	if d.probe || h.st.kindWord(d.account) != "person" {
+		return ""
+	}
+	pin := newPin()
+	h.at("pin")
+	if writeRecord(p, "pin", pin) != nil {
+		return ""
+	}
+	if !isFile(h.st.path("devices", d.hash)) {
+		os.Remove(p)
+		return ""
+	}
+	return pin
+}
+
+// move: door/moves/<its id>, a file of bash's (section 6, "Moving a device to a person's account"), acted on when the
+// device asks its state or whoami. For a device of the household account, to an account that exists and is a
+// person's, before the file's end, the file is renamed to door/moved/<its id>, and the device, of that account from
+// then on (accountOf), is given its number. Anything else moves nothing, and the file is removed. The device's record
+// is never written; after the rename it is looked for again, and nil returned, the moved file removed, when it is
+// gone. A file that is not a record of format 1 is left as it is.
+func (h *history) move(d *device) *device {
+	p := h.st.path("moves", d.id)
+	rec := readRecord(p)
+	if rec == nil {
+		return d
+	}
+	end, err := strconv.ParseInt(rec["end"], 10, 64)
+	to := rec["account"]
+	if err != nil || h.now().Unix() >= end || !reAccount.MatchString(to) || h.st.kindWord(d.account) != "household" ||
+		h.st.kindWord(to) != "person" || isFile(h.st.path("moved", d.id)) {
+		os.Remove(p)
+		return d
+	}
+	h.at("move")
+	if os.Rename(p, h.st.path("moved", d.id)) != nil {
+		if !isFile(h.st.path("devices", d.hash)) {
+			return nil // revoked meanwhile, and its moves file with it
+		}
+		return d
+	}
+	if !isFile(h.st.path("devices", d.hash)) {
+		os.Remove(h.st.path("moved", d.id))
+		return nil
+	}
+	moved := *d
+	moved.account = to
+	h.pin(&moved)
+	return &moved
 }

@@ -25,9 +25,13 @@
 > `auster history off` and `on`, and the data root's checks) in `0cca117`. **Step 4 is under way:** 4a (`door/`'s five
 > new folders, made by `au_door_prepare` on a list of their own, `AU_DOOR_MORE`, at every install and every update that
 > prepares `door/`, reused or new, with `AU_DOOR_DIRS` as v0.2.0 has it; `au_root_check` and `au_newer_records` take
-> them; T204's clause on a v0.2.0 `door/` kept byte for byte, and T202's on `door/`) in the commit that carries this
-> line. The rest of step 4 and steps 5 to 9 are not, nor the clauses section 9 joins later (T199's page, T202's Time
-> Machine, T206's script line, `/sw.js` and revoke races, T198's moved device).
+> them; T204's clause on a v0.2.0 `door/` kept byte for byte, and T202's on `door/`) in `6acaa43`; 4b (the number
+> and the move in the program: `pin` in the waiting state and in `POST /pair`'s answer, `h.pin` and `h.move`, each
+> looking for its device again after it writes; `accountOf`, by which `lookup` and pairing take a moved device's account
+> and never fall back; `from` and `to` in the `other-account` answer; `forget` and bash's `au_device_forget` removing
+> the five files and both `seen` files; bash's `au_device_account` for `au_devices` and `auster account remove`; T194,
+> T206's two races, T198's moved device) in the commit that carries this line. The rest of step 4 and steps 5 to 9 are
+> not, nor the clauses section 9 joins later (T199's page, T202's Time Machine, T206's script line and `/sw.js`).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
 > clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step
@@ -39,7 +43,11 @@
 > `au_newer_records` and `au_root_check` take history's files and folders, and from 4a `door/`'s five.
 > **Step 4's deviations so far:** `door_fixture` (`tests/door-helpers.sh`) makes `door/`'s five folders, as the install
 > now does, and `history_fixture` no longer does; T202 gains two mutants of its own for `door/` (T202h, T202i), since
-> T202a and T202f hold history's entries alone.
+> T202a and T202f hold history's entries alone. `pair_to` (`tests/history-helpers.sh`) waits out the pairing limit
+> (ten at once, then one each six seconds), since T194 pairs more than ten devices. A pins file that is there but cannot
+> be read gives no `pin` and is left as it is; one the program writes is removed again when the device's record is gone
+> by then (T206d), and a move's rename the same (T206e). An already-paired answer carries no `pin`: bash asks for the
+> number the device already shows, from its pins file. The program has no `self` yet (that is `mac-app.md`'s).
 > **Found at the build, and corrected in the plan** (section 5, "Limits"; HD10; T199; the fourth pass's list): kept
 > documents count among the 20,000 documents. Counted in the bytes alone, a device could PUT a small document and DELETE
 > it over and over, each round leaving a file in `k/` and a mark for 30 days, with only the 2 GB to stop it. A new
@@ -60,14 +68,17 @@
 > deletions adds seconds to each such command.
 > `docs/api.md`'s section and `site/pages/remove.html` wait for step 9.
 > **Verify against:** `common/driver.sh` (`AU_DOOR_MORE`, `au_door_more`, `au_door_prepare`), `door/history.go`,
-> `door/history_test.go`, `door/routes.go` (the history case), `door/main.go` (`--history-test-limits`, the sweep),
+> `door/history_test.go` (and its `TestHistoryPinRevoked`, `TestHistoryMoveRevoked`), `door/records.go` (`lookup`,
+> `accountOf`, `kindWord`, `forget`), `door/routes.go` (the history case, whoami's move, `other-account`'s `from` and
+> `to`, the pairing's `pin`), `door/main.go` (`--history-test-limits`, the sweep),
 > `tools/mint-id`, `common/auster` (`AU_RE_HISTID`, `au_root_check`,
 > `au_newer_records`, `au_cmd_account_add`, `au_history_folders`, `au_cmd_account_remove`, `au_cmd_device_revoke`,
+> `au_device_account`, `au_devices`, `au_device_forget`,
 > `au_cmd_history_restore`, `au_cmd_history_off`, `au_cmd_history_on`, `au_remove`), `tests/history-helpers.sh`,
 > `tests/fixtures/history/`, `tests/t192-history-account.sh`, `tests/t193-history-stale.sh`,
 > `tests/t197-history-deleted.sh`, `tests/t198-history-accounts.sh`, `tests/t199-history-names.sh`,
 > `tests/t202-history-root.sh`, `tests/t202-history-log.sh`, `tests/t203-history-off.sh`,
-> `tests/t204-history-update.sh`, `tests/door-helpers.sh`, `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`),
+> `tests/t204-history-update.sh`, `tests/t194-history-number.sh`, `tests/door-helpers.sh`, `tests/t206-history-go.sh`, `tests/run.sh` (`AU_TEST_GO`),
 > `docs/conventions.md` (section 2).
 
 ## 1. Why, and what decides

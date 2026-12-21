@@ -1,0 +1,3 @@
+# file: common/auster
+# a moved device counted under its record's account
+s/^    au_device_account "\$id" "\$AU_RV_account"$/    AU_DA=$AU_RV_account/

@@ -1,0 +1,3 @@
+# file: door/history.go
+# a number's device not looked for again once its pins file is written
+/^func (h \*history) pin(/,/^}/s/^	if !isFile(h.st.path("devices", d.hash)) {$/	if false {/

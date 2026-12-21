@@ -1,0 +1,3 @@
+# file: door/history.go
+# a move with no pin
+/^	h.pin(&moved)$/d

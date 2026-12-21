@@ -1,0 +1,3 @@
+# file: door/history.go
+# a move acted on past its end
+s/ h\.now()\.Unix() >= end || / end < 0 || /

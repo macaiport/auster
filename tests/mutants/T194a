@@ -1,0 +1,3 @@
+# file: door/history.go
+# the paths open before the number
+s/^	return "waiting", "waiting"$/	return "on", ""/

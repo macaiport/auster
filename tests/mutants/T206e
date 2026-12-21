@@ -1,0 +1,3 @@
+# file: door/history.go
+# a moved device not looked for again after the rename
+/^func (h \*history) move(/,/^}/s/^	if !isFile(h.st.path("devices", d.hash)) {$/	if false {/

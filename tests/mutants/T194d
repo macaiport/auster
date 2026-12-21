@@ -1,0 +1,3 @@
+# file: door/history.go
+# a move to an account that is gone
+s/^		h.st.kindWord(to) != "person" || isFile/		isFile/

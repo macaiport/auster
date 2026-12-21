@@ -1,0 +1,3 @@
+# file: door/routes.go
+# a moved device's `from` read from its record
+s/^			from = l.d.st.kindWord(cur.account)$/			from = l.d.st.kindWord(readRecord(l.d.st.path("devices", cur.hash))["account"])/
