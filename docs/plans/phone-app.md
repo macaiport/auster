@@ -13,6 +13,7 @@
 > Deviations: a button back to the chat and words for a second code from another Mac (section 5); "Open in new tab" opens in the app's own
 > page (section 6); the tests call what a button does, not the button (section 11, "Cut for v0.2.0"). `phone/test`'s 17 tests pass on an
 > iPhone 17 and a 9th-generation iPad, and each of its 45 mutants was seen red (since 2026-12-17, with `app-store.md`'s build: 30 tests and 99 mutants). **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
+> **Section 8's change 1 built 2026-12-21,** with `app-store.md`'s item 9 (its header says how): it goes out once the store's page loads.
 >
 > **On the owner's iPhone and iPad (2026-12-12, iOS 27.2.1 and 26.7.2),** a release build signed with the owner's own Apple
 > account (section 10, stage 1), paired with the household's Mac as installed, which is older than section 8's changes. The camera read
@@ -255,7 +256,8 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
 ## 8. What changes on the Mac
 
 1. **The trust page,** on an iPhone or iPad, told by the page's script, since an iPad's Safari calls itself a Mac: "Get the
-   Auster app" first, above whatever else the page has to say, with what to do after ("Open it and point it at the same code"),
+   Auster app" first, above whatever else the page has to say, with what to do after ("Open it and point it at the same code";
+   as built, "the code on the Mac's screen", since the trusted state's screen already shows the second code),
    and the steps in Settings folded under "Without the app". It is there in every state, the two that show one sentence alone
    today included (`door/trust.js`: another browser than Safari, the Mac's name not found), and the advice to make Safari the
    default browser goes. Other devices see what they see today.
@@ -265,8 +267,8 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
 4. **The pairing page's words,** as in section 5.
 
 Nothing in the API changes. The link in 1 is fixed in `door/pages.go` and is the App Store's. Until there is one the page is as it is
-today. 2 to 4 are built (2026-12-10: T83, T175, T176, T189). Each has its test in the Mac's own suite, 1 with
-a mutant for each state that leaves the link out.
+today. 2 to 4 are built (2026-12-10: T83, T175, T176, T189), and 1 is built (2026-12-21: T176), to go out once the store's page
+loads. Each has its test in the Mac's own suite, 1 with a mutant for each state that leaves the link out.
 
 ## 9. Where it lives, and how it is built
 

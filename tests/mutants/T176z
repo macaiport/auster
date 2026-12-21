@@ -1,0 +1,4 @@
+# file: door/pages.go
+# the fold left out of the page, so that the script stops at it
+s|<details id="fold" open><summary id="without" hidden>Without the app</summary>||
+s|</p></details></section>|</p></section>|

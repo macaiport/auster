@@ -19,11 +19,25 @@
 > name or its rename, that part is left out of 1.0. The rest of section 17 stays as recommended there until the owner says otherwise.
 
 > **🔧 As-built (2026-12-21): build 1.0 (1), sent to App Store Connect 2026-12-19, was submitted for review by the owner on 2026-12-20, to be released by hand (section 13, step 8), and approved by Apple on 2026-12-21; the owner released it the same day, and App Store Connect said it would show in the store within about 24 hours (steps 9 and 10).** The app's record is made, as "Auster AI" (AS5). Section 12's items 1 to 7 and the
-> pairing page's half of item 8 (`9fa82a9` to `a961d81`, and the commit that carries this header). Left: item 9 (the trust page's link, and the pairing page's words for another browser, once the app is live), item 10 (`/privacy/`, with
-> v0.2.0's guide), the oldest iOS (section 13, step 4), and the rest of the owner's in section 13. Deviations, each marked where it belongs:
+> pairing page's half of item 8 (`9fa82a9` to `a961d81`, and the commit that carries this header). Left: item 9, built since (the paragraph below) and to go out once the store's page loads; item 10's link to the store (`/privacy/` went
+> out with v0.2.0); the oldest iOS (section 13, step 4), and the rest of the owner's in section 13. Deviations, each marked where it belongs:
 > a device revoked before it is paired for someone else is asked too (section 5, the second row of its table); a code of another Mac
 > ends the old pairing at Go on, finished or not; the store's pictures are taken at both iPhone sizes; Apple's audit passes over more than the web view. **Verify against:** `phone/Auster/Settings.swift`, `Chat.swift`
 > (`forget`), `door/pair.js`, `door/routes.go` (`pair`), `phone/store`, `phone/test` (`newcode`, `another`, `buttons`, `audit`), T171, T176, T284.
+>
+> **🔧 As-built (2026-12-21): item 9 built, in the commit that carries this paragraph; it goes out in the next release once the store's page is
+> seen to load (section 13, step 10), which it had not been when this was written.** The store's address is the one App Store Connect gave, as
+> of 2026-12-21: `https://apps.apple.com/app/id6848868374`, in the short form, the Apple ID alone (AS5). Apple's own link also carries a
+> name (`/app/auster-ai/id…`), made from the display name, which is a label and may change, so it is left out. The address is one
+> constant, `appStore` in `door/pages.go`, and typed in T176. On an iPhone and an iPad, the iPad whose Safari calls itself a Mac told by
+> its touch points, the trust page's first words, in every state, are "Get the Auster app", linked there, and "Open it and point it at
+> the code on the Mac's screen."; the steps in Settings fold under "Without the app", and the state for another browser no longer asks
+> for Safari. A Mac and other devices see the page as before. The pairing page's words for another browser name Auster AI from the App
+> Store before Safari. T176 holds each, with T176p to T176z, each seen red: the link left out in one state each (eight), another app's
+> address, the pairing page's old words, and the fold left out of the page. Deviation: "the same code" (`phone-app.md`, section 8) is
+> "the code on the Mac's screen", since in the trusted state the Mac already shows the second code, and a page opened with no session,
+> or from an icon, came from no code at all. **Verify against:** `door/pages.go` (`appStore`, `trustPage`), `door/trust.js`,
+> `door/pair.js`, `tests/door-js.js` (`trust-at`), T176.
 
 ## 1. Why, and what decides
 

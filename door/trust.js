@@ -8,7 +8,12 @@
   var states = ['checking', 'trusted', 'untrusted', 'noname', 'nosession', 'nosession-trusted', 'notsafari',
     'standalone'];
   var n = 0;
-  var notSafari = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser|Brave/.test(navigator.userAgent || '');
+  var ua = navigator.userAgent || '';
+  var notSafari = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser|Brave/.test(ua);
+  // An iPhone or an iPad, whose Safari may call itself a Mac but has a touch screen: the Auster app comes first
+  // there, in every state, the steps in Settings fold under "Without the app", and Safari is not asked for
+  // (docs/plans/phone-app.md, section 8, change 1). Other devices see the page as it was.
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
 
   function el(id) { return document.getElementById(id); }
   function session() {
@@ -18,6 +23,7 @@
   function two(v) { return (v < 10 ? '0' : '') + v; }
   function show(state) {
     for (var i = 0; i < states.length; i++) el('s-' + states[i]).hidden = states[i] !== state;
+    el('app').hidden = !ios;
     if (state === 'trusted' || state === 'nosession-trusted') {
       el('chat-' + state).href = 'https://' + cfg.name + ':' + cfg.httpsPort + '/';
     }
@@ -48,6 +54,10 @@
     probe('https://' + cfg.name + ':' + cfg.httpsPort + '/trusted?s=' + encodeURIComponent(s) + '&n=' + k,
       function (ok) { trusted = ok; decide(); });
   }
+  el('safari').hidden = ios;
+  el('fold').open = !ios;
+  el('without').hidden = !ios;
+  show('checking');
   check();
   setInterval(check, 3000);
   window.addEventListener('hashchange', check);

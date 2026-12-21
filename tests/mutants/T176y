@@ -1,0 +1,5 @@
+# file: door/pair.js
+# the pairing page's old words, which name Safari alone
+/^    msg\.textContent = 'This browser can\\'t keep a pairing with this Mac\. Get Auster AI from the App Store and scan ' +$/,/^      'the code again\.';$/c\
+    msg.textContent = 'This browser can\\'t keep a pairing with this Mac. Make Safari this device\\'s default ' +\
+      'browser in Settings, then scan the code on the Mac\\'s screen again.';

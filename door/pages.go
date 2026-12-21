@@ -21,8 +21,12 @@ var pairJS string
 var gif = []byte("GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00," +
 	"\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;")
 
+// appStore: the Auster app's page in the App Store, the trust page's first link on an iPhone or iPad
+// (docs/plans/app-store.md, section 12, item 9)
+const appStore = "https://apps.apple.com/app/id6848868374"
+
 const (
-	wordsUnpaired      = "This device isn't paired with this Mac. Ask whoever runs the Mac to run `auster pair`."
+	wordsUnpaired      ="This device isn't paired with this Mac. Ask whoever runs the Mac to run `auster pair`."
 	wordsUnpairedLocal = "Open Auster from the Auster app, or run `auster open` in Terminal."
 	wordsNoRoom        = "Another program on the Mac, such as a game, is using the memory Auster needs. Auster comes back by itself, a few minutes after that program is closed."
 	wordsUseHTTPS      = "This port speaks HTTPS only. Use the address that starts with https://."
@@ -85,10 +89,13 @@ func image(w http.ResponseWriter) {
 }
 
 // trustPage: the trust step (section 7). Its states are shown by trust.js; iOS's screens are as M2 recorded them on
-// iOS 27.2 (docs/phase-4.md).
+// iOS 27.2 (docs/phase-4.md). On an iPhone or iPad the app comes first, and the steps in Settings fold under "Without
+// the app" (docs/plans/phone-app.md, section 8, change 1).
 func trustPage(w http.ResponseWriter, name string, trustPort, httpsPort int) {
 	cfg, _ := json.Marshal(map[string]any{"name": name, "trustPort": trustPort, "httpsPort": httpsPort})
-	page(w, http.StatusOK, `<p id="s-checking">Checking whether this device trusts this Mac…</p>
+	page(w, http.StatusOK, `<p id="app" hidden><b><a href="`+appStore+`">Get the Auster app</a></b>. Open it and point
+it at the code on the Mac's screen.</p>
+<p id="s-checking">Checking whether this device trusts this Mac…</p>
 <section id="s-trusted" hidden><p><b>This device trusts this Mac.</b> Scan the new code on the Mac's screen.</p>
 <p>If this device is already paired, <a id="chat-trusted">open Auster</a>.</p></section>
 <section id="s-nosession-trusted" hidden><p><b>This device trusts this Mac.</b>
@@ -96,11 +103,12 @@ func trustPage(w http.ResponseWriter, name string, trustPort, httpsPort int) {
 <section id="s-nosession" hidden><p>Ask whoever runs the Mac to run <code>auster pair</code>.</p></section>
 <section id="s-noname" hidden><p>This device can't find the Mac by its name. If a VPN app is on, turn it off
 while at home.</p></section>
-<section id="s-notsafari" hidden><p>This browser can't take the step that lets this device trust the Mac. Make
-Safari this device's default browser in Settings, then scan the code on the Mac's screen again.</p></section>
+<section id="s-notsafari" hidden><p>This browser can't take the step that lets this device trust the Mac.<span
+id="safari"> Make Safari this device's default browser in Settings, then scan the code on the Mac's screen
+again.</span></p></section>
 <section id="s-standalone" hidden><p>This icon can't use Auster. Delete it, and ask whoever runs the Mac to run
 <code>auster pair</code>.</p></section>
-<section id="s-untrusted" hidden>
+<section id="s-untrusted" hidden><details id="fold" open><summary id="without" hidden>Without the app</summary>
 <p><b>This device needs to trust this Mac once,</b> so that nobody else on the network can read what it sends to
 Auster. iOS shows these screens; tap what is in blue.</p>
 <ol>
@@ -122,7 +130,7 @@ Auster's certificate can only vouch for names that end in <code>.local</code>, l
 </ol>
 <p>If the profile was deleted, or 8 minutes passed, get it again from step 1.</p>
 <p>On Android or a computer: <a id="crt">get the certificate</a> and add it as a trusted authority in that
-device's settings.</p></section>
+device's settings.</p></details></section>
 <p id="when"></p>
 <script>window.AUSTER = `+string(cfg)+`;</script>
 <script>`+trustJS+`</script>`)

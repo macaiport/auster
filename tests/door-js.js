@@ -8,6 +8,10 @@
 //       the hash becomes T with no hashchange and the timer fires; both load; the hash becomes U and hashchange fires
 //   osascript -l JavaScript tests/door-js.js trust-ua SCRIPT CONFIG USER-AGENT
 //       the trust page loaded with session S in another browser, its probes left unanswered
+//   osascript -l JavaScript tests/door-js.js trust-at SCRIPT CONFIG USER-AGENT TOUCH SESSION ANSWER
+//       the trust page on a device with that user agent and TOUCH touch points (navigator.maxTouchPoints), loaded
+//       with the fragment SESSION (- for none); ANSWER is `wait` (its probes left unanswered), `standalone` (opened
+//       from an icon on the Home Screen) or PING/TRUSTED, each 1 for a probe that loads and 0 for one that fails
 //   osascript -l JavaScript tests/door-js.js pair SCRIPT USER-AGENT HASH [ERROR [WAS [PIN [FAIL]]]]
 //       the pairing page loaded at /pair with HASH, on a device last paired for WAS where it is given; the post
 //       answered {"paired":true,"account":"anew"}, with "pin":PIN where it is given, or the first one refused with
@@ -33,7 +37,9 @@
 //       global the script left behind
 //
 // It prints what the script did, a line each: `probe URL`, `shown STATE` (the one s-* section not hidden), `when
-// TEXT`, `href ID URL`, `timer MS`, `fetch METHOD URL BODY`, `replaceState URL`, `replace URL`, `msg TEXT`, `button
+// TEXT`, `href ID URL`, for the trust page `app shown|hidden` (the link to the app), `safari shown|hidden` (the words
+// asking for Safari) and `fold open|folded LABEL` (the steps in Settings, and the label over them, - when hidden),
+// `timer MS`, `fetch METHOD URL BODY`, `replaceState URL`, `replace URL`, `msg TEXT`, `button
 // shown`, `storage cleared`, `delete DATABASE`, for the one held open `blocked MSG`, `failed DATABASE` for FAIL's first
 // deletion, and `keep KEY VALUE` for a setting written.
 ObjC.import('Foundation');
@@ -109,9 +115,24 @@ function run(argv) {
     ['profile', 'crt', 'chat-trusted', 'chat-nosession-trusted'].forEach(function (id) {
       if (els[id] && els[id].href !== undefined) say('href', id, els[id].href);
     });
+    if (els.app) say('app', els.app.hidden ? 'hidden' : 'shown');
+    if (els.safari) say('safari', els.safari.hidden ? 'hidden' : 'shown');
+    if (els.fold) {
+      say('fold', els.fold.open ? 'open' : 'folded', els.without && !els.without.hidden ? 'Without the app' : '-');
+    }
   }
 
-  if (mode === 'trust' || mode === 'trust-ua') {
+  if (mode === 'trust-at') {
+    window.AUSTER = JSON.parse(read(argv[2]));
+    navigator.userAgent = argv[3];
+    navigator.maxTouchPoints = Number(argv[4]);
+    loc.hash = argv[5] === '-' ? '' : '#' + argv[5];
+    if (argv[6] === 'standalone') navigator.standalone = true;
+    (0, eval)(src);
+    probes();
+    if (/^[01]\/[01]$/.test(argv[6])) answer(argv[6][0] === '1', argv[6][2] === '1');
+    state();
+  } else if (mode === 'trust' || mode === 'trust-ua') {
     window.AUSTER = JSON.parse(read(argv[2]));
     if (mode === 'trust-ua') navigator.userAgent = argv[3];
     loc.hash = '#' + S;

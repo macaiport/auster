@@ -1,0 +1,3 @@
+# file: door/trust.js
+# the link to the app left out on an iPhone or iPad in one state: checking
+s/^    el('app')\.hidden = !ios;$/    el('app').hidden = !ios || state === 'checking';/

@@ -8,7 +8,14 @@
 #   hashchange fired, its next timed probe carries T; trusted, it links the chat page; with hashchange fired, a probe
 #   with U comes at once. With a user agent holding FxiOS or CriOS it shows the not-Safari words, probes nothing and
 #   makes no link to the profile.
-# - The pairing page: with FxiOS it posts nothing; with Safari's user agent it clears the code from the address,
+# - The trust page on an iPhone and an iPad, the iPad whose Safari calls itself a Mac included (docs/plans/phone-app.md,
+#   section 8, change 1): its first words, before any state's, are "Get the Auster app", linked to the app's page in
+#   the App Store, the address typed here, the one at Apple's on the page; shown in each of its eight states, with the
+#   steps in Settings folded under "Without the app" and Safari not asked for. On a Mac and an Android phone, in each
+#   state, no link to the app, the steps open and Safari asked for, as before. Every element the script reaches is on
+#   the page once.
+# - The pairing page: with FxiOS it posts nothing, and says to get Auster AI from the App Store and scan the code
+#   with it, before it says to make Safari the default; with Safari's user agent it clears the code from the address,
 #   posts it as JSON to /pair, and goes to the chat page. On a device paired for someone else it says so, of the
 #   device, since the Auster app shows this page too, and posts again with replace only once its button is pressed.
 #   Its question says that the conversations kept on the device are removed, and they are (docs/plans/app-store.md,
@@ -27,7 +34,10 @@
 # T176f (cleared before the post), T176g (the chat page opened before the databases are gone), T176h (the databases
 # kept), T176i (the question without its sentence about the conversations), T176j (the account it was paired for not
 # sent), T176k (the account kept before the clearing, and gone with it), T176l (kept on any `from` but household), T176m
-# (the notes deleted first), T176n (a clearing that failed going on to the chat), T176o (the number not shown).
+# (the notes deleted first), T176n (a clearing that failed going on to the chat), T176o (the number not shown), T176p to
+# T176w (the link to the app left out on an iPhone or iPad in one state each: checking, trusted, untrusted, noname,
+# nosession, nosession-trusted, notsafari, standalone), T176x (another app's address), T176y (the pairing page's old
+# words, which name Safari alone), T176z (the fold left out of the page, so that the script stops at it).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
@@ -74,11 +84,50 @@ for ua in 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/60
   grep -q '^href profile' "$DW/u" && bad "and links the profile" || ok "and makes no link to the profile"
 done
 
+# The trust page on an iPhone and an iPad, the iPad's Safari that calls itself a Mac included (docs/plans/phone-app.md,
+# section 8, change 1): the link to the app first, in every state; other devices see the page as before
+STORE='https://apps.apple.com/app/id6848868374'
+tr '\n' ' ' < "$DW/start.html" > "$DW/start.flat"
+same "$(sed 's/.*<h1>Auster<\/h1> *//; s/<p id="s-checking">.*//; s/ *$//' "$DW/start.flat")" \
+  "<p id=\"app\" hidden><b><a href=\"$STORE\">Get the Auster app</a></b>. Open it and point it at the code on the Mac's screen.</p>" \
+  "the trust page's first words, before any state's, link to the app's page in the App Store, and say what to do after"
+same "$(grep -o 'https://apps\.apple\.com[^"]*' "$DW/start.flat" | tr '\n' ' ')" "$STORE " "  ...the one address at Apple's on the page"
+same "$(sed 's/.*<section id="s-untrusted" hidden>//; s/<\/section>.*//' "$DW/start.flat" |
+  sed -E 's/^(<details id="fold" open><summary id="without" hidden>Without the app<\/summary>) .*<ol>.*(<\/details>)$/\1 <ol> \2/')" \
+  '<details id="fold" open><summary id="without" hidden>Without the app</summary> <ol> </details>' \
+  "  ...the steps in Settings inside a fold whose label is \"Without the app\""
+miss=
+for id in app safari fold without when profile crt chat-trusted chat-nosession-trusted checking trusted untrusted noname nosession \
+  nosession-trusted notsafari standalone; do
+  case $id in app|safari|fold|without|when|profile|crt|chat-*) ;; *) id=s-$id ;; esac
+  [ "$(grep -o " id=\"$id\"" "$DW/start.flat" | wc -l | tr -d ' ')" = 1 ] || miss="$miss $id"
+done
+same "$miss" "" "  ...and every element the script reaches is on the page once"
+IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1'
+IPAD='Mozilla/5.0 (iPad; CPU OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1'
+MACUA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15'
+ANDROID='Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36'
+for d in "an iPhone|5|$IPHONE" "an iPad|5|$IPAD" "an iPad whose Safari calls itself a Mac|5|$MACUA" "a Mac|0|$MACUA" \
+  "an Android phone|5|$ANDROID"; do
+  name=${d%%|*} touch=${d#*|}; touch=${touch%%|*} ua=${d#*|*|}
+  case $name in
+  *iP*) want='app shown|safari hidden|fold folded Without the app' say='the app first, the steps folded, Safari not asked for' ;;
+  *) want='app hidden|safari shown|fold open -' say='as before: no app, the steps open, Safari asked for' ;;
+  esac
+  for st in "checking|$S|wait" "untrusted|$S|1/0" "trusted|$S|1/1" "noname|$S|0/0" "nosession|-|0/0" "nosession-trusted|-|0/1" \
+    "notsafari|$S|wait|DuckDuckGo/7" "standalone|$S|standalone"; do
+    IFS='|' read -r state sess ans extra <<< "$st"
+    JS trust-at "$DW/trust.js" "$DW/cfg.json" "$ua${extra:+ $extra}" "$touch" "$sess" "$ans" > "$DW/a"
+    same "$(grep -E '^(shown|app|safari|fold) ' "$DW/a" | tr '\n' '|')" "shown $state|$want|" "on $name, $state: $say"
+  done
+done
+
 # The pairing page
 code=$($O rand -hex 16)
 JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/150.0 Mobile/15E148 Safari/605.1.15' "#$code" > "$DW/p"
 same "$(grep -c '^fetch ' "$DW/p")" 0 "the pairing page with FxiOS posts nothing"
-grep -q "^msg This browser can't keep a pairing" "$DW/p" && ok "and says why" || bad "its words are [$(grep '^msg' "$DW/p")]"
+same "$(grep '^msg ' "$DW/p")" "msg This browser can't keep a pairing with this Mac. Get Auster AI from the App Store and scan the code on the Mac's screen with it. Or make Safari this device's default browser in Settings, then scan the code again." \
+  "and says why, naming the Auster app first"
 grep -q '^replaceState /pair$' "$DW/p" && ok "the code is cleared from the address" || bad "the code stays in the address"
 JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1' "#$code" > "$DW/p"
 same "$(grep '^fetch ' "$DW/p")" "fetch POST /pair {\"code\":\"$code\",\"touch\":true}" "with Safari's user agent it posts the code as JSON"

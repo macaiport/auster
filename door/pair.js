@@ -10,9 +10,11 @@
   var code = String(location.hash || '').slice(1).split('.')[0];
   var hist = window.history, MINE = 'auster.account', was = null;
   if (hist && hist.replaceState) hist.replaceState(null, '', location.pathname);
+  // The Auster app named before Safari (docs/plans/app-store.md, section 12, item 9)
   if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser|Brave/.test(navigator.userAgent || '')) {
-    msg.textContent = 'This browser can\'t keep a pairing with this Mac. Make Safari this device\'s default ' +
-      'browser in Settings, then scan the code on the Mac\'s screen again.';
+    msg.textContent = 'This browser can\'t keep a pairing with this Mac. Get Auster AI from the App Store and scan ' +
+      'the code on the Mac\'s screen with it. Or make Safari this device\'s default browser in Settings, then scan ' +
+      'the code again.';
     return;
   }
   if (!/^[0-9a-f]{32}$/.test(code)) {
