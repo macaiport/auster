@@ -26,7 +26,7 @@ var gif = []byte("GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf
 const appStore = "https://apps.apple.com/app/id6848868374"
 
 const (
-	wordsUnpaired      ="This device isn't paired with this Mac. Ask whoever runs the Mac to run `auster pair`."
+	wordsUnpaired      = "This device isn't paired with this Mac. Ask whoever runs the Mac to run `auster pair`."
 	wordsUnpairedLocal = "Open Auster from the Auster app, or run `auster open` in Terminal."
 	wordsNoRoom        = "Another program on the Mac, such as a game, is using the memory Auster needs. Auster comes back by itself, a few minutes after that program is closed."
 	wordsUseHTTPS      = "This port speaks HTTPS only. Use the address that starts with https://."
