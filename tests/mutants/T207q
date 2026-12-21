@@ -1,0 +1,3 @@
+# file: door/history.js
+# an aborted transaction's calls counted
+s/if (!tx || !tx\.done) return out;/if (!tx) return out;/

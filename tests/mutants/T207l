@@ -1,0 +1,3 @@
+# file: door/history.js
+# the marker with eleven of twelve taken as done
+s/return MIGRATIONS\.every(/return MIGRATIONS.some(/

@@ -1,6 +1,7 @@
 // Stand-ins for the trust page's and the pairing page's scripts (docs/plans/front-door.md, section 15, "The trust
-// page's script"): location, window, document, navigator, Image, setTimeout, setInterval and fetch, under JavaScript
-// for Automation, which has none of them. Pure computation: nothing is shown and nothing leaves the process.
+// page's script"), and for the history script's pure parts (docs/plans/history.md, section 8, T207): location,
+// window, document, navigator, Image, setTimeout, setInterval and fetch, under JavaScript for Automation, which has
+// none of them. Pure computation: nothing is shown and nothing leaves the process.
 //
 //   osascript -l JavaScript tests/door-js.js trust SCRIPT CONFIG
 //       the trust page with Safari's user agent: loaded with session S, it probes; ping loads and /trusted does not;
@@ -16,6 +17,20 @@
 //       button the page then offers is pressed too. ERROR `other-account,used` refuses the button's post too, as a
 //       code that has run out does; `other-account/FROM/TO` is the refusal with its "from" and "to" (history.md,
 //       HD18). `-` stands for a WAS or PIN not given. Timers the script set fire once all else is done
+//
+//   osascript -l JavaScript tests/door-js.js history SCRIPT FIXTURES EXPRESSION...
+//       the history script loaded with the suite's hook set, AusterHistoryTest, which takes its pure parts (they are
+//       synchronous: nothing here runs an event loop); then each EXPRESSION evaluated, and its value printed on a line
+//       of its own, as JSON unless it is a string, or `threw` and the error. An expression sees H, the parts; FC and
+//       FG, the shared fixture's conversation and group (FIXTURES, tests/fixtures/history/) as their text; and the
+//       builders below: m(ID, PARENT, CHILDREN, TEXT) a message of the conversation c1, cv(CURRNODE, NAME, AT) its row,
+//       n(FIELDS) a conversation's note, ls(ROWS) a conversation's rows in short (its name and currNode, then each
+//       message's id, content and children, sorted), store() a localStorage whose `writes` lists what was set, and
+//       conn() a database connection whose `closed` says whether it was closed
+//   osascript -l JavaScript tests/door-js.js history-bare SCRIPT
+//       the history script loaded as a page loads it, with no hook, and every global a page's script could reach to
+//       fetch, store, wait or listen standing in as a trap: `touched NAME` for each use of one, `global NAME` for each
+//       global the script left behind
 //
 // It prints what the script did, a line each: `probe URL`, `shown STATE` (the one s-* section not hidden), `when
 // TEXT`, `href ID URL`, `timer MS`, `fetch METHOD URL BODY`, `replaceState URL`, `replace URL`, `msg TEXT`, `button
@@ -131,6 +146,63 @@ function run(argv) {
       settle();
     }
     for (var t = 0; t < timers.length; t++) timers[t]();
+  } else if (mode === 'history') {
+    var H = null;
+    globalThis.AusterHistoryTest = function (parts) { H = parts; };
+    (0, eval)(src);
+    delete globalThis.AusterHistoryTest;
+    if (!H) return 'the script gave no parts to its hook';
+    var m = function (id, parent, children, text) {
+      return { children: children || [], content: text || id, convId: 'c1', id: id, parent: parent };
+    };
+    var cv = function (currNode, name, at) {
+      return { currNode: currNode, id: 'c1', lastModified: at || 1, name: name || 'N' };
+    };
+    var n = function (o) {
+      var r = { number: 3, dirty: false, ids: [], lastModified: 1, changed: [], row: false };
+      for (var k in o) r[k] = o[k];
+      return r;
+    };
+    var ls = function (d) {
+      return d.conv.name + ' @' + d.conv.currNode + ' |' + d.messages.map(function (x) {
+        return ' ' + x.id + '=' + x.content + '[' + x.children.join(',') + ']';
+      }).sort().join('');
+    };
+    var store = function () {
+      var kept = {}, w = [];
+      return { getItem: function (k) { return k in kept ? kept[k] : null; },
+        setItem: function (k, v) { kept[k] = String(v); w.push(k + '=' + v); }, writes: w };
+    };
+    var conn = function () { return { closed: false, close: function () { this.closed = true; } }; };
+    var FC = read(argv[2] + '/conversation.json'), FG = read(argv[2] + '/group.json');
+    var names = ['H', 'FC', 'FG', 'm', 'cv', 'n', 'ls', 'store', 'conn'];
+    var values = [H, FC, FG, m, cv, n, ls, store, conn];
+    for (var i = 3; i < argv.length; i++) {
+      var r;
+      try {
+        r = Function.apply(null, names.concat('return (' + argv[i] + ');')).apply(null, values);
+      } catch (e) { r = 'threw ' + e; }
+      say(typeof r === 'string' ? r : JSON.stringify(r));
+    }
+  } else if (mode === 'history-bare') {
+    var traps = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'navigator', 'indexedDB', 'IDBFactory',
+      'IDBObjectStore', 'IDBCursor', 'IDBTransaction', 'localStorage', 'sessionStorage', 'Storage', 'document',
+      'window', 'location', 'history', 'crypto', 'Image', 'BroadcastChannel', 'setTimeout', 'setInterval',
+      'requestAnimationFrame', 'queueMicrotask', 'addEventListener', 'Promise'];
+    var trap = function (name) {
+      return new Proxy(function () {}, {
+        get: function (t, k) { say('touched', name + '.' + String(k)); return trap(name + '.' + String(k)); },
+        set: function (t, k) { say('touched', name + '.' + String(k) + '='); return true; },
+        apply: function () { say('touched', name + '()'); return trap(name + '()'); },
+        construct: function () { say('touched', 'new ' + name); return trap('new ' + name); }
+      });
+    };
+    var before = Object.getOwnPropertyNames(globalThis);
+    traps.forEach(function (k) { globalThis[k] = trap(k); });
+    (0, eval)(src);
+    Object.getOwnPropertyNames(globalThis).forEach(function (k) {
+      if (before.indexOf(k) < 0 && traps.indexOf(k) < 0) say('global', k);
+    });
   }
   return out.join('\n');
 }

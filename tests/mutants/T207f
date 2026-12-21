@@ -1,0 +1,3 @@
+# file: door/history.js
+# currNode taken from the Mac
+s/var place = keep\[here\.conv\.currNode\] ? here\.conv : keep\[mac\.conv\.currNode\] ? mac\.conv : conv;/var place = mac.conv;/

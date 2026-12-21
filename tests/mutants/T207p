@@ -1,0 +1,3 @@
+# file: door/history.js
+# the connection not closed on versionchange
+s/db\.onversionchange = function () { db\.close(); };/db.onversionchange = function () {};/

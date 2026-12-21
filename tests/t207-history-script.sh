@@ -1,0 +1,205 @@
+# T207: the history script's pure parts (docs/plans/history.md, section 5, "On the device: the script", and section 8),
+# door/history.js as it is, run under osascript -l JavaScript with the stand-ins of tests/door-js.js, which reach the
+# parts through the script's one hook. Each is synchronous, and none needs the front door.
+# - Loaded as a page loads it, with no hook, the script does nothing at all: it fetches, stores, waits and listens for
+#   nothing, and leaves no global behind.
+# - Its documents are the shared fixture's (tests/fixtures/history/): from the fixture's rows it makes the fixture's
+#   conversation byte for byte, in whatever order the rows come and with another conversation's row among them, and the
+#   fixture's group; it reads each back into the same rows, and refuses a document whose identity is not the path's.
+# - The joining rule, each clause of section 5: children joined; a message both have is this device's when changed here,
+#   else the Mac's; a message deleted here stays deleted; one deleted on another device is removed here, unless changed
+#   here; the row is this device's when it changed it, else the Mac's; currNode is this device's, or the Mac's when this
+#   device's was not kept.
+# - Applying a pull: a row the notes do not know is kept and marks the conversation; a clean pull removes what the
+#   document lacks; a conversation with changes is joined and sent, not overwritten; a document with a message that is
+#   here under another conversation, or of another identity, is not applied; a conversation deleted here and not yet
+#   sent is not brought back; a group with changes keeps its row.
+# - The start's compare: ids the notes lack mark a conversation as changed, and so does a later lastModified; one the
+#   store lacks is pulled again, unless deleted here. What is sent: changed ones and new ones, never those kept.
+# - The store check, with near misses: another name, another version, a table missing or added, a key changed; the
+#   start's marker with all twelve, eleven, an id it does not know, and in other forms; the address in its forms; a
+#   connection of the script's closed by an open at a higher version.
+# - The watcher's reduction: a completed transaction's calls, each row's last; an aborted one's none; a range's delete
+#   and a clear turned into the keys read, a clear and a deleteDatabase never a person's delete.
+# - Whose device: notes of another account on this store take off what was carried and hold back what was not, which
+#   is then never sent; the household's the same; notes of another store take nothing off. The household's account
+#   moved to a person's goes on, any other change stops; auster.account written when missing or another.
+# - Loading again: by itself only unused and with no answer being written, at the tap whatever was, and only once
+#   /health answered 200.
+# Mutants: T207a (children not joined), T207b (the Mac's message always taken), T207c (a message deleted here brought
+# back), T207d (a message deleted on another device brought back), T207e (the row's rule: the Mac's row always), T207f
+# (currNode taken from the Mac), T207g (a pull removing rows the notes do not know), T207h (another database's name
+# taken), T207i (another version taken), T207j (a table missing taken), T207k (a key changed taken), T207l (the marker
+# with eleven of twelve taken as done), T207m (the marker's unknown id taken), T207n (the marker's other form taken),
+# T207o (an address of another form taken for none), T207p (the connection not closed on versionchange), T207q (an
+# aborted transaction's calls counted), T207r (a clear taken for deletes), T207s (another account's unsent conversation
+# sent), T207t (a tab that goes on under another account), T207u (the page loaded while the engine is away), T207v (the
+# messages in the order they came), T207w (a document with another conversation's message applied), T207x (ids the
+# notes lack not marked at the start), T207y (a later lastModified not marked), T207z (auster.account kept when another),
+# T207aa (the script opens the page's store at load).
+. "$TESTS/lib.sh"
+. "$TESTS/history-helpers.sh"
+H() { /usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history "$ROOT/door/history.js" "$HF" "$@" 2>&1; }
+
+same "$(/usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history-bare "$ROOT/door/history.js" 2>&1)" "" \
+  "loaded with no hook, the script touches nothing and leaves no global"
+same "$(H 'H.NOTES + " " + H.NOTES_VERSION + " " + H.MINE')" "AusterHistory 1 auster.account" \
+  "its notes are AusterHistory, at version 1, as the pairing page deletes them; its note of the account, auster.account"
+
+# --- the documents: the shared fixture, both ways
+same "$(H 'H.conversation(JSON.parse(FC).conv, JSON.parse(FC).messages)')" "$(cat "$HF/conversation.json")" \
+  "the fixture's rows make the fixture's conversation, byte for byte"
+same "$(H '(function () { var d = JSON.parse(FC), ms = d.messages.slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+  ms.push({ children: [], convId: "another", id: "z", parent: null }); return H.conversation(d.conv, ms); })()')" \
+  "$(cat "$HF/conversation.json")" "  ...in the store's order of keys too, and with another conversation's row among them"
+same "$(H 'H.group(JSON.parse(FG))')" "$(cat "$HF/group.json")" "the fixture's row makes the fixture's group, byte for byte"
+same "$(H '(function () { var d = JSON.parse(FC), r = H.read("c", "'"$HF_CONV"'", FC);
+  return [JSON.stringify(r.conv) === JSON.stringify(d.conv), r.messages.length,
+    r.messages.every(function (x, i) { return JSON.stringify(x) === JSON.stringify(d.messages[i]); })].join(" "); })()')" \
+  "true 4 true" "the fixture's conversation reads back into the same rows, field for field"
+same "$(H 'JSON.stringify(H.read("g", "'"$HF_GROUP"'", FG)) === FG')" true "  ...and its group into the same row"
+same "$(H '(function (key) { return [H.read("c", "c9", FC),
+  H.read("c", "'"$HF_CONV"'", FC.replace(key({ convId: "'"$HF_CONV"'" }), key({ convId: "c9" }))),
+  H.read("c", "'"$HF_CONV"'", FC.replace(key({ id: "'"$HF_CONV"'" }), key({ ID: "'"$HF_CONV"'" }))),
+  H.read("c", "c1", JSON.stringify({ conv: { id: "c1" } })), H.read("c", "c1", JSON.stringify({ conv: { id: "c1" }, messages: [null] })),
+  H.read("c", "c1", "not json"), H.read("g", "g9", FG)]; })(function (o) { return JSON.stringify(o).slice(1, -1); })')" \
+  "[null,null,null,null,null,null,null]" \
+  "a document of another id, a message of another, ID for id, no messages, a message that is no row, no JSON: none read"
+
+# --- the joining rule: as of the last pull the conversation was r, then a, then b
+B='m("r", null, ["a"]), m("a", "r", ["b"])'
+same "$(H 'ls(H.join({ conv: cv("x"), messages: ['"$B"', m("b", "a", ["x"]), m("x", "b")] },
+  { conv: cv("y"), messages: ['"$B"', m("b", "a", ["y"]), m("y", "b")] }, n({ ids: ["r", "a", "b"], changed: ["b", "x"] })))')" \
+  "N @x | a=a[b] b=b[x,y] r=r[a] x=x[] y=y[]" "the join: each side's new message kept, under b, its children the two lists joined"
+same "$(H 'ls(H.join({ conv: cv("b"), messages: [m("r", null, ["a"]), m("a", "r", ["b"], "A-here"), m("b", "a")] },
+  { conv: cv("b"), messages: [m("r", null, ["a"]), m("a", "r", ["b"], "A-mac"), m("b", "a", [], "B-mac")] },
+  n({ ids: ["r", "a", "b"], changed: ["a"] })))')" \
+  "N @b | a=A-here[b] b=B-mac[] r=r[a]" "  ...a message changed here stays as this device has it; one not changed here is the Mac's"
+same "$(H 'ls(H.join({ conv: cv("a"), messages: [m("r", null, ["a"]), m("a", "r", [])] },
+  { conv: cv("b"), messages: ['"$B"', m("b", "a")] }, n({ ids: ["r", "a", "b"], changed: ["a"] })))')" \
+  "N @a | a=a[] r=r[a]" "  ...a message deleted here stays deleted, and out of its parent's children"
+same "$(H 'ls(H.join({ conv: cv("a"), messages: ['"$B"', m("b", "a")] },
+  { conv: cv("a"), messages: [m("r", null, ["a"]), m("a", "r", [])] }, n({ ids: ["r", "a", "b"], row: true })))')" \
+  "N @a | a=a[] r=r[a]" "  ...a message deleted on another device is removed here"
+same "$(H 'ls(H.join({ conv: cv("a"), messages: ['"$B"', m("b", "a", [], "B-here")] },
+  { conv: cv("a"), messages: [m("r", null, ["a"]), m("a", "r", [])] }, n({ ids: ["r", "a", "b"], changed: ["b"] })))')" \
+  "N @a | a=a[b] b=B-here[] r=r[a]" "  ...unless it was changed here since"
+same "$(H '[true, false].map(function (row) { return H.join({ conv: cv("b", "here"), messages: ['"$B"', m("b", "a")] },
+  { conv: cv("b", "mac"), messages: ['"$B"', m("b", "a")] }, n({ ids: ["r", "a", "b"], row: row })).conv.name; }).join(" ")')" \
+  "here mac" "  ...the conversation's row: this device's when it changed it since its last pull, else the Mac's"
+same "$(H 'ls(H.join({ conv: cv("b", "here"), messages: ['"$B"', m("b", "a")] },
+  { conv: cv("y", "mac"), messages: ['"$B"', m("b", "a", ["y"]), m("y", "b")] }, n({ ids: ["r", "a", "b"], changed: ["b"] })))')" \
+  "mac @b | a=a[b] b=b[y] r=r[a] y=y[]" "  ...currNode this device's, in the Mac's row"
+same "$(H 'H.join({ conv: cv("b", "here"), messages: ['"$B"', m("b", "a")] },
+  { conv: cv("a", "mac"), messages: [m("r", null, ["a"]), m("a", "r", [])] }, n({ ids: ["r", "a", "b"], row: true })).conv.currNode')" \
+  "a" "  ...or the Mac's, when this device's was deleted on another device"
+
+# --- applying a pull
+P='function (here, doc, note, owner) { var p = H.apply("c", "c1", JSON.stringify(doc), 4, here, note, owner || {});
+  return p.applied ? [p.send, p.note.dirty, p.note.number, p.note.changed.join(), p.note.ids.join(), p.del.join(), ls(p)].join(" ; ") : "not applied"; }'
+same "$(H '('"$P"')({ conv: cv("x"), messages: ['"$B"', m("b", "a", ["x"]), m("x", "b")] },
+  { conv: cv("b"), messages: ['"$B"', m("b", "a", [], "B2")] }, n({ ids: ["r", "a", "b"] }))')" \
+  "true ; true ; 4 ; x ; r,a,b ;  ; N @x | a=a[b] b=B2[x] r=r[a] x=x[]" \
+  "a pull: a row the notes do not know is kept and marks the conversation, which is joined and sent"
+same "$(H '('"$P"')({ conv: cv("b"), messages: ['"$B"', m("b", "a")] },
+  { conv: cv("c"), messages: [m("r", null, ["a"]), m("a", "r", ["c"]), m("c", "a")] }, n({ ids: ["r", "a", "b"] }))')" \
+  "false ; false ; 4 ;  ; r,a,c ; b ; N @c | a=a[c] c=c[] r=r[a]" "  ...a clean one writes the Mac's rows and removes what the document lacks"
+same "$(H '('"$P"')({ conv: cv("b"), messages: [m("r", null, ["a"]), m("a", "r", ["b"], "A-here"), m("b", "a")] },
+  { conv: cv("b"), messages: [m("r", null, ["a"]), m("a", "r", ["b"], "A-mac"), m("b", "a", ["c"]), m("c", "b")] },
+  n({ ids: ["r", "a", "b"], dirty: true, changed: ["a"] }))')" \
+  "true ; true ; 4 ; a ; r,a,b,c ;  ; N @b | a=A-here[b] b=b[c] c=c[] r=r[a]" "  ...one with changes here is joined and sent, not overwritten"
+same "$(H '['"$P"'].map(function (f) { var d = { conv: cv("b"), messages: ['"$B"', m("b", "a")] };
+  return [f(null, d, null, { b: "c2" }), f(null, d, null, { b: "c1" }).slice(0, 5)].join(" | "); })[0]')" \
+  "not applied | false" "  ...not applied when a message of it is here under another conversation; applied when under its own"
+same "$(H '(function (d) { return [H.apply("c", "c9", FC, 4, null, null, {}).applied,
+  H.apply("c", "c1", d, 4, null, n({ deleted: true, dirty: true }), {}).applied, H.apply("c", "c1", d, 4, null, null, {}).applied];
+  })(JSON.stringify({ conv: { id: "c1" }, messages: [] }))')" \
+  "[false,false,true]" "  ...nor one of another identity, nor one deleted here and not yet sent; one new to the device is"
+same "$(H '[{ dirty: true, row: true }, { dirty: false, row: false }].map(function (note) {
+  var p = H.apply("g", "g1", JSON.stringify({ id: "g1", name: "mac" }), 6, { id: "g1", name: "here" }, note, {});
+  return p.group.name + " " + p.send; }).join(" | ")')" "here true | mac false" "  ...a group with changes here keeps its row, and is sent"
+
+# --- the start's compare, and what is sent
+same "$(H '(function () { var r = H.compare({ store: "h1", account: "a1", counter: 9, kept: [], docs: {
+    "c/c1": n({ ids: ["r", "a"], lastModified: 10 }), "c/c2": n({ ids: ["r"], lastModified: 10 }),
+    "c/c3": n({ ids: ["r"], lastModified: 10 }), "c/c4": n({ ids: ["r"], lastModified: 10 }),
+    "c/c5": n({ ids: ["r"], deleted: true, dirty: true }), "g/g1": { number: 1, dirty: false, row: false } } },
+  { "c/c1": { lastModified: 10, ids: ["r", "a", "x"] }, "c/c2": { lastModified: 12, ids: ["r"] }, "c/c3": { lastModified: 10, ids: ["r"] } });
+  return Object.keys(r.notes.docs).map(function (k) { var d = r.notes.docs[k];
+    return k + ":" + d.dirty + "/" + (d.changed || []).join() + "/" + d.row; }).join(" ") + " again " + r.again.join(); })()')" \
+  "c/c1:true/x/false c/c2:true//true c/c3:false//false c/c5:true//false g/g1:false//false again c/c4" \
+  "the start's compare: ids the notes lack mark it as changed, and so does a later lastModified; one the store lacks is pulled again, unless deleted here"
+same "$(H 'H.outbox({ kept: ["c/k"], docs: { "c/a": { dirty: true }, "c/b": { dirty: false } } }, ["c/a", "c/b", "c/k", "c/new"])')" \
+  '["c/a","c/new"]' "what is sent: the changed ones and those never carried, not one kept from another account"
+
+# --- the store check, its marker and the address
+OK='[{ name: "One", version: 1 }, { name: "LlamaUi", version: 20 }]'
+T='{ conversations: "id", messages: "id", groups: "id" }'
+same "$(H '[H.fit('"$OK"', null), H.fit('"$OK"', '"$T"')]')" '["",""]' "the store check: b12359's store passes, listed and opened"
+same "$(H '[H.fit([{ name: "LlamaUI", version: 20 }, { name: "LlamacppWebui", version: 10 }], null), H.fit([], null)]')" \
+  '["db-missing","db-missing"]' "  ...another name, or none: db-missing"
+same "$(H 'H.fit([{ name: "LlamaUi", version: 30 }], '"$T"')')" "db-version" "  ...another version: db-version"
+same "$(H '[H.fit('"$OK"', { conversations: "id", messages: "id" }), H.fit('"$OK"', { conversations: "id", messages: "id", groups: "id", sessions: "id" })]')" \
+  '["table","table"]' "  ...a table missing, or one more: table"
+same "$(H 'H.fit('"$OK"', { conversations: "id", messages: "uid", groups: "id" })')" "key" "  ...a key changed: key"
+ALL='["localstorage-prefix-v1","idxdb-database-v1","legacy-message-format-v2","theme-key-v1","custom-json-key-v1","mcp-default-enabled-to-config-v1","config-type-normalization-v1","render-keys-unfold-v1","model-org-name-key-v1","mcp-default-overrides-merge-v1","mcp-server-overrides-to-tool-policy-v1","search-chats-default-disabled-v1"]'
+MK='function (c, f) { return H.started(JSON.stringify({ version: 1, completed: c, failed: f, lastRun: 1797100000000 })); }'
+same "$(H '['"$MK"'].map(function (mk) { var all = '"$ALL"';
+  return [H.started(null), mk(all, []), mk(all.slice(1), all.slice(0, 1)), mk(all.slice(1), [])]; })[0]')" \
+  "[false,true,true,false]" "the start's marker: none yet; all twelve completed, or one failed, is the start done; eleven is not yet"
+same "$(H '('"$MK"')('"$ALL"'.concat("sessions-v1"), [])')" "start" "  ...one more, an id it does not know: start"
+same "$(H '[H.started("[]"), H.started("not json"), H.started(JSON.stringify({ completed: "all", failed: [] })),
+  H.started(JSON.stringify({ completed: [1], failed: [] }))]')" \
+  '["start","start","start","start"]' "  ...a marker of another form: start"
+same "$(H '["#/chat/'"$HF_CONV"'", "", "#/", "#/?q=soup", "#/settings", "#/models"].map(H.opened)')" \
+  '["'"$HF_CONV"'","","","","",""]' "the address: the conversation open, or none on the page's start and its other pages"
+same "$(H '["#/conversation/'"$HF_CONV"'", "#/chat/'"$HF_CONV"'/x", "#/chat/", "#/chat/a?b"].map(H.opened)')" \
+  "[null,null,null,null]" "  ...an address of another form: null, which the script tells as address"
+same "$(H '(function () { var c = H.hold(conn()), before = c.closed; c.onversionchange({ oldVersion: 1, newVersion: 2 });
+  return before + " " + c.closed; })()')" "false true" "a connection of the script's is closed when an open asks a higher version"
+
+# --- the watcher's reduction
+RD='function (done, calls) { return H.reduce({ done: done, calls: calls }).map(function (x) { return [x.table, x.id, x.op].join(" "); }).join(", "); }'
+same "$(H '('"$RD"')(true, [{ table: "conversations", op: "put", key: "c1" }, { table: "messages", op: "add", key: "m1" },
+  { table: "messages", op: "delete", key: "m0" }, { table: "messages", op: "update", key: "m2" }, { table: "elsewhere", op: "put", key: "z" }])')" \
+  "conversations c1 put, messages m1 put, messages m0 delete, messages m2 put" \
+  "the watcher: a completed transaction's calls on the three tables, a delete of a key a person's"
+same "$(H '"[" + ('"$RD"')(false, [{ table: "conversations", op: "put", key: "c1" }, { table: "messages", op: "delete", key: "m0" }]) + "]"')" \
+  "[]" "  ...an aborted one's, none"
+same "$(H '('"$RD"')(true, [{ table: "messages", op: "delete", keys: ["m1", "m2"] }])')" "messages m1 delete, messages m2 delete" \
+  "  ...a range's delete turned into the keys read, each a person's delete"
+same "$(H '('"$RD"')(true, [{ table: "messages", op: "clear", keys: ["m1", "m2"] }])')" "messages m1 gone, messages m2 gone" \
+  "  ...a clear turned into the keys read, and never a person's delete"
+same "$(H '[H.reduce({ done: true, calls: [{ op: "deleteDatabase", name: "LlamaUi" }] }), H.reduce({ done: true, calls: [{ op: "deleteDatabase", name: "Other" }] })]')" \
+  '[[{"op":"gone"}],[]]' "  ...nor a deleteDatabase of the page's store; another database's is nothing"
+same "$(H '('"$RD"')(true, [{ table: "messages", op: "delete", key: "m1" }, { table: "messages", op: "put", key: "m1" },
+  { table: "messages", op: "clear", keys: ["m2", "m3"] }, { table: "messages", op: "put", key: "m2" }])')" \
+  "messages m1 put, messages m2 put, messages m3 gone" "  ...each row's last change"
+
+# --- whose device
+NT='{ store: "h1", account: "aA", counter: 7, kept: ["c/k0"], docs: { "c/c1": { dirty: false }, "c/c2": { dirty: true }, "g/g1": { dirty: false } } }'
+AN='function (r, here) { return "drop=" + r.drop.join() + " kept=" + r.notes.kept.join() + " carried=" + Object.keys(r.notes.docs).join() +
+  " account=" + r.notes.account + " send=" + H.outbox(r.notes, here).join(); }'
+same "$(H '('"$AN"')(H.another('"$NT"', "h1", "aB"), ["c/c2", "c/k0", "c/c3"])')" \
+  "drop=c/c1,g/g1 kept=c/k0,c/c2 carried= account=aB send=c/c3" \
+  "notes of another account: what was carried is taken off, what was not is kept on the device and never sent"
+same "$(H '('"$AN"')(H.another('"$NT"', "h1", "aHousehold"), ["c/c2"])')" "drop=c/c1,g/g1 kept=c/k0,c/c2 carried= account=aHousehold send=" \
+  "  ...and so on a device made the household's"
+same "$(H '('"$AN"')(H.another('"$NT"', "h2", "aB"), ["c/c1", "c/c2", "c/k0"])')" "drop= kept=c/k0 carried= account=aB send=c/c1,c/c2" \
+  "  ...notes of another store take nothing off, and what the device holds is sent"
+same "$(H '(function () { var nt = '"$NT"', r = H.another(nt, "h1", "aA"); return r.notes === nt && r.drop.length === 0; })()')" \
+  true "  ...notes of this account are left as they are"
+same "$(H '[H.stays({ account: "aA" }, { account: "aA" }), H.stays({ account: "aH", household: true }, { account: "aA" }),
+  H.stays({ account: "aA" }, { account: "aB" }), H.stays({ account: "aA" }, { account: "aH", household: true }),
+  H.stays({ account: "aH", household: true }, { account: "aH2", household: true })]')" "[true,true,false,false,false]" \
+  "one tab, one account: the same goes on, and the household's moved to a person's; any other change stops"
+same "$(H '(function () { var s = store(), w = []; w.push(H.mine(s, "aA")); w.push(H.mine(s, "aA")); w.push(H.mine(s, "aB"));
+  return w.join() + " " + s.writes.join(); })()')" "true,false,true auster.account=aA,auster.account=aB" \
+  "auster.account: written when missing, left when the same, written again when another"
+
+# --- loading again
+same "$(H '[{}, { used: true }, { writing: true }, { tapped: true, used: true, writing: true }].map(function (s) {
+  return [200, 503, undefined].map(function (h) { s.health = h; return H.again(s); }).join("/"); })')" \
+  '["load/wait/wait","line/line/line","wait/wait/wait","load/wait/wait"]' \
+  "loading again: unused, once /health answers 200; used, the line; while an answer is written, not; tapped, once /health answers 200"
+done_

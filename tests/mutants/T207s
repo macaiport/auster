@@ -1,0 +1,3 @@
+# file: door/history.js
+# another account's unsent conversation sent
+s/if (notes\.docs\[k\]\.dirty) kept\.push(k);/if (notes.docs[k].dirty) return;/

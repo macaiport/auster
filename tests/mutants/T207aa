@@ -1,0 +1,3 @@
+# file: door/history.js
+# the script opens the page's store at load
+s/^  'use strict';$/  'use strict'; indexedDB.databases();/

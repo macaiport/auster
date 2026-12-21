@@ -1,0 +1,3 @@
+# file: door/history.js
+# a clear taken for deletes
+s/note(c\.table, k, 'gone')/note(c.table, k, 'delete')/

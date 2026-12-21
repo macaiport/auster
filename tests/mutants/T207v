@@ -1,0 +1,3 @@
+# file: door/history.js
+# the messages in the order they came
+s/messages: order(mine) }/messages: mine }/

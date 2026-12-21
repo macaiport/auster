@@ -1,0 +1,3 @@
+# file: door/history.js
+# the marker's other form taken
+s/if (!obj(mk) || !strings(mk\.completed) || !strings(mk\.failed)) return 'start';/if (!obj(mk)) return 'start';/

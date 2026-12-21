@@ -1,0 +1,3 @@
+# file: door/history.js
+# a document with another conversation's message applied
+/return has(owner, x\.id) \&\& owner\[x\.id\] !== id; })) return no;/d

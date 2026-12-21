@@ -1,0 +1,3 @@
+# file: door/history.js
+# a table missing taken
+/if (names\.join() !== TABLES\.join()) return 'table';/d

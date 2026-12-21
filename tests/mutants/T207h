@@ -1,0 +1,3 @@
+# file: door/history.js
+# another database's name taken
+s/return x \&\& x\.name === DB;/return x;/

@@ -1,0 +1,3 @@
+# file: door/history.js
+# the row's rule: the Mac's row always
+s/function row(here, mac, note) { return note\.row ? here : mac; }/function row(here, mac, note) { return mac; }/

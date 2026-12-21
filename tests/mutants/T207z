@@ -1,0 +1,3 @@
+# file: door/history.js
+# auster.account kept when another
+s/storage\.getItem(MINE) === account) return false;/storage.getItem(MINE) !== null) return false;/

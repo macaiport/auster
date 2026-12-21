@@ -1,0 +1,3 @@
+# file: door/history.js
+# the page loaded while the engine is away
+s/return s\.health === 200 ? 'load' : 'wait';/return 'load';/

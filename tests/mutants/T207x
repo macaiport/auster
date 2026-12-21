@@ -1,0 +1,3 @@
+# file: door/history.js
+# ids the notes lack not marked at the start
+/if (fresh\.length) { n\.dirty = true;/d

@@ -18,7 +18,7 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-21): partial. Steps 3, 4 and 5 of section 9 are built, and step 6's first part, 6a.** Step 3 in three commits: 3a (the
+> **🔧 As-built (2026-12-21): partial. Steps 3, 4 and 5 of section 9 are built, and step 6's first two parts, 6a and 6b.** Step 3 in three commits: 3a (the
 > store's documents, the paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind
 > `h`) in `cd80652`; 3b (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and
 > `name`, made by `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their
@@ -72,7 +72,20 @@
 > --mutants` on `c401ba1`: 106, all red. The whole suite found one file red on `c401ba1`, T174, which held that the
 > engine's `/sw.js` passes on the HTTPS listener; it leaves that to T200 now (`9cafe5c`), and on `d17af8a` the whole
 > suite passed (274 files, 0 failed). (The commits as rebased onto `main`'s docs commits; the code is the code tested.)
-> Steps 6b, 6c and 7 to 9 are not, nor the clauses section 9 joins later (T202's Time Machine, T195's offer).
+> **Step 6b** (the script's pure parts) in one commit, on 6a: `door/history.js` holds them, each synchronous and
+> reaching nothing but its arguments, and hands them to one hook, `AusterHistoryTest`, which only the suite sets; loaded
+> in a page, the file defines them and does nothing at all. They are `conversation` and `group` (a document made from
+> the page's rows), `read` (the Mac's identity check, keys matched exactly), `row` and `join` (section 5's joining rule),
+> `apply` (a pulled document applied), `compare` (the start's compare) and `outbox` (what is sent next), `fit` (the
+> store check), `started` (the start's marker), `opened` (the address), `hold` (a connection closed by a higher
+> version's open), `reduce` (the watcher's reduction of one transaction), `another`, `stays` and `mine` (whose device),
+> and `again` (loading again). T207, new (`tests/t207-history-script.sh`, 48 checks), runs them under JavaScript for
+> Automation through two new modes of `tests/door-js.js`: `history`, the parts with the shared fixture and a few
+> builders, and `history-bare`, the file loaded as a page loads it with every global it could reach to fetch, store,
+> wait or listen made a trap. Its documents are the fixture's byte for byte, both ways. `tests/run.sh --mutants 207`:
+> T207a to T207aa, 27, all red. `door/history-pages` holds the page's line with this script, as a green `phone/test`
+> printed it (T0), and `common/frontdoor` is rebuilt with it.
+> Steps 6c and 7 to 9 are not, nor the clauses section 9 joins later (T202's Time Machine, T195's offer).
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
 > clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step
@@ -180,11 +193,41 @@
 > and `photos.md`, section 7, carry the third directive; T252's mutant T252f, added at the merge, takes it out and is red. T206's `go test` has `-timeout 300s`, and `TestHistoryBusy`
 > waits for its hook with a time limit: when 6a first refused the fixture's page, that test waited for good
 > (`memory/gotchas.md`).
-> **For 6b, 6c and step 7:** `au_history_on` (bash) still reads `history/off` alone; once it reads `history/page`'s
+> **Step 6b's deviations, and where the plan says nothing:** a conversation's document lists its messages in the tree's
+> order (from each root a message, then its children in their list's order; then any the tree does not reach, as they
+> came), so the same rows make the same bytes in whatever order the page's store gives them; the fixture, a chain, is in
+> that order. The notes' shape is written out in the file's first comment: {store, account, counter, kept, docs}, a
+> conversation's note {number, dirty, ids, lastModified, changed, row, deleted} and a group's {number, dirty, row}. In a
+> join a message's children are the kept side's list, then the other side's additions, less any message not kept, so
+> that no child names a message that is gone. `currNode` is this device's, as section 5 says, except where that message
+> was deleted on another device and is removed here: then the Mac's, when it is kept, so that the page is never left on
+> a message it no longer has (the reading that keeps the conversation shown). In applying a pull: a conversation here
+> with no note at all is taken as changed throughout, its row and every message, and joined, never overwritten; rows the
+> notes do not know mark the conversation as changed before the choice between join and overwrite, so they are joined,
+> and kept in the tree; a document of a conversation deleted here and not yet sent is not applied, so that the deletion
+> wins, as section 5's 410 has it from the other side; a group with changes here keeps its row by the row's rule and is
+> sent. The start's compare covers conversations, as section 5 does: a group's change is the watcher's alone. `fit`
+> takes the three tables exactly, so one table more is `table` too; the marker's form is an object whose `completed` and
+> `failed` are lists of strings, its `version` and `lastRun` not read. The address: b12359's own routes (`#/`, its
+> query, `#/settings`, `#/models`, `#/search`, `#/mcp-servers`, read from the page's bundle) are none; `#/chat/<id>`
+> with an id the Mac's store takes is that conversation; anything else is the form the script does not know.
+> `reduce` gives each row's last change by id alone; a put's row and a delete's conversation are the wiring's to find.
+> `outbox` was added so that a conversation kept from another account can be tested as never sent (section 5a).
+> **For 6c and step 7:** `au_history_on` (bash) still reads `history/off` alone; once it reads `history/page`'s
 > `listed` too, `auster pair` asks no number while the page is not listed (section 5b, "While history is off"), as the
-> plan's "For steps 5 to 7" above expects at step 6; no test of 6a's asks it. `door/history.js` is
-> replaced whole at 6c, and `door/history-pages` remade then by a green run (T205); every line until then names the
-> placeholder's sha256. The idle script is a constant in `door/chatpage.go`, not a file, so that it needs no line.
+> plan's "For steps 5 to 7" above expects at step 6; no test of 6a's asks it. `door/history.js` holds 6b's pure parts,
+> and 6c adds the wiring around them in the same file, behind the same hook, so that T207 keeps running them as they
+> ship; `door/history-pages` is remade by a green `phone/test` each time the script changes (T205, T0), as 6b's was.
+> What the wiring must bring to the parts: the script's own writes into `LlamaUi` (a pull applied, a join's result) are
+> not changes here, so the watcher must not count them; `reduce` names messages, and the wiring maps each to its
+> conversation (a put's row carries `convId`, a delete's key is looked up before the call runs) to set that
+> conversation's `changed` and `dirty`; `stays` takes {account, household} for each side, built from the state, whose
+> household form carries no account; `fit`'s `db-missing` and `started`'s `false` become `unfit` only 30 seconds after
+> the page loaded; `opened`'s null is `address` only while the page shows a conversation. And one limit of the pure
+> parts: an edit in place made while no script watched (history off, or a page not listed) is found at the start only as
+> a later `lastModified`, which marks the conversation's row and no message, since the notes keep no message's content;
+> sent, the whole document carries it, but if that send is refused as stale and joined, the Mac's copy of that message
+> wins. The idle script is a constant in `door/chatpage.go`, not a file, so that it needs no line.
 > `docs/api.md`'s section and `site/pages/remove.html` wait for step 9.
 > **Verify against:** `common/driver.sh` (`AU_DOOR_MORE`, `au_door_more`, `au_door_prepare`), `door/history.go`,
 > `door/history_test.go`, `door/records.go` (`lookup`, `accountOf`, `kindWord`, `forget`), `door/routes.go` (the history
@@ -206,7 +249,8 @@
 > `door/engine.go` (`pagePolicy`, `pageMax`, `rootKey`, `asRoot`, `takesGzip`, `root`, `withLine`), `door/chatpage.go`,
 > `door/chatpage_test.go`, `door/sw.js`, `door/history.js`, `door/history-pages`, `door/routes.go` (`/sw.js`,
 > `history.js`, `/`), `door/history.go` (`stateOf`, `put`, `histWords`), `tests/t200-history-page.sh`,
-> `tests/t252-door-props.sh`, `tests/fixtures/pages/`, `tests/t00-fixtures.sh`.
+> `tests/t252-door-props.sh`, `tests/fixtures/pages/`, `tests/t00-fixtures.sh`; for 6b, `door/history.js`,
+> `tests/door-js.js` (`history`, `history-bare`), `tests/t207-history-script.sh`, `tests/mutants/T207a` to `T207aa`.
 
 ## 1. Why, and what decides
 

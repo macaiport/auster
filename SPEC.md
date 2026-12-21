@@ -356,8 +356,14 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    page writes into every household's conversation. Step 6a followed the same day: the front door now serves the chat
    page itself where history needs it. The page's requests reach the Mac alone (`connect-src 'self'`, issue 7); `/sw.js`
    is Auster's own worker, which removes the page's; and a page the script was tested with, by its sha256 on
-   `door/history-pages`, gets the line that loads the script, which is still a placeholder that does nothing. A page not
-   on the list goes as the engine sends it, and the state says why. Steps 6b, 6c and 7 to 9 are next.
+   `door/history-pages`, gets the line that loads the script. A page not on the list goes as the engine sends it, and
+   the state says why. Step 6b followed the same day: the script's pure parts, in `door/history.js`, which make and read
+   the documents exactly as the shared fixture has them, join a conversation changed on two devices without losing
+   either side, apply what the Mac sends without removing what was written here, find at the start what changed while
+   no script watched, check the page's store before touching it, tell a person's delete from an emptied store, keep a
+   device's conversations apart when it changes hands, and load the page again only once the engine answers. Loaded in
+   the page they still do nothing: 6c wires them to the Mac, the page's store and the line a person sees. Steps 6c and 7
+   to 9 are next.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

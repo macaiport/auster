@@ -1,0 +1,3 @@
+# file: door/history.js
+# a message deleted here brought back
+s/else x = was\[id\] ? null : b;/else x = b;/

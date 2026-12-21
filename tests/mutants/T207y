@@ -1,0 +1,3 @@
+# file: door/history.js
+# a later lastModified not marked at the start
+/if (h\.lastModified > n\.lastModified) { n\.dirty = true; n\.row = true; }/d

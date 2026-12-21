@@ -1,0 +1,3 @@
+# file: door/history.js
+# the Mac's message always taken
+s/if (a \&\& b) x = mine\[id\] ? a : b;/if (a \&\& b) x = b;/

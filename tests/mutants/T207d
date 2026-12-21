@@ -1,0 +1,3 @@
+# file: door/history.js
+# a message deleted on another device brought back
+s/else if (a) x = was\[id\] \&\& !mine\[id\] ? null : a;/else if (a) x = a;/

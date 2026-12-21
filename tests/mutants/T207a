@@ -1,0 +1,3 @@
+# file: door/history.js
+# children not joined
+s/\[x, h\[id\], m\[id\]\]\.forEach/[x].forEach/

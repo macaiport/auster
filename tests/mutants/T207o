@@ -1,0 +1,3 @@
+# file: door/history.js
+# an address of another form taken for none
+s/return START\.test(h) || PAGES\.test(h) ? '' : null;/return '';/

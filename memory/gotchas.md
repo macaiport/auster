@@ -310,6 +310,12 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   not on the list was refused before its body was read, `TestHistoryBusy`, whose hook holds the first PUT at its body, waited on
   that hook for good, and nothing was printed until `go test`'s own limit. Prevention: a test that waits for its hook waits with
   a time limit and fails saying which point was not reached; T206 gives `go test` `-timeout 300s`.
+- **bash 3.2 lost a single-quoted string's quoting inside `"$( ... )"` (2026-12-21).** T207 passes JavaScript to `osascript` as
+  `"$(H '...')"`. One expression held a regular expression with `"` in a bracket (`[^"]`), and further on an object literal with
+  a comma, `{ convId: "c9" }`: the script got it cut in two, brace-expanded. bash 3.2's reading of a command substitution takes
+  a `"` inside `[...]` as a quote even within single quotes, so what follows is unquoted; `e "$(e 'a ["] {x,y}')"` prints two
+  words, and the same without `$( )`, or with `[a]`, one. Prevention: no `"` inside brackets in a test's JavaScript passed
+  through `"$( ... )"`; make such strings in the script, with `JSON.stringify`.
 
 ## Deployment
 

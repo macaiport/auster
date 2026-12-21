@@ -1,0 +1,3 @@
+# file: door/history.js
+# a tab that goes on under another account
+s/return !!was\.household \&\& !now\.household;/return !now.household;/
