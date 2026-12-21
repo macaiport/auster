@@ -2,7 +2,8 @@
 # front door against the stub engine that listens, with a paired device's credential throughout.
 # - /completion, /tokenize, /slots and /metrics, POST /props, POST /lora-adapters, POST /v1/chat/completions/control
 #   and POST /v1/chat/completions/input_tokens are refused, and the stub engine sees none of them.
-# - /, /_app/x.js, /manifest.webmanifest, /sw.js, /favicon.svg and /apple-splash-1.png pass.
+# - /, /_app/x.js, /manifest.webmanifest, /favicon.svg and /apple-splash-1.png pass. (/sw.js is the front door's own on
+#   this listener since docs/plans/history.md, step 6a: T200.)
 # - GET /props passes with no model_path in its answer, the stub engine having sent one; /v1/models names the recipe,
 #   not the build, for a key; for the chat page, by its cookie, the engine's own name and not the recipe's id.
 # - GET and POST /tools get the engine's 403 words, and the stub engine sees neither.
@@ -32,7 +33,7 @@ for mp in "GET /completion" "POST /completion" "GET /tokenize" "POST /tokenize" 
 done
 
 # The page's own files
-for p in / /_app/x.js /manifest.webmanifest /sw.js /favicon.svg /apple-splash-1.png; do
+for p in / /_app/x.js /manifest.webmanifest /favicon.svg /apple-splash-1.png; do
   body=$(dc "$p" --compressed -w '\n%{http_code}' -b "__Host-auster=$A")
   same "$(echo "$body" | tail -n 1)" 200 "$p passes"
   case "$body" in *"stub page $p"*) ok "with the engine's file" ;; *) bad "$p came back as [$body]" ;; esac
