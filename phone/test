@@ -40,7 +40,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hshared hleave hstore hboth hwait hwent hchanged hoff hlarge hopen hnever hbefore"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hnever hbefore"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -1902,7 +1902,7 @@ t_hwait() {
   until_js 'return line("number");' null 40 && ok "declined: the line goes" || bad "the number's line, declined: [$GOT]"
 }
 
-# The Mac went back (its first half; the restored half is step 7's): history/ put back to an earlier copy, with the
+# The Mac went back (its first half; the restored half is t_hrestored): history/ put back to an earlier copy, with the
 # front door started again on it: the device sends what it holds, and the Mac has it again
 t_hwent() {
   local a b
@@ -1921,6 +1921,71 @@ t_hwent() {
   if until_held "$SAM" "$b" 45; then ok "history/ put back to an earlier copy: what the device holds is on the Mac again"
   else bad "the Mac lacks the second: $(in_c) held"; fi
   same "$(pj "$HERE"):$(in_c)" "$(ids "$a" "$b"):2" "  ...and the device still holds both"
+}
+
+# The Mac went back, and restored (HD19): door/ made anew with history/ kept (T204's step, au_history_prepare), at a new
+# address; the app scans the new Mac's code, its question answered, and arrives with nothing kept; `auster pair Sam` makes
+# the account again after its yes, and the offer is answered yes; the number typed: every conversation the old account
+# had on the Mac shows on the device, and the one it deleted does not. The device arrives empty, so a mark lost on the way
+# could not show the deleted one again: its mark is looked for in the new account's x/ (and T204's changes list holds
+# it). Restored once more and answered no: the device shows none, and the folder is still in history/restored/
+mac_step() { ( HOME="$DH"; . "$ROOT/common/auster"; au_identity && au_history_prepare "$DOOR" "$1" ); }   # 0|1: the update's step
+mac_restored() { # NAME: the Mac restored from a backup, at the address NAME: door/ gone, and made anew by the update's step
+  door_down; engine_down; rm -rf "$DOOR"; DNAME=$1
+  door_fixture && engine_up && mac_step 1 && mac_again && mac_records && network ok || { bad "the Mac was not made anew"; done_; }
+}
+mac_offered() { # yes|no: `auster pair Sam`, its yes, the offer answered so, then the app paired by the new Mac's code, which
+  # it first asks about, and the number typed
+  local pin
+  mac_pair Sam
+  mac_asks "No account is named Sam." || { bad "no question: $(cat "$DW/pair.out")"; return 1; }
+  mac_type yes
+  mac_asks "Give them to this account?" || { bad "no offer: $(cat "$DW/pair.out")"; return 1; }
+  mac_type "$1"
+  app_open; shows unreachable 30; do_ scan; shows 'scan(Auster.Screen.Scan.first)'
+  see "$(link http)"; shows question 20 && do_ goOn; shows 'scan(Auster.Screen.Scan.got)' 15 && see2
+  shows 'chat(nil)' 20 || { bad "the app did not pair with the restored Mac: it shows [$(said)]"; return 1; }
+  pin=$(pin_shown) || { bad "the page shows no number"; return 1; }
+  until_js "$HERE" "$(ids)" 20 && ok "  ...the app arrives at the new Mac with nothing kept" || bad "  ...the app arrives holding [$GOT]"
+  mac_asks "type the number it shows" || { bad "the Mac asks no number: $(cat "$DW/pair.out")"; return 1; }
+  mac_type "$pin"; mac_done
+  until_js 'return !!line("told");' true 45 || { bad "the page did not turn on: [$GOT]"; return 1; }
+}
+t_hrestored() {
+  local a b c old new n
+  export AU_MINT="$ROOT/tools/mint-id"   # `auster pair Sam` makes the account: its id minted by the tree's program (A2)
+  hist_up; person_paired Sam
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  a=$(conv_id); go /
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer again"; return; }
+  b=$(conv_id); go /
+  answered "Which made-up moth naps in a quindle? One short sentence." || { bad "the page did not answer a third time"; return; }
+  c=$(conv_id); go /
+  until_held "$SAM" "$a" && until_held "$SAM" "$b" && until_held "$SAM" "$c" || { bad "the three are not on the Mac"; return; }
+  pj "await menu('$c'); await item('Delete'); const d = await until(() => dlg(), 3000); btn('Delete', d).click(); await S(800); return 1;" \
+    > /dev/null || { bad "the device could not delete"; return; }
+  n=0; until [ -e "$DDATA/history/$SAM/x/c-$(hash_of "$c")" ]; do n=$((n + 1)); [ $n -le 80 ] || { bad "the delete is not on the Mac"; return; }; sleep 0.5; done
+  mac_step 0   # an update while Sam's account was there: its name beside its folder
+  old=$SAM
+  mac_restored Other-Mac.local
+  [ ! -e "$DDATA/history/$old" ] && [ -d "$DDATA/history/restored/$old" ] && ok "door/ made anew: Sam's folder set aside, in history/restored/" ||
+    { bad "not set aside: $(ls -A "$DDATA/history" "$DDATA/history/restored" 2>&1)"; return; }
+  mac_offered yes || return
+  new=$(sed -n 's/^account	//p' "$DOOR/confirmed/$(phone_id)")
+  [ -n "$new" ] && [ "$new" != "$old" ] && [ ! -e "$DDATA/history/restored/$old" ] && held_by "$new" "$a" && held_by "$new" "$b" &&
+    [ -e "$DDATA/history/$new/x/c-$(hash_of "$c")" ] && ok "  ...yes: the folder is the new account's, its mark of the deleted one with it" ||
+    bad "  ...the new account [$new]: $(ls -A "$DDATA/history" "$DDATA/history/$new/c" 2>&1)"
+  if until_js "$HERE" "$(ids "$a" "$b")" 60; then ok "  ...confirmed: every conversation the old account had on the Mac shows on the device, and not the deleted one"
+  else bad "  ...the device shows [$GOT], not the two"; fi
+  mac_restored Third-Mac.local
+  mac_offered no || return
+  grep -qF -- "They stay on this Mac, in history/restored/$new." "$DW/pair.out" &&
+    ok "restored once more, the offer answered no: Terminal names the folder" || bad "no: $(cat "$DW/pair.out")"
+  until_js "$HERE" "$(ids)" 30; sleep 20
+  same "$(pj "$HERE")" "$(ids)" "  ...confirmed, the device shows no conversation"
+  held_by "$(sed -n 's/^account	//p' "$DOOR/confirmed/$(phone_id)")" "$a" && bad "  ...the new account has them" ||
+    { [ -d "$DDATA/history/restored/$new" ] && held_by "restored/$new" "$a" && held_by "restored/$new" "$b" &&
+      ok "  ...and the folder is still in history/restored/, whole" || bad "  ...restored/: $(ls -A "$DDATA/history/restored" 2>&1)"; }
 }
 
 # Changed while off: history off at the Mac, each device adds a message to one carried conversation; on, and both
