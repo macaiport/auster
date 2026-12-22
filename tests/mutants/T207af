@@ -1,0 +1,6 @@
+# file: door/history.js
+# no store on a household device: its notes deleted
+/^  function household(n, store, account, here) {$/{
+n
+s/^    if (!store) return null;$/    if (!store) return { drop: [], notes: null };/
+}

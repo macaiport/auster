@@ -262,8 +262,10 @@
   // as its own, kept, and is never sent to the new account: those with changes not yet sent, and those the notes do not
   // know (made in the moments before the pairing). Notes a household device wrote are the one exception: they hold
   // back only what they name, and the rest is the household's, which goes to the person (section 5b, HD18). Notes of
-  // another store take nothing off. Returns {drop, notes}, the notes then: ACCOUNT's, with nothing carried yet.
+  // another store take nothing off. Returns {drop, notes}, the notes then: ACCOUNT's, with nothing carried yet; or null
+  // when the state names no store, which is not another store: then nothing is decided, and the notes stay as they are.
   function another(notes, store, account, here) {
+    if (!store) return null;
     if (notes.store === store && notes.account === account) return { drop: [], notes: notes };
     var drop = [], kept = (notes.kept || []).slice();
     if (notes.store === store) {
@@ -280,8 +282,10 @@
   // household: the notes on a household device (section 5, "On a household device"), from its notes N, the Mac's store
   // STORE, the household's ACCOUNT and HERE, the device's `c/` and `g/` keys. What was carried is taken off (`drop`),
   // as another() has it; the notes then name only what stays, every other conversation of before, which is never sent,
-  // and are marked as a household device's; null when nothing stays, and the notes are deleted. Returns {drop, notes}.
+  // and are marked as a household device's; null when nothing stays, and the notes are deleted. Returns {drop, notes},
+  // or null when the state names no store: whose notes these are cannot be told, and they are kept as they are.
   function household(n, store, account, here) {
+    if (!store) return null;
     var a = another(n, store, account, here), on = set(here || []);
     var kept = a.notes.kept.filter(function (k) { return on[k] && a.drop.indexOf(k) < 0; });
     if (!kept.length) return { drop: a.drop, notes: null };
@@ -806,6 +810,7 @@
       notes = (await nget('notes', 'notes')) || null;
       held = await nheld();
       var a = another(notes || blank(), s.id || '', s.account, await local());
+      if (!a) return;   // no store named: nothing touched, and the next round asks again
       if (a.notes !== notes) {   // notes of another account or store, or none
         if (a.drop.length) { shown = true; await remove(a.drop); }
         notes = a.notes;
@@ -979,6 +984,7 @@
         if (!d) return;
         if (typeof d === 'string') { cleaned = true; return; }   // a store it cannot check: left as it is
         var h = household(n, s.id || '', me, await local());
+        if (!h) { cleaned = true; return; }   // no store named: the notes left as they are
         if (h.drop.length) { shown = true; await remove(h.drop); }
         if (h.notes) {
           await nkeep(h.notes);

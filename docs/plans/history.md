@@ -87,7 +87,8 @@
 > printed it (T0), and `common/frontdoor` is rebuilt with it. With this script, `phone/test` (387 ok, 0 failed, ending
 > with that line) and T0, T176, T199, T200, T203, T206 and T207 passed, and on `1d5c317` the whole suite (275 files, 0
 > failed).
-> **Step 6c** (the script whole, `phone/test`'s table and T205) is partial; its first group is in this commit. The
+> **Step 6c** (the script whole, `phone/test`'s table and T205) is partial: the first group in `9ca0846`, the security
+> review's fix and three more rows in `9f53297`. The
 > script is wired (`wire()` in `door/history.js`): the state asked first and nothing touched while `off`, the number's
 > line while `waiting`, the store check before any open, the watcher on IndexedDB's own calls, the notes database
 > `AusterHistory`, the start's compare, rounds of pulling and sending on the counter every 30 seconds, sending on
@@ -118,7 +119,11 @@
 > 2026-12-21): `another()` takes the device's `c/` and `g/` keys and holds back every one the notes do not drop,
 > unknown ones too, except under notes a household device wrote, which hold back only what they name; a new part,
 > `household()`, gives a household device's notes, marked so and naming what stays, or none when nothing does, and
-> `shared()` deletes the notes only then. T207's "Whose device" clauses, mutants T207ac and T207ad. The "Moving in" row's
+> `shared()` deletes the notes only then. **A state that names no store** (the door adds `id` only when `history/id` is
+> there) is not another store: `another()` and `household()` then decide nothing, so a device that is `on` touches
+> nothing that round and asks again at the next, and a household device keeps its notes as they are (found by the
+> review of `9f53297`, where a missing id read as another store would have reset an `on` device's notes and sent what
+> it held as new). T207's "Whose device" clauses, mutants T207ac to T207af. The "Moving in" row's
 > new case (a clearing stopped before the notes) waits with that row.
 > **Choices where the plan is silent, for the household's conversations:** with the test hook set, the file hands over
 > its parts and wires nothing; `used` is set again from typing when the page comes to the front, so a look at another

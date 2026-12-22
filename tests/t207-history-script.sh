@@ -27,7 +27,8 @@
 # - Whose device: notes of another account on this store take off what was carried and hold back the rest, unsent and
 #   unknown alike, which is then never sent; the household's the same; notes a household device wrote hold back only
 #   what they name; on a household device the notes name what stays, marked, and are deleted only when nothing does;
-#   notes of another store take nothing off. The household's account
+#   notes of another store take nothing off; a state that names no store decides nothing (the script then touches
+#   nothing, on and household alike). The household's account
 #   moved to a person's goes on, any other change stops; auster.account written when missing or another.
 # - Loading again: by itself only unused and with no answer being written, at the tap whatever was, and only once
 #   /health answered 200.
@@ -43,7 +44,8 @@
 # notes lack not marked at the start), T207y (a later lastModified not marked), T207z (auster.account kept when another),
 # T207aa (the script opens the page's store at load), T207ab (a row's text not compared at the start), T207ac (a
 # conversation the notes do not know sent to the new account), T207ad (a household device's notes deleted while they
-# name a conversation).
+# name a conversation), T207ae (no store taken for another store, on an `on` device), T207af (the same on a household
+# device).
 . "$TESTS/lib.sh"
 . "$TESTS/history-helpers.sh"
 H() { /usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history "$ROOT/door/history.js" "$HF" "$@" 2>&1; }
@@ -226,6 +228,9 @@ same "$(H 'JSON.stringify([H.household('"$NT"', "h1", "aH", ["c/c1", "g/g1"]), H
   '[{"drop":["c/c1","g/g1"],"notes":null},null]' "  ...and none, to be deleted, when nothing stays: the household's own rows are not named"
 same "$(H 'JSON.stringify(H.household('"$NH"', "h1", "aH", ["c/k0", "c/c4"]).notes.kept)')" '["c/k0"]' \
   "  ...and the household's notes, at a later load, kept as they are"
+same "$(H 'JSON.stringify([H.another('"$NT"', "", "aB", '"$HERE"'), H.another({ store: null, account: null, counter: 0, kept: [], docs: {} }, undefined, "aA", []),
+  H.household('"$NT"', "", "aH", '"$HERE"')])')" '[null,null,null]' \
+  "a state that names no store decides nothing: an on state's notes are not reset, nor a household device's dropped"
 same "$(H '(function () { var nt = '"$NT"', r = H.another(nt, "h1", "aA"); return r.notes === nt && r.drop.length === 0; })()')" \
   true "  ...notes of this account are left as they are"
 same "$(H '[H.stays({ account: "aA" }, { account: "aA" }), H.stays({ account: "aH", household: true }, { account: "aA" }),

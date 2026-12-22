@@ -1,0 +1,6 @@
+# file: door/history.js
+# no store taken for another store, on an on device: its notes reset to store ''
+/^  function another(notes, store, account, here) {$/{
+n
+s/^    if (!store) return null;$/    ;/
+}
