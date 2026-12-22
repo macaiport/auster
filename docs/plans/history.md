@@ -129,7 +129,10 @@
 > **Runs on `1e6629c`:** `phone/test` whole, 424 checks, 0 failed (exit 0), and `phone/test --ipad` whole, 424 and 0
 > (exit 0), each printing the line now in `door/history-pages` (`48ac08bf…  e78ca775…`); `tests/run.sh --mutants 207`
 > 32 red, 0 not; `phone/test --mutants hcarried hwhile hrest hrename hpage`, 13 mutants, 0 not red (exit 0); the other
-> tests' mutants were not run again, since 6c changed none of their tests or code. The iPad's run found a drive
+> tests' mutants were not run again, since 6c changed none of their tests or code. The whole `tests/run.sh` on
+> `af756a1`: 276 files, 1 failed, T283 (Control-C at the install's last wait did not end it within 10 seconds), twice;
+> T283 passes alone (three runs), after T28 and T282, after T205, and beside eighteen busy processes, and 6c touched
+> neither the installer nor that wait, so the cause is open. The iPad's run found a drive
 > fault, not a script one: a right click there opens the list's own menu too, whose one item is "New group", and
 > "Carried, whole" made a group and moved nothing (`memory/gotchas.md`).
 > **Choices where the plan is silent, for the household's conversations:** with the test hook set, the file hands over
