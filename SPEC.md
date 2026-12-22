@@ -380,8 +380,10 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    conversation too large holds up no other. The build found, and fixed, that a device whose store was emptied but whose
    notes were kept never got its conversations back, nor one whose refill was cut short (the Mac failing, or the network
    gone, before every conversation had come). It also found that in the simulator a page put down soon cannot
-   read its store, so what a real iPhone sends as it is put down is for the session with the devices to measure. Steps 7
-   to 9 are next.
+   read its store, so what a real iPhone sends as it is put down is for the session with the devices to measure. Step 7
+   followed the same day: the install and the update make the Mac's store of conversations; a Mac restored from a
+   backup sets each person's aside, whole, and making their account again by the same name offers them back; and
+   `auster status` says what is carried, what waits for a number, and what is set aside. Steps 8 and 9 are next.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

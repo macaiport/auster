@@ -18,7 +18,8 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-22): partial. Steps 3, 4, 5 and 6 of section 9 are built (6a, 6b and 6c).** Step 3 in three commits: 3a (the
+> **🔧 As-built (2026-12-22): partial. Steps 3 to 7 of section 9 are built (6a to 6c, 7a to 7d); steps 8 and 9 are not, nor
+> the registry's `page` kind, which waits for the first release that moves the engine (section 9, step 7).** Step 3 in three commits: 3a (the
 > store's documents, the paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind
 > `h`) in `cd80652`; 3b (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and
 > `name`, made by `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their
@@ -207,7 +208,7 @@
 > draft for the word pass (section 12). `phone/test` gained `AUSTER_SIM`, simulators of a run's own, since two sessions
 > on one simulator break each other. "While open"'s slow answer is about 67 seconds (2.5 s between the stub's chunks),
 > not 20, so that a round falls inside it.
-> Steps 7 to 9 are not built, nor the clauses section 9 joins later (T202's Time Machine, T195's offer).
+> Step 7 is built: its own paragraph, below.
 > **Deviations:** a DELETE (the rename into `k/` and the mark) is built with 3a, since T192 and the rebuild need it, and
 > T197 holds it at 3b; the write's second look for its device is held now, in Go (T206, mutant T206c), ahead of T194's
 > clause at step 4; the state reads `history/off` from 3a; there is no `pin` before step 4 and no `page` before step
@@ -269,7 +270,7 @@
 > deletion's own is written; an `unfit` needs no `Content-Type`, and its file is written over whatever its format.
 > **Measured cost to weigh at step 7:** `au_newer_records` now opens each mark in `x/` and each file in `seen/` on
 > every command that writes, as section 7, item 6 asks; at about two processes a file, an account with thousands of
-> deletions adds seconds to each such command.
+> deletions adds seconds to each such command. **Weighed at step 7 and left as it is** (2026-12-22): nothing was changed.
 > **Step 5's deviations, and where the plan says nothing:** the `js` way runs with `callAsyncJavaScript`, in the page's
 > own world, not `evaluateJavaScript`, so that what it runs can wait on the page's database; it adds `ok` and the
 > result as JSON.stringify gives it, or `error` and the words. Typing is the `ask` way as it was: nothing a row of step 5
@@ -351,6 +352,55 @@
 > sent, the whole document carries it, but if that send is refused as stale and joined, the Mac's copy of that message
 > wins. The idle script is a constant in `door/chatpage.go`, not a file, so that it needs no line.
 > `docs/api.md`'s section and `site/pages/remove.html` wait for step 9.
+> **Step 7** in four parts, each green with its mutants seen red before the next. **7a** (the install's and the update's
+> part) in `d33d7f4`: `au_history_prepare DOOR ANEW` (`common/auster`), run by `au_door_prepare` last, after `au_door_more`
+> for a `door/` reused and before the rename for one made anew, so that a run stopped there makes `door/` anew again. It
+> makes `history/` when it is missing; moves into `history/restored/`, by one `mv` each, every account folder whose
+> account has no record in `door/accounts/` (every one when `door/` is made anew); writes a new `history/id` when `door/`
+> is made anew or there is none, after every move; and makes each person's account folders with their `name`. Section 5a's
+> words are said by `au_update_programs` when that run made `history/` (`AU_HISTORY_MADE`). T204 rewritten
+> (`t204-history-update.sh`: a first install, the v0.2.0 `door/`, a folder set aside at an update, a restored Mac, a stop
+> part way), T202's Time Machine clause; mutants T202j and T204d to T204i (T204b's pattern follows the new line). **7b**
+> (HD19's offer) in `c81d5d4`: `auster account add` asks it after everything that can refuse and before the id is minted,
+> so after HD17's yes for `auster pair NAME` and the new name at whose device, which both make the account with it;
+> `au_restored_find` (the newest folder of that name, by the newest file in its `c/`, and that file's day) and
+> `au_history_take` (one rename, `seen/` emptied, `name` written again, missing folders made). T195's clause
+> (`t195-history-offer.sh`) and T204's (`t204-history-offer.sh`); mutants T195q to T195s and T204j to T204m. **7c**
+> (`auster status`) in `112659d`: `au_status_devices` says, once `history/` is there, for each person's account whether
+> its conversations are carried, and after each device's line its part (`au_device_history`): declined, confirmed with the
+> day it last carried any (`history/<account>/seen/`), waiting for its number, or for a household device waiting to be
+> moved, and to whom; under a device, the sentence for its `unfit` code with the line's day (`au_unfit_read`,
+> `au_device_unfit`); then `au_status_history`: switched off, or the page's sentence, and what `history/restored/` holds.
+> T196, new (`t196-history-status.sh`, mutants T196a to T196d); T200's clause (T200j); T204's on the restored sentence.
+> T142's list of accounts gains the two new lines, since an installed Mac now has `history/`. **7d** in `c45d10b`:
+> `phone/test`'s `hrestored`, "The Mac went back"'s restored half (`mac_step`, `mac_restored`, `mac_offered`), with
+> mutants `hrestored-a` (the folder given empty on a yes), `-b` (a no that still gives it) and `-c` (the restored
+> folder's marks dropped), each seen red on an iPhone.
+> **Where the plan says nothing, at step 7, read so that no conversation is lost:** each set-aside is one rename, after a
+> check that `history/` and the folder are on one disk, so never a copy and a delete; the set-aside stops at the first
+> folder that cannot be moved, the update then stopping with exit 3 and its words, each folder whole in one place and
+> `history/id` as it was, and the next run moves the rest and writes the new id (shown in T204, a folder made 0500). A
+> folder whose id is already in `history/restored/` is left where it is, never written into or over. On the offer's yes
+> the folder is renamed, its `seen/` emptied and its `name` written before the account's record; an account that then
+> cannot be made renames it back to `history/restored/<old id>/` (its `seen/` stays empty and its `name` has the label
+> as typed), and is never deleted; when that rename cannot be made it stays in `history/` under an id no account has,
+> and the next update sets it aside. The name is matched as `au_account_find` matches a label, and a `name` that is no
+> label is never offered; a folder with no file in `c/` ranks oldest, and two alike go by their ids' order. In `auster
+> status`: a person's account whose folder is missing says so; a household device's line says nothing of history unless
+> it waits to be moved; one folder set aside is "1 earlier account"; with no name to print, the sentence ends at
+> `history/restored` and leaves out the offer's sentence, since nothing would be offered; a name is printed once,
+> whatever its case; `history/off` comes before the page's sentence, as in the front door's order. T200's clause sources
+> `au_status_history`, since T200's fixture has no installed Auster; the whole command's words are T196's. T195's and
+> T204's new clauses are files of their own beside step 4's. **The row's mutant "the restored folder's marks dropped, so
+> that a deleted conversation shows again"** cannot show on the device, which arrives empty and holds nothing to show
+> again: it is red in `hrestored` by the mark looked for in the new account's `x/`, and in T204 by the changes list.
+> **Runs, step 7:** each part's tests and mutants as it was built (7a: `tests/run.sh --mutants 202 204`, 19 red, 0 not;
+> 7b: `--mutants 195 204`, 31 red, 0 not, and T204m, red; 7c: `--mutants 196 200`, 14 red, 0 not, and `--mutants 142`,
+> 7 red, 0 not; 7d: `phone/test --mutants hrestored`, 3 red, 0 not). On `c45d10b`: `tests/run.sh 142 195 196 200 202
+> 204`, 9 files, 0 failed (exit 0); `tests/run.sh --mutants 142 195 196 200 202 204`, 63 red, 0 not (exit 0);
+> `phone/test` whole, 530 checks, 0 failed (exit 0), beside that mutant run, then, alone, `phone/test --ipad` whole,
+> 530 and 0 (exit 0), each printing the line already in `door/history-pages` (`48ac08bf…  f121c87d…`), since
+> `door/history.js` did not change; and, last and alone, the whole `tests/run.sh`: 279 files, 0 failed (exit 0), T283 among them.
 > **Verify against:** `common/driver.sh` (`AU_DOOR_MORE`, `au_door_more`, `au_door_prepare`), `door/history.go`,
 > `door/history_test.go`, `door/records.go` (`lookup`, `accountOf`, `kindWord`, `forget`), `door/routes.go` (the history
 > case, whoami's move, `other-account`'s `from` and `to`, the pairing's `pin`), `door/pair.js`, `door/main.go`
@@ -372,7 +422,13 @@
 > `door/chatpage_test.go`, `door/sw.js`, `door/history.js`, `door/history-pages`, `door/routes.go` (`/sw.js`,
 > `history.js`, `/`), `door/history.go` (`stateOf`, `put`, `histWords`), `tests/t200-history-page.sh`,
 > `tests/t252-door-props.sh`, `tests/fixtures/pages/`, `tests/t00-fixtures.sh`; for 6b, `door/history.js`,
-> `tests/door-js.js` (`history`, `history-bare`), `tests/t207-history-script.sh`, `tests/mutants/T207a` to `T207aa`.
+> `tests/door-js.js` (`history`, `history-bare`), `tests/t207-history-script.sh`, `tests/mutants/T207a` to `T207aa`;
+> for 7, `common/auster` (`au_history_prepare`, `au_cmd_account_add`, `au_restored_find`, `au_history_take`,
+> `au_status_devices`, `au_device_history`, `au_unfit_read`, `au_device_unfit`, `au_status_history`),
+> `common/driver.sh` (`au_door_prepare`, `au_update_programs`), `tests/t204-history-update.sh`,
+> `tests/t204-history-offer.sh`, `tests/t195-history-offer.sh`, `tests/t196-history-status.sh`,
+> `tests/t200-history-page.sh`, `tests/t202-history-root.sh`, `tests/t142-status-words.sh`, `phone/test`
+> (`t_hrestored`, `mac_step`, `mac_restored`, `mac_offered`), `phone/mutants/hrestored-a` to `-c`.
 
 ## 1. Why, and what decides
 
@@ -1838,7 +1894,7 @@ One piece of work after v0.2.0: after the App Store's app and the ease check wit
    back". T205's clause on the registry's `page` lines waits with the kind (step 7).
 7. The update's and the install's part, what is set aside and offered back (HD19), and `auster status`: T196, T204,
    T195's clause on the offer, T202's on Time Machine, T200's on `auster status`, and the restored half of "The Mac
-   went back". **The registry's `page` kind waits for the first release that moves the engine** (decided at the start of
+   went back" (done, 2026-12-22, in parts 7a to 7d: the as-built header). **The registry's `page` kind waits for the first release that moves the engine** (decided at the start of
    step 7, 2026-12-22, by `CLAUDE.md`'s "Does it ship?"): section 7, item 7, both its checks, T201, T205's clause on the
    registry and criterion 4's second half. They guard an engine whose page differs from the one listed, and the release
    that carries history keeps `b12359`, whose page T205 already holds to the script's line in every run of the suite.
