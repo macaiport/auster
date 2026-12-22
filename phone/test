@@ -1780,7 +1780,7 @@ t_hstore() {
 # Both write: the network gone, each device writes a message in one conversation; the network back, both messages are
 # in both, as two branches, and on the Mac
 t_hboth() {
-  local id q both
+  local id q both n
   two_sams
   answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer"; return; }
   id=$(conv_id) q="'$(conv_id)'"
@@ -1801,6 +1801,23 @@ return [!!a, !!b, !!a && !!b && a.parent === b.parent];"
   else bad "the first holds [$(pj "$both")], the second [$(on2 pj "$both")]"; fi
   if mac_has "$id" 'what does it eat' && mac_has "$id" 'where does it sleep'; then ok "  ...and on the Mac"
   else bad "the Mac's: $(head -c 800 "$(mac_doc "$id")")"; fi
+  # at the same moment: the Mac's copy changes between the first's last look and its send. A send on leaving pulls
+  # nothing first, so a question a test client of Sam's put on the Mac meets it as stale (409), and the two are joined
+  sleep 35   # in step, nothing left to send
+  pair_to "$SAM" "$DW/js" && confirm "$DEV" "$SAM" || { bad "no test client of Sam's"; return; }
+  walk "$id"
+  pj 'return await send("And what does it sing? One short sentence.");' > /dev/null; pj 'return await idle();' > /dev/null
+  n=$(mac_add "$id" "And what does it swim in? One short sentence.") && [ "$(hput "$CRED" c "$id" "$n" "$DW/edoc")" = 200 ] ||
+    { bad "the test client's question was not put: [$n] $(cat "$DW/hb")"; return; }
+  xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1   # put down: its round is 3 s after its last write
+  if mac_has "$id" 'what does it sing' && mac_has "$id" 'what does it swim in'; then
+    ok "the Mac's copy changed under a send on leaving: both questions kept, joined"
+  else bad "the Mac's: $(head -c 800 "$(mac_doc "$id")")"; fi
+  xcrun simctl launch "$UDID" $ID > /dev/null; sleep 3; walk
+  q="const s = await snap(); const ms = s.messages.filter((m) => m.convId === $q);
+return ['what does it sing', 'what does it swim in'].map((w) => ms.some((m) => m.content.includes(w)));"
+  if until_js "$q" '[true,true]' 45 && on2 until_js "$q" '[true,true]' 45; then ok "  ...and on both devices"
+  else bad "the first holds [$(pj "$q")], the second [$(on2 pj "$q")]"; fi
 }
 
 # Not confirmed: the number on the pairing page and over the chat page, with the line's words; a conversation made while
@@ -1975,8 +1992,8 @@ $$("button", d).filter((b) => /^Delete/.test(txt(b))).pop().click(); await S(100
   if mac_has "$id" 'what does it eat' && mac_has "$id" word24 && [ "$(pj "$theirs" | cut -d, -f1-2)" = '[true,true' ]; then
     ok "  ...a round after, nothing the first wrote is deleted, on the device or on the Mac"
   else bad "the Mac's: $(head -c 600 "$(mac_doc "$id")"); the first's [$(pj "$theirs")]"; fi
-  on2 walk
-  if on2 until_js "$theirs" '[true,true,5]' 20; then ok "  ...leaving the conversation: the first's message is in the second's store, whole"
+  on2 walk   # the page moves by pushState, with no hashchange: what is held is written at the next round, within 30 s
+  if on2 until_js "$theirs" '[true,true,5]' 45; then ok "  ...leaving the conversation: the first's message is in the second's store, whole"
   else bad "the second's store: [$GOT]"; fi
   # both write in it, the second with it open: the join's result waits
   on2 walk "$id"
@@ -1990,7 +2007,7 @@ return [ms.some((m) => /how far does it fly/.test(m.content)), ms.some((m) => /w
   else bad "the Mac's: $(head -c 600 "$(mac_doc "$id")")"; fi
   same "$(on2 pj "$mine")" '[true,false]' "  ...the second, with it open, has its own and not the first's: the join's result waits"
   on2 walk
-  if on2 until_js "$mine" '[true,true]' 20; then ok "  ...leaving the conversation: both are in its store"
+  if on2 until_js "$mine" '[true,true]' 45; then ok "  ...leaving the conversation: both are in its store"
   else bad "the second's store: [$GOT]"; fi
 }
 
@@ -1999,6 +2016,21 @@ broken_page() { # the page served with its code missing and index.html as it is:
     printf '%s\n' "$DW/page-broken" > "$ER/pagedir"
 }
 whole_page() { printf '%s\n' "$PAGE" > "$ER/pagedir"; }
+mac_add() { # ID WORDS: in $DW/edoc, the Mac's document of conversation ID with a question WORDS after its current message,
+  # as another device of Sam's sends it (a copy of its first question, under a new id) -> its number on the Mac
+  local f; f=$(mac_doc "$1") && [ -n "$f" ] || return 1
+  /usr/bin/perl -MJSON::PP -e 'my ($file, $words, $id, $out) = @ARGV;
+    open my $f, "<:raw", $file or die; my $l1 = <$f>; my $l2 = <$f>; local $/; my $j = decode_json(<$f>); close $f;
+    my ($n) = $l2 =~ /(?:^|\t)number\t(\d+)(?:\t|$)/ or die "no number\n";
+    my %by = map { $_->{id} => $_ } @{$j->{messages}};
+    my $cur = $by{$j->{conv}{currNode}} or die "no current message\n";
+    my ($q) = grep { $_->{role} eq "user" } @{$j->{messages}} or die "no question\n";
+    my %m = %$q; @m{qw(id content parent children timestamp)} = ($id, $words, $cur->{id}, [], $j->{conv}{lastModified} + 1);
+    push @{$cur->{children}}, $id; push @{$j->{messages}}, \%m;
+    @{$j->{conv}}{qw(currNode lastModified)} = ($id, $j->{conv}{lastModified} + 1);
+    open my $o, ">:raw", $out or die; print $o JSON::PP->new->canonical->encode($j); close $o; print "$n\n"' \
+    "$f" "$2" "$(uuidgen | tr 'A-Z' 'a-z')" "$DW/edoc"
+}
 sam_on_mac() { # a conversation of Sam's on the Mac, HF_CONV, put there by a test client of Sam's
   pair_to "$SAM" "$DW/js" && confirm "$DEV" "$SAM" && hdoc "$HF_CONV" > "$DW/sdoc" &&
     [ "$(hput "$CRED" c "$HF_CONV" 0 "$DW/sdoc")" = 200 ]
