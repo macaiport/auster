@@ -367,7 +367,10 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    group, a pin and an edited question, shows whole on the other at its next opening; an open page loads again by
    itself only when unused, never mid-answer and never while the engine is away, and otherwise shows its line. The
    build found that a move into a group could be lost when the page was loaded again at once; the script now notices it
-   at its start. The rest of 6c's table of rows, and steps 7 to 9, are next.
+   at its start. Then: two devices left at rest write nothing; a rename and a delete reach the other device; a page the
+   front door does not know is reported and touched nothing; and, from the security review, a conversation left on a
+   device that changes hands, known to the notes or not, is never sent to the new account, nor is one left on a shared
+   device that is later made a person's own. Fourteen of the table's nineteen rows, and steps 7 to 9, are next.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable

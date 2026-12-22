@@ -87,8 +87,9 @@
 > printed it (T0), and `common/frontdoor` is rebuilt with it. With this script, `phone/test` (387 ok, 0 failed, ending
 > with that line) and T0, T176, T199, T200, T203, T206 and T207 passed, and on `1d5c317` the whole suite (275 files, 0
 > failed).
-> **Step 6c** (the script whole, `phone/test`'s table and T205) is partial: the first group in `9ca0846`, the security
-> review's fix and three more rows in `9f53297`. The
+> **Step 6c** (the script whole, `phone/test`'s table and T205) is partial, five of section 8's nineteen rows: the first
+> group in `9ca0846`; the security review's fix and three more rows in `9f53297`; a state with no store in `534ede1`;
+> two fixes to `phone/test` found by its whole run, in `1ea6b1f` and `1e6629c`. The
 > script is wired (`wire()` in `door/history.js`): the state asked first and nothing touched while `off`, the number's
 > line while `waiting`, the store check before any open, the watcher on IndexedDB's own calls, the notes database
 > `AusterHistory`, the start's compare, rounds of pulling and sending on the counter every 30 seconds, sending on
@@ -125,6 +126,12 @@
 > review of `9f53297`, where a missing id read as another store would have reset an `on` device's notes and sent what
 > it held as new). T207's "Whose device" clauses, mutants T207ac to T207af. The "Moving in" row's
 > new case (a clearing stopped before the notes) waits with that row.
+> **Runs on `1e6629c`:** `phone/test` whole, 424 checks, 0 failed (exit 0), and `phone/test --ipad` whole, 424 and 0
+> (exit 0), each printing the line now in `door/history-pages` (`48ac08bf…  e78ca775…`); `tests/run.sh --mutants 207`
+> 32 red, 0 not; `phone/test --mutants hcarried hwhile hrest hrename hpage`, 13 mutants, 0 not red (exit 0); the other
+> tests' mutants were not run again, since 6c changed none of their tests or code. The iPad's run found a drive
+> fault, not a script one: a right click there opens the list's own menu too, whose one item is "New group", and
+> "Carried, whole" made a group and moved nothing (`memory/gotchas.md`).
 > **Choices where the plan is silent, for the household's conversations:** with the test hook set, the file hands over
 > its parts and wires nothing; `used` is set again from typing when the page comes to the front, so a look at another
 > app is not use; a pull held for the open conversation counts as use, so the page is never loaded under it by

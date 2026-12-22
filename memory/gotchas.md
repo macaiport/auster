@@ -338,6 +338,12 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   group on the second device empty. Prevention: the notes keep each row's text as sent, and the start's compare marks a
   row whose text differs (T207ab); what was seen is written to the notes in the round, and before the script's own load.
   A watcher that keeps what it saw in memory is only as good as the time to its next write.
+- **On an iPad the page's right click opens two menus.** `menu()` opens a row's menu on a wide screen with a right click,
+  which also opens the list's own menu, whose one item is "New group"; "Move to group" there is a submenu, not the
+  narrow screen's dialog, and its own "New group" is a button beside a search box. A drive that took the first menu
+  with "New group" for the submenu made a group and moved nothing ("Carried, whole" red on the iPad only). Find a
+  submenu by what only it holds (its search box), take a menu's item from the menu opened last, and run a row's test
+  on the iPad too before calling it done (`phone/test --ipad NAME`).
 - **A helper defined twice in `phone/test` is the later one for every test.** 6c's `holds ID` (a conversation's
   state) replaced the pairing tests' `holds` (what the page found kept), and `another` and `newcode` went red with "$1:
   unbound variable"; the history rows alone were green. Prevention: before a run, `grep -oE '^[a-z_0-9]+\(\)' phone/test
