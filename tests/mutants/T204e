@@ -1,0 +1,3 @@
+# file: common/auster
+# a folder moved whose account has its record
+/^    if \[ "\$anew" != 1 \] && { \[ -e "\$door\/accounts\/\$id" \]/d

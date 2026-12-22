@@ -2342,6 +2342,49 @@ au_history_folders() { # ID LABEL -> history/<id>/ with its five folders, and it
   au_rec_write "$h/name" label "$2"
 }
 
+AU_HISTORY_MADE=0   # 1 once au_history_prepare made history/ in this run (the update then says so)
+
+au_history_prepare() { # DOOR ANEW -> docs/plans/history.md, section 7, item 9: in the step that prepares door/ (DOOR, made
+  # anew when ANEW is 1, before its rename into place), history/ made when missing; every account folder in it whose
+  # account has no record in DOOR, so every one when DOOR is new, moved whole into history/restored/, one rename each
+  # on the same disk and never a copy, so that a stop part way leaves each folder whole in one place or the other and
+  # the next run moves the rest; a folder of that name already in restored/ is never written into, and its own stays
+  # where it is; then history/id when missing, and a new one when ANEW is 1, after the moves; then for each person's
+  # account in DOOR its folders and its name (HD19), those missing made. The household's account has none. 1 with
+  # AU_DOOR_WHY when any of it cannot be done
+  local door=$1 anew=$2 h="$AU_DATA/history" f id s
+  if [ ! -e "$h" ] && [ ! -L "$h" ]; then
+    au_mkdir "$h" || { AU_DOOR_WHY="the folder for conversations kept on this Mac could not be made"; return 1; }
+    AU_HISTORY_MADE=1
+  fi
+  for f in "$h"/a*; do
+    id=${f##*/}
+    [[ $id =~ $AU_RE_ACCOUNT ]] && [ -d "$f" ] && [ ! -L "$f" ] || continue
+    if [ "$anew" != 1 ] && { [ -e "$door/accounts/$id" ] || [ -L "$door/accounts/$id" ]; }; then continue; fi
+    [ ! -e "$h/restored/$id" ] && [ ! -L "$h/restored/$id" ] || continue
+    if ! au_mkdir "$h/restored" || [ "$(stat -f %d "$h" 2>/dev/null)" != "$(stat -f %d "$h/restored" 2>/dev/null)" ] ||
+       ! mv "$f" "$h/restored/$id" 2>/dev/null; then
+      AU_DOOR_WHY="the conversations of an account that is gone could not be set aside in history/restored"
+      return 1
+    fi
+  done
+  if [ "$anew" = 1 ] || { [ ! -e "$h/id" ] && [ ! -L "$h/id" ]; }; then
+    id=$(/bin/bash "${AU_MINT:-$AU_DATA/jobs/mint-id}" h 2>/dev/null)
+    [[ $id =~ $AU_RE_HISTID ]] && au_rec_write "$h/id" id "$id" ||
+      { AU_DOOR_WHY="the id of the conversations kept on this Mac could not be written"; return 1; }
+  fi
+  for f in "$door"/accounts/a*; do
+    id=${f##*/}
+    [[ $id =~ $AU_RE_ACCOUNT ]] && au_rec_read "$f" kind && [ "$AU_RV_kind" = person ] || continue
+    for s in "" /c /g /x /k /seen; do
+      au_mkdir "$h/$id$s" || { AU_DOOR_WHY="the folders for a person's conversations could not be made"; return 1; }
+    done
+    [ ! -e "$h/$id/name" ] && [ ! -L "$h/$id/name" ] || continue
+    au_rec_read "$door/names/$id" label && [[ $AU_RV_label =~ $AU_RE_LABEL ]] || continue
+    au_rec_write "$h/$id/name" label "$AU_RV_label" || { AU_DOOR_WHY="the name beside a person's conversations could not be written"; return 1; }
+  done
+}
+
 au_cmd_account_remove() { # [NAME] -> a person's account removed on a yes: its record unlinked first, which refuses every
   # one of its devices from their next request (section 9a), then each device's records, then its history on this Mac,
   # whole and set aside nowhere (docs/plans/history.md, section 6), then its label. The household account is never

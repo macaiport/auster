@@ -1192,11 +1192,13 @@ au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). 
   # door/ports: the old port (OLD-PORT, serving's), the front door's HTTPS port the next free one above it, and the
   # engine's the first free one above that on 127.0.0.1; and renamed into place. The certificate is for door/name, Auster's
   # own address, made here once and never again (docs/plans/own-address.md, section 2), so step 3 refuses
-  # a door/ that is whole but for it (au_step3_root). 0 when door/ is whole; 1 with
-  # AU_DOOR_WHY, the reason in words, and nothing of this step's left
+  # a door/ that is whole but for it (au_step3_root). Either way history/ is prepared last (au_history_prepare,
+  # docs/plans/history.md, section 7, item 9), for a door/ made anew before its rename, so that a run stopped there makes
+  # door/ anew again and sets aside what is left. 0 when door/ is whole; 1 with AU_DOOR_WHY, the reason in words, and
+  # nothing of this step's left but the account folders already set aside, which stay so
   local d="$AU_DATA/door" n="$AU_DATA/.door.new.$$" name sub k1 k2 c h ha pd hp ep day
   AU_DOOR_WHY=
-  if au_door_whole "$d"; then au_door_more "$d"; return; fi
+  if au_door_whole "$d"; then au_door_more "$d" && au_history_prepare "$d" 0; return; fi
   name=$(/bin/bash "$AU_MINT" d 2>/dev/null)
   [[ $name =~ $AU_RE_DEVID ]] || { AU_DOOR_WHY="its address could not be made"; return 1; }
   name=auster-${name:1:6}   # a kind's letter, then base32: six of its characters, 30 random bits
@@ -1240,6 +1242,7 @@ au_door_prepare() { # OLD-PORT -> door/ whole (section 13, step 1; section 9a). 
     fi
   fi
   if [ -z "$AU_DOOR_WHY" ] && ! au_door_whole "$n"; then AU_DOOR_WHY="what was made is not as written"; fi
+  [ -n "$AU_DOOR_WHY" ] || au_history_prepare "$n" 1   # before the rename: a stop here leaves door/ to be made anew again
   if [ -z "$AU_DOOR_WHY" ] && ! mv "$n" "$d" 2>/dev/null; then AU_DOOR_WHY="its folder could not be put in place"; fi
   if [ -n "$AU_DOOR_WHY" ]; then rm -rf "$n"; AU_DOOR_NEW=; return 1; fi
   AU_DOOR_NEW=
@@ -2299,6 +2302,7 @@ au_update_programs() { # -> B3 step 6 after the yes (BD18, T94), once a run, bef
       au_say "Auster's front door could not be prepared: $AU_DOOR_WHY. Nothing in use was changed, so devices reach the server as before."
       exit 3
     fi
+    [ "$AU_HISTORY_MADE" != 1 ] || au_say "Conversations now carry between a person's devices. Devices paired for the household stay as they are: each keeps its own. To give someone their own, type \`auster pair\` and their name here, once for each of their devices. Each shared device now says so in a line at its top."   # docs/plans/history.md, section 5a
   fi
   if [ "$AU_PROGRAMS_CHANGE" = 1 ]; then
     au_say "Putting Auster's own programs of $AU_VERSION in place, on the build this Mac serves..."

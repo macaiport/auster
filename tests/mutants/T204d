@@ -1,0 +1,3 @@
+# file: common/auster
+# `history/id` kept when `door/` is new
+s/^  if \[ "\$anew" = 1 \] || { \[ ! -e "\$h\/id" \]/  if { [ ! -e "$h\/id" ]/

@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# section 5a's words at every update that prepares door/
+s/^    \[ "\$AU_HISTORY_MADE" != 1 \] || au_say "Conversations now carry/    false || au_say "Conversations now carry/

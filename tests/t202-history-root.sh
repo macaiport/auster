@@ -1,5 +1,7 @@
 # T202: the data root (docs/plans/history.md, sections 6, 7 item 6, and 8), the store's clauses that bash holds, after
-# an install, with a history/ planted as the program and `auster account add` leave it (the update makes it at step 7):
+# an install, with what the program and `auster account add` leave in history/ planted in the one the install made:
+# - Time Machine (HD5): the install makes history/, and no tmutil call names it, or the data root that holds it, so it
+#   is in the backup (each update's calls are T204's).
 # - `au_root_check` refuses a `history` that is not a folder of this account's, and an account's folder in it that
 #   another may write: `auster account add` and `auster status` refuse, naming the path, with nothing changed.
 # - history/id, history/off, an account's name and back, a seen file, a mark, and a name under history/restored/, each
@@ -8,9 +10,10 @@
 # - `auster remove` lists history and its question tells of everyone's conversations; answered no, all is kept.
 # - From step 4, `au_root_check` refuses a door/moves and a door/pins that is not a folder (a file in its place), and a
 #   door/pins file and a door/confirmed file of record format 2 stop `auster account add` with the same words.
-# (Time Machine joins at step 7; the log's clauses are t202-history-log.sh.)
+# (The log's clauses are t202-history-log.sh.)
 # Mutants: T202a (`history` left out of the list's message), T202f (history's records left off au_newer_records' list),
-# T202h (door/'s five left out of the list's message), T202i (door/'s records left off au_newer_records' list).
+# T202h (door/'s five left out of the list's message), T202i (door/'s records left off au_newer_records' list), T202j
+# (history/ left out of Time Machine when it is made).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -22,10 +25,14 @@ cmd_hook
 run_install $'no\nyes\nipad\n' "$IR"
 same "$RC" 0 "the install ends with exit 0"
 HI=$DATA/history A1=asentinelzqzq DV=dsentinelzqzq
+[ -d "$HI" ] && ok "the install makes history/" || bad "the install made no history/"
+tm_named() { grep '^tmutil' "$STUB_LOG" | while IFS= read -r l; do case "$l" in *"$HI"*|*" $DATA "*|*" $DATA") echo "$l" ;; esac; done; }
+[ -n "$(grep '^tmutil' "$STUB_LOG")" ] && same "$(tm_named)" "" \
+  "  ...and no tmutil call names it, or the data root that holds it: history/ is in Time Machine's backup (HD5)" || bad "  ...no tmutil call logged"
 CID=7a7a7a7a-1111-4111-8111-sentinelzqzq WORDS="ZQ soup sentinel words" LABEL="ZQ History Sentinel"
 rec() { local f=$1; shift; printf '%s\n' "$@" > "$f" && chmod 600 "$f"; }   # FILE LINE... -> a record planted
 NAME=$(printf '%s' "$CID" | shasum -a 256 | cut -c1-64)
-mkdir -m 700 "$HI" "$HI/$A1" "$HI/$A1/c" "$HI/$A1/g" "$HI/$A1/x" "$HI/$A1/k" "$HI/$A1/seen" "$HI/restored" "$HI/restored/$A1"
+mkdir -m 700 "$HI/$A1" "$HI/$A1/c" "$HI/$A1/g" "$HI/$A1/x" "$HI/$A1/k" "$HI/$A1/seen" "$HI/restored" "$HI/restored/$A1"
 rec "$HI/id" 'auster-record 1' 'id	hsentinelzqzq'
 rec "$HI/$A1/name" 'auster-record 1' "label	$LABEL"
 rec "$HI/restored/$A1/name" 'auster-record 1' "label	$LABEL"

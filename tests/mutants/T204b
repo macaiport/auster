@@ -1,3 +1,3 @@
 # file: common/driver.sh
 # no folder made
-s/^  if au_door_whole "\$d"; then au_door_more "\$d"; return; fi$/  au_door_whole "$d" \&\& return 0/
+s/^  if au_door_whole "\$d"; then au_door_more "\$d" \&\& au_history_prepare "\$d" 0; return; fi$/  au_door_whole "$d" \&\& return 0/
