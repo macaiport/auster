@@ -357,6 +357,7 @@
     P = P[1];
     var F = W.fetch, loadedAt = Date.now();
     var st = null, first = null, stopped = false, busy = false, rerun = 0, tapNext = false, timer = null, quick = false;
+    var owed = false;   // the start's compare, until a round that pulls reaches it (not one that stopped before the store)
     var used = false, typed = false, writing = 0, shown = false, cleaned = false, unfitCode = '', auto = false;
     var pend = [], ours = new WeakSet(), txs = new WeakMap(), reported = map(), large = map(), hashes = map();
     var pdb = null, ndb = null, notes = null, held = map(), owned = null, box = null, lines = map(), why = null;
@@ -780,7 +781,8 @@
       panel(false);
       line('number', s.state === 'waiting' && /^[0-9]{4}$/.test(s.pin || '') ? waiting(name, s.pin) : null);
       if (s.state !== 'on') { line('told', null); line('unfit', null); return; }
-      await work(s, !was || was.state !== 'on', leaving, name);
+      if (!was || was.state !== 'on') owed = true;
+      await work(s, leaving, name);
     }
     function stop() {   // another account in this tab: it sends and writes nothing more, and the page is loaded again
       stopped = true;
@@ -789,7 +791,8 @@
       shown = true;
       return show(false);
     }
-    async function work(s, fresh, leaving, name) {
+    async function work(s, leaving, name) {
+      var fresh = owed;
       if (unfitCode) return line('unfit', WORDS.unfit);
       var t = await nget('notes', 'told');
       line('told', t === s.account ? null : told(name), function () {
@@ -831,7 +834,7 @@
       seen.forEach(mark);
       if (seen.length) await nput('notes', 'notes', notes);   // kept, whatever happens to this round
       var refetch = [];
-      if (fresh) { var c = compare(notes, await shape()); notes = c.notes; refetch = c.again; }
+      if (fresh && !leaving) { var c = compare(notes, await shape()); notes = c.notes; refetch = c.again; owed = false; }
       if (!leaving) await pull(refetch);
       await flush(false);
       await nput('notes', 'notes', notes);

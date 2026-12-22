@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the start's compare used up by a round that stopped before the store
+s/^      var fresh = owed;$/      var fresh = owed; owed = false;/
