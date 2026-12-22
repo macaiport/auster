@@ -1208,7 +1208,7 @@ sent() { # TEXT [BOX]: typed and sent on the page, in a call of its own -> 0 onc
 listed() { # ID: -> 0 once the page lists the conversation ID, within 45 s: so after its own load, when it loads again
   until_js "await navOpen(); return !!row('$1');" true 45
 }
-holds() { # ID: what the store holds of conversation ID: its pin, its place, its group, the groups, its photo's kind, size
+conv_holds() { # ID: what the store holds of conversation ID: its pin, its place, its group, the groups, its photo's kind, size
   # and end, and the words along its thread
   pj "const s = await snap(); const c = s && s.conversations.find((c) => c.id === '$1'); if (!c) return null;
 const m = s.messages.find((m) => m.convId === '$1' && m.extra && m.extra.length);
@@ -1216,9 +1216,9 @@ return { pinned: !!c.pinned, curr: c.currNode, group: c.groupId || null, groups:
   photo: m ? m.extra.map((e) => e.type + ':' + (e.base64Url || '').length + ':' + (e.base64Url || '').slice(-40)) : null,
   thread: thread(s, '$1').map((x) => x.content) };"
 }
-until_holds() { # ID EXPECTED: -> 0 once holds ID gives EXPECTED, within 45 s; the last in GOT
+until_holds() { # ID EXPECTED: -> 0 once conv_holds ID gives EXPECTED, within 45 s; the last in GOT
   local n=0
-  until GOT=$(holds "$1" 2>&1) && [ "$GOT" = "$2" ]; do n=$((n + 1)); [ $n -le 22 ] || return 1; sleep 2; done
+  until GOT=$(conv_holds "$1" 2>&1) && [ "$GOT" = "$2" ]; do n=$((n + 1)); [ $n -le 22 ] || return 1; sleep 2; done
 }
 
 # Carried, whole: made on the first, it shows on the second at its next opening, in order, opens there and takes a
@@ -1270,7 +1270,7 @@ const s = await snap(); return (s.groups[0] || {}).id;" | tr -d '"')
   sent "Which made-up bird sings to a plimble? Answer in five words." '$$(".cm-content")[0]' &&
     ok "  ...and its question edited, and answered" || { bad "the edit was not answered"; return; }
   go /
-  b=$(holds "$id") c=$(holds "$id2")
+  b=$(conv_holds "$id") c=$(conv_holds "$id2")
   case "$b" in '{"pinned":true,'*'"group":null,'*'Answer in five words'*) ok "  ...as the first's store holds them" ;;
   *) bad "the first's store: $b" ;; esac
   case "$c" in *'"group":"'"$gid"'","groups":["Cooking"],"photo":["'*) ;; *) bad "the photo's conversation in the first's store: $c" ;; esac

@@ -338,6 +338,10 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   group on the second device empty. Prevention: the notes keep each row's text as sent, and the start's compare marks a
   row whose text differs (T207ab); what was seen is written to the notes in the round, and before the script's own load.
   A watcher that keeps what it saw in memory is only as good as the time to its next write.
+- **A helper defined twice in `phone/test` is the later one for every test.** 6c's `holds ID` (a conversation's
+  state) replaced the pairing tests' `holds` (what the page found kept), and `another` and `newcode` went red with "$1:
+  unbound variable"; the history rows alone were green. Prevention: before a run, `grep -oE '^[a-z_0-9]+\(\)' phone/test
+  | sort | uniq -d` is empty; a change to `phone/test` is green only once the whole of it has run.
 - **`xargs` over the test Mac's paths fails.** `DOOR_HOME=1` puts the data root under a home named with a quote and an
   ampersand, on purpose, and `xargs` takes the quote as its own: "unterminated quote", and a wait on the Mac's files that
   never ends. A helper loops over the files itself (`mac_doc`), or runs `xargs` on relative names after a `cd`.
