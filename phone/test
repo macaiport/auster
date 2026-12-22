@@ -1348,13 +1348,19 @@ mac_doc() { # ID: the Mac's document of conversation ID, its file, or nothing (n
   local f
   for f in "$DDATA/history/$SAM/c"/*; do grep -qF -- "$1" "$f" 2> /dev/null && { printf '%s\n' "$f"; return; }; done
 }
-mac_has() { # ID TEXT: -> 0 once the Mac's document of conversation ID holds TEXT, within 75 s (two rounds)
+mac_has() { # ID TEXT [SECONDS]: -> 0 once the Mac's document of conversation ID holds TEXT, within SECONDS (75, two rounds)
   local n=0 f
-  until f=$(mac_doc "$1") && [ -n "$f" ] && grep -qF -- "$2" "$f"; do n=$((n + 1)); [ $n -le 150 ] || return 1; sleep 0.5; done
+  until f=$(mac_doc "$1") && [ -n "$f" ] && grep -qF -- "$2" "$f"; do n=$((n + 1)); [ $n -le $((${3:-75} * 2)) ] || return 1; sleep 0.5; done
 }
 in_k() { ls "$DDATA/history/$SAM/k" 2> /dev/null | wc -l | tr -d ' '; }   # how many documents the Mac keeps deleted
 in_c() { ls "$DDATA/history/$SAM/c" 2> /dev/null | wc -l | tr -d ' '; }   # and how many conversations it holds
 conv_id() { pj 'return location.hash.split("/").pop();' | tr -d '"'; }   # the conversation the page shows
+hide() { # 1|0: the page told it is hidden, or in front again, as `visibilitychange` tells it, the app staying in front
+  pj "if ($1) { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); }
+else { delete document.hidden; delete document.visibilityState; }
+document.dispatchEvent(new Event('visibilitychange')); return document.hidden;" > /dev/null
+}
 
 # At rest: two devices in step make no writes on the Mac and load no page again; the pull that put them in step is
 # not sent back (the window starts before it, since an echo would come within a second of the second's opening)
@@ -1721,13 +1727,24 @@ t_haccount() {
 # the simulator: a real iPhone's is criterion 5's session); one made as the network goes arrives once it is back, the app
 # not opened again; and a send the Mac refuses is not counted as sent, but goes again
 t_hleave() {
-  local c
+  local c m
   hist_up; person_paired Sam
   pj 'return await send("Which made-up bird sings to a plimble? One short sentence.");' > /dev/null; sleep 1   # written
   xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1   # put down at once: the page's round is 3 s after its write
   if at_mac 1 20; then ok "a conversation made and the device put down at once: it is on the Mac, the app still behind"
   else bad "the Mac holds none of it"; fi
   xcrun simctl launch "$UDID" $ID > /dev/null; sleep 3
+  # renamed with the network refused, so that its round 3 s on sends nothing, and the page hidden before the next, 30 s
+  # on: the round on leaving sends it. Hidden by `hide`, the app in front: in the simulator a page put down has its store
+  # stopped (the round on leaving waited at its first read until the app came back, and once failed there with
+  # "UnknownError"), so this is the script's half; what iOS lets it finish is criterion 5's session's
+  m=$(pj 'const s = await snap(); return s.conversations[0].id;' | tr -d '"'); walk; network refuse
+  pj "await menu('$m'); await item('Edit'); const d = await until(() => dlg(), 3000); setv(\$\$('input', d)[0], 'Plimble songs');
+await S(300); (btn('Save', d) || btn('Rename', d)).click(); await S(800); return 1;" > /dev/null || bad "the page could not rename"
+  sleep 5; network ok; hide 1
+  if mac_has "$m" 'Plimble songs' 15; then ok "  ...and renamed, its round refused by the network, and hidden: the round on leaving sends it"
+  else bad "the Mac's: $(sed -n 2,3p "$(mac_doc "$m")" | head -c 400)"; fi   # within 15 s: the next round is 30 s after the one refused
+  hide 0
   # the network gone: nothing reaches the Mac (with it hung, the question was not yet in the page's store 10 s on)
   go /; network hang
   pj 'return await send("Which made-up fish hums under a glimber? One short sentence.");' > /dev/null; sleep 10
@@ -1780,7 +1797,7 @@ t_hstore() {
 # Both write: the network gone, each device writes a message in one conversation; the network back, both messages are
 # in both, as two branches, and on the Mac
 t_hboth() {
-  local id q both n
+  local id q both nb
   two_sams
   answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer"; return; }
   id=$(conv_id) q="'$(conv_id)'"
@@ -1802,20 +1819,26 @@ return [!!a, !!b, !!a && !!b && a.parent === b.parent];"
   if mac_has "$id" 'what does it eat' && mac_has "$id" 'where does it sleep'; then ok "  ...and on the Mac"
   else bad "the Mac's: $(head -c 800 "$(mac_doc "$id")")"; fi
   # at the same moment: the Mac's copy changes between the first's last look and its send. A send on leaving pulls
-  # nothing first, so a question a test client of Sam's put on the Mac meets it as stale (409), and the two are joined
+  # nothing first, so a question a test client of Sam's put on the Mac meets it as stale (409), and the two are joined.
+  # The first renames the conversation with the network refused, so that its round 3 s on sends nothing, and its page is
+  # hidden by `hide` before the next (the app in front, as in "Leaving": put down, its store waits). A rename, as the
+  # page stores an answer's last words only some time after showing them
   sleep 35   # in step, nothing left to send
   pair_to "$SAM" "$DW/js" && confirm "$DEV" "$SAM" || { bad "no test client of Sam's"; return; }
-  walk "$id"
-  pj 'return await send("And what does it sing? One short sentence.");' > /dev/null; pj 'return await idle();' > /dev/null
-  n=$(mac_add "$id" "And what does it swim in? One short sentence.") && [ "$(hput "$CRED" c "$id" "$n" "$DW/edoc")" = 200 ] ||
-    { bad "the test client's question was not put: [$n] $(cat "$DW/hb")"; return; }
-  xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1   # put down: its round is 3 s after its last write
-  if mac_has "$id" 'what does it sing' && mac_has "$id" 'what does it swim in'; then
-    ok "the Mac's copy changed under a send on leaving: both questions kept, joined"
-  else bad "the Mac's: $(head -c 800 "$(mac_doc "$id")")"; fi
-  xcrun simctl launch "$UDID" $ID > /dev/null; sleep 3; walk
-  q="const s = await snap(); const ms = s.messages.filter((m) => m.convId === $q);
-return ['what does it sing', 'what does it swim in'].map((w) => ms.some((m) => m.content.includes(w)));"
+  walk; network refuse
+  pj "await menu('$id'); await item('Edit'); const d = await until(() => dlg(), 3000); setv(\$\$('input', d)[0], 'Plimble singers');
+await S(300); (btn('Save', d) || btn('Rename', d)).click(); await S(800); return 1;" > /dev/null || bad "the first could not rename"
+  sleep 5
+  nb=$(mac_add "$id" "And what does it swim in? One short sentence.") && [ "$(hput "$CRED" c "$id" "$nb" "$DW/edoc")" = 200 ] ||
+    { network ok; bad "the test client's question was not put: [$nb] $(cat "$DW/hb")"; return; }
+  network ok; hide 1
+  # within 15 s: the next round is 30 s after the one refused
+  if mac_has "$id" 'Plimble singers' 15 && mac_has "$id" 'what does it swim in' 1; then
+    ok "the Mac's copy changed under a send on leaving: the first's rename and the other's question both kept, joined"
+  else bad "the Mac's name: $(grep -c 'Plimble singers' "$(mac_doc "$id")") times, the question $(mac_count "$id" 'swim in'); $(sed -n 2p "$(mac_doc "$id")")"; fi
+  hide 0
+  q="const s = await snap(); const c = s.conversations.find((c) => c.id === $q), ms = s.messages.filter((m) => m.convId === $q);
+return [!!c && c.name === 'Plimble singers', ms.some((m) => m.content.includes('what does it swim in'))];"
   if until_js "$q" '[true,true]' 45 && on2 until_js "$q" '[true,true]' 45; then ok "  ...and on both devices"
   else bad "the first holds [$(pj "$q")], the second [$(on2 pj "$q")]"; fi
 }
@@ -1899,6 +1922,7 @@ t_hchanged() {
   on2 listed "$id" || { bad "the second does not list it: [$GOT]"; return; }
   sleep 35
   mac history off || { bad "auster history off: $(cat "$DW/cmd.out")"; return; }
+  sleep 35   # a round on each sees it off, and its watcher no longer records: only the compare on turning on finds these
   answered "And what does it eat? One short sentence." || { bad "the first did not answer, history off"; return; }
   walk
   on2 walk "$id"
@@ -2016,6 +2040,11 @@ broken_page() { # the page served with its code missing and index.html as it is:
     printf '%s\n' "$DW/page-broken" > "$ER/pagedir"
 }
 whole_page() { printf '%s\n' "$PAGE" > "$ER/pagedir"; }
+mac_count() { # ID TEXT: how many messages of the Mac's document of conversation ID hold TEXT
+  local f; f=$(mac_doc "$1") && [ -n "$f" ] || { echo 0; return; }
+  /usr/bin/perl -MJSON::PP -e 'open my $f, "<:raw", $ARGV[0] or die; <$f>; <$f>; local $/; my $j = decode_json(<$f>);
+    print scalar(grep { index($_->{content} // "", $ARGV[1]) >= 0 } @{$j->{messages}}), "\n"' "$f" "$2"
+}
 mac_add() { # ID WORDS: in $DW/edoc, the Mac's document of conversation ID with a question WORDS after its current message,
   # as another device of Sam's sends it (a copy of its first question, under a new id) -> its number on the Mac
   local f; f=$(mac_doc "$1") && [ -n "$f" ] || return 1
