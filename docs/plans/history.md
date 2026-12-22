@@ -91,7 +91,7 @@
 > went back"'s second half, the Mac restored, is step 7's): the first group in `9ca0846`; the security
 > review's fix and three more rows in `9f53297`; a state with no store in `534ede1`; two fixes to `phone/test` found by
 > its whole run, in `1ea6b1f` and `1e6629c`; the other fourteen rows in `ac5ebf1`, `0d903ae` (a fix to the script),
-> `819648a`, `5273545`, `37c52a2` and `6432e00`. The
+> `819648a`, `5273545`, `37c52a2` and `6432e00`; a pull again cut short, closed in `b9a4771` (a fix to the script). The
 > script is wired (`wire()` in `door/history.js`): the state asked first and nothing touched while `off`, the number's
 > line while `waiting`, the store check before any open, the watcher on IndexedDB's own calls, the notes database
 > `AusterHistory`, the start's compare, rounds of pulling and sending on the counter every 30 seconds, sending on
@@ -140,9 +140,13 @@
 > (its database not yet made), so a device whose store was emptied with its notes kept never got its conversations
 > back ("The store emptied", its second form; the first, with the notes gone too, passed). Fixed in `0d903ae`: the
 > compare is owed until a round that pulls reaches it (mutant `hstore-b`); the round on leaving, which does not pull,
-> leaves it owed, and no row covers that half. **Not fixed, a gap:** when a conversation the compare sends to be fetched
-> again fails to come (the network gone mid-pull), its note is already dropped and the compare spent, so the device
-> does not get it until it changes on the Mac, which still holds it. **In the simulator a page put down keeps its timers
+> leaves it owed, and no row covers that half. **And a pull again cut short** (the Mac failing, or the network gone,
+> before every conversation the compare named had come) dropped their notes and spent the compare, so the device did not
+> get them until they changed on the Mac. Closed in `b9a4771`: `work()` keeps the notes of the compare's `again` keys, and
+> when the round stops before all have arrived (a 404 or 410 counts as arrived, as in `fetched`) puts back those not
+> arrived and leaves the compare owed, so that the next round that pulls asks for them again; a page ended mid-pull
+> wrote no drop. "The store emptied" gains the case (one of the two refused by the Mac with a 500, then answered),
+> mutants `hstore-c` (the notes not put back) and `hstore-d` (the compare not owed again). **In the simulator a page put down keeps its timers
 > and its network but not its store** (measured 2026-12-22): the round on leaving waited at its first IndexedDB read
 > until the app came back to the front, and once failed there ("UnknownError: Attempt to open a cursor in database
 > without an in-progress transaction"). So what is sent on leaving cannot be seen by putting the app down; `hide`
@@ -187,6 +191,12 @@
 > on an iPhone as they were built (`phone/test --mutants NAME…`), each seen red. `tests/run.sh 0 148 195 205 207`, 0
 > failed (exit 0); `tests/run.sh --mutants 207`, 32 red, 0 not (exit 0); and, after the phone runs and with nothing of
 > this build beside it, the whole `tests/run.sh`: 276 files, 0 failed (exit 0), T283 among them.
+> **Runs on `b9a4771`, for the pull again cut short** (with the next commit's `door/history-pages` and
+> `common/frontdoor`): `phone/test` whole, 522 checks, 0 failed (exit 0), then, alone after it, `phone/test --ipad`
+> whole, 522 and 0 (exit 0), each printing the line now in `door/history-pages` (`48ac08bf…  f121c87d…`).
+> `hstore-a` to `hstore-d` each seen red on an iPhone (`phone/test --mutants`, exit 0). `tests/run.sh 0 148 195 205
+> 207`, 0 failed (exit 0); `tests/run.sh --mutants 207`, 32 red, 0 not (exit 0); and, last and alone, the whole
+> `tests/run.sh`: 276 files, 0 failed (exit 0), T283 among them.
 > **Choices where the plan is silent, for the household's conversations:** with the test hook set, the file hands over
 > its parts and wires nothing; `used` is set again from typing when the page comes to the front, so a look at another
 > app is not use; a pull held for the open conversation counts as use, so the page is never loaded under it by
@@ -1001,7 +1011,7 @@ store check and the joining rule) load under the stand-ins of `tests/door-js.js`
   turns `on`, the script compares each carried conversation's message ids with its notes, and its row's `lastModified` with the one the
   notes keep; a later one marks it as changed. A conversation with ids the
   notes lack is marked as changed. One the notes hold and the store lacks, with no watched delete, is pulled again from
-  nothing.
+  nothing, its note kept until it has arrived: a round that stops first compares again at the next.
 - **Sending on leaving** is an ordinary send, begun when the page is hidden: a plain `fetch`, with `keepalive` only when
   the body is under 60 KiB, about the most a browser lets such a request carry. Nothing is promised of it, since iOS may
   suspend the page before a large document is through. What did not arrive stays marked as changed and goes when the

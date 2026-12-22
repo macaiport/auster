@@ -373,7 +373,10 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   store was emptied with its notes kept never got its conversations back. Found by `hstore`'s second half; the first,
   with the notes gone too, passed, since new notes make every round fresh. Prevention: the compare is owed until a round
   that pulls reaches it (mutant `hstore-b`). A flag set by an event and read by a step that can return early is spent
-  only where the step completes.
+  only where the step completes. **The same, one level down:** the compare dropped the notes of what it sent to be
+  pulled again before any had come, and a round stopped mid-pull (the Mac failing, the network gone) wrote the drop, so
+  those conversations never came back to the device. Now the notes not arrived are put back and the compare stays owed
+  (`hstore-c`, `hstore-d`; the Mac's failure made by an unreadable file, which the front door answers with a 500).
 - **Each round pulls before it sends, so two devices writing at once join by the pull, never by a 409.** `hboth`'s
   mutants of the stale-send path survived three versions of the test. The 409 path needs a send that does not pull
   first: the one on leaving (`hide 1`, below), after a round refused by `network refuse` while a test client of Sam's

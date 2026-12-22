@@ -378,7 +378,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    earlier copy gets back what the devices hold; what was written while history was off is found when it is on again;
    the conversation a person has open is never changed under them; a page that never started is left alone; one
    conversation too large holds up no other. The build found, and fixed, that a device whose store was emptied but whose
-   notes were kept never got its conversations back. It also found that in the simulator a page put down soon cannot
+   notes were kept never got its conversations back, nor one whose refill was cut short (the Mac failing, or the network
+   gone, before every conversation had come). It also found that in the simulator a page put down soon cannot
    read its store, so what a real iPhone sends as it is put down is for the session with the devices to measure. Steps 7
    to 9 are next.
 
