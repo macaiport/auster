@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the check left out
+s/^( +)if \(d\.version !== VERSION\) return 'db-version';$/\1;/

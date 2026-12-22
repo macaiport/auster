@@ -1,0 +1,3 @@
+# file: door/history.js
+# a household device's notes deleted while they name a conversation
+s/^    if (!kept\.length) return { drop: a\.drop, notes: null };$/    return { drop: a.drop, notes: null };/

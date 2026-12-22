@@ -98,14 +98,28 @@
 > on the start's compare of a row's text (T207ab); its bare clause now loads the file with a script address, as the
 > page does, and holds that nothing is read but `document` before the state is known. `phone/test`: the helpers of
 > section 8 (`person_paired`, which pairs for a person and types the number the page shows; `two_sams`; the 40-second
-> waits; `phone/drive.js`, which presses the page's own buttons), and the table's first two rows, `hcarried` ("Carried,
-> whole") and `hwhile` ("While open"), with mutants `hcarried-a` to `-e` and `hwhile-a` to `-d`, each seen red. The
-> other rows are not built yet; they are listed at the end of this paragraph as they are done.
+> waits; `phone/drive.js`, which presses the page's own buttons), and five of the table's rows: `hcarried` ("Carried,
+> whole"), `hwhile` ("While open"), `hrest` ("At rest"), `hrename` ("Renamed and deleted") and `hpage` ("A page it does
+> not know"), with mutants `hcarried-a` to `-e`, `hwhile-a` to `-d`, `hrest-a`, `hrename-a`, and `hpage-a` and `-b`,
+> each seen red. "Renamed and deleted"'s second mutant, "a 410 answered by sending again", survived when tried (a 410 at
+> the send of a conversation already deleted on the Mac answered with the same PUT at base 0), and is not kept: the Mac
+> refuses a deleted id at any base (T197), and the device's next pull, at the latest when it comes back to the front,
+> removes the conversation whatever the send did, so nothing a device or the Mac shows tells the two apart. `hpage` leaves `auster status`'s sentence for an `unfit` device to step 7, which builds it
+> (T196); it reads `history/unfit` instead. Not built yet: "The open conversation", "Before the page's start", "A
+> household device", "Leaving", "The store emptied", "Both write", "A device that never opened the page", "Moving in"
+> (with the security review's new case), "Another account", "Not confirmed", "Too large", "The Mac went back" (its
+> first half; the second is step 7's), "Off and on, at the device" and "Changed while off".
 > **Found by the build:** the page moves a conversation into a group with one `put` of its row and no new
 > `lastModified`; seen by the watcher and the page loaded again before the round, it was lost, since the start's compare
 > read only `lastModified` and the messages' ids (`hcarried`: the group empty on the second). The notes now keep each
 > row's text as sent, and the start's compare marks a row whose text differs, a conversation's or a group's; and what
 > the watcher saw is written to the notes in the round and before the script's own load (`memory/gotchas.md`).
+> **The security review's fix** (section 5, "Notes of another account" and "On a household device", as corrected on
+> 2026-12-21): `another()` takes the device's `c/` and `g/` keys and holds back every one the notes do not drop,
+> unknown ones too, except under notes a household device wrote, which hold back only what they name; a new part,
+> `household()`, gives a household device's notes, marked so and naming what stays, or none when nothing does, and
+> `shared()` deletes the notes only then. T207's "Whose device" clauses, mutants T207ac and T207ad. The "Moving in" row's
+> new case (a clearing stopped before the notes) waits with that row.
 > **Choices where the plan is silent, for the household's conversations:** with the test hook set, the file hands over
 > its parts and wires nothing; `used` is set again from typing when the page comes to the front, so a look at another
 > app is not use; a pull held for the open conversation counts as use, so the page is never loaded under it by

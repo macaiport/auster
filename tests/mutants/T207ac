@@ -1,0 +1,3 @@
+# file: door/history.js
+# a conversation the notes do not know sent to the new account
+s/^      if (!notes\.household) (here || \[\])\.forEach(function (k) { if (!has(notes\.docs, k)) kept\.push(k); });$/      ;/

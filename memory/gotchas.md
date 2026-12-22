@@ -338,6 +338,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   group on the second device empty. Prevention: the notes keep each row's text as sent, and the start's compare marks a
   row whose text differs (T207ab); what was seen is written to the notes in the round, and before the script's own load.
   A watcher that keeps what it saw in memory is only as good as the time to its next write.
+- **`xargs` over the test Mac's paths fails.** `DOOR_HOME=1` puts the data root under a home named with a quote and an
+  ampersand, on purpose, and `xargs` takes the quote as its own: "unterminated quote", and a wait on the Mac's files that
+  never ends. A helper loops over the files itself (`mac_doc`), or runs `xargs` on relative names after a `cd`.
+- **"Nothing happened" measured from after it happened.** "At rest" took the Mac's sum once the second device listed the
+  conversation, and its mutant (the script's own writes counted as changes) survived twice: the second, left open, had
+  pulled by itself and sent its echo during the first's answer, before any sum was taken. Now the second is ended
+  first, the sum is taken a round after the first's send, and the second's opening is the pull. The companion of
+  "'Nothing happened' was checked before it could have", above: a quiet window starts before the cause, and every
+  device that could cause it is held still until then.
 
 ## Deployment
 

@@ -9,10 +9,10 @@
 //
 // The script's notes, as these parts read and write them: {store: the Mac's history/id, account: the account's id,
 // counter: the last counter seen, kept: the documents kept from another account, never sent, docs: a note for each
-// document carried, by `c/<id>` or `g/<id>`}. A conversation's note is {number: the Mac's, dirty: changes to send,
-// ids: its messages' ids as of the last pull, lastModified: its row's as of the last pull, changed: the messages
-// changed here since, row: whether its row was, deleted: deleted here and not yet sent}; a group's has no ids,
-// lastModified or changed.
+// document carried, by `c/<id>` or `g/<id>`, and household: true where a household device wrote them}. A
+// conversation's note is {number: the Mac's, dirty: changes to send, ids: its messages' ids as of the last pull,
+// lastModified: its row's as of the last pull, changed: the messages changed here since, row: whether its row was,
+// deleted: deleted here and not yet sent, text: its row as sent}; a group's has no ids, lastModified or changed.
 (function (hook) {
   'use strict';
   var DB = 'LlamaUi', VERSION = 20, TABLES = ['conversations', 'groups', 'messages'];   // each keyed by `id`
@@ -257,18 +257,36 @@
   // --- whose device it is (section 5)
 
   // another: the notes, when the device is now of ACCOUNT (the household's among them) on the Mac's store STORE (the
-  // state's id). Notes of this store and of another account: what they mark as carried, with nothing left to send, is
-  // taken off the device (`drop`); what has changes not yet sent stays on it as its own, kept, and is never sent to the
-  // new account. Notes of another store take nothing off. Returns {drop, notes}, the notes then: ACCOUNT's, with
-  // nothing carried yet.
-  function another(notes, store, account) {
+  // state's id), and HERE, the `c/` and `g/` keys the device holds. Notes of this store and of another account: what
+  // they mark as carried, with nothing left to send, is taken off the device (`drop`); every other document on it stays
+  // as its own, kept, and is never sent to the new account: those with changes not yet sent, and those the notes do not
+  // know (made in the moments before the pairing). Notes a household device wrote are the one exception: they hold
+  // back only what they name, and the rest is the household's, which goes to the person (section 5b, HD18). Notes of
+  // another store take nothing off. Returns {drop, notes}, the notes then: ACCOUNT's, with nothing carried yet.
+  function another(notes, store, account, here) {
     if (notes.store === store && notes.account === account) return { drop: [], notes: notes };
     var drop = [], kept = (notes.kept || []).slice();
-    if (notes.store === store) Object.keys(notes.docs).forEach(function (k) {
-      if (notes.docs[k].dirty) kept.push(k);
-      else drop.push(k);
-    });
+    if (notes.store === store) {
+      Object.keys(notes.docs).forEach(function (k) {
+        if (notes.docs[k].dirty) kept.push(k);
+        else drop.push(k);
+      });
+      if (!notes.household) (here || []).forEach(function (k) { if (!has(notes.docs, k)) kept.push(k); });
+    }
+    kept = kept.filter(function (k, i) { return kept.indexOf(k) === i; });
     return { drop: drop, notes: { store: store, account: account, counter: 0, kept: kept, docs: {} } };
+  }
+
+  // household: the notes on a household device (section 5, "On a household device"), from its notes N, the Mac's store
+  // STORE, the household's ACCOUNT and HERE, the device's `c/` and `g/` keys. What was carried is taken off (`drop`),
+  // as another() has it; the notes then name only what stays, every other conversation of before, which is never sent,
+  // and are marked as a household device's; null when nothing stays, and the notes are deleted. Returns {drop, notes}.
+  function household(n, store, account, here) {
+    var a = another(n, store, account, here), on = set(here || []);
+    var kept = a.notes.kept.filter(function (k) { return on[k] && a.drop.indexOf(k) < 0; });
+    if (!kept.length) return { drop: a.drop, notes: null };
+    return { drop: a.drop, notes: { store: store, account: account, household: true, counter: 0, kept: kept,
+      docs: {} } };
   }
 
   // stays: whether this tab's script goes on (section 5, "One tab, one account"). WAS is the account it started under
@@ -409,6 +427,14 @@
       return notesDb().then(function (d) {
         var t = d.transaction(['notes', 'held'], 'readwrite');
         t.objectStore('notes').clear();
+        t.objectStore('held').clear();
+        return done(t);
+      });
+    }
+    function nkeep(v) {   // the notes V, and nothing held, in one transaction
+      return notesDb().then(function (d) {
+        var t = d.transaction(['notes', 'held'], 'readwrite');
+        t.objectStore('notes').put(v, 'notes');
         t.objectStore('held').clear();
         return done(t);
       });
@@ -779,7 +805,7 @@
       if (!d) return;
       notes = (await nget('notes', 'notes')) || null;
       held = await nheld();
-      var a = another(notes || blank(), s.id || '', s.account);
+      var a = another(notes || blank(), s.id || '', s.account, await local());
       if (a.notes !== notes) {   // notes of another account or store, or none
         if (a.drop.length) { shown = true; await remove(a.drop); }
         notes = a.notes;
@@ -947,13 +973,19 @@
       var dbs = await W.indexedDB.databases();
       if (!dbs.some(function (d) { return d && d.name === NOTES; })) { cleaned = true; return; }
       var n = await nget('notes', 'notes');
-      if (n && n.docs && s.id && n.store === s.id) {   // carried, with nothing left to send: taken off
+      if (n && n.docs) {   // carried, with nothing left to send: taken off; what stays is named, and never sent
         if (fit(dbs) || started(W.localStorage.getItem(MARK)) !== true) return;
         var d = await pageDb();
         if (!d) return;
         if (typeof d === 'string') { cleaned = true; return; }   // a store it cannot check: left as it is
-        var a = another(n, s.id, me);
-        if (a.drop.length) { shown = true; await remove(a.drop); }
+        var h = household(n, s.id || '', me, await local());
+        if (h.drop.length) { shown = true; await remove(h.drop); }
+        if (h.notes) {
+          await nkeep(h.notes);
+          cleaned = true;
+          if (shown) await show(false);
+          return;
+        }
       }
       await nclear();
       cleaned = true;
@@ -1067,7 +1099,7 @@
     hook({ DB: DB, VERSION: VERSION, NOTES: NOTES, NOTES_VERSION: NOTES_VERSION, MINE: MINE, MARK: MARK,
       conversation: conversation, group: group, read: read, join: join, apply: apply, compare: compare,
       outbox: outbox, fit: fit, started: started, opened: opened, hold: hold, reduce: reduce, another: another,
-      stays: stays, mine: mine, again: again });
+      stays: stays, mine: mine, again: again, household: household });
     return;
   }
   try { wire(window); } catch (e) {}

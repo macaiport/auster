@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# deletes not sent
+s/^( +)if \(!notes\.docs\[k\]\.deleted\) continue;$/\1continue;/

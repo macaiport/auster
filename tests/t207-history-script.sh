@@ -24,8 +24,10 @@
 #   connection of the script's closed by an open at a higher version.
 # - The watcher's reduction: a completed transaction's calls, each row's last; an aborted one's none; a range's delete
 #   and a clear turned into the keys read, a clear and a deleteDatabase never a person's delete.
-# - Whose device: notes of another account on this store take off what was carried and hold back what was not, which
-#   is then never sent; the household's the same; notes of another store take nothing off. The household's account
+# - Whose device: notes of another account on this store take off what was carried and hold back the rest, unsent and
+#   unknown alike, which is then never sent; the household's the same; notes a household device wrote hold back only
+#   what they name; on a household device the notes name what stays, marked, and are deleted only when nothing does;
+#   notes of another store take nothing off. The household's account
 #   moved to a person's goes on, any other change stops; auster.account written when missing or another.
 # - Loading again: by itself only unused and with no answer being written, at the tap whatever was, and only once
 #   /health answered 200.
@@ -39,7 +41,9 @@
 # sent), T207t (a tab that goes on under another account), T207u (the page loaded while the engine is away), T207v (the
 # messages in the order they came), T207w (a document with another conversation's message applied), T207x (ids the
 # notes lack not marked at the start), T207y (a later lastModified not marked), T207z (auster.account kept when another),
-# T207aa (the script opens the page's store at load), T207ab (a row's text not compared at the start).
+# T207aa (the script opens the page's store at load), T207ab (a row's text not compared at the start), T207ac (a
+# conversation the notes do not know sent to the new account), T207ad (a household device's notes deleted while they
+# name a conversation).
 . "$TESTS/lib.sh"
 . "$TESTS/history-helpers.sh"
 H() { /usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history "$ROOT/door/history.js" "$HF" "$@" 2>&1; }
@@ -203,13 +207,25 @@ same "$(H '('"$RD"')(true, [{ table: "messages", op: "delete", key: "m1" }, { ta
 NT='{ store: "h1", account: "aA", counter: 7, kept: ["c/k0"], docs: { "c/c1": { dirty: false }, "c/c2": { dirty: true }, "g/g1": { dirty: false } } }'
 AN='function (r, here) { return "drop=" + r.drop.join() + " kept=" + r.notes.kept.join() + " carried=" + Object.keys(r.notes.docs).join() +
   " account=" + r.notes.account + " send=" + H.outbox(r.notes, here).join(); }'
-same "$(H '('"$AN"')(H.another('"$NT"', "h1", "aB"), ["c/c2", "c/k0", "c/c3"])')" \
-  "drop=c/c1,g/g1 kept=c/k0,c/c2 carried= account=aB send=c/c3" \
-  "notes of another account: what was carried is taken off, what was not is kept on the device and never sent"
-same "$(H '('"$AN"')(H.another('"$NT"', "h1", "aHousehold"), ["c/c2"])')" "drop=c/c1,g/g1 kept=c/k0,c/c2 carried= account=aHousehold send=" \
-  "  ...and so on a device made the household's"
-same "$(H '('"$AN"')(H.another('"$NT"', "h2", "aB"), ["c/c1", "c/c2", "c/k0"])')" "drop= kept=c/k0 carried= account=aB send=c/c1,c/c2" \
+HERE='["c/c1", "c/c2", "c/k0", "c/c3", "g/g1", "g/g3"]' LEFT='["c/c2", "c/k0", "c/c3", "g/g3"]'
+same "$(H '('"$AN"')(H.another('"$NT"', "h1", "aB", '"$HERE"'), '"$LEFT"')')" \
+  "drop=c/c1,g/g1 kept=c/k0,c/c2,c/c3,g/g3 carried= account=aB send=" \
+  "notes of another account: what was carried is taken off, the rest is kept on the device and never sent, those the notes do not know too"
+same "$(H '('"$AN"')(H.another('"$NT"', "h1", "aHousehold", '"$HERE"'), '"$LEFT"')')" \
+  "drop=c/c1,g/g1 kept=c/k0,c/c2,c/c3,g/g3 carried= account=aHousehold send=" "  ...and so on a device made the household's"
+same "$(H '('"$AN"')(H.another('"$NT"', "h2", "aB", ["c/c1", "c/c2", "c/k0"]), ["c/c1", "c/c2", "c/k0"])')" "drop= kept=c/k0 carried= account=aB send=c/c1,c/c2" \
   "  ...notes of another store take nothing off, and what the device holds is sent"
+NH='{ store: "h1", account: "aH", household: true, counter: 0, kept: ["c/k0"], docs: {} }'
+same "$(H '('"$AN"')(H.another('"$NH"', "h1", "aB", ["c/k0", "c/c4", "g/g4"]), ["c/k0", "c/c4", "g/g4"])')" \
+  "drop= kept=c/k0 carried= account=aB send=c/c4,g/g4" \
+  "  ...notes a household device wrote hold back only what they name: the household's own go to the person"
+same "$(H 'JSON.stringify(H.household('"$NT"', "h1", "aH", '"$HERE"'))')" \
+  '{"drop":["c/c1","g/g1"],"notes":{"store":"h1","account":"aH","household":true,"counter":0,"kept":["c/k0","c/c2","c/c3","g/g3"],"docs":{}}}' \
+  "on a household device: what was carried is taken off, and the notes, marked a household device's, name what stays"
+same "$(H 'JSON.stringify([H.household('"$NT"', "h1", "aH", ["c/c1", "g/g1"]), H.household('"$NH"', "h1", "aH", ["c/c4"]).notes])')" \
+  '[{"drop":["c/c1","g/g1"],"notes":null},null]' "  ...and none, to be deleted, when nothing stays: the household's own rows are not named"
+same "$(H 'JSON.stringify(H.household('"$NH"', "h1", "aH", ["c/k0", "c/c4"]).notes.kept)')" '["c/k0"]' \
+  "  ...and the household's notes, at a later load, kept as they are"
 same "$(H '(function () { var nt = '"$NT"', r = H.another(nt, "h1", "aA"); return r.notes === nt && r.drop.length === 0; })()')" \
   true "  ...notes of this account are left as they are"
 same "$(H '[H.stays({ account: "aA" }, { account: "aA" }), H.stays({ account: "aH", household: true }, { account: "aA" }),

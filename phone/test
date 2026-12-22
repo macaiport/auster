@@ -40,7 +40,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -62,7 +62,7 @@ for r in json.load(sys.stdin)["runtimes"]:
 }
 # The second device (docs/plans/history.md, section 7), `Auster test iPhone 2` or `Auster test iPad 2`, booted beside the
 # first only for a test that needs it (TWO), and shut down at the end when this run booted it.
-TWO="two hcarried hwhile"
+TWO="two hcarried hwhile hrest hrename"
 sim2() { # -> UDID2, booted
   [ -z "${UDID2:-}" ] || return 0
   local SIM="$SIM 2" UDID MINE
@@ -1340,6 +1340,106 @@ t_hwhile() {
   if on2 until_js 'return window.__austerMark === undefined;' true 40; then ok "  ...and does once /health answers 200"
   else bad "the second did not load again once /health answered: [$GOT]"; fi
   same "$(on2 pj "const s = await snap(); return !!s.conversations.find((c) => c.id === '$id').pinned;")" false "  ...with the unpin"
+}
+
+mac_sum() { # what the Mac holds of Sam's, its documents, kept ones and marks, as one sum: it changes with any write
+  (cd "$DDATA/history/$SAM" && find c g k x -type f | sort | xargs cat 2> /dev/null) | shasum | cut -c1-16
+}
+mac_doc() { # ID: the Mac's document of conversation ID, its file, or nothing (no xargs: the test home's name has a quote)
+  local f
+  for f in "$DDATA/history/$SAM/c"/*; do grep -qF -- "$1" "$f" 2> /dev/null && { printf '%s\n' "$f"; return; }; done
+}
+mac_has() { # ID TEXT: -> 0 once the Mac's document of conversation ID holds TEXT, within 75 s (two rounds)
+  local n=0 f
+  until f=$(mac_doc "$1") && [ -n "$f" ] && grep -qF -- "$2" "$f"; do n=$((n + 1)); [ $n -le 150 ] || return 1; sleep 0.5; done
+}
+in_k() { ls "$DDATA/history/$SAM/k" 2> /dev/null | wc -l | tr -d ' '; }   # how many documents the Mac keeps deleted
+in_c() { ls "$DDATA/history/$SAM/c" 2> /dev/null | wc -l | tr -d ' '; }   # and how many conversations it holds
+conv_id() { pj 'return location.hash.split("/").pop();' | tr -d '"'; }   # the conversation the page shows
+
+# At rest: two devices in step make no writes on the Mac and load no page again; the pull that put them in step is
+# not sent back (the window starts before it, since an echo would come within a second of the second's opening)
+t_hrest() {
+  local id c
+  two_sams; on2 app_kill   # the second ended, so that its opening below is its pull
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer"; return; }
+  id=$(conv_id); go /
+  at_mac 1 || { bad "the conversation is not on the Mac"; return; }
+  sleep 35; c=$(mac_sum)   # the first in step, a round after its send
+  on2 app_open; on2 listed "$id" || { bad "the second does not list it: [$GOT]"; return; }
+  mark 1; on2 mark 1
+  sleep 90
+  same "$(mac_sum)" "$c" "the second's pull, and two devices in step for 90 seconds after: nothing written on the Mac"
+  same "$(marked):$(on2 marked)" 1:1 "  ...and neither page loads again"
+}
+
+# Renamed and deleted: each on the first shows on the second, a delete moves the Mac's file to k/; deleted on the first
+# and changed on the second meanwhile, it stays deleted on both
+t_hrename() {
+  local a b c
+  two_sams
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer"; return; }
+  a=$(conv_id); go /
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the first page did not answer again"; return; }
+  b=$(conv_id); go /
+  at_mac 2 || { bad "the conversations are not on the Mac"; return; }
+  on2 app_open; on2 listed "$a" && on2 listed "$b" || { bad "the second does not list them: [$GOT]"; return; }
+  pj "await menu('$a'); await item('Edit'); const d = await until(() => dlg(), 3000); setv(\$\$('input', d)[0], 'Plimble birds');
+await S(300); (btn('Save', d) || btn('Rename', d)).click(); await S(800); return 1;" > /dev/null || bad "the first could not rename"
+  pj "await menu('$b'); await item('Delete'); const d = await until(() => dlg(), 3000); btn('Delete', d).click(); await S(800); return 1;" \
+    > /dev/null || bad "the first could not delete"
+  until_js "const s = await snap(); return [s.conversations.find((c) => c.id === '$a').name, !!s.conversations.find((c) => c.id === '$b')];" \
+    '["Plimble birds",false]' 10 || bad "the first's store: [$GOT]"
+  if mac_has "$a" 'Plimble birds' && [ "$(in_k)" = 1 ] && [ "$(in_c)" = 1 ]; then ok "a rename and a delete on the first: on the Mac, the deleted one moved to k/"
+  else bad "the Mac: k/ $(in_k), c/ $(in_c), the renamed one: $(head -c 600 "$(mac_doc "$a")")"; fi
+  if on2 until_js "const s = await snap(); return [s.conversations.find((c) => c.id === '$a').name, !!s.conversations.find((c) => c.id === '$b')];" \
+    '["Plimble birds",false]' 45; then ok "  ...and on the second"
+  else bad "the second's store: [$GOT]"; fi
+  # deleted on the first while the second, in it, adds a message, and is put down before its next pull
+  on2 go "/chat/$a"
+  pj "await menu('$a'); await item('Delete'); const d = await until(() => dlg(), 3000); btn('Delete', d).click(); await S(800); return 1;" \
+    > /dev/null || bad "the first could not delete again"
+  n=0; until [ "$(in_k)" = 2 ]; do n=$((n + 1)); [ $n -le 80 ] || { bad "the second delete is not on the Mac"; return; }; sleep 0.5; done
+  on2 pj 'return await send("And which made-up tree sings back? One short sentence.");' > /dev/null; sleep 1; on2 behind
+  sleep 10; on2 go /
+  if on2 until_js "const s = await snap(); return !!s.conversations.find((c) => c.id === '$a');" false 45; then
+    ok "deleted on the first and changed on the second meanwhile: gone from the second"
+  else bad "the second still holds it: [$GOT]"; fi
+  sleep 40
+  same "$(in_k):$(in_c)" 2:0 "  ...and still deleted on the Mac, after a round"
+}
+
+UNFIT="Conversations aren't being carried to your other devices. Tell whoever runs the Mac."
+mac_unfit() { # CODE: -> 0 once history/unfit holds a line with CODE, within 40 s
+  local n=0
+  until cut -f2 "$DDATA/history/unfit" 2> /dev/null | grep -qx "$1"; do n=$((n + 1)); [ $n -le 80 ] || return 1; sleep 0.5; done
+}
+
+# A page it does not know: the page's store at another version, as a later page would leave it, and the script touches
+# nothing, shows its line and tells the Mac; a script asked for with a page the list does not pair with it is the idle
+# one, which tells the Mac `page`. (`auster status`'s sentence for it is step 7's.)
+t_hpage() {
+  local c
+  hist_up; person_paired Sam
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  go /
+  at_mac 1 && ok "a known page: its conversation is on the Mac" || { bad "the conversation is not on the Mac"; return; }
+  pj "await new Promise((ok, no) => { const r = indexedDB.open('LlamaUi', 21); r.onupgradeneeded = () => {};
+r.onsuccess = () => { r.result.close(); ok(1); }; r.onerror = () => no(r.error); }); return 1;" > /dev/null ||
+    { bad "the store's version was not changed"; return; }
+  c=$(mac_sum)
+  app_open
+  if until_js 'return line("unfit");' "\"$UNFIT\"" 45; then ok "the store at another version: the script shows its line, with its words"
+  else bad "the line is [$GOT]"; fi
+  mac_unfit db-version && ok "  ...and the Mac has its code, db-version" || bad "the Mac's unfit: $(cat "$DDATA/history/unfit" 2>&1)"
+  sleep 40
+  same "$(mac_sum):$(pj 'const s = await snap(); return s.conversations.length;')" "$c:1" \
+    "  ...and touches nothing, on the Mac or on the device"
+  same "$(pj "const t = await (await fetch('/auster/v1/history.js?p=$(printf '0%.0s' $(seq 64))')).text(); return /carries nothing/.test(t);")" true \
+    "a script asked for with a page the list does not pair with it is the idle one"
+  pj "const s = document.createElement('script'); s.src = '/auster/v1/history.js?p=$(printf '0%.0s' $(seq 64))'; document.head.appendChild(s);
+await S(1500); return 1;" > /dev/null
+  mac_unfit page && ok "  ...and it tells the Mac: page" || bad "the Mac's unfit: $(cat "$DDATA/history/unfit" 2>&1)"
 }
 
 one() { # TEST, in a process of its own: B, APP, SRC and UDID are set, and UDID2 and PAGE where there are

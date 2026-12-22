@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the script's own writes counted as changes
+s/^( +)if \(!t \|\| ours\.has\(t\) \|\| t\.db\.name !== DB/\1if (!t || t.db.name !== DB/
