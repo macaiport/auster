@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the database made by the script
+s/^      var dbs = await W\.indexedDB\.databases\(\), f = fit\(dbs\);/      await new Promise(function (ok) { var o = W.indexedDB.open(DB); o.onsuccess = function () { o.result.close(); ok(); }; o.onerror = ok; }); var dbs = await W.indexedDB.databases(), f = fit(dbs);/

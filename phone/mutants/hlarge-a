@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the others stopped too
+s/^        large\[k\] = true;$/        large[k] = true; stopped = true;/

@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the message written into the store
+s/^(        doc\.documentElement\.appendChild\(why\);)$/\1 pageDb().then(function (d) { if (d \&\& typeof d !== 'string') d.transaction('conversations', 'readwrite').objectStore('conversations').put({ id: 'auster-why', name: WORDS.why[0], lastModified: Date.now(), currNode: null }); });/

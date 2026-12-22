@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# written before the page's start finished
+s/^      var mk = started\(W\.localStorage\.getItem\(MARK\)\);/      var mk = true;/

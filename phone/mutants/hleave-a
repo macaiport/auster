@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# nothing sent on leaving
+s/^      if \(doc\.hidden\) \{ clearTimeout\(timer\); round\(true\); \}/      if (doc.hidden) { clearTimeout(timer); }/

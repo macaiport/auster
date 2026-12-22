@@ -1,0 +1,3 @@
+# file: ../door/pair.js
+# the device cleared on household to person
+s/if \(replace && !keep\) clear\(home\)/if (replace) clear(home)/

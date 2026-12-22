@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the old account's conversations left on the device, where the clearing stopped
+s/^        else drop\.push\(k\);$/        else ;/

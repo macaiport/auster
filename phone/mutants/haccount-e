@@ -1,0 +1,3 @@
+# file: ../door/pair.js
+# a clearing that failed going on to the chat
+s/^      if \(failed\) stop\(\);$/      if (false) stop();/

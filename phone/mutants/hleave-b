@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# a failed send counted as sent
+s/^      return false;   \/\/ refused while not on, busy, away, or full: still to send, and not counted as sent$/      notes.docs[k] = clean(kind, here, base); return true;/

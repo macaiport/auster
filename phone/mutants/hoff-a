@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the state not asked before working: the first answer kept
+s/^      var r = await ask\(API \+ 'state'\), s = r\.status === 200 && parsed\(r\);$/      var r = st ? null : await ask(API + 'state'), s = st || (r.status === 200 \&\& parsed(r));/

@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# another store taken for this one
+s/^    if \(notes\.store === store && notes\.account === account\) return/    if (notes.account === account) return/

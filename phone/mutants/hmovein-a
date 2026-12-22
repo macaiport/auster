@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# only those made since confirmation sent
+s/^    if \(notes\.store === store\) \{$/    if (notes.store === store || !notes.store) {/

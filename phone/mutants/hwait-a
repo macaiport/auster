@@ -1,0 +1,5 @@
+# file: ../door/history.js
+# what was refused while waiting counted as sent (two faults: the script works while waiting, with the notes it has, and counts the refusal)
+s/^      if \(s\.state !== 'on'\) \{ line\('told', null\); line\('unfit', null\); return; \}$/      if (s.state === 'off') { line('told', null); line('unfit', null); return; }/
+s/^      var a = another\(notes \|\| blank\(\), s\.id \|\| '', s\.account, await local\(\)\);$/      var a = another(notes || blank(), s.id || (notes ? notes.store : ''), s.account || (notes ? notes.account : ''), await local());/
+s/^      if \(r\.status === 200\) \{$/      if (r.status === 200 || r.status === 403) {/

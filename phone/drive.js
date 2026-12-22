@@ -128,3 +128,51 @@ const chosen = async (file) => {   // given to the page's file input, as a perso
   }
   await S(1000);
 };
+// The script's notes (AusterHistory's `notes`), read whole, or null where there are none: like snap, it makes no database
+const notesOf = async () => {
+  if (!(await indexedDB.databases()).some((d) => d.name === 'AusterHistory')) return null;
+  const db = await new Promise((ok, no) => { const r = indexedDB.open('AusterHistory'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  try {
+    if (!db.objectStoreNames.contains('notes')) return null;
+    return await new Promise((ok) => { const r = db.transaction('notes').objectStore('notes').get('notes'); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); });
+  } finally { db.close(); }
+};
+// How many requests for a document the page made since it loaded, a send's or a pull's, by its resource timing
+const docAsks = () => performance.getEntriesByType('resource').filter((e) => /\/auster\/v1\/history\/[cg]\//.test(e.name)).length;
+// The conversations in the page's store, their ids sorted and joined by spaces: '' with none, 'none' with no store
+const here = async () => { const s = await snap(); return s ? s.conversations.map((c) => c.id).sort().join(' ') : 'none'; };
+// The page's store as the page makes it, its three tables at its version and no rows: a stand-in for a start that made
+// its database and never finished
+const madeDb = () => new Promise((ok, no) => {
+  const r = indexedDB.open('LlamaUi', 20);
+  r.onupgradeneeded = () => { for (const t of ['conversations', 'groups', 'messages']) r.result.createObjectStore(t, { keyPath: 'id' }); };
+  r.onsuccess = () => { r.result.close(); ok(1); }; r.onerror = () => no(r.error);
+});
+const dropDb = (name) => new Promise((ok) => { const r = indexedDB.deleteDatabase(name); r.onsuccess = r.onerror = r.onblocked = () => ok(1); });
+const dbNames = async () => (await indexedDB.databases()).map((d) => d.name).sort().join(' ');
+// The old database, LlamacppWebui, with one conversation of ID, "From before", as scripts/history/hm1.py's fixture makes
+// it, and its settings under the old prefix: what b12359's start copies into an empty LlamaUi
+const oldDb = async (conv) => {
+  localStorage.setItem('LlamaCppWebui.config', JSON.stringify({ theme: 'dark' }));
+  const db = await new Promise((ok, no) => {
+    const r = indexedDB.open('LlamacppWebui', 10);
+    r.onupgradeneeded = () => {
+      const c = r.result.createObjectStore('conversations', { keyPath: 'id' }); for (const i of ['lastModified', 'currNode', 'name']) c.createIndex(i, i);
+      const m = r.result.createObjectStore('messages', { keyPath: 'id' }); for (const i of ['convId', 'type', 'role', 'timestamp', 'parent', 'children']) m.createIndex(i, i);
+    };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+  const now = Date.now(), root = crypto.randomUUID(), u = crypto.randomUUID(), a = crypto.randomUUID();
+  const t = db.transaction(['conversations', 'messages'], 'readwrite');
+  t.objectStore('conversations').put({ id: conv, name: 'From before', currNode: a, lastModified: now });
+  t.objectStore('messages').put({ id: root, convId: conv, type: 'root', role: 'system', content: '', parent: null, children: [u], timestamp: now });
+  t.objectStore('messages').put({ id: u, convId: conv, type: 'text', role: 'user', content: 'Old question', parent: root, children: [a], timestamp: now + 1 });
+  t.objectStore('messages').put({ id: a, convId: conv, type: 'text', role: 'assistant', content: '<<<reasoning_content_start>>>old thought<<<reasoning_content_end>>>Old answer', parent: u, children: [], timestamp: now + 2 });
+  await new Promise((r) => { t.oncomplete = r; }); db.close();
+  return 1;
+};
+// b12359's twelve migrations, as its marker names them
+const TWELVE = ['localstorage-prefix-v1', 'idxdb-database-v1', 'legacy-message-format-v2', 'theme-key-v1', 'custom-json-key-v1',
+  'mcp-default-enabled-to-config-v1', 'config-type-normalization-v1', 'render-keys-unfold-v1', 'model-org-name-key-v1',
+  'mcp-default-overrides-merge-v1', 'mcp-server-overrides-to-tool-policy-v1', 'search-chats-default-disabled-v1'];
+const marker = (completed) => localStorage.setItem('LlamaUi.migration-state', JSON.stringify({ version: 1, completed, failed: [], lastRun: '' }));

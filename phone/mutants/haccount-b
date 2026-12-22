@@ -1,0 +1,3 @@
+# file: ../door/pair.js
+# the old account's conversations left on the device
+s/if \(d\.name === 'AusterHistory'\) \{/if (d.name === 'AusterHistory' || d.name === 'LlamaUi') {/

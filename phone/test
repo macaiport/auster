@@ -40,7 +40,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hshared hleave hstore hboth hwait hwent hchanged hoff hlarge hopen hnever hbefore"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -62,7 +62,7 @@ for r in json.load(sys.stdin)["runtimes"]:
 }
 # The second device (docs/plans/history.md, section 7), `Auster test iPhone 2` or `Auster test iPad 2`, booted beside the
 # first only for a test that needs it (TWO), and shut down at the end when this run booted it.
-TWO="two hcarried hwhile hrest hrename"
+TWO="two hcarried hwhile hrest hrename hboth hchanged hoff hopen"
 sim2() { # -> UDID2, booted
   [ -z "${UDID2:-}" ] || return 0
   local SIM="$SIM 2" UDID MINE
@@ -1434,6 +1434,618 @@ r.onsuccess = () => { r.result.close(); ok(1); }; r.onerror = () => no(r.error);
   pj "const s = document.createElement('script'); s.src = '/auster/v1/history.js?p=$(printf '0%.0s' $(seq 64))'; document.head.appendChild(s);
 await S(1500); return 1;" > /dev/null
   mac_unfit page && ok "  ...and it tells the Mac: page" || bad "the Mac's unfit: $(cat "$DDATA/history/unfit" 2>&1)"
+}
+
+# --- whose device it is: the Mac's commands, `auster pair` at a terminal of the test's, and the pairing page's question
+mac() { HOME="$DH" AU_TTY=/dev/null AU_SCREEN="$DW/cmd.screen" /bin/bash "$ROOT/common/auster" "$@" > "$DW/cmd.out" 2>&1; }   # asked nothing
+mac_pair() { # [NAME]: `auster pair [NAME]` at a terminal of the test's, what it says in $DW/pair.out, its answers typed by mac_type
+  : > "$DW/screen"; : > "$DW/pair.out"; mkfifo "$DW/tty.$$.$PN"; exec 7<> "$DW/tty.$$.$PN"
+  HOME="$DH" AU_PAIR_SECS=120 SSH_TTY=test AU_SCREEN="$DW/screen" AU_TTY="$DW/tty.$$.$PN" /bin/bash "$ROOT/common/auster" \
+    pair "$@" > "$DW/pair.out" 2>&1 7>&- &
+  PAIR=$! PN=$((PN + 1))
+}
+mac_asks() { # WORDS [SECONDS]: -> 0 once `auster pair` has said WORDS, within SECONDS (60)
+  local n=0
+  until grep -qF -- "$1" "$DW/pair.out" 2> /dev/null; do n=$((n + 1)); [ $n -le $((${2:-60} * 5)) ] || return 1; sleep 0.2; done
+}
+mac_type() { printf '%s\n' "$1" >&7; }
+mac_done() { exec 7>&-; wait $PAIR; PAIR=; }
+pin_shown() { # [SECONDS] -> the number the page's line shows, within SECONDS (40)
+  local n=0 pin
+  until pin=$(pj 'return line("number") || "";' | sed -n 's/.*this number: \([0-9 ]*\)\..*/\1/p' | tr -d ' ') && [ -n "$pin" ]; do
+    n=$((n + 1)); [ $n -le "${1:-40}" ] || return 1; sleep 1
+  done
+  printf '%s\n' "$pin"
+}
+new_code() { do_ settings; do_ scanNew; shows 'scan(Auster.Screen.Scan.first)' 20; }   # Settings, Scan a new code
+codes() { see "$(link http)" && shows 'scan(Auster.Screen.Scan.got)' 15 && see2; }   # the Mac's two codes, read
+jstr() { printf '%s' "$1" | /usr/bin/perl -MJSON::PP -0777 -ne 'print JSON::PP->new->allow_nonref->encode($_)'; }
+msg_is() { until_js 'const m = document.getElementById("msg"); return m ? m.textContent : null;' "$(jstr "$1")" 20; }   # WORDS: the pairing page's
+fail_clear() { # a stand-in: the pairing page's deletion of LlamaUi fails, as a deletion can, so that its clearing stops
+  # before the notes (door/pair.js); nothing of the page's store is written
+  pj 'const real = IDBFactory.prototype.deleteDatabase;
+IDBFactory.prototype.deleteDatabase = function (n) {
+  if (n !== "LlamaUi") return real.call(this, n);
+  const r = {}; setTimeout(() => { if (r.onerror) r.onerror(new Event("error")); }, 100); return r;
+};
+return 1;' > /dev/null
+}
+phone_rec() { local f; for f in "$DOOR"/devices/*; do grep -qx "kind	$DEVICE" "$f" 2> /dev/null && printf '%s\n' "$f"; done; }   # the app's record
+phone_id() { sed -n 's/^id	//p' "$(phone_rec)"; }
+mac_confirm() { rm -f "$DOOR/declined/$(phone_id)"; confirm "$(phone_id)" "$1"; }   # ACCOUNT: as `auster device confirm` writes it
+held_by() { # ACCOUNT ID: -> 0 when the Mac keeps conversation ID in ACCOUNT's folder
+  local f
+  for f in "$DDATA/history/$1/c"/*; do grep -qF -- "$2" "$f" 2> /dev/null && return 0; done
+  return 1
+}
+until_held() { # ACCOUNT ID [SECONDS]: -> 0 once held_by, within SECONDS (40)
+  local n=0
+  until held_by "$1" "$2"; do n=$((n + 1)); [ $n -le $((${3:-40} * 2)) ] || return 1; sleep 0.5; done
+}
+docs_of() { ls "$DDATA/history/$1/c" 2> /dev/null | wc -l | tr -d ' '; }   # ACCOUNT: how many conversations the Mac keeps
+ids() { printf '"%s"\n' "$(printf '%s\n' "$@" | sort | tr '\n' ' ' | sed 's/ $//')"; }   # ID...: as HERE gives them
+HERE='return await here();'
+Q_SHARED="Make this a shared device? Any pairing it has now ends, and the conversations kept on this device are removed. Those already carried stay with their owner's other devices."
+Q_OWN="This device is shared now. Make it this person's own? Every conversation on it will then be kept on the Mac as theirs, where whoever runs the Mac can read them. The pairing it has now ends."
+Q_OTHER="This device was last paired with this Mac for someone else. Pair it for the person this code is for instead? Any pairing it has now ends, and the conversations kept on this device are removed."
+STOPPED="Some of what this device kept could not be removed. Close Auster's other windows on this device, then try again."
+SHARED="Shared device: Auster won't remember anything said here. Why?"
+stopped_at_pairing() { # -> 0 once the pairing page shows that its clearing stopped, and its Try again
+  msg_is "$STOPPED" && [ "$(pj 'return document.getElementById("replace").textContent;')" = '"Try again"' ] &&
+    [ "$(said | cut -f 1)" = pairing ]
+}
+
+# Moving in: what a device holds when it is first confirmed goes to the Mac, and so to another store; a household device
+# sends nothing; a shared device made a person's own by a code (HD18) keeps what is on it and carries it to that person,
+# but never what a person before left on it when the pairing page's clearing stopped before the notes
+t_hmovein() {
+  local a x h bob f n hn=0 hi= pin
+  hist_up
+  pair_start Sam   # its number not typed: declined
+  app_open && shows 'scan(Auster.Screen.Scan.first)' 30 && codes && shows 'chat(nil)' 20 ||
+    { bad "the app did not pair: it shows [$(said)]"; return; }
+  wait $PAIR; PAIR=
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  a=$(conv_id); go /
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer again"; return; }
+  go /; sleep 35
+  same "$(docs_of "$SAM")" 0 "declined at its pairing: its two conversations stay on the device"
+  mac_confirm "$SAM"
+  if at_mac 2 40; then ok "first confirmed: both are on the Mac within 40 seconds"; else bad "the Mac holds $(in_c) of them"; fi
+  same "$(said | cut -f 1):$(pj 'return !!document.querySelector("[role=dialog],[role=alertdialog]");')" 'chat(nil):false' \
+    "  ...with nothing asked on the device"
+  # another store: history/id another, and Sam's folder there holding only the later of the two, so that its counter is
+  # not lower than the device's (with a lower one the device sends everything anyway, as for a Mac gone back)
+  app_kill; door_down
+  mv "$DDATA/history/$SAM" "$DW/old-store" && history_folders "$SAM" || { bad "Sam's folder was not made again"; return; }
+  for f in "$DW/old-store/c"/*; do
+    n=$(awk -F'\t' 'NR == 2 { for (i = 1; i < NF; i += 2) if ($i == "number") print $(i + 1) }' "$f")
+    [ "$n" -gt "$hn" ] && hn=$n hi=$f
+  done
+  cp "$hi" "$DDATA/history/$SAM/c/" && rec "$DDATA/history/id" id "$("$ROOT/tools/mint-id" h)" && mac_again ||
+    { bad "the Mac's store was not made another"; return; }
+  app_open; shows 'chat(nil)' 20
+  if at_mac 2 40; then ok "another store: what the device holds is on the Mac within 40 seconds"; else bad "the new store holds $(in_c)"; fi
+  # Sam's device with one not sent (history off), paired for the household with its clearing stopped before the notes
+  mac history off || { bad "auster history off: $(cat "$DW/cmd.out")"; return; }
+  answered "Which made-up tree grows a plimble? One short sentence." || { bad "the page did not answer, history off"; return; }
+  x=$(conv_id); go /
+  new_code; pair_start; codes
+  if shows pairing 20 && msg_is "$Q_SHARED"; then ok "Sam's device, a code for the household: the pairing page asks, with its words"
+  else bad "the pairing page: [$(said)] [$GOT]"; fi
+  sleep 1; fail_clear; do_ replace
+  stopped_at_pairing && ok "  ...its clearing stopped before the notes: its words, Try again, and no chat" ||
+    bad "the clearing did not stop: [$(said)] [$GOT]"
+  wait $PAIR; PAIR=
+  app_kill; mac history on; app_open; shows 'chat(nil)' 20
+  until_js 'return line("shared");' "$(jstr "$SHARED")" 30 || bad "the household's line: [$GOT]"
+  if until_js "$HERE" "$(ids "$x")" 40; then ok "  ...opened again, the household's: what was carried taken off, the one not sent kept"
+  else bad "the device holds [$GOT], not [$x] alone"; fi
+  same "$(pj 'const n = await notesOf(); return n && [n.household, n.kept];')" "[true,[\"c/$x\"]]" \
+    "  ...named in notes marked as a household device's"
+  answered "Which made-up stone hums to a glimber? One short sentence." || { bad "the household's page did not answer"; return; }
+  h=$(conv_id); go /
+  sleep 40
+  same "$(pj 'return docAsks();'):$(docs_of "$SAM")" 0:2 "a household device: nothing sent in 40 seconds, and the Mac's as it was"
+  # made Bob's own by a code
+  bob=$(person Bob) || { bad "no account for Bob"; return; }
+  new_code; mac_pair Bob; codes
+  if shows pairing 20 && msg_is "$Q_OWN"; then ok "the shared device, a code for Bob: the pairing page asks, with its words"
+  else bad "the pairing page: [$(said)] [$GOT]"; fi
+  sleep 1; do_ replace; shows 'chat(nil)' 20 || bad "no chat after the yes: [$(said)]"
+  if until_js "$HERE" "$(ids "$x" "$h")" 20; then ok "  ...after the yes, every conversation is still on the device"
+  else bad "the device holds [$GOT]"; fi
+  pin=$(pin_shown) && mac_asks "Its number:" && mac_type "$pin" || bad "no number to type: [$(cat "$DW/pair.out")]"
+  mac_done
+  if until_held "$bob" "$h"; then ok "  ...once confirmed, the household's conversation is on the Mac, as Bob's"
+  else bad "Bob's folder holds $(docs_of "$bob")"; fi
+  sleep 40
+  if held_by "$bob" "$x"; then bad "the conversation Sam left is on the Mac as Bob's"
+  else ok "  ...and the one Sam left is not, a round after"; fi
+  same "$(docs_of "$bob"):$(pj "$HERE")" "1:$(ids "$x" "$h")" "  ...it stays on the device, and Bob's folder holds the household's alone"
+}
+
+# A household device: its line, and its message drawn over the page and kept nowhere; the message by itself at the first
+# new conversation of a day, once; nothing sent; the page's answers and its Stop as ever; no line on the loopback
+# listener; moved to a person at the Mac, the number shown with nothing done on the device; and a person's device paired
+# again for the household, cleared
+t_hshared() {
+  local x pin c
+  hist_up
+  mac_pair   # no person named: the Mac asks whose device it is, and waits for the answer
+  app_open && shows 'scan(Auster.Screen.Scan.first)' 30 && codes && shows 'chat(nil)' 20 ||
+    { bad "the app did not pair: it shows [$(said)]"; return; }
+  mac_asks "Number or name" 20 || { bad "the Mac did not ask whose device: $(cat "$DW/pair.out")"; return; }
+  if until_js 'const b = document.getElementById("auster-lines"); return [line("shared"), b && b.getBoundingClientRect().top];' \
+    "[$(jstr "$SHARED"),0]" 30; then ok "a household device: its line, with its words, at the top"
+  else bad "its line: [$GOT]"; fi
+  pj 'document.getElementById("auster-line-shared").click(); return 1;' > /dev/null; sleep 1
+  same "$(pj 'const w = document.getElementById("auster-why"); return w && [w.parentNode === document.documentElement, getComputedStyle(w).position, txt(w).includes("ask whoever runs the Mac to type auster pair and your name"), !!line("shared")];')" \
+    '[true,"fixed",true,true]' "  ...its tap shows the message, with its steps, drawn over the page, and the line stays"
+  same "$(pj 'const s = await snap(); return s ? JSON.stringify(s).includes("This device is shared") : null;')" false \
+    "  ...and the page's store has no row of it"
+  pj 'document.getElementById("auster-why-close").click(); return 1;' > /dev/null
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  same "$(pj 'return !!document.getElementById("auster-why");')" true "the first new conversation of the day: the message opens by itself"
+  pj 'const c = $$(".cm-content").pop(); c.focus(); document.execCommand("insertText", false, "and"); await S(300);
+document.execCommand("selectAll"); document.execCommand("delete"); return 1;' > /dev/null; sleep 1
+  same "$(pj 'return !!document.getElementById("auster-why");')" false "  ...and folds once typing starts"
+  go /
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer again"; return; }
+  sleep 2
+  same "$(pj 'return !!document.getElementById("auster-why");')" false "  ...once: not at the next new conversation"
+  sleep 40
+  same "$(pj 'return docAsks();'):$(docs_of "$SAM")" 0:0 "nothing sent in 40 seconds"
+  printf '2500\n' > "$ER/gap"
+  go /; pj 'return await send("Which made-up tree grows a long answer? Take your time.");' > /dev/null; sleep 12   # past its reasoning
+  same "$(pj 'const b = $$("[aria-label=Stop],[aria-label=\"Stop generation\"]")[0]; if (!b) return false; b.click(); return true;')" true \
+    "a slow answer, and the page's Stop"
+  if [ "$(pj 'return await idle();' 30)" = true ] && [ "$(pj 'const s = await snap(); const m = s.messages.filter((m) => m.role === "assistant").sort((a, b) => a.timestamp - b.timestamp).pop(); return !!m && m.content.length > 0 && !/word24/.test(m.content);')" = true ]
+  then ok "  ...stops it, with what was written so far kept"; else bad "the answer was not stopped"; fi
+  printf '20\n' > "$ER/gap"
+  pair_to "$HA" "$DW/jl" || bad "no test client of the household's"
+  same "$(dc_local / -H "Authorization: Bearer $CRED" --compressed -o "$DW/lp" -w '%{http_code}')" 200 "the page on the loopback listener"
+  if grep -q 'auster/v1/history' "$DW/lp"; then bad "  ...carries the script"; else ok "  ...has no script in it, so no line"; fi
+  # moved to Sam at the Mac, the page left in front
+  go /; mac_type Sam
+  mac_asks "Waiting for" 10 || bad "the Mac did not move it: $(cat "$DW/pair.out")"
+  if pin=$(pin_shown); then ok "moved to Sam at the Mac: the number shows within 40 seconds, with nothing done on the device"
+  else bad "no number on the page: [$(pj 'return [line("shared"), line("number")];')]"; return; fi
+  mac_asks "Its number:" 70 && mac_type "$pin"; mac_done
+  if until_js 'return [line("shared"), line("number")];' '[null,null]' 40 && at_mac 2 40; then
+    ok "  ...once confirmed, its line is gone and its conversations are on the Mac"
+  else bad "after the move: [$GOT], the Mac holds $(in_c)"; fi
+  # Sam's, with one not sent (history off), paired again for the household
+  c=$(in_c); mac history off || { bad "auster history off: $(cat "$DW/cmd.out")"; return; }
+  answered "Which made-up tree grows a plimble? One short sentence." || { bad "the page did not answer, history off"; return; }
+  go /
+  new_code; pair_start; codes
+  if shows pairing 20 && msg_is "$Q_SHARED"; then ok "a person's device, a code for the household: the pairing page asks, with its words"
+  else bad "the pairing page: [$(said)] [$GOT]"; fi
+  sleep 1; do_ replace; shows 'chat(nil)' 20 || bad "no chat after the yes: [$(said)]"
+  wait $PAIR; PAIR=
+  if until_js "$HERE" '""' 20 && [ "$(pj 'return await notesOf();')" = null ]; then
+    ok "  ...after the yes every conversation has left the device, the one not sent with them, and the notes"
+  else bad "the device holds [$GOT], and notes $(pj 'return await notesOf();')"; fi
+  mac history on; sleep 40
+  same "$(in_c)" "$c" "  ...and nothing was sent"
+}
+
+# Another account: paired again for another person, after the yes nothing of the old account is on the device and none
+# of it goes to the new one, whose conversations show; with the clearing stopped before the notes, what was carried is
+# taken off and the rest stays, never sent; revoked first, and a household device revoked first, cleared too
+t_haccount() {
+  local c1 b1 b2 h1 bob pin
+  hist_up
+  bob=$(person Bob) && pair_to "$bob" "$DW/jb" && confirm "$DEV" "$bob" && hdoc "$HF_CONV" > "$DW/bdoc" &&
+    [ "$(hput "$CRED" c "$HF_CONV" 0 "$DW/bdoc")" = 200 ] || { bad "Bob's conversation was not put on the Mac"; return; }
+  person_paired Sam
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  c1=$(conv_id); go /
+  until_held "$SAM" "$c1" || { bad "Sam's conversation is not on the Mac"; return; }
+  mac history off || { bad "auster history off: $(cat "$DW/cmd.out")"; return; }
+  answered "Which made-up tree grows a plimble? One short sentence." || { bad "the page did not answer, history off"; return; }
+  go /
+  new_code; pair_start Bob; codes
+  if shows pairing 20 && msg_is "$Q_OTHER"; then ok "Sam's device, a code for Bob: the pairing page asks, with its words"
+  else bad "the pairing page: [$(said)] [$GOT]"; fi
+  sleep 1; do_ replace; shows 'chat(nil)' 20 || bad "no chat after the yes: [$(said)]"
+  wait $PAIR; PAIR=
+  if until_js "$HERE" '""' 20 && [ "$(pj 'return await notesOf();')" = null ]; then
+    ok "  ...after the yes nothing of Sam's is on the device, carried or not, nor the notes"
+  else bad "the device holds [$GOT], and notes $(pj 'return await notesOf();')"; fi
+  mac history on; app_kill; app_open; shows 'chat(nil)' 20   # a page loaded while off has no script (section 10)
+  pin_shown > /dev/null || bad "no number on Bob's device"; mac_confirm "$bob"
+  if until_js "$HERE" "$(ids "$HF_CONV")" 45; then ok "  ...confirmed, Bob's conversation shows"; else bad "Bob's device holds [$GOT]"; fi
+  sleep 40
+  same "$(docs_of "$bob")" 1 "  ...and nothing of Sam's went to Bob's"
+  # Bob's, one carried and one not sent, then a code for Sam with the clearing stopped before the notes
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "Bob's page did not answer"; return; }
+  b1=$(conv_id); go /
+  until_held "$bob" "$b1" || { bad "Bob's conversation is not on the Mac"; return; }
+  mac history off
+  answered "Which made-up stone sings back? One short sentence." || { bad "Bob's page did not answer, history off"; return; }
+  b2=$(conv_id); go /
+  new_code; pair_start Sam; codes
+  shows pairing 20 && msg_is "$Q_OTHER" || bad "the pairing page: [$(said)] [$GOT]"
+  sleep 1; fail_clear; do_ replace
+  stopped_at_pairing && ok "a code for Sam, the clearing stopped before the notes: its words, Try again, and no chat" ||
+    bad "the clearing did not stop: [$(said)] [$GOT]"
+  wait $PAIR; PAIR=
+  app_kill; mac history on; app_open; shows 'chat(nil)' 20
+  pin_shown > /dev/null || bad "no number on Sam's device"; mac_confirm "$SAM"
+  if until_js "$HERE" "$(ids "$c1" "$b2")" 45; then
+    ok "  ...opened again, Sam's: what was carried for Bob taken off, the one not sent kept, and Sam's own pulled"
+  else bad "the device holds [$GOT]"; fi
+  sleep 40
+  same "$(docs_of "$SAM")" 1 "  ...and nothing of Bob's went to Sam's"
+  # revoked at the Mac first: the Mac no longer knows whose it was, and the device says
+  rm -f "$(phone_rec)"; shows refused 20 || bad "the app was not refused: [$(said)]"
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)' 20; mac_pair Bob; codes
+  if shows pairing 20 && msg_is "$Q_OTHER"; then ok "revoked, then a code for Bob: the pairing page asks all the same"
+  else bad "the pairing page: [$(said)] [$GOT]"; fi
+  sleep 1; do_ replace; shows 'chat(nil)' 20 || bad "no chat after the yes: [$(said)]"
+  pin=$(pin_shown) && mac_asks "Its number:" && mac_type "$pin" || bad "no number to type: [$(cat "$DW/pair.out")]"
+  mac_done
+  if until_js "$HERE" "$(ids "$HF_CONV" "$b1")" 45; then ok "  ...nothing of Sam's left on the device, and Bob's show"
+  else bad "the device holds [$GOT]"; fi
+  sleep 40
+  same "$(docs_of "$bob")" 2 "  ...and nothing of Sam's went to Bob's"
+  # a household device revoked first, then a code for Sam
+  rm -f "$(phone_rec)"; shows refused 20 || bad "the app was not refused: [$(said)]"
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)' 20; pair_start; codes
+  shows pairing 20 && msg_is "$Q_OTHER" || bad "the pairing page, for the household: [$(said)] [$GOT]"
+  sleep 1; do_ replace; shows 'chat(nil)' 20 || bad "no chat after the yes: [$(said)]"
+  wait $PAIR; PAIR=
+  answered "Which made-up stone hums to a glimber? One short sentence." || { bad "the household's page did not answer"; return; }
+  h1=$(conv_id); go /
+  until_js "$HERE" "$(ids "$h1")" 20 || bad "the household's device holds [$GOT]"
+  rm -f "$(phone_rec)"; shows refused 20 || bad "the app was not refused: [$(said)]"
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)' 20; mac_pair Sam; codes
+  if shows pairing 20 && msg_is "$Q_OTHER"; then ok "a household device revoked, then a code for Sam: asked as for someone else"
+  else bad "the pairing page: [$(said)] [$GOT]"; fi
+  sleep 1; do_ replace; shows 'chat(nil)' 20 || bad "no chat after the yes: [$(said)]"
+  pin=$(pin_shown) && mac_asks "Its number:" && mac_type "$pin" || bad "no number to type: [$(cat "$DW/pair.out")]"
+  mac_done
+  if until_js "$HERE" "$(ids "$c1")" 45; then ok "  ...cleared: the household's conversation is gone, and Sam's shows"
+  else bad "the device holds [$GOT]"; fi
+  sleep 40
+  same "$(docs_of "$SAM")" 1 "  ...and nothing of the household's went to Sam's"
+}
+
+# Leaving: a conversation made and the device put down at once is on the Mac with the app still behind (provisional in
+# the simulator: a real iPhone's is criterion 5's session); one made as the network goes arrives once it is back, the app
+# not opened again; and a send the Mac refuses is not counted as sent, but goes again
+t_hleave() {
+  local c
+  hist_up; person_paired Sam
+  pj 'return await send("Which made-up bird sings to a plimble? One short sentence.");' > /dev/null; sleep 1   # written
+  xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1   # put down at once: the page's round is 3 s after its write
+  if at_mac 1 20; then ok "a conversation made and the device put down at once: it is on the Mac, the app still behind"
+  else bad "the Mac holds none of it"; fi
+  xcrun simctl launch "$UDID" $ID > /dev/null; sleep 3
+  # the network gone: the question is written on the device, and its answer, and the round, wait on the network
+  go /; network hang
+  pj 'return await send("Which made-up fish hums under a glimber? One short sentence.");' > /dev/null; sleep 10
+  same "$(in_c):$(pj 'const s = await snap(); return s.messages.some((m) => /glimber/.test(m.content));')" 1:true \
+    "the network gone: a conversation made on the device is not on the Mac"
+  network ok
+  if at_mac 2 45; then ok "  ...the network back, it arrives, the app not opened again"; else bad "it did not arrive: the Mac holds $(in_c)"; fi
+  # the Mac refuses the send (its disk under the floor, the limits' test way), and then takes it
+  go /; door_down; DOOR_MORE=(--history-test-limits floor=999999999999999); mac_again || { bad "the Mac did not start with its floor"; return; }
+  answered "Which made-up stone hums to a glimber? One short sentence." || { bad "the page did not answer"; return; }
+  go /; sleep 40
+  same "$(in_c)" 2 "the Mac's disk under its floor: a conversation made is refused"
+  door_down; DOOR_MORE=(); mac_again || { bad "the Mac did not start again"; return; }
+  if at_mac 3 45; then ok "  ...the floor lifted, it is sent again and kept"; else bad "it was not sent again: the Mac holds $(in_c)"; fi
+}
+
+idb_dir() { # NAME: the folder WebKit keeps the database NAME in, in the app's container, named by the sha256 of NAME
+  local h; h=$(printf '%s' "$1" | shasum -a 256 | cut -c1-64 | tr a-f A-F)
+  ls -d "$BOX/Library/WebKit/$ID/WebsiteDataStore"/*/Origins/*/*/IndexedDB/"$h" 2> /dev/null
+}
+
+# The store emptied: with the app ended, the databases' folders removed, both, and then LlamaUi's alone with the notes
+# kept: each time the device gets everything back, and the Mac keeps all it had
+t_hstore() {
+  local a b c
+  hist_up; person_paired Sam
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  a=$(conv_id); go /
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer again"; return; }
+  b=$(conv_id); go /
+  at_mac 2 || { bad "the conversations are not on the Mac"; return; }
+  sleep 35; c=$(mac_sum)
+  app_kill; sleep 2
+  [ -n "$(idb_dir LlamaUi)" ] && [ -n "$(idb_dir AusterHistory)" ] || { bad "no databases' folders: [$(idb_dir LlamaUi)]"; return; }
+  rm -rf "$(idb_dir LlamaUi)" "$(idb_dir AusterHistory)"
+  app_open; shows 'chat(nil)' 20
+  if until_js "$HERE" "$(ids "$a" "$b")" 45; then ok "both databases' folders removed, the app ended: the device gets both back"
+  else bad "the device holds [$GOT]"; fi
+  sleep 35
+  same "$(mac_sum):$(in_k)" "$c:0" "  ...and the Mac keeps everything as it was"
+  app_kill; sleep 2
+  rm -rf "$(idb_dir LlamaUi)"
+  [ -n "$(idb_dir AusterHistory)" ] || bad "the notes' folder is gone too"
+  app_open; shows 'chat(nil)' 20
+  if until_js "$HERE" "$(ids "$a" "$b")" 45; then ok "LlamaUi's folder alone removed, the notes kept: the device gets both back"
+  else bad "the device holds [$GOT]"; fi
+  sleep 35
+  same "$(mac_sum):$(in_k)" "$c:0" "  ...and the Mac keeps everything: nothing missing was taken for deleted"
+}
+
+# Both write: the network gone, each device writes a message in one conversation; the network back, both messages are
+# in both, as two branches, and on the Mac
+t_hboth() {
+  local id q both
+  two_sams
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer"; return; }
+  id=$(conv_id) q="'$(conv_id)'"
+  at_mac 1 || { bad "the conversation is not on the Mac"; return; }
+  on2 listed "$id" || { bad "the second does not list it: [$GOT]"; return; }
+  on2 go "/chat/$id"
+  network hang   # both devices': a question is written on the device before it is asked
+  pj 'return await send("And what does it eat? One short sentence.");' > /dev/null
+  on2 pj 'return await send("And where does it sleep? One short sentence.");' > /dev/null
+  sleep 5; go /; on2 go /
+  both="const s = await snap(); const ms = s.messages.filter((m) => m.convId === $q);
+const a = ms.find((m) => /what does it eat/.test(m.content)), b = ms.find((m) => /where does it sleep/.test(m.content));
+return [!!a, !!b, !!a && !!b && a.parent === b.parent];"
+  same "$(pj "$both"):$(on2 pj "$both")" '[true,false,false]:[false,true,false]' "the network gone, each device writes in the conversation"
+  network ok
+  if until_js "$both" '[true,true,true]' 90 && on2 until_js "$both" '[true,true,true]' 60; then
+    ok "  ...the network back: both messages are on both devices, as two branches"
+  else bad "the first holds [$(pj "$both")], the second [$(on2 pj "$both")]"; fi
+  if mac_has "$id" 'what does it eat' && mac_has "$id" 'where does it sleep'; then ok "  ...and on the Mac"
+  else bad "the Mac's: $(head -c 800 "$(mac_doc "$id")")"; fi
+}
+
+# Not confirmed: the number on the pairing page and over the chat page, with the line's words; a conversation made while
+# waiting arrives once the Mac confirms; the told line until it is tapped, over one more opening; revoked and paired
+# again for the same person, with the notes it had, one made while waiting arrives once confirmed; declined, the line goes
+t_hwait() {
+  local p pin n
+  hist_up
+  mac_pair Sam
+  app_open && shows 'scan(Auster.Screen.Scan.first)' 30 && codes || { bad "the app did not pair: it shows [$(said)]"; return; }
+  n=0; until p=$(pj 'const m = document.getElementById("msg"); return m ? m.textContent : "";' 5 2> /dev/null |
+    sed -n 's/.*Number for the Mac: \([0-9 ]*\)".*/\1/p' | tr -d ' ') && [ -n "$p" ]; do
+    n=$((n + 1)); [ $n -le 30 ] || break; sleep 0.1
+  done
+  shows 'chat(nil)' 20 || { bad "no chat page: [$(said)]"; return; }
+  pin=$(sed -n 's/^pin	//p' "$DOOR/pins/$(phone_id)")
+  same "$p" "$pin" "a person's device: the number shows on the pairing page"
+  if until_js 'return line("number");' "$(jstr "Sam, the conversations on this device, and new ones, will be kept on the Mac. Whoever runs the Mac can read them. To carry them between your devices, the Mac needs this number: $(echo "$pin" | sed 's/./& /g;s/ $//'). If the Mac is not asking for it, type auster device confirm there.")" 40
+  then ok "  ...and over the chat page, with the line's words"; else bad "its line: [$GOT]"; fi
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  go /; sleep 35
+  same "$(in_c)" 0 "a conversation made while waiting is not on the Mac"
+  mac_asks "Its number:" && mac_type "$pin"; mac_done
+  if at_mac 1 40; then ok "  ...and arrives once the Mac confirms"; else bad "it did not arrive"; fi
+  TOLD="Sam's conversations are now kept on the Mac and carried to Sam's other devices. Whoever runs the Mac can read them."
+  until_js 'return line("told");' "$(jstr "$TOLD")" 40 && ok "confirmed: the line that tells who can read shows" || bad "the told line: [$GOT]"
+  app_open; shows 'chat(nil)' 20
+  until_js 'return line("told");' "$(jstr "$TOLD")" 30 && ok "  ...and over one more opening" || bad "the told line, opened again: [$GOT]"
+  pj 'document.getElementById("auster-line-told").click(); return 1;' > /dev/null
+  until_js 'return line("told");' null 10 && ok "  ...until it is tapped" || bad "the tap left it: [$GOT]"
+  app_open; shows 'chat(nil)' 20; sleep 10
+  same "$(pj 'return line("told");')" null "  ...and it does not show after"
+  # revoked, and paired again for Sam: waiting, with Sam's notes still on the device
+  rm -f "$(phone_rec)"; shows refused 20 || bad "the app was not refused: [$(said)]"
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)' 20; mac_pair Sam; codes; shows 'chat(nil)' 20 || bad "no chat page: [$(said)]"
+  pin=$(pin_shown) || bad "no number, paired again"
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer"; return; }
+  go /; sleep 35
+  same "$(in_c)" 1 "revoked and paired again for Sam: a conversation made while waiting is not on the Mac"
+  mac_asks "Its number:" && mac_type "$pin"; mac_done
+  if at_mac 2 40; then ok "  ...and arrives once the Mac confirms"; else bad "it did not arrive"; fi
+  # declined
+  app_fresh; mac_pair Sam
+  app_open && shows 'scan(Auster.Screen.Scan.first)' 30 && codes && shows 'chat(nil)' 20 || { bad "the app did not pair: [$(said)]"; return; }
+  pin_shown > /dev/null || bad "no number on the fresh app"
+  mac_asks "Its number:" && mac_type ""; mac_done
+  until_js 'return line("number");' null 40 && ok "declined: the line goes" || bad "the number's line, declined: [$GOT]"
+}
+
+# The Mac went back (its first half; the restored half is step 7's): history/ put back to an earlier copy, with the
+# front door started again on it: the device sends what it holds, and the Mac has it again
+t_hwent() {
+  local a b
+  hist_up; person_paired Sam
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  a=$(conv_id); go /
+  until_held "$SAM" "$a" || { bad "the conversation is not on the Mac"; return; }
+  sleep 35; cp -Rp "$DDATA/history" "$DW/history.was" || { bad "history/ was not copied"; return; }
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer again"; return; }
+  b=$(conv_id); go /
+  until_held "$SAM" "$b" || { bad "the second is not on the Mac"; return; }
+  sleep 35
+  door_down; rm -rf "$DDATA/history"; cp -Rp "$DW/history.was" "$DDATA/history"; rm -rf "$DW/history.was"
+  mac_again || { bad "the Mac did not start again"; return; }
+  held_by "$SAM" "$b" && { bad "the copy put back holds the second"; return; }
+  if until_held "$SAM" "$b" 45; then ok "history/ put back to an earlier copy: what the device holds is on the Mac again"
+  else bad "the Mac lacks the second: $(in_c) held"; fi
+  same "$(pj "$HERE"):$(in_c)" "$(ids "$a" "$b"):2" "  ...and the device still holds both"
+}
+
+# Changed while off: history off at the Mac, each device adds a message to one carried conversation; on, and both
+# messages are on both devices and on the Mac, as two branches, and nothing either device held is gone
+t_hchanged() {
+  local id q both
+  two_sams
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer"; return; }
+  id=$(conv_id) q="'$(conv_id)'"
+  at_mac 1 || { bad "the conversation is not on the Mac"; return; }
+  on2 listed "$id" || { bad "the second does not list it: [$GOT]"; return; }
+  sleep 35
+  mac history off || { bad "auster history off: $(cat "$DW/cmd.out")"; return; }
+  answered "And what does it eat? One short sentence." || { bad "the first did not answer, history off"; return; }
+  go /
+  on2 go "/chat/$id"
+  on2 answered "And where does it sleep? One short sentence." || { bad "the second did not answer, history off"; return; }
+  on2 go /
+  both="const s = await snap(); const ms = s.messages.filter((m) => m.convId === $q);
+const a = ms.find((m) => /what does it eat/.test(m.content)), b = ms.find((m) => /where does it sleep/.test(m.content));
+return [!!a, !!b, !!a && !!b && a.parent === b.parent, ms.length];"
+  same "$(pj "$both"):$(on2 pj "$both")" '[true,false,false,5]:[false,true,false,5]' \
+    "history off: each device adds a message, and its answer, to the conversation"
+  mac history on || { bad "auster history on: $(cat "$DW/cmd.out")"; return; }
+  if until_js "$both" '[true,true,true,7]' 90 && on2 until_js "$both" '[true,true,true,7]' 60; then
+    ok "  ...on: both messages are on both devices, as two branches, and nothing either held is gone"
+  else bad "the first holds [$(pj "$both")], the second [$(on2 pj "$both")]"; fi
+  if mac_has "$id" 'what does it eat' && mac_has "$id" 'where does it sleep'; then ok "  ...and on the Mac"
+  else bad "the Mac's: $(head -c 800 "$(mac_doc "$id")")"; fi
+}
+
+# Off and on, at the device: history off at the Mac; a device with the page open, and one opened after, send nothing
+# for 40 seconds and show nothing new, while on each a message is sent and answered; on, and they carry again
+t_hoff() {
+  local a b n1
+  two_sams
+  mac history off || { bad "auster history off: $(cat "$DW/cmd.out")"; return; }
+  on2 app_open; on2 shows 'chat(nil)' 20 || bad "the second did not open: [$(on2 said)]"
+  n1=$(pj 'return docAsks();')
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first did not answer"; return; }
+  a=$(conv_id); go /
+  on2 answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the second did not answer"; return; }
+  b=$(on2 conv_id); on2 go /
+  sleep 40
+  same "$(pj 'return docAsks();'):$(on2 pj 'return docAsks();'):$(in_c)" "$n1:0:0" \
+    "history off: the page open and the one opened after send nothing for 40 seconds, each answering meanwhile"
+  same "$(pj "$HERE"):$(on2 pj "$HERE")" "$(ids "$a"):$(ids "$b")" "  ...and show nothing new"
+  mac history on || { bad "auster history on: $(cat "$DW/cmd.out")"; return; }
+  if at_mac 1 45; then ok "on: the page open carries again by itself"; else bad "the Mac holds $(in_c)"; fi
+  on2 app_open; on2 shows 'chat(nil)' 20
+  if at_mac 2 45 && until_js "$HERE" "$(ids "$a" "$b")" 60 && on2 until_js "$HERE" "$(ids "$a" "$b")" 45; then
+    ok "  ...and the one opened after, at its next opening: both conversations on both, and on the Mac"
+  else bad "the first holds [$(pj "$HERE")], the second [$(on2 pj "$HERE")], the Mac $(in_c)"; fi
+}
+
+# Too large: a conversation over the limit (the limits' test way) stays on its device with its line; the others carry
+t_hlarge() {
+  local o1 big o2
+  hist_up
+  door_down; DOOR_MORE=(--history-test-limits conv=12000); mac_again || { bad "the Mac did not start with its limit"; return; }
+  person_paired Sam
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  o1=$(conv_id); go /
+  until_held "$SAM" "$o1" || { bad "a conversation under the limit is not on the Mac"; return; }
+  pj 'return await send("Which made-up bird sings this? " + "plimble ".repeat(2000) + "One short sentence.");' > /dev/null
+  pj 'return await idle();' > /dev/null
+  big=$(conv_id); go /
+  if until_js 'return line("large");' "$(jstr "One conversation is too large to carry to your other devices. It stays on this device.")" 45
+  then ok "a conversation over the limit: its line shows"; else bad "its line: [$GOT]"; fi
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer after"; return; }
+  o2=$(conv_id); go /
+  if until_held "$SAM" "$o2" 45; then ok "  ...and the others carry"; else bad "the one made after is not on the Mac"; fi
+  if ! held_by "$SAM" "$big" && [ "$(pj "$HERE")" = "$(ids "$o1" "$big" "$o2")" ]; then
+    ok "  ...the large one stays on its device, and not on the Mac"
+  else bad "the device holds [$(pj "$HERE")]; the Mac $(in_c)"; fi
+}
+
+# The open conversation: the second has it open, and used; the first adds a message to it. The second's store has none
+# of it while it is open, and the line shows; the second deletes its last message with the page's button, which deletes
+# what is under it in the store too: nothing the first wrote is deleted, on the device or on the Mac; leaving the
+# conversation writes the first's message whole. The same when both wrote, and the join's result waits
+t_hopen() {
+  local id q mine theirs
+  two_sams
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first page did not answer"; return; }
+  id=$(conv_id) q="'$(conv_id)'"
+  at_mac 1 || { bad "the conversation is not on the Mac"; return; }
+  on2 listed "$id" || { bad "the second does not list it: [$GOT]"; return; }
+  on2 go "/chat/$id"
+  on2 pj 'const c = $$(".cm-content").pop(); c.focus(); document.execCommand("insertText", false, "half a thought"); return 1;' > /dev/null
+  answered "And what does it eat? One short sentence." || { bad "the first did not answer in it"; return; }
+  # [the first's message, its answer whole, the conversation's messages]
+  theirs="const s = await snap(); const ms = s.messages.filter((m) => m.convId === $q), u = ms.find((m) => /what does it eat/.test(m.content));
+return [!!u, !!u && ms.some((m) => m.parent === u.id && /word24/.test(m.content)), ms.length];"
+  mac_has "$id" 'what does it eat' || { bad "the first's message is not on the Mac"; return; }
+  if on2 until_js 'return line("arrived");' "\"$ARRIVED\"" 45; then ok "the second has the conversation open: the line shows"
+  else bad "the second's line: [$GOT]"; fi
+  same "$(on2 pj "$theirs")" '[false,false,3]' "  ...and its store has none of the first's message"
+  on2 pj 'const b = $$("button[aria-label=Delete]").pop(); b.click();
+const d = await until(() => $$("[role=alertdialog],[role=dialog]").find((x) => /[Dd]elete/.test(txt(x))), 3000);
+$$("button", d).filter((b) => /^Delete/.test(txt(b))).pop().click(); await S(1000); return 1;' > /dev/null
+  same "$(on2 pj "$theirs")" '[false,false,2]' "  ...its last message deleted with the page's button"
+  sleep 40
+  if mac_has "$id" 'what does it eat' && mac_has "$id" word24 && [ "$(pj "$theirs" | cut -d, -f1-2)" = '[true,true' ]; then
+    ok "  ...a round after, nothing the first wrote is deleted, on the device or on the Mac"
+  else bad "the Mac's: $(head -c 600 "$(mac_doc "$id")"); the first's [$(pj "$theirs")]"; fi
+  on2 go /
+  if on2 until_js "$theirs" '[true,true,4]' 20; then ok "  ...leaving the conversation: the first's message is in the second's store, whole"
+  else bad "the second's store: [$GOT]"; fi
+  # both write in it, the second with it open: the join's result waits
+  on2 listed "$id" > /dev/null; on2 go "/chat/$id"
+  on2 pj 'const c = $$(".cm-content").pop(); c.focus(); document.execCommand("insertText", false, "half a thought"); return 1;' > /dev/null
+  pj 'return await send("And where does it sleep? One short sentence.");' > /dev/null
+  on2 pj 'return await send("And how far does it fly? One short sentence.");' > /dev/null
+  pj 'return await idle();' > /dev/null; on2 pj 'return await idle();' > /dev/null
+  mine="const s = await snap(); const ms = s.messages.filter((m) => m.convId === $q);
+return [ms.some((m) => /how far does it fly/.test(m.content)), ms.some((m) => /where does it sleep/.test(m.content))];"
+  if mac_has "$id" 'how far does it fly' && mac_has "$id" 'where does it sleep'; then ok "both write in it: both messages are on the Mac"
+  else bad "the Mac's: $(head -c 600 "$(mac_doc "$id")")"; fi
+  same "$(on2 pj "$mine")" '[true,false]' "  ...the second, with it open, has its own and not the first's: the join's result waits"
+  on2 go /
+  if on2 until_js "$mine" '[true,true]' 20; then ok "  ...leaving the conversation: both are in its store"
+  else bad "the second's store: [$GOT]"; fi
+}
+
+broken_page() { # the page served with its code missing and index.html as it is: the script comes, and the page never starts
+  rm -rf "$DW/page-broken" && cp -R "$PAGE" "$DW/page-broken" && rm -f "$DW/page-broken/_app/immutable"/bundle.*.js &&
+    printf '%s\n' "$DW/page-broken" > "$ER/pagedir"
+}
+whole_page() { printf '%s\n' "$PAGE" > "$ER/pagedir"; }
+sam_on_mac() { # a conversation of Sam's on the Mac, HF_CONV, put there by a test client of Sam's
+  pair_to "$SAM" "$DW/js" && confirm "$DEV" "$SAM" && hdoc "$HF_CONV" > "$DW/sdoc" &&
+    [ "$(hput "$CRED" c "$HF_CONV" 0 "$DW/sdoc")" = 200 ]
+}
+
+# A device that never opened the page: the page's code missing, so that its store never appears; the script makes no
+# database, and db-missing is at the Mac within 40 seconds. Its store then made as the page makes it, with its start
+# never finished (a stand-in): the script writes nothing, and start is at the Mac. After the page's first start, the
+# account's conversations arrive
+t_hnever() {
+  hist_up && sam_on_mac || { bad "Sam's conversation was not put on the Mac"; return; }
+  broken_page || { bad "the page was not served without its code"; return; }
+  person_paired Sam
+  if mac_unfit db-missing && [ "$(pj 'return await dbNames();')" = '"AusterHistory"' ]; then
+    ok "a device that never opened the page: the script makes no database, and db-missing is at the Mac within 40 seconds"
+  else bad "the Mac's unfit: [$(cat "$DDATA/history/unfit" 2>&1)]; the device's databases: $(pj 'return await dbNames();')"; fi
+  pj 'return await madeDb();' > /dev/null; app_open; shows 'chat(nil)' 20; sleep 40
+  if [ "$(pj "$HERE")" = '""' ] && mac_unfit start; then
+    ok "  ...its store made, and its start never finished: the script writes nothing, and start is at the Mac"
+  else bad "the device holds [$(pj "$HERE")]; the Mac's unfit: [$(cat "$DDATA/history/unfit" 2>&1)]"; fi
+  pj 'return await dropDb("LlamaUi");' > /dev/null; whole_page; app_open; shows 'chat(nil)' 20
+  if until_js "$HERE" "$(ids "$HF_CONV")" 45; then ok "  ...after the page's first start, the account's conversations arrive"
+  else bad "the device holds [$GOT]"; fi
+}
+
+# Before the page's start: a device whose page has never started, given the old database LlamacppWebui (the fixture of
+# scripts/history/hm1.py, in phone/drive.js). With the page's store made and a marker naming eleven of the twelve (a
+# stand-in), the script writes nothing; at the page's first start, the page's own copy from the old database is whole,
+# and it is then sent. A marker of another form: start is at the Mac within 40 seconds
+t_hbefore() {
+  local old=0d1d4a52-5f0e-4a8e-9b6c-1f2e3d4c5b6a whole
+  hist_up && sam_on_mac || { bad "Sam's conversation was not put on the Mac"; return; }
+  broken_page || { bad "the page was not served without its code"; return; }
+  person_paired Sam
+  pj "return await oldDb('$old');" > /dev/null; pj 'await madeDb(); marker(TWELVE.slice(0, 11)); return 1;' > /dev/null
+  app_open; shows 'chat(nil)' 20; sleep 40
+  if [ "$(pj "$HERE")" = '""' ] && ! held_by "$SAM" "$old"; then
+    ok "the page's store made, its marker naming eleven of the twelve: the script writes nothing, and sends nothing"
+  else bad "the device holds [$(pj "$HERE")]; the Mac $(in_c)"; fi
+  pj 'localStorage.removeItem("LlamaUi.migration-state"); return await dropDb("LlamaUi");' > /dev/null
+  rm -f "$DDATA/history/unfit"; whole_page; app_open; shows 'chat(nil)' 20
+  whole="const s = await snap(); const ms = s.messages.filter((m) => m.convId === '$old');
+return [ms.length, ms.some((m) => m.content === 'Old question'), ms.some((m) => /Old answer/.test(m.content))];"
+  if until_js "$HERE" "$(ids "$old" "$HF_CONV")" 45 && [ "$(pj "$whole")" = '[3,true,true]' ]; then
+    ok "  ...at the page's first start, its copy from the old database is whole, and the account's arrive"
+  else bad "the device holds [$GOT], the old one [$(pj "$whole")]"; fi
+  if until_held "$SAM" "$old" 45; then ok "  ...and the copy is then sent"; else bad "the copy is not on the Mac"; fi
+  pj 'marker(TWELVE.concat(["another-v1"])); return 1;' > /dev/null
+  if mac_unfit start; then ok "a marker of another form: start is at the Mac within 40 seconds"
+  else bad "the Mac's unfit: [$(cat "$DDATA/history/unfit" 2>&1)]"; fi
 }
 
 one() { # TEST, in a process of its own: B, APP, SRC and UDID are set, and UDID2 and PAGE where there are

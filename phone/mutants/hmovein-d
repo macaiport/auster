@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# a household device's sent
+s/^      if \(household\) return shared\(s, me\);$/      if (household) { await shared(s, me); return work(s, false, leaving, name); }/

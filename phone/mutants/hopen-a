@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# a pull written into the open conversation
+s/^      if \(k\.charAt\(0\) === 'c' && blocked\(k\.slice\(2\)\)\) \{ shown = true; return hold1\(k, \{ text: t,/      if (false) { shown = true; return hold1(k, { text: t,/

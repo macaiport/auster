@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# a held pull never written
+s/^        else if \(!n \|\| h\.number >= n\.number\) await place\(k, h\.text, h\.number\);$/        else if (false) await place(k, h.text, h.number);/

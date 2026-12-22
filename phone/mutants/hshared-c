@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# opened at every new conversation
+s/^      if \(k\.day !== today\(\)\) \{ panel\(true\); auto = true; \}$/      { panel(true); auto = true; }/

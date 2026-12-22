@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the second write dropped
+s/^        if \(!jj\.applied\) return true;$/        return true;/

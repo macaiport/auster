@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# written before the marker was complete
+s/^    return MIGRATIONS\.every\(function \(s\) \{ return seen\.indexOf\(s\) >= 0; \}\);$/    return true;/

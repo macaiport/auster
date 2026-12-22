@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the line on a person's device
+s/^      line\('shared', null\);$//

@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# missing taken for deleted
+s/^      if \(k\.charAt\(0\) === .c. && !h && !n\.deleted\) \{ again\.push\(k\); return; \}$/      if (k.charAt(0) === 'c' \&\& !h \&\& !n.deleted) { n.deleted = true; n.dirty = true; docs[k] = n; return; }/

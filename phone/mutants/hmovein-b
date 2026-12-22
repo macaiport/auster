@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# a household device's notes deleted, and the conversation left from before sent to the new person
+s/^      if \(n && n\.docs\) \{ /      if (false) { /

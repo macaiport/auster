@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# a lower counter ignored
+s/^      if \(typeof s\.counter === 'number' && s\.counter < notes\.counter\) \{/      if (false) {/

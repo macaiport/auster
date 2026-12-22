@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# a wrapper's fault passed to the page
+s/var b = r\.clone\(\)\.body, rd;/var b = r.body, rd;/

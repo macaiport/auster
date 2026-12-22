@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# carried conversations left on a household device (the household row's mutant, red here, where the clearing stopped)
+s/^        if \(h\.drop\.length\) \{ shown = true; await remove\(h\.drop\); \}$//

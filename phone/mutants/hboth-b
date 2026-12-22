@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the first written over
+s/^        t = text\(kind, kind === .g. \? jj\.group : jj\);$/        t = text(kind, mine1);/
