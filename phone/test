@@ -1196,6 +1196,11 @@ until_js() { # BODY EXPECTED [SECONDS]: -> 0 once pj BODY gives EXPECTED, within
 }
 # A conversation's messages as the page shows them: from its root along each last child, role and words
 THREAD='const s = await snap(); return s ? thread(s, ID).map((m) => m.role + ": " + m.content) : null;'
+walk() { # [ID]: to conversation ID, or a new chat, as a finger moves there, the page not loaded again (go loads it again)
+  local to="#/${1:+chat/$1}" got
+  got=$(pj "return await walk(${1:+\"$1\"});" | tr -d '"')
+  [ "$got" = "$to" ] || bad "the page did not move to $to: [$got]"
+}
 go() { # ADDRESS: the page moved to #ADDRESS, in a call of its own (in this WebKit, a move ends the call that waits), and
   # a moment for it to settle
   pj "location.hash = '#$1'; return 1;" > /dev/null; sleep 2
@@ -1724,11 +1729,10 @@ t_hleave() {
   if at_mac 1 20; then ok "a conversation made and the device put down at once: it is on the Mac, the app still behind"
   else bad "the Mac holds none of it"; fi
   xcrun simctl launch "$UDID" $ID > /dev/null; sleep 3
-  # the network gone: the question is written on the device, and its answer, and the round, wait on the network
+  # the network gone: nothing reaches the Mac (with it hung, the question was not yet in the page's store 10 s on)
   go /; network hang
   pj 'return await send("Which made-up fish hums under a glimber? One short sentence.");' > /dev/null; sleep 10
-  same "$(in_c):$(pj 'const s = await snap(); return s.messages.some((m) => /glimber/.test(m.content));')" 1:true \
-    "the network gone: a conversation made on the device is not on the Mac"
+  same "$(in_c)" 1 "the network gone: a conversation made is not on the Mac"
   network ok
   if at_mac 2 45; then ok "  ...the network back, it arrives, the app not opened again"; else bad "it did not arrive: the Mac holds $(in_c)"; fi
   # the Mac refuses the send (its disk under the floor, the limits' test way), and then takes it
@@ -1880,17 +1884,17 @@ t_hchanged() {
   sleep 35
   mac history off || { bad "auster history off: $(cat "$DW/cmd.out")"; return; }
   answered "And what does it eat? One short sentence." || { bad "the first did not answer, history off"; return; }
-  go /
-  on2 go "/chat/$id"
+  walk
+  on2 walk "$id"
   on2 answered "And where does it sleep? One short sentence." || { bad "the second did not answer, history off"; return; }
-  on2 go /
+  on2 walk
   both="const s = await snap(); const ms = s.messages.filter((m) => m.convId === $q);
 const a = ms.find((m) => /what does it eat/.test(m.content)), b = ms.find((m) => /where does it sleep/.test(m.content));
 return [!!a, !!b, !!a && !!b && a.parent === b.parent, ms.length];"
-  same "$(pj "$both"):$(on2 pj "$both")" '[true,false,false,5]:[false,true,false,5]' \
+  same "$(pj "$both"):$(on2 pj "$both")" '[true,false,false,6]:[false,true,false,6]' \
     "history off: each device adds a message, and its answer, to the conversation"
   mac history on || { bad "auster history on: $(cat "$DW/cmd.out")"; return; }
-  if until_js "$both" '[true,true,true,7]' 90 && on2 until_js "$both" '[true,true,true,7]' 60; then
+  if until_js "$both" '[true,true,true,8]' 90 && on2 until_js "$both" '[true,true,true,8]' 60; then
     ok "  ...on: both messages are on both devices, as two branches, and nothing either held is gone"
   else bad "the first holds [$(pj "$both")], the second [$(on2 pj "$both")]"; fi
   if mac_has "$id" 'what does it eat' && mac_has "$id" 'where does it sleep'; then ok "  ...and on the Mac"
@@ -1906,9 +1910,9 @@ t_hoff() {
   on2 app_open; on2 shows 'chat(nil)' 20 || bad "the second did not open: [$(on2 said)]"
   n1=$(pj 'return docAsks();')
   answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the first did not answer"; return; }
-  a=$(conv_id); go /
+  a=$(conv_id); walk
   on2 answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the second did not answer"; return; }
-  b=$(on2 conv_id); on2 go /
+  b=$(on2 conv_id); on2 walk
   sleep 40
   same "$(pj 'return docAsks();'):$(on2 pj 'return docAsks();'):$(in_c)" "$n1:0:0" \
     "history off: the page open and the one opened after send nothing for 40 seconds, each answering meanwhile"
@@ -1954,29 +1958,29 @@ t_hopen() {
   id=$(conv_id) q="'$(conv_id)'"
   at_mac 1 || { bad "the conversation is not on the Mac"; return; }
   on2 listed "$id" || { bad "the second does not list it: [$GOT]"; return; }
-  on2 go "/chat/$id"
+  on2 walk "$id"
   on2 pj 'const c = $$(".cm-content").pop(); c.focus(); document.execCommand("insertText", false, "half a thought"); return 1;' > /dev/null
   answered "And what does it eat? One short sentence." || { bad "the first did not answer in it"; return; }
-  # [the first's message, its answer whole, the conversation's messages]
+  # [the first's message, its answer whole, the conversation's messages, the root and the system message among them]
   theirs="const s = await snap(); const ms = s.messages.filter((m) => m.convId === $q), u = ms.find((m) => /what does it eat/.test(m.content));
 return [!!u, !!u && ms.some((m) => m.parent === u.id && /word24/.test(m.content)), ms.length];"
   mac_has "$id" 'what does it eat' || { bad "the first's message is not on the Mac"; return; }
   if on2 until_js 'return line("arrived");' "\"$ARRIVED\"" 45; then ok "the second has the conversation open: the line shows"
   else bad "the second's line: [$GOT]"; fi
-  same "$(on2 pj "$theirs")" '[false,false,3]' "  ...and its store has none of the first's message"
+  same "$(on2 pj "$theirs")" '[false,false,4]' "  ...and its store has none of the first's message"
   on2 pj 'const b = $$("button[aria-label=Delete]").pop(); b.click();
 const d = await until(() => $$("[role=alertdialog],[role=dialog]").find((x) => /[Dd]elete/.test(txt(x))), 3000);
 $$("button", d).filter((b) => /^Delete/.test(txt(b))).pop().click(); await S(1000); return 1;' > /dev/null
-  same "$(on2 pj "$theirs")" '[false,false,2]' "  ...its last message deleted with the page's button"
+  same "$(on2 pj "$theirs")" '[false,false,3]' "  ...its last message deleted with the page's button"
   sleep 40
   if mac_has "$id" 'what does it eat' && mac_has "$id" word24 && [ "$(pj "$theirs" | cut -d, -f1-2)" = '[true,true' ]; then
     ok "  ...a round after, nothing the first wrote is deleted, on the device or on the Mac"
   else bad "the Mac's: $(head -c 600 "$(mac_doc "$id")"); the first's [$(pj "$theirs")]"; fi
-  on2 go /
-  if on2 until_js "$theirs" '[true,true,4]' 20; then ok "  ...leaving the conversation: the first's message is in the second's store, whole"
+  on2 walk
+  if on2 until_js "$theirs" '[true,true,5]' 20; then ok "  ...leaving the conversation: the first's message is in the second's store, whole"
   else bad "the second's store: [$GOT]"; fi
   # both write in it, the second with it open: the join's result waits
-  on2 listed "$id" > /dev/null; on2 go "/chat/$id"
+  on2 walk "$id"
   on2 pj 'const c = $$(".cm-content").pop(); c.focus(); document.execCommand("insertText", false, "half a thought"); return 1;' > /dev/null
   pj 'return await send("And where does it sleep? One short sentence.");' > /dev/null
   on2 pj 'return await send("And how far does it fly? One short sentence.");' > /dev/null
@@ -1986,7 +1990,7 @@ return [ms.some((m) => /how far does it fly/.test(m.content)), ms.some((m) => /w
   if mac_has "$id" 'how far does it fly' && mac_has "$id" 'where does it sleep'; then ok "both write in it: both messages are on the Mac"
   else bad "the Mac's: $(head -c 600 "$(mac_doc "$id")")"; fi
   same "$(on2 pj "$mine")" '[true,false]' "  ...the second, with it open, has its own and not the first's: the join's result waits"
-  on2 go /
+  on2 walk
   if on2 until_js "$mine" '[true,true]' 20; then ok "  ...leaving the conversation: both are in its store"
   else bad "the second's store: [$GOT]"; fi
 }

@@ -35,6 +35,14 @@ const line = (k) => { const e = document.getElementById('auster-line-' + k); ret
 // The list of conversations, unfolded if the page has it folded away (at a first start, or on a narrow screen)
 const navOpen = async () => { const e = document.querySelector('[aria-label="Expand navigation"]'); if (e) { e.click(); await S(600); } };
 const row = (id) => document.querySelector(`[data-conversation-row="${id}"]`);
+// To conversation ID, or with none to a new chat, as a finger moves there: the page moves itself and is not loaded again,
+// as it is when its address is set from outside (go), since b12359's hash router then loads it again -> the address
+const walk = async (id) => {
+  if (id) { await navOpen(); row(id).click(); } else ($$('[aria-label="New chat"]').pop() || $$('a[href="#/"]')[0]).click();
+  await until(() => location.hash === (id ? '#/chat/' + id : '#/'), 5000);
+  await S(1000);
+  return location.hash;
+};
 // A conversation's menu, opened as a finger opens it, held for longer than the page's 450 ms, or, where the page takes
 // no finger's hold (a wider screen), as a right click opens it
 const menu = async (id) => {
