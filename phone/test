@@ -1253,13 +1253,7 @@ t_hcarried() {
   id2=$(pj 'return location.hash.split("/").pop();' | tr -d '"')
   [ -n "$id2" ] && [ "$id2" != "$id" ] && ok "the first: a photo sent, in a new conversation" || { bad "no new conversation: [$id2]"; return; }
   go /
-  gid=$(pj "await navOpen(); btn('Recent conversations actions').click(); await S(800);
-const n = await until(() => \$\$('[role=menuitem],button').find((b) => txt(b) === 'New group'), 3000); n.click(); await S(800);
-const d = dlg(); setv(\$\$('input', d)[0], 'Cooking'); await S(300); btn('Create group', d).click(); await S(1000);
-await menu('$id2'); await item('Move to group'); await S(600);
-const g = await until(() => \$\$('[role=menuitem],button', dlg()).find((b) => txt(b) === 'Cooking'), 3000);
-if (!g) throw new Error('nowhere to move to: ' + txt(dlg()).slice(0, 300));
-g.click(); await S(1000);
+  gid=$(pj "await moveTo('$id2', 'Cooking');
 await menu('$id'); await item('Pin'); await S(800);
 const s = await snap(); return (s.groups[0] || {}).id;" | tr -d '"')
   [ -n "$gid" ] && ok "  ...a group made and the photo's conversation put in it, and the first conversation pinned" ||

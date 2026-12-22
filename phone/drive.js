@@ -38,6 +38,9 @@ const row = (id) => document.querySelector(`[data-conversation-row="${id}"]`);
 // A conversation's menu, opened as a finger opens it, held for longer than the page's 450 ms, or, where the page takes
 // no finger's hold (a wider screen), as a right click opens it
 const menu = async (id) => {
+  for (let i = 0; i < 3 && $$('[role=menuitem]').length; i++) {   // any menu still open, closed first
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await S(400);
+  }
   await navOpen();
   const b = await until(() => row(id), 5000);
   if (!b) throw new Error('no row for ' + id);
@@ -47,12 +50,46 @@ const menu = async (id) => {
   if (!(await until(() => $$('[role=menuitem]').length, 1500))) b.dispatchEvent(new MouseEvent('contextmenu', { ...at, button: 2 }));
   if (!(await until(() => $$('[role=menuitem]').length, 3000))) throw new Error('no menu for ' + id);
 };
+// A menu's item, from the menu opened last (a menu left open would otherwise answer for another conversation)
 const item = async (t) => {
-  const m = await until(() => $$('[role=menuitem]').find((e) => txt(e).startsWith(t)), 3000);
+  const m = await until(() => $$('[role=menuitem]').reverse().find((e) => txt(e).startsWith(t)), 3000);
   if (!m) throw new Error('no menu item ' + t + ' among ' + $$('[role=menuitem]').map(txt).join(', '));
   m.click(); await S(600);
 };
 const dlg = () => $$('[role=alertdialog],[role=dialog]').pop();
+// Conversation ID moved into the group NAME, the group made when there is none: "Move to group" in its menu is a dialog
+// on a narrow screen, whose search box makes the group with Return and moves the conversation into it, and a submenu on a
+// wide one, which opens to a pointer's move or a key, not to a click, and whose "New group" (measured 2026-12-21) makes
+// the group without moving the conversation, so the menu is opened again
+const moveTo = async (id, name) => {
+  // the submenu is the menu with the search box: a right click on a wide screen also opens the list's own menu, whose
+  // one item is "New group" (measured 2026-12-21)
+  const sub = () => $$('[role=menu]').find((m) => m.querySelector('input'));
+  for (let tries = 0; tries < 2; tries++) {
+    await menu(id);
+    const t = await until(() => $$('[role=menuitem]').reverse().find((e) => txt(e).startsWith('Move to group')), 3000);
+    if (!t) throw new Error('no Move to group among ' + $$('[role=menuitem]').map(txt).join(', '));
+    t.click(); await S(600);
+    if (!dlg() && !sub()) {
+      const r = t.getBoundingClientRect(), at = { bubbles: true, clientX: r.x + 10, clientY: r.y + 5, pointerType: 'mouse' };
+      t.dispatchEvent(new PointerEvent('pointermove', at)); t.focus();
+      t.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await S(600);
+    }
+    const where = await until(() => dlg() || sub(), 3000);
+    if (!where) throw new Error('Move to group opened nothing');
+    const there = $$('[role=menuitem],button', where).find((b) => txt(b) === name);
+    if (there) { there.click(); await S(1000); return; }
+    if (where === dlg()) {
+      const box = $$('input', where)[0]; setv(box, name); await S(300);
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await S(1000); return;
+    }
+    $$('button', where).find((b) => txt(b) === 'New group').click();
+    const d = await until(() => dlg(), 3000);
+    if (!d) throw new Error('New group opened no dialog');
+    setv($$('input', d)[0], name); await S(300); btn('Create group', d).click(); await S(1000);
+  }
+  throw new Error('the group ' + name + ' made, and still not offered');
+};
 const setv = (inp, v) => {
   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(inp), 'value').set.call(inp, v);
   inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
