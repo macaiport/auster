@@ -1,3 +1,0 @@
-# file: ../door/history.js
-# a pull removing rows the notes do not know
-s/^    if \(unknown\.length\) \{ n\.dirty = true; n\.changed = union\(n\.changed, unknown\); \}$//

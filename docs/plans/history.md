@@ -18,7 +18,7 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-21): partial. Steps 3, 4 and 5 of section 9 are built, and step 6's first two parts, 6a and 6b.** Step 3 in three commits: 3a (the
+> **🔧 As-built (2026-12-22): partial. Steps 3, 4, 5 and 6 of section 9 are built (6a, 6b and 6c).** Step 3 in three commits: 3a (the
 > store's documents, the paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind
 > `h`) in `cd80652`; 3b (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and
 > `name`, made by `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their
@@ -87,9 +87,11 @@
 > printed it (T0), and `common/frontdoor` is rebuilt with it. With this script, `phone/test` (387 ok, 0 failed, ending
 > with that line) and T0, T176, T199, T200, T203, T206 and T207 passed, and on `1d5c317` the whole suite (275 files, 0
 > failed).
-> **Step 6c** (the script whole, `phone/test`'s table and T205) is partial, five of section 8's nineteen rows: the first
-> group in `9ca0846`; the security review's fix and three more rows in `9f53297`; a state with no store in `534ede1`;
-> two fixes to `phone/test` found by its whole run, in `1ea6b1f` and `1e6629c`. The
+> **Step 6c** (the script whole, `phone/test`'s table and T205) is built, all nineteen of section 8's rows ("The Mac
+> went back"'s second half, the Mac restored, is step 7's): the first group in `9ca0846`; the security
+> review's fix and three more rows in `9f53297`; a state with no store in `534ede1`; two fixes to `phone/test` found by
+> its whole run, in `1ea6b1f` and `1e6629c`; the other fourteen rows in `ac5ebf1`, `0d903ae` (a fix to the script),
+> `819648a`, `5273545`, `37c52a2` and `6432e00`. The
 > script is wired (`wire()` in `door/history.js`): the state asked first and nothing touched while `off`, the number's
 > line while `waiting`, the store check before any open, the watcher on IndexedDB's own calls, the notes database
 > `AusterHistory`, the start's compare, rounds of pulling and sending on the counter every 30 seconds, sending on
@@ -107,10 +109,17 @@
 > the send of a conversation already deleted on the Mac answered with the same PUT at base 0), and is not kept: the Mac
 > refuses a deleted id at any base (T197), and the device's next pull, at the latest when it comes back to the front,
 > removes the conversation whatever the send did, so nothing a device or the Mac shows tells the two apart. `hpage` leaves `auster status`'s sentence for an `unfit` device to step 7, which builds it
-> (T196); it reads `history/unfit` instead. Not built yet: "The open conversation", "Before the page's start", "A
-> household device", "Leaving", "The store emptied", "Both write", "A device that never opened the page", "Moving in"
-> (with the security review's new case), "Another account", "Not confirmed", "Too large", "The Mac went back" (its
-> first half; the second is step 7's), "Off and on, at the device" and "Changed while off".
+> (T196); it reads `history/unfit` instead. The other fourteen rows, each with its mutants seen red on an iPhone: `hmovein`
+> ("Moving in", with the security review's new case; `hmovein-a` to `-f`), `haccount` ("Another account", `-a` to `-f`),
+> `hshared` ("A household device", `-a` to `-e`), `hleave` ("Leaving", `-a`, `-b`), `hstore` ("The store emptied",
+> `-a`, `-b`), `hboth` ("Both write", `-a`, `-b`), `hwait` ("Not confirmed", `-a`), `hwent` ("The Mac went back", its
+> first half, `-a`), `hchanged` ("Changed while off", `-b`), `hoff` ("Off and on, at the device", `-a`), `hopen` ("The
+> open conversation", `-a`, `-b`), `hbefore` ("Before the page's start", `-a`), `hnever` ("A device that never opened
+> the page", `-a`, `-b`) and `hlarge` ("Too large", `-a`). "Changed while off"'s first mutant, "a pull removing rows
+> the notes do not know", survived and is not kept: when the state turns `on`, the start's compare marks every row the
+> notes lack as changed before any pull, so the pull never meets an unknown row in the page; T207g holds the rule in
+> `apply()`. `hmovein-f`, "A household device"'s mutant of a clearing stopped with its conversations left, is red in
+> `hmovein`, where the clearing stops.
 > **Found by the build:** the page moves a conversation into a group with one `put` of its row and no new
 > `lastModified`; seen by the watcher and the page loaded again before the round, it was lost, since the start's compare
 > read only `lastModified` and the messages' ids (`hcarried`: the group empty on the second). The notes now keep each
@@ -125,7 +134,39 @@
 > nothing that round and asks again at the next, and a household device keeps its notes as they are (found by the
 > review of `9f53297`, where a missing id read as another store would have reset an `on` device's notes and sent what
 > it held as new). T207's "Whose device" clauses, mutants T207ac to T207af. The "Moving in" row's
-> new case (a clearing stopped before the notes) waits with that row.
+> new case (a clearing stopped before the notes, then a code) is in `hmovein`, with `fail_clear`, a stand-in that makes
+> the pairing page's deletion of `LlamaUi` fail as a deletion can.
+> **Found by the other fourteen rows:** the start's compare was spent by a round that stopped before the page's store
+> (its database not yet made), so a device whose store was emptied with its notes kept never got its conversations
+> back ("The store emptied", its second form; the first, with the notes gone too, passed). Fixed in `0d903ae`: the
+> compare is owed until a round that pulls reaches it (mutant `hstore-b`); the round on leaving, which does not pull,
+> leaves it owed, and no row covers that half. **Not fixed, a gap:** when a conversation the compare sends to be fetched
+> again fails to come (the network gone mid-pull), its note is already dropped and the compare spent, so the device
+> does not get it until it changes on the Mac, which still holds it. **In the simulator a page put down keeps its timers
+> and its network but not its store** (measured 2026-12-22): the round on leaving waited at its first IndexedDB read
+> until the app came back to the front, and once failed there ("UnknownError: Attempt to open a cursor in database
+> without an in-progress transaction"). So what is sent on leaving cannot be seen by putting the app down; `hide`
+> tells the page it is hidden while the app stays in front, and "Leaving"'s second check and "Both write"'s stale send
+> use it. "Leaving"'s first check, put down a second after asking, holds when a round ends before the store stops (it
+> failed once under a load of about 100). What a real iPhone lets that round finish stays criterion 5's session's (section 5
+> promises nothing of the send on leaving). **The page's own moves fire no
+> `hashchange`** (it moves by `pushState`), and an address set from outside loads it again: what is held for the open
+> conversation is written at the next round, within 30 seconds, not at the move, and `phone/test`'s `walk` moves as a
+> finger does (`go` loads the page again, and with history off brings no script). **The page stores an answer's last
+> words some time after showing them**: its store still held an answer cut short 15 seconds after the page showed it
+> whole, so a row that needs a change kept from the Mac uses a rename. **A device sees `auster history off` at its
+> next round**; until then its watcher records, and what it wrote is sent as watched once `on` again.
+> **Choices for those rows, where the plan is silent:** "nothing sent" is read on the page too, by its own resource
+> timing (`docAsks`, the requests to `history/c/` and `g/`); "Moving in"'s other store holds only the later of Sam's two
+> documents, so that its counter is not lower than the device's (with a lower one the device sends everything, as for a
+> Mac gone back); the loopback listener's page is fetched with curl, as a household test client; a page loaded while history is off has no script, so `haccount` loads the
+> page again after `on`; the stand-ins `broken_page` (the page served without its code, so that it never starts),
+> `madeDb` (the store as the page makes it, with no rows, and a marker of eleven names) and `oldDb` (`LlamacppWebui`
+> as `scripts/history/hm1.py`'s fixture makes it); the Mac's refusal made by the floor limit; the mutants whose form
+> the plan leaves open: "the others stopped too" stops the script's sending at a 413, "the state not asked before working" keeps
+> the state once it is `on`, and "the second write dropped" counts the stale send as sent on the Mac's number; "Both
+> write"'s stale send (409) is a send on leaving after a round refused by `network refuse`, with a rename made meanwhile
+> and a test client of Sam's putting a question on the Mac; "Changed while off" waits a round after `off` before writing.
 > **Runs on `1e6629c`:** `phone/test` whole, 424 checks, 0 failed (exit 0), and `phone/test --ipad` whole, 424 and 0
 > (exit 0), each printing the line now in `door/history-pages` (`48ac08bf…  e78ca775…`); `tests/run.sh --mutants 207`
 > 32 red, 0 not; `phone/test --mutants hcarried hwhile hrest hrename hpage`, 13 mutants, 0 not red (exit 0); the other
@@ -138,6 +179,14 @@
 > The iPad's run found a drive
 > fault, not a script one: a right click there opens the list's own menu too, whose one item is "New group", and
 > "Carried, whole" made a group and moved nothing (`memory/gotchas.md`).
+> **Runs on `6432e00`, for the other fourteen rows** (with this commit's `door/history-pages` and `common/frontdoor`):
+> `phone/test` whole, 520 checks, 0 failed (exit 0), and `phone/test --ipad` whole, 520 and 0 (exit 0), each printing
+> the line now in `door/history-pages` (`48ac08bf…  6e09abf4…`). A first whole iPhone run, beside the iPad's, failed
+> only `pictures` (8 checks): `phone/store pictures` takes fixed simulators whatever `AUSTER_SIM` says, and the two runs
+> met there (`memory/gotchas.md`); the iPhone's run above was alone. The fourteen rows' 33 mutants, run with their rows
+> on an iPhone as they were built (`phone/test --mutants NAME…`), each seen red. `tests/run.sh 0 148 195 205 207`, 0
+> failed (exit 0); `tests/run.sh --mutants 207`, 32 red, 0 not (exit 0); and, after the phone runs and with nothing of
+> this build beside it, the whole `tests/run.sh`: 276 files, 0 failed (exit 0), T283 among them.
 > **Choices where the plan is silent, for the household's conversations:** with the test hook set, the file hands over
 > its parts and wires nothing; `used` is set again from typing when the page comes to the front, so a look at another
 > app is not use; a pull held for the open conversation counts as use, so the page is never loaded under it by

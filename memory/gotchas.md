@@ -332,6 +332,10 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **Two sessions on one simulator break each other.** Another session's `phone/test` on "Auster test iPhone" reset the app's
   container in the middle of this one's tests, and both went red for nothing in their code. `AUSTER_SIM="<name>"` gives a
   run simulators of its own (`<name> iPhone`, `<name> iPhone 2`); a session deletes the ones it made when it ends.
+  **Not `pictures`:** `phone/store pictures` runs `phone/test --pictures` on the fixed "Auster store iPhone", "Auster
+  store iPhone, large" and "Auster store iPad", whatever `AUSTER_SIM` says, so a whole `phone/test` and a whole
+  `phone/test --ipad` run side by side meet there (2026-12-22: the iPhone's `pictures` red, "it takes them: got [1]",
+  the iPad's green). Run `pictures` again alone, or the two whole runs one after the other.
 - **What the watcher saw was only in memory until the next round.** The page's move into a group (Dexie's `modify`, one
   `put` of the row with no new `lastModified`) was seen, and the page was loaded again before the round: lost, and the
   start's compare could not find it, since it compared only `lastModified` and the messages' ids. Found by `hcarried`, the
@@ -357,6 +361,41 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   first, the sum is taken a round after the first's send, and the second's opening is the pull. The companion of
   "'Nothing happened' was checked before it could have", above: a quiet window starts before the cause, and every
   device that could cause it is held still until then.
+- **`go` loads the page again; the page's own moves fire no `hashchange`.** b12359's hash router answers an address set
+  from outside with `location.reload()` (measured: a mark set in the page is gone after `go`), and moves by itself with
+  `history.pushState`, which fires neither `hashchange` nor `popstate` (measured over three taps). So a test that used
+  `go` tested a fresh page and script, which with history off has no script at all: `hlarge-a` survived on it, and
+  `hchanged` and `hoff` were red for the reload, not for a fault. Prevention: `walk` moves as a finger does,
+  by the conversation's row or "New chat"; `go` only where a load is wanted. The script's `hashchange` listener serves
+  only an address set from outside: what is held for the open conversation is written at the next round, within 30 s.
+- **The start's compare was used up by a round that never reached the store.** `work()` got "fresh" from the state
+  turning `on`, and a first round that stopped before the store (the page had not made it yet) spent it: a device whose
+  store was emptied with its notes kept never got its conversations back. Found by `hstore`'s second half; the first,
+  with the notes gone too, passed, since new notes make every round fresh. Prevention: the compare is owed until a round
+  that pulls reaches it (mutant `hstore-b`). A flag set by an event and read by a step that can return early is spent
+  only where the step completes.
+- **Each round pulls before it sends, so two devices writing at once join by the pull, never by a 409.** `hboth`'s
+  mutants of the stale-send path survived three versions of the test. The 409 path needs a send that does not pull
+  first: the one on leaving (`hide 1`, below), after a round refused by `network refuse` while a test client of Sam's
+  changes the Mac's copy. What the device sends there is a rename made with the network refused: an answer will not do,
+  since the page stores an answer's last words only some time after showing them (its store still held the answer cut
+  short 15 seconds after the page showed it whole), and a question goes with the round during the answer.
+- **A page put down in the simulator keeps its timers and its network, not its store.** Measured 2026-12-22: with the app
+  put down, a page's timers ran at most once a second and its fetches were answered, but the script's round on leaving
+  stopped at its first IndexedDB read and went on only when the app came back to the front; once it failed there
+  instead, "UnknownError: Attempt to open a cursor in database without an in-progress transaction". So putting the app
+  down cannot show what is sent on leaving (`hleave-a` survived three ways), and a test of the script's round on leaving
+  tells the page it is hidden (`hide 1`, `visibilitychange` with `document.hidden` true) while the app stays in front.
+  What iOS lets a real device finish is criterion 5's session's. "Leaving"'s first check, put down a second after
+  asking, holds only when a round ends before the store stops: it failed once under a load of 100.
+- **History switched off is seen only at a device's next round.** Until then its watcher still records, and what was
+  written after `auster history off` is sent as watched once it is on again, with no compare. A row about what the
+  compare finds at `on` waits a round after `off` before writing (`hchanged-b` survived until it did).
+- **T283 failed twice in a whole `tests/run.sh` on a busy machine, and its cause is not found.** "Control-C at the
+  install's last wait did not end it within 10 seconds", twice on `af756a1`. It passed alone (three runs), after T28
+  and T282, after T205, beside eighteen busy processes, and in two later whole runs (`391d223` with nothing else
+  running, and `6432e00` after the phone runs, 2026-12-22). Timing is suspected, since `ended` waits 10 seconds whatever
+  the machine's load; nothing points to the code under test. A red T283 beside other runs is run again alone first.
 
 ## Deployment
 

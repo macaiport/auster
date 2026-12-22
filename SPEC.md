@@ -370,7 +370,17 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    at its start. Then: two devices left at rest write nothing; a rename and a delete reach the other device; a page the
    front door does not know is reported and touched nothing; and, from the security review, a conversation left on a
    device that changes hands, known to the notes or not, is never sent to the new account, nor is one left on a shared
-   device that is later made a person's own. Fourteen of the table's nineteen rows, and steps 7 to 9, are next.
+   device that is later made a person's own. On 2026-12-22 the other fourteen rows followed, each on an iPhone and an
+   iPad in the simulator: a device's conversations from before go to the Mac when it is first confirmed, and nothing of
+   another person's goes with a device that changes hands; a shared device shows its line and sends nothing; what is
+   written goes, and what the Mac refused goes again; an emptied store is filled again from the Mac; two devices writing
+   at once keep both; a conversation made while a device waits to be confirmed arrives once it is; a Mac put back to an
+   earlier copy gets back what the devices hold; what was written while history was off is found when it is on again;
+   the conversation a person has open is never changed under them; a page that never started is left alone; one
+   conversation too large holds up no other. The build found, and fixed, that a device whose store was emptied but whose
+   notes were kept never got its conversations back. It also found that in the simulator a page put down soon cannot
+   read its store, so what a real iPhone sends as it is put down is for the session with the devices to measure. Steps 7
+   to 9 are next.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
