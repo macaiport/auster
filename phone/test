@@ -1768,7 +1768,7 @@ idb_dir() { # NAME: the folder WebKit keeps the database NAME in, in the app's c
 # The store emptied: with the app ended, the databases' folders removed, both, and then LlamaUi's alone with the notes
 # kept: each time the device gets everything back, and the Mac keeps all it had
 t_hstore() {
-  local a b c
+  local a b c f m
   hist_up; person_paired Sam
   answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
   a=$(conv_id); go /
@@ -1792,6 +1792,18 @@ t_hstore() {
   else bad "the device holds [$GOT]"; fi
   sleep 35
   same "$(mac_sum):$(in_k)" "$c:0" "  ...and the Mac keeps everything: nothing missing was taken for deleted"
+  # once more, and the Mac fails the second as it is pulled again (its file unreadable, so that the front door answers
+  # 500): the round stops there, and what did not arrive keeps its note, so that a later round asks for it again
+  app_kill; sleep 2
+  rm -rf "$(idb_dir LlamaUi)"
+  f=$(mac_doc "$b") && [ -n "$f" ] && m=$(stat -f %Lp "$f") && chmod 000 "$f" ||
+    { bad "no file of the Mac's for the second"; return; }
+  app_open; shows 'chat(nil)' 20
+  sleep 20
+  same "$(pj "$HERE" | grep -c "$b")" 0 "  ...once more, the Mac failing one as it is pulled again: the round stops, without it"
+  chmod "$m" "$f"
+  if until_js "$HERE" "$(ids "$a" "$b")" 45; then ok "  ...the Mac answering again: by the next round the device has both"
+  else bad "the device holds [$GOT]"; fi
 }
 
 # Both write: the network gone, each device writes a message in one conversation; the network back, both messages are

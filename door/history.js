@@ -833,17 +833,28 @@
       pend = [];
       seen.forEach(mark);
       if (seen.length) await nput('notes', 'notes', notes);   // kept, whatever happens to this round
-      var refetch = [];
-      if (fresh && !leaving) { var c = compare(notes, await shape()); notes = c.notes; refetch = c.again; owed = false; }
+      var refetch = [], kept = null;
+      if (fresh && !leaving) {   // what is to be pulled again keeps its note until it has arrived
+        var c = compare(notes, await shape());
+        kept = map();
+        c.again.forEach(function (k) { kept[k] = notes.docs[k]; });
+        notes = c.notes;
+        refetch = c.again;
+        owed = true;
+      }
       if (!leaving) await pull(refetch);
+      if (kept) {   // the round stopped before some arrived: their notes back, and the compare owed to the next round
+        refetch.forEach(function (k) { notes.docs[k] = kept[k]; });
+        owed = refetch.length > 0;
+      }
       await flush(false);
       await nput('notes', 'notes', notes);
       if (!stopped) await sendAll(leaving);
       await nput('notes', 'notes', notes);
       if (shown) await show(false);
     }
-    async function pull(refetch) {   // first what changed on the Mac
-      for (var k of refetch) { if (!(await fetched(k, 0))) return; }
+    async function pull(refetch) {   // first what changed on the Mac; REFETCH keeps what did not arrive
+      while (refetch.length) { if (!(await fetched(refetch[0], 0))) return; refetch.shift(); }
       var r = await ask(API + 'changes?since=' + notes.counter), c = r.status === 200 && parsed(r), names = null;
       if (!c || !Array.isArray(c.changes)) return;
       for (var x of c.changes) {

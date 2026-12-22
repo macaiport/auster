@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the compare not owed again when some did not arrive
+s/^        owed = refetch\.length > 0;$/        owed = false;/

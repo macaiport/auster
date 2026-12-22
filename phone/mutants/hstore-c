@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the notes of what did not arrive not put back
+s/^        refetch\.forEach\(function \(k\) \{ notes\.docs\[k\] = kept\[k\]; \}\);$/        refetch.length;/
