@@ -132,7 +132,10 @@
 > tests' mutants were not run again, since 6c changed none of their tests or code. The whole `tests/run.sh` on
 > `af756a1`: 276 files, 1 failed, T283 (Control-C at the install's last wait did not end it within 10 seconds), twice;
 > T283 passes alone (three runs), after T28 and T282, after T205, and beside eighteen busy processes, and 6c touched
-> neither the installer nor that wait, so the cause is open. The iPad's run found a drive
+> neither the installer nor that wait. In a throwaway checkout of `391d223`, with nothing else running, the whole
+> `tests/run.sh` then passed (2026-12-22): 276 files, 0 failed (exit 0), T283 among them. The two failures' cause is
+> not found; timing is suspected, since `ended` waits 10 seconds while the machine is busy, and nothing points to 6c.
+> The iPad's run found a drive
 > fault, not a script one: a right click there opens the list's own menu too, whose one item is "New group", and
 > "Carried, whole" made a group and moved nothing (`memory/gotchas.md`).
 > **Choices where the plan is silent, for the household's conversations:** with the test hook set, the file hands over
