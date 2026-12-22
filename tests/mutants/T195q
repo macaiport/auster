@@ -1,0 +1,3 @@
+# file: common/auster
+# set-aside history given without its yes
+s/^    if au_yes "Conversations kept under the name/    if true || au_yes "Conversations kept under the name/

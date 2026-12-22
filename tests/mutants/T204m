@@ -1,0 +1,4 @@
+# file: common/auster
+# the restored folder's marks dropped, so that a deleted conversation shows again
+/^  find "\$h\/\$1\/seen" -mindepth 1 -maxdepth 1 -type f -exec rm -f {} + 2>\/dev\/null$/a\
+  rm -f "$h/$1"/x/* 2>/dev/null

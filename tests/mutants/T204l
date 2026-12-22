@@ -1,0 +1,3 @@
+# file: common/auster
+# the first folder offered, not the newest
+s/^    \[ "\${t:-0}" -gt "\$best" \] || continue$/    [ -z "$AU_RS_ID" ] || continue/

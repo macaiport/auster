@@ -2313,25 +2313,74 @@ au_cmd_device_rename() { # [LABEL [NEW]] -> one device's label replaced, door/na
 
 au_cmd_account_add() { # NAME -> a person's account (section 8): its label written, then its history's folders, then the
   # account itself, so that an account always has a label and, once history/ is there, its folders; its id minted (A2).
-  # A label that another account has, whatever its case, is refused
-  local id hist=0
+  # A label that another account has, whatever its case, is refused. Then docs/plans/history.md, section 5, "A Mac whose
+  # door/ was made anew" (HD19): conversations set aside under the label NAME, whatever its case, are offered, after
+  # everything that can refuse; on a yes the folder is the account's (au_history_take) in place of an empty one, and an
+  # account that then cannot be made renames it back, so they are never deleted here
+  local id hist=0 old=
   au_door_ready || return 1
   au_label_ok "$1" || return 2
   au_accounts
   if au_account_find "$1"; then au_say "An account already has that label. \`auster status\` lists the accounts."; return 1; fi
-  id=$(/bin/bash "${AU_MINT:-$AU_DATA/jobs/mint-id}" a 2>/dev/null)
   if [ -e "$AU_DATA/history" ] || [ -L "$AU_DATA/history" ]; then hist=1; fi
+  if [ "$hist" = 1 ] && au_restored_find "$1"; then
+    if au_yes "Conversations kept under the name $AU_RS_LABEL are on this Mac from an earlier account${AU_RS_DAY:+, last added to on $AU_RS_DAY}. Give them to this account? Whoever uses $1's devices will then see them."; then
+      old=$AU_RS_ID
+    else
+      au_say "They stay on this Mac, in history/restored/$AU_RS_ID. Delete that folder in Finder to remove them."
+    fi
+  fi
+  id=$(/bin/bash "${AU_MINT:-$AU_DATA/jobs/mint-id}" a 2>/dev/null)
   if ! [[ $id =~ $AU_RE_ACCOUNT ]] || [ -e "$AU_DATA/door/accounts/$id" ] || [ -e "$AU_DATA/history/$id" ] ||
      [ -L "$AU_DATA/history/$id" ] || ! au_rec_write "$AU_DATA/door/names/$id" label "$1"; then
     au_say "The account could not be made, so nothing was changed."
     return 1
   fi
-  if [ "$hist" = 1 ] && ! au_history_folders "$id" "$1" || ! au_rec_write "$AU_DATA/door/accounts/$id" kind person; then
-    [ "$hist" = 1 ] && rm -rf "$AU_DATA/history/$id" 2>/dev/null   # made here: it was not there above
+  if [ "$hist" = 1 ] && ! au_history_take "$id" "$1" "$old" || ! au_rec_write "$AU_DATA/door/accounts/$id" kind person; then
+    if [ "$hist" = 1 ] && [ -n "$old" ]; then   # given above: put back where it was, never deleted
+      [ ! -e "$AU_DATA/history/$id" ] || [ -e "$AU_DATA/history/restored/$old" ] ||
+        mv "$AU_DATA/history/$id" "$AU_DATA/history/restored/$old" 2>/dev/null
+    elif [ "$hist" = 1 ]; then
+      rm -rf "$AU_DATA/history/$id" 2>/dev/null   # made here: it was not there above
+    fi
     au_say "The account could not be made, so nothing was changed."
     return 1
   fi
   au_say "The account $1 is made.$([ "$hist" = 0 ] || printf " %s's conversations will be kept on this Mac. Whoever uses this Mac's account can read them." "$1") \`auster pair \"$1\"\` pairs a device to it."
+}
+
+au_restored_find() { # NAME -> 0 with AU_RS_ID, AU_RS_LABEL and AU_RS_DAY when a folder of history/restored/ has a name
+  # that is the label NAME, matched whatever its case: the newest of them by the newest file in its c/, by the file's
+  # own time, and AU_RS_DAY that file's day (empty with no file in c/; docs/plans/history.md, section 5). No document
+  # is opened
+  local f id t want best=-1
+  AU_RS_ID= AU_RS_LABEL= AU_RS_DAY=
+  want=$(au_lower "$1")
+  for f in "$AU_DATA"/history/restored/a*; do
+    id=${f##*/}
+    [[ $id =~ $AU_RE_ACCOUNT ]] && [ -d "$f" ] && [ ! -L "$f" ] || continue
+    au_rec_read "$f/name" label && [[ $AU_RV_label =~ $AU_RE_LABEL ]] && [ "$(au_lower "$AU_RV_label")" = "$want" ] || continue
+    t=$(find "$f/c" -maxdepth 1 -type f -exec stat -f %m {} + 2>/dev/null | sort -n | tail -n 1)
+    [[ $t =~ ^[0-9]+$ ]] || t=
+    [ "${t:-0}" -gt "$best" ] || continue
+    best=${t:-0} AU_RS_ID=$id AU_RS_LABEL=$AU_RV_label AU_RS_DAY=
+    [ -z "$t" ] || AU_RS_DAY=$(date -r "$t" +%Y-%m-%d 2>/dev/null)
+  done
+  [ -n "$AU_RS_ID" ]
+}
+
+au_history_take() { # ID LABEL [OLD] -> the folders of account ID: with OLD, history/restored/OLD/ renamed to history/ID/ (one
+  # rename on the same disk, so the program meets it absent or whole), its seen/ emptied (those devices are gone), its
+  # name written again with LABEL, and any of its five folders it lacks made (HD19); with none, au_history_folders. 1
+  # when any of it fails, history/ID left for the caller to put back
+  local h="$AU_DATA/history" s
+  [ -n "${3:-}" ] || { au_history_folders "$1" "$2"; return; }
+  au_dir_ok "$h" && au_dir_ok "$h/restored" && au_dir_ok "$h/restored/$3" &&
+    [ "$(stat -f %d "$h" 2>/dev/null)" = "$(stat -f %d "$h/restored/$3" 2>/dev/null)" ] &&
+    mv "$h/restored/$3" "$h/$1" 2>/dev/null || return 1
+  for s in c g x k seen; do [ -d "$h/$1/$s" ] || mkdir -m 700 "$h/$1/$s" 2>/dev/null || return 1; done
+  find "$h/$1/seen" -mindepth 1 -maxdepth 1 -type f -exec rm -f {} + 2>/dev/null
+  au_rec_write "$h/$1/name" label "$2"
 }
 
 au_history_folders() { # ID LABEL -> history/<id>/ with its five folders, and its name, a record of the account's label

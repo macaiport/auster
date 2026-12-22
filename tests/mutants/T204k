@@ -1,0 +1,3 @@
+# file: common/auster
+# the given folder's seen/ kept
+/^  find "\$h\/\$1\/seen" -mindepth 1 -maxdepth 1 -type f -exec rm -f {} + 2>\/dev\/null$/d

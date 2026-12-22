@@ -1,0 +1,3 @@
+# file: common/auster
+# an account that cannot be made deletes the folder it was given
+s/^        mv "\$AU_DATA\/history\/\$id" "\$AU_DATA\/history\/restored\/\$old" 2>\/dev\/null$/        rm -rf "$AU_DATA\/history\/$id" 2>\/dev\/null/

@@ -1,0 +1,3 @@
+# file: common/auster
+# offered under another name
+s/^    au_rec_read "\$f\/name" label \&\& \[\[ \$AU_RV_label =~ \$AU_RE_LABEL \]\] \&\& \[ "\$(au_lower "\$AU_RV_label")" = "\$want" \] || continue$/    au_rec_read "$f\/name" label \&\& [[ $AU_RV_label =~ $AU_RE_LABEL ]] || continue/
