@@ -1597,9 +1597,8 @@ document.execCommand("selectAll"); document.execCommand("delete"); return 1;' > 
   same "$(pj 'return !!document.getElementById("auster-why");')" false "  ...and folds once typing starts"
   go /
   answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer again"; return; }
-  sleep 2
+  sleep 40   # rounds in between, which open the message at a first new conversation of the day
   same "$(pj 'return !!document.getElementById("auster-why");')" false "  ...once: not at the next new conversation"
-  sleep 40
   same "$(pj 'return docAsks();'):$(docs_of "$SAM")" 0:0 "nothing sent in 40 seconds"
   printf '2500\n' > "$ER/gap"
   go /; pj 'return await send("Which made-up tree grows a long answer? Take your time.");' > /dev/null; sleep 12   # past its reasoning
@@ -1936,11 +1935,11 @@ t_hlarge() {
   until_held "$SAM" "$o1" || { bad "a conversation under the limit is not on the Mac"; return; }
   pj 'return await send("Which made-up bird sings this? " + "plimble ".repeat(2000) + "One short sentence.");' > /dev/null
   pj 'return await idle();' > /dev/null
-  big=$(conv_id); go /
+  big=$(conv_id); walk   # the page not loaded again: the same script carries what comes after
   if until_js 'return line("large");' "$(jstr "One conversation is too large to carry to your other devices. It stays on this device.")" 45
   then ok "a conversation over the limit: its line shows"; else bad "its line: [$GOT]"; fi
   answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer after"; return; }
-  o2=$(conv_id); go /
+  o2=$(conv_id); walk
   if until_held "$SAM" "$o2" 45; then ok "  ...and the others carry"; else bad "the one made after is not on the Mac"; fi
   if ! held_by "$SAM" "$big" && [ "$(pj "$HERE")" = "$(ids "$o1" "$big" "$o2")" ]; then
     ok "  ...the large one stays on its device, and not on the Mac"
