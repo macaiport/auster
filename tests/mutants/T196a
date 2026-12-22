@@ -1,0 +1,3 @@
+# file: common/auster
+# a waiting device said confirmed
+s/^    elif au_rec_read "\$AU_DATA\/door\/confirmed\/\$dev" account \&\& \[ "\$AU_RV_account" = "\${AU_AC_IDS\[\$a\]}" \]; then$/    elif true; then/

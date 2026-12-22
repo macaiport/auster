@@ -1,0 +1,3 @@
+# file: common/auster
+# the restored sentence left out
+s/^  \[ "\$n" -gt 0 \] || return 0$/  return 0/

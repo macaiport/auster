@@ -16,10 +16,13 @@
 #   own sha256 and with no `p`; no-store.
 # - A page not listed comes back byte for byte, with the engine's ETag and the page's policy; the state is off (page),
 #   and history/page names it as not listed; the listed page again puts both back. `/` with history off and `/` on the
-#   loopback listener come back byte for byte. (`auster status`'s sentence joins at step 7.)
+#   loopback listener come back byte for byte. With the page not listed, `auster status` says the page's sentence
+#   (au_status_history, the part of it that reads history/page, on the file as the door wrote it; the whole command's
+#   words are T196's).
 # Mutants: T200a (the line always put in), T200b (the engine's sw.js passed on), T200c (await put before the
 # unregister), T200d (skipWaiting added), T200e (Auster's worker served on loopback), T200f (the list not read), T200g
-# (the script served for any p), T200h (a 304 passed on), T200i (the photos plan's directives dropped from /).
+# (the script served for any p), T200h (a 304 passed on), T200i (the photos plan's directives dropped from /), T200j
+# (the page's sentence left out of `auster status`).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 . "$TESTS/history-helpers.sh"
@@ -130,6 +133,9 @@ same "$(hdr Content-Security-Policy)" "$POLICY" "  ...and the page's policy"
 same "$(page_rec)" "$OTHER 0 " "history/page: that page, not listed"
 same "$(hreq "$C1" GET state)" 200 "the state"
 same "$(ans state) $(ans code)" "off page" "  ...off, page"
+same "$( . "$ROOT/common/auster"; AU_DATA=$DDATA; au_accounts; au_status_history )" \
+  "Conversations are not being carried between devices: this engine's chat page is not one Auster has been tested with (page)." \
+  "  ...and \`auster status\` says the page's sentence (au_status_history, on history/page as the door wrote it)"
 worker_is_ours "for a page not listed"
 printf '%s\n' "$P" > "$ER/pagedir"
 get "$C1" / -H 'Accept-Encoding: gzip' > /dev/null

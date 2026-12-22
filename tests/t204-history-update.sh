@@ -11,13 +11,13 @@
 #   and section 5a's words are not said again.
 # - door/ deleted whole with history/ kept, and the update's step run (a restored Mac, T289's way): every account folder
 #   is in history/restored/, with its name and documents, byte for byte and by its own inode; none is left in
-#   history/; history/id is another.
+#   history/; history/id is another; `auster status` says section 5's sentence, with the three names.
 # - A stop part way: three account folders, door/ deleted, the second one's mode 0500 so that it cannot be renamed:
 #   the update stops (exit 3) saying why, and each folder is whole in one place, history/ or history/restored/, byte
 #   for byte, with history/id as it was; the mode put back, the next update moves the rest, exit 0, and writes another
 #   id.
 # - Time Machine is never asked to leave out history/ (HD5), nor the data root that holds it.
-# (`auster status`'s sentence is T196's; the offer once an account is made again is t204-history-offer.sh's.)
+# (The rest of `auster status`'s words are T196's; the offer once an account is made again is t204-history-offer.sh's.)
 # Mutants: T204a (a device confirmed by the update), T204b (no folder made), T204c (the new folders added to
 # AU_DOOR_DIRS), T204d (`history/id` kept when `door/` is new), T204e (a folder moved whose account has its record),
 # T204f (a restored folder's `name` lost in the move), T204g (a folder set aside by a copy and a delete), T204h (a
@@ -124,6 +124,9 @@ same "$(whole "$HI/restored/$OA" 2>&1)" "$w_oa" "  ...and the one set aside befo
 same "$(ls -A "$HI" | tr '\n' ' ')" "id restored " "  ...no account folder is left in history/"
 id1=$(cat "$HI/id")
 [[ $id1 =~ $RE_ID ]] && [ "$id1" != "$id0" ] && ok "  ...and history/id is another" || bad "  ...history/id: [$id0] then [$id1]"
+auster status
+grep -qxF "Conversations of 3 earlier accounts are kept on this Mac, in history/restored: Bea, Old Ann, Sam. Making an account with one of those names offers that person's back. Deleting history/restored in Finder removes all of them." "$W/out" &&
+  ok "  ...and \`auster status\` says its sentence, with the names" || bad "  ...status: $(cat "$W/out")"
 
 # --- a stop part way, and the next update
 X1=apartaaaaaaaa X2=apartbbbbbbbb X3=apartcccccccc

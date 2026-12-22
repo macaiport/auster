@@ -1,0 +1,3 @@
+# file: common/auster
+# a `name` printed unchecked
+s/^    au_rec_read "\$f\/name" label \&\& \[\[ \$AU_RV_label =~ \$AU_RE_LABEL \]\] || continue$/    au_rec_read "$f\/name" label || continue/

@@ -4,7 +4,8 @@
 # builds/<recipe>/start), the check job's last probe (each of its eight results, written into _update/engine) and the door
 # job's last start (each of the five codes of door/start) each get a fixed sentence, the code after it in parentheses and
 # never alone; each account is listed, the household first, with its devices' labels, kinds, the days they paired and
-# were last used, and not Auster's own probe (docs/plans/front-door.md, sections 8 and 15: Words); the time the engine
+# were last used, and not Auster's own probe (docs/plans/front-door.md, sections 8 and 15: Words), with what history
+# adds (docs/plans/history.md, section 7, item 4: T196 holds its words); the time the engine
 # was stopped (builds/stopped, for the household and for open) is given as `2026-11-28 09:15:00 UTC`, not in the
 # record's own form. `auster remove`, answered yes and then no, lists what is left with each size as au_bytes gives it
 # (du's KiB times 1,024), never in KB.
@@ -88,10 +89,14 @@ rec "$D/names/daaaaaaaaaaab" 'auster-record 1' 'label	Kitchen iPad'
 rec "$D/seen/daaaaaaaaaaab" 'auster-record 1' 'day	2026-12-04'
 rec "$D/devices/$(printf '%064x' 2)" 'auster-record 1' 'id	daaaaaaaaaaac' 'account	abbbbbbbbbbbb' 'kind	iPhone' 'paired	2026-12-02' 'probe	0' 'reach	network'
 rec "$D/names/daaaaaaaaaaac" 'auster-record 1' "label	Alex's iPhone"
+for s in c g x k seen; do mkdir -p -m 700 "$DATA/history/abbbbbbbbbbbb/$s"; done   # as `auster account add` makes them,
+chmod 700 "$DATA/history/abbbbbbbbbbbb"                                            # since the install makes history/
+rec "$DATA/history/abbbbbbbbbbbb/name" 'auster-record 1' 'label	Alex'
 auster status
 printf '%s\n' "Household (the household):" "  Kitchen iPad: iPad, paired 2026-12-01, last used 2026-12-04" "Alex:" \
-  "  Alex's iPhone: iPhone, paired 2026-12-02, last used not yet" > "$W/list"
-grep -A 3 -x 'Household (the household):' "$W/out" > "$W/got"
+  "  Its conversations are carried between its confirmed devices." \
+  "  Alex's iPhone: iPhone, paired 2026-12-02, last used not yet; waiting for the number it shows to be typed: \`auster device confirm\`" > "$W/list"
+grep -A 4 -x 'Household (the household):' "$W/out" > "$W/got"
 cmp -s "$W/list" "$W/got" && ok "status lists each account, the household first, with its devices' labels, kinds and days" ||
   bad "the accounts' list: $(cat "$W/got")"
 grep -q 'Auster probe' "$W/out" && bad "  ...the probe listed" || ok "  ...Auster's own probe passed over"

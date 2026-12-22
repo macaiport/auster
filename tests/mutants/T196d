@@ -1,0 +1,3 @@
+# file: common/auster
+# the number printed
+s/^      printf '%s' "waiting for the number it shows to be typed: /      au_rec_read "$AU_DATA\/door\/pins\/$dev" pin; printf '%s' "waiting for the number $AU_RV_pin it shows to be typed: /
