@@ -18,8 +18,8 @@ a Mac where its smaller model is the one that fits, and steps aside when a game 
 Mac's memory, coming back when enough of it is free again. Auster for the Mac is a download, signed by its developer
 and checked by Apple, that is dragged into Applications. It is in daily use in one household, on the development Mac,
 which has taken each release; a second Mac, with 32 GB, was installed from nothing on 2026-12-19, from `main` a few
-commits before the release. The app's first build for iPhone and iPad has been uploaded to Apple; it is not in the App
-Store yet. What comes next is in [SPEC.md](SPEC.md).
+commits before the release. The app for iPhone and iPad, Auster AI, is in the App Store
+(<https://apps.apple.com/app/id6848868374>), approved on 2026-12-21. What comes next is in [SPEC.md](SPEC.md).
 
 **Why now.** Useful models that run on an ordinary Mac are still on their way. Auster is getting ready for them:
 installing, updating, adding a phone and recovering from faults have to be easy and dependable first. Then a better
