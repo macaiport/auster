@@ -1,4 +1,4 @@
 # file: site/pages/updates.html
-# a link to a page not built yet: Help
+# a link to a page that is not built
 $a\
-<p><a href="/help/">Help</a></p>
+<p><a href="/settings/">Settings</a></p>
