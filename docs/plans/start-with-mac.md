@@ -1,6 +1,6 @@
 # Auster starts with the Mac
 
-> **Status: drafted 2026-12-16, not yet checked: no code before `check it`.** For v0.2.1, after v0.2.0 is released; `SPEC.md`,
+> **Status: drafted 2026-12-16, not yet checked: no code before `check it`.** For v0.2.2, after v0.2.0 is released; `SPEC.md`,
 > "After v0.2.0", and `v0.1.md`, AD15 and D9's end. Asked by the owner that day: "Do we know what will happen when i install
 > auster on the [second Mac] on my account and then [another person in the household] restarts the computer and never logs me in?",
 > and then: "let's plan the real fix for v0.2.1". Code is cited by file and line, read in the working tree on top of
@@ -202,7 +202,7 @@ nobody logged in is STM1's to show.
 | | What | If one way / if the other |
 |---|---|---|
 | STM0 | Read today on the development Mac, macOS 27.3: an ordinary account's `launchctl print system/<label>` and `print-disabled system` answer; `/Library/LaunchDaemons` is root's, 0755, its files 0644 | Done. The table of section 3 rests on it |
-| **STM1** | **The engine has the GPU, run as a system job with `UserName`, with nobody logged in:** its `--list-devices` names the Metal device with its memory, and one short answer comes at the speed the Mac has when logged in. Also in that state: `osascript -l JavaScript` (the jobs use it for JSON, `common/auster-engine:512`), `ioreg`'s figure, `HOME` and `TMPDIR` as given, `dns-sd`'s announcement heard from the development Mac, and the time from the Mac's start to the answer | **Yes:** this plan. **No GPU:** this plan is dropped; what is left is automatic login in the guide, or the service account with an engine that still could not see the GPU, so neither: v0.2.1 ships words only and AD15 stays open. **GPU only once someone has logged in:** the plan stands for the owner's case (someone else logs in) and its words lose "with nobody logged in". **No `osascript`:** the two jobs' JSON is written another way first (a day) |
+| **STM1** | **The engine has the GPU, run as a system job with `UserName`, with nobody logged in:** its `--list-devices` names the Metal device with its memory, and one short answer comes at the speed the Mac has when logged in. Also in that state: `osascript -l JavaScript` (the jobs use it for JSON, `common/auster-engine:512`), `ioreg`'s figure, `HOME` and `TMPDIR` as given, `dns-sd`'s announcement heard from the development Mac, and the time from the Mac's start to the answer | **Yes:** this plan. **No GPU:** this plan is dropped; what is left is automatic login in the guide, or the service account with an engine that still could not see the GPU, so neither: v0.2.2 ships words only and AD15 stays open. **GPU only once someone has logged in:** the plan stands for the owner's case (someone else logs in) and its words lose "with nobody logged in". **No `osascript`:** the two jobs' JSON is written another way first (a day) |
 | STM2 | **Which network is up before anyone logs in:** each port's address every ten seconds from the start. No page of Apple's read today says whether a Mac joins its known Wi-Fi at the login window | **Wi-Fi up:** nothing. **Only after a login:** the jobs already wait and look once a minute (`fault`, 60 s), so the server comes with the first login of anyone; the words say "once someone has logged in" for a Mac on Wi-Fi, and the guide recommends a cable |
 | STM3 | FileVault on: after a restart, another account unlocks; the jobs start and the installer's home is readable to them | **Yes:** as written. **No:** with FileVault on the question is not asked, and `status` says why |
 | STM4 | The account ends its own job's process: launchd starts it again, how soon (`ThrottleInterval`), and a child left behind is ended | **Yes:** as written. **No:** this plan is dropped; every command would need root |
@@ -270,8 +270,8 @@ someone in the household other than the owner answers the question and the dialo
 | ST6 | `auster remove` without the password | Goes on, leaves the two files, says the line | Two inert files on a Mac whose administrator is not at hand |
 | ST7 | Starting again after a power cut | Said by `auster status`; not set by Auster | A household sets it in System Settings. Setting it for them is one more thing done as root |
 | ST8 | The command's name | `auster startup`, `auster startup --login` | None |
-| ST9 | A control panel or settings page for it | None in v0.2.1: one question, macOS's own Login Items, and `auster startup`. The window on the Mac takes it over when it is built | Changing one's mind later is a command in Terminal until then |
-| ST10 | The name in Login Items | Said as it is in v0.2.1. A small starter signed by the owner's LLC, which would list it as Auster, comes with the window | Someone tidying Login Items may switch off "bash" without knowing that it is Auster. `auster status` finds that and says so |
+| ST9 | A control panel or settings page for it | None in v0.2.2: one question, macOS's own Login Items, and `auster startup`. The window on the Mac takes it over when it is built | Changing one's mind later is a command in Terminal until then |
+| ST10 | The name in Login Items | Said as it is in v0.2.2. A small starter signed by the owner's LLC, which would list it as Auster, comes with the window | Someone tidying Login Items may switch off "bash" without knowing that it is Auster. `auster status` finds that and says so |
 
 ## 9. Build order
 
