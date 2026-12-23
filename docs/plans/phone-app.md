@@ -86,6 +86,17 @@ Safari's answer, which does not settle the app's. So the app is finished in the 
 the LLC's account can put it on them (section 12, criterion 3). The risk taken: PM1 could still change the design for children, and
 then the chat's part of the app is built again (section 14).
 
+**PM1, measured 2026-12-23** with the App Store's app (v0.2.1's tag on the Mac), on a child's iPad whose Web Content is Only
+Approved Websites. The first code was blocked, and the app showed its Blocked screen ("This iPad's Screen Time settings are
+blocking your Mac. A parent can allow it in Screen Time."); nothing reached the Mac. A parent then added the Mac to the approved
+list, and it got through, paired for an account of the child's own. **What it took is two entries, not one:** the first code's
+address, which is the Mac's home address, a number, with the old port (`common/auster:2805`, `http://$AU_DS_TRUST:$AU_DP_OLD`),
+and the chat's, the Mac's own name with the HTTPS port (`common/auster:2826`). The list keeps the port and drops the scheme; an
+entry of the name with the old port does nothing. So the design holds for children under this setting, and the web view does,
+and nothing is built again. What it changes is words: the guide, and the Blocked screen at the app's next update, name both
+entries for a parent, and the first is a number a new router can change, which the Mac's own name (`own-address.md`) does not
+cover. Not tried: Ask to Browse, Limit Adult Websites, and whether installing asked a parent (the owner installed it).
+
 ## 4. Adding a device, counted
 
 `auster pair` is unchanged: the first code, then the second when the first has done its work.
