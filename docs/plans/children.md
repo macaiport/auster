@@ -594,7 +594,7 @@ remove a protection silently, so it is closed:
 | | What | As written | Why |
 |---|---|---|---|
 | CG4 | A second reader (section 7) | None if CH2 meets the bar; the household's model if not (CH4); a dedicated classifier is section 18's | No published classifier is evaluated for children, and none fits a 32 GB Mac |
-| CG6 | Who marks a child, and with what | At the Mac only; a band | A birth year if the owner wants accounts to move up by themselves |
+| CG6 | Who marks a child, and with what | At the Mac only; a band | **Kept, the owner's word, 2026-12-23:** "manual band is fine for now and will be easy to build into the app later." So no birth year, and a band is set by hand; the owner sees setting it from an app as a later step (section 18) |
 | CG10 | Photos on a child's account | Refused until a measurement with pictures meets the bar | Instructions written in a picture, a child's own pictures, and pictures kept on the Mac are all unmeasured |
 | CG11 | Hours and length | Neither: Screen Time for hours, the text for length | Screen Time's Schedules already choose which apps a child can use when |
 | CG12 | The device's own system message on a child's account | Removed | A child cannot then personalize the assistant; a guardian cannot either, yet (section 18) |
@@ -602,6 +602,8 @@ remove a protection silently, so it is closed:
 
 ## 18. Later, and not in this plan
 
+- Setting a band from an app rather than the command (the owner, 2026-12-23, CG6). From the Mac's window (`mac-app.md`) it is still
+  at the Mac; from a device it meets section 3's rule that no request from a device sets a band, weighed again then.
 - The household's own forbidden topics, or a guardian's own words added to a band's text.
 - Auster's own hours and time allowances; a hard cap on an answer's length; SB 243's break reminder.
 - A reading window for guardians, counts (V2), and summaries of a child's conversations, in the Mac's window (`mac-app.md`).
