@@ -665,6 +665,21 @@ owner's LLC) and manual release were entered the same way.
 > • Conversations are kept on this device, and are not on your other devices.
 > • When a game or another program needs the Mac's memory, Auster steps aside, and the app says the Mac is busy. It comes back when enough memory is free again, which can mean closing other programs on the Mac.
 
+**Proposed, for the owner (2026-12-22): one bullet of the description, once a release carries history.** Nothing in App
+Store Connect was changed, and this plan decides nothing about it. `docs/plans/history.md` keeps a person's
+conversations on the household's Mac and carries them between that person's devices, so the fourth bullet under "Good to
+know" is then untrue for a device paired for a person, and still true for a shared one. Words that are true of both:
+
+> • With an account of your own on the Mac, your conversations are kept on that Mac too, and follow you to your other devices. Whoever runs the Mac can read them there. On a shared device they stay on that device.
+
+Three things are the owner's to weigh. The store shows one description to every household, and one whose Mac still runs
+a version from before history has the old behaviour until it updates; so the words belong with, or after, the release
+that carries history. Whether the description changes without a new build of the app is App Store Connect's rule at the
+time, to be read there. And no other field says anything that history makes untrue: the promotional text, the keywords,
+the paragraph "Private by design", the privacy label (Data Not Collected: the household's Mac is not the developer) and
+the notes for App Review were each read against it. The app's own words stay true as well: its one sentence about
+conversations is the question before a code for another Mac, which says that those kept on the device are removed.
+
 **In App Store Connect on 2026-12-20,** read back after a reload: App Privacy's answer, Data Not Collected, published on the
 owner's yes the day before; the Privacy Policy URL above; and two screenshots each for the iPhone with Dynamic Island (medium
 display) and the 13-inch iPad, the chat and then Settings, from `phone/store pictures`. The scan's picture is not among them,

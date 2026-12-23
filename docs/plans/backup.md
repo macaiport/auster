@@ -9,6 +9,13 @@
 > the update that brings it. Verify against: `common/driver.sh`, `tests/t135-time-machine.sh`,
 > `tests/stubs/tmutil`.
 >
+> **Since then (2026-12-22):** two folders joined the data root, and each went the other way. `door/`, the front
+> door's, is left out of Time Machine, since it holds keys (`docs/plans/front-door.md`, section 9a; section 4 below).
+> `history/`, a person's conversations kept on the Mac, is backed up (`docs/plans/history.md`, HD5; T202 holds that
+> no run asks Time Machine to leave it out). Sections 1 and 3 say what follows. Verify against: `common/driver.sh`
+> (`au_step3_root`, `au_door_prepare`), `common/auster` (`au_history_prepare`, `au_restored_find`),
+> `tests/t202-history-root.sh`, `tests/t204-history-update.sh`.
+>
 > **Status: planned, 2026-11-28; check-it'd 2026-11-28 — build-ready-with-fixes (pass 1), fixes folded.** Asked for by the owner on 2026-11-28 ("do both and check
 > them"), after `docs/conventions.md` found that Auster does not follow Apple's convention that data which
 > can be downloaded again is kept out of backups. For v0.1.0: testers' Macs should not back up 14 to 44 GB
@@ -33,6 +40,18 @@ names the path, is on standard error, and a line is on standard output too). The
 records `AU_TM=ok` or `AU_TM=failed` for section 4 and 5. Nothing else is left out: the
 keys, `builds/` (`serving`, `kept/`, `failed/`, `hold`), the programs, the logs and `_update/` are small and
 are what a restored Mac needs.
+
+**`history/` is backed up** (`docs/plans/history.md`, HD5; since 2026-12-22). It holds each person's conversations
+kept on the Mac, and it is the one thing in the data root that can be neither fetched nor made again: without it in
+the backup, a lost disk loses every conversation, since each device arrives at the new Mac empty. Nothing asks Time
+Machine to leave it out. Two things follow, and the guide's page on daily use tells both:
+
+- **A deleted conversation lives on in the backups made before it was deleted,** until Time Machine removes them. On
+  the Mac itself it is kept for 30 days and then removed (HD6); a backup made in those days holds it too.
+- **The backup holds the conversations as files,** as the Mac does, so whoever can open the backup can read them.
+
+**`door/` is left out** (since the front door; section 4): it holds the keys that let the devices in, and a key that
+is in no backup cannot be taken from one. With it go the records of the accounts and the devices.
 
 ## 2. Measured on the development Mac, macOS 27.2.1, 2026-11-28
 
@@ -71,6 +90,20 @@ folder left out is not in the backup. The code already handles that (read at `99
   fetches the archive and the model and unpacks the engine again, through the update's question and its
   disk rule (`docs/plans/v0.1.md` D3.6, "A changed file of the build in use is fetched again"). T117 tests a
   changed file, not a missing one; T135 adds the missing case.
+
+**The front door and the conversations** (`docs/plans/history.md`, section 5, "A Mac whose `door/` was made anew";
+HD19). A restored Mac has `history/` and no `door/`, so no account and no device. The run that mends it makes `door/`
+anew, with a new address and new keys, and every device pairs again. In that same step, before the new `door/` is put
+in place, `au_history_prepare` moves every account's folder of `history/`, whole and by one rename each, into
+`history/restored/`, and writes a new `history/id`: the folders are under account ids that nothing names any more, and
+no device could reach them. Each keeps its `name`, the account's label. When `auster account add NAME` makes an
+account, by itself or for `auster pair NAME`, and a folder there has that name, whatever its case, it says so with
+the day the folder was last added to, and asks one yes; on the yes the folder becomes the new account's, and on a no
+it stays in `history/restored/` until it is deleted in Finder. `auster status` says how many are set aside, and under
+which names. The devices bring nothing back: each pairs with the new Mac empty, and once confirmed pulls what the
+account holds. So what was written after the backup was made is lost. `auster remove` deletes `history/restored/`
+with the rest. (T204 and T195 test the set-aside and the offer; `phone/test`'s row "The Mac went back", the device's
+side.)
 
 Its limits, which a restored Mac shares with any repair: the template, system prompt and test come back only
 from the release tree's `assets/`; a model the publisher no longer offers cannot be fetched again (the
