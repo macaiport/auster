@@ -47,7 +47,7 @@ A status
 same "$RC" 0 "auster status with a person's account: 0"
 grep -A1 '^Sam:$' "$DW/out" | grep -qx '  Its conversations are carried between its confirmed devices.' && ok "  ...Sam's conversations are carried, under Sam" ||
   bad "  ...not under Sam: $(cat "$DW/out")"
-outsays "  Phone one: browser, paired $(date +%F), last used" "  ...Phone one listed"
+outsays "  Phone one: browser, paired $(date -u +%F), last used" "  ...Phone one listed"
 grep -F "  Phone one:" "$DW/out" | grep -qF "; confirmed, last carried conversations 2026-12-20" && ok "  ...confirmed, with the day it last carried any" ||
   bad "  ...Phone one: $(grep -F 'Phone one' "$DW/out")"
 grep -F "  Phone two:" "$DW/out" | grep -qF "; waiting for the number it shows to be typed: \`auster device confirm\`" && ok "  ...Phone two waiting" ||
