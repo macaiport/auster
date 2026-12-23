@@ -7,7 +7,7 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
-## Unreleased
+## v0.2.1 (2026-12-23)
 
 **An update to Auster's own programs: no model or engine is downloaded, and every device stays paired.** Most of it
 is one change: a person's conversations are now kept on the Mac. Nothing is carried until you type a number at the
@@ -16,24 +16,30 @@ Mac, so read the first three changes before your yes.
 - **A person's conversations are now kept on the Mac, and follow that person from one of their devices to another.**
   This is for a person with an account of their own. What is written on one of their devices goes to the Mac, into
   Auster's folder, and from there to their other devices: a conversation begun on the phone is on the iPad within
-  about half a minute while Auster is open there, and otherwise when it is next opened. A new phone, once paired, gets
-  all of them. Nothing of it leaves the home. A conversation of more than about 33 MB, which takes many photos, stays
-  on the device it was written on, and that device says so. The app needs no update for this.
+  about half a minute while Auster is open there, and otherwise when it is next opened. If the chat is in use on the
+  iPad then, a line at its top offers the changes at a tap; send what you are typing first, since the tap loses it. A
+  new phone, once paired and its number typed at the Mac, gets all of them. Nothing of it leaves the home. A
+  conversation of more than about 33 MB, which takes many photos, stays on the device it was written on, and that
+  device says so. The Mac keeps up to 2 GB for each person, and takes nothing new while its disk has less than 2 GB
+  free. The app needs no update for this.
 - **After the update no device carries anything until its number is typed at the Mac.** The update confirms no
   device. A device already paired for a person shows a number of four digits, in a line over the chat, the next time
-  Auster is opened on it. Nothing at the Mac asks for it by itself: type `auster device confirm`, choose the device,
-  and type the number you read on the device in your hand. From then on it carries that person's conversations, and
-  every conversation already on it goes to that person's account, with nothing more asked. Until then it chats as
-  before and carries nothing. The number is there so that a device that scanned a code meant for another is not given
-  a person's conversations. A new device is asked its number by `auster pair` as it pairs; Return alone leaves it
-  paired without them.
+  Auster is opened on it; in Safari it can take a second opening, so close Auster there and open it again. Nothing at
+  the Mac asks for it by itself: type `auster device confirm`, choose the device, and type the number you read on the
+  device in your hand. Until then it chats as before and carries nothing. From then on it carries that person's
+  conversations, and every conversation already on it goes to that person's account, with nothing more asked. That is
+  not taken back: what went to the account leaves it only by being deleted. To stop one device carrying, revoke it
+  with `auster device revoke` and pair it again, with Return alone at its number. The number is there so that a device
+  that scanned a code meant for another is not given a person's conversations. A new device is asked its number by
+  `auster pair` as it pairs; Return alone leaves it paired without them.
 - **Devices paired for the household stay as they are: each keeps its own conversations.** Nothing written on a
-  shared device is kept on the Mac or carried anywhere, and a line at the top of its chat now says so. If nobody made
-  accounts, every device of yours is one of these. To give someone their own, type `auster pair Sam` at the Mac, with
-  their name, once for each of their devices, and scan the code. A shared device made one person's own this way now
-  keeps what is on it, where v0.2.0 cleared it: every conversation on it becomes that person's, and the device asks
-  first. So leave an iPad that several people use shared. A person's device paired for someone else, or made shared,
-  is still cleared.
+  shared device is kept on the Mac or carried anywhere, and a line at the top of its chat now says so. Once a day, at
+  the first new conversation, a shared device also shows a short message over the chat that says how to give a person
+  an account; it closes at Close, or when you start typing. If nobody made accounts, every device of yours is one of
+  these. To give someone their own, type `auster pair Sam` at the Mac, with their name, once for each of their
+  devices, and scan the code. A shared device made one person's own this way now keeps what is on it, where v0.2.0
+  cleared it: every conversation on it becomes that person's, and the device asks first. So leave an iPad that
+  several people use shared. A person's device paired for someone else, or made shared, is still cleared.
 - **Whoever uses the Mac's account can read every person's conversations.** They are files in Auster's folder, in
   the folder named history. Auster has no command that shows one, and puts none in a log or a report. It says who can
   read them when an account is made, and on the person's own device beside the number. They are in the Mac's backup
@@ -41,12 +47,13 @@ Mac, so read the first three changes before your yes.
 - **A deleted conversation is kept on the Mac for 30 days.** Deleting it on one device takes it off every device of
   that person. The Mac keeps it for 30 days more, where no device sees it, and then removes it. Until then
   `auster history restore Sam` brings back everything of Sam's deleted in the last 30 days, after asking.
-- **`auster history off` stops conversations from being carried, for everyone, and `auster history on` carries them
-  again.** While it is off each device keeps what it shows, and what the Mac keeps stays as it is.
+- **`auster history off` stops conversations being carried, for everyone, and `auster history on` carries them again.**
+  While it is off each device keeps what it shows, and what the Mac keeps stays as it is.
 - **`auster account remove` and `auster remove` now delete conversations.** Removing a person's account deletes that
   person's conversations kept on the Mac, and they cannot be brought back. The second question of `auster remove` now
-  says that it deletes everyone's. Either way each device keeps what had reached it, until the app or its data is
-  deleted there; so does a device that is lost or revoked.
+  says that it deletes everyone's. Either way, what had reached a device stays in that device's storage until the app
+  or its data is deleted there, but that is no way back: Auster no longer shows it on that device, and pairing the
+  device again removes it. A device that is lost or revoked keeps what had reached it too.
 - **`auster pair` asks before it makes an account, and asks whose device it is.** `auster pair Sam`, when no account
   is named Sam, asks whether to make one and shows no code before a yes. `auster pair` with no name asks, once the
   device has paired, whose it is: a person on its list, a new name, or Return alone, which leaves it shared.
@@ -59,7 +66,10 @@ Mac, so read the first three changes before your yes.
   when carrying is switched off, and whose conversations are set aside after a restore. It shows no number.
 - **The Auster app for iPhone and iPad is in the App Store, and the Mac's pages link to it.** It is named Auster AI.
   On an iPhone or iPad, the page a new device meets at the first code now offers the app first, and keeps the steps
-  for Safari under "Without the app". With the app a device pairs with no profile.
+  for Safari under "Without the app". With the app a device pairs with no profile. It needs iOS 26 or later; an older
+  iPhone or iPad uses Safari, under "Without the app".
+- **The chat page can now reach only the Mac.** A tool server (MCP) at another address, set up in the chat's own
+  settings, no longer works from it.
 
 ## v0.2.0 (2026-12-19)
 
