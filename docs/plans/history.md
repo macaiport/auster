@@ -575,10 +575,9 @@ scripts (`scripts/history/`) against `b12359`'s page, through the committed fron
 forwards what is asked. The results are in [`docs/history.md`](../history.md), and section 12 has what each answer changes.
 The table below is the measurements as they were run, after the check of 2026-12-11 corrected them, each with its answer.
 
-**Still open, and when:** HM3's two seconds on the owner's iPhone, in criterion 5's session, with the built script
-(section 10; moved there 2026-12-21, section 9, step 6); and how often iOS ends the page's web process in the background, which only use will tell.
+**Still open, and when:** how often iOS ends the page's web process in the background, which only use will tell.
 (A photo and a PDF under the door's policy with `connect-src 'self'` joined: done, 2026-12-21, section 5. HM4 on the
-owner's iPhone: done, 2026-12-21, below.)
+owner's iPhone: done, 2026-12-21, below. HM3's two seconds on the owner's iPhone: done, 2026-12-23, in criterion 5's session, section 10.)
 **For a build from `b12475` on,** before a recipe moves to it: HM6 again, against that page's own worker
 (`service-worker.js`), and what the door answers for each of the two names.
 **HM6 left three things unmeasured:** a real iPhone's Safari, and how long the old worker's record lingers there in ordinary
@@ -1970,6 +1969,43 @@ The store alone changes nothing a household sees, so it can go to `main` first.
    6 require of them, each of the guide's sentences with its row in `docs/plans/site.md`, section 9.
 8. This plan's header turned as-built. The release goes out on the owner's word.
 
+**Criterion 5's session, 2026-12-23,** at `docs/release.md`'s step 5 of v0.2.1 (the tag at `3c5e421`, on the development
+Mac only, not pushed): the owner's iPhone and iPad on the App Store's app, the Mac updated from v0.2.0 by the tag's driver
+(the server check passed at 76.2 tokens a second). The owner's account made, both devices moved into it and confirmed.
+- **Passed:** the two devices carried conversations both ways, within half a minute with the app open; a conversation deleted
+  on one left the other, went to the Mac's `k/` with its mark, and `auster history restore` brought it back on both, by the
+  door's next sweep; one device revoked and refused; an account made and removed, its folder gone. **HM3 on the owner's
+  iPhone:** well under two seconds from the tap to the list with the other device's new conversation, the second load
+  counted (owner: "Well under two seconds"), so section 12's line in place of loading again is not needed.
+- **The put-down failed, and loses nothing:** a question asked on the iPhone, the phone locked as the answer ended; the Mac
+  had the conversation up to the exchange before, and the last one arrived at 14:15:32 local, when the phone was opened
+  again. The send begun on leaving does not finish before iOS suspends the app's web view. Section 9, step 6's answer for
+  this case: the app asks iOS for time to finish a send, in a store update before the ease check.
+- **Not done:** the account used. It was to be used on the revoked iPad paired for it, and that pairing found the first
+  fault below; the iPad was paired back to the owner instead, with nothing lost or carried wrongly.
+- **Found, and blocking the release** (what keeps a household's words where they belong is not cut, `CLAUDE.md`):
+  1. **A device paired for another person kept the first person's conversations.** The revoked iPad, the owner's, scanned a
+     code of a new account's. The pairing page asked its question and showed no button; the owner: "i did not do anything
+     but send the screenshots". The Mac logged the pairing at 19:20:02Z, as a new device (no "replaced by" line). The page stayed on the question;
+     its clearing, if it began, removed none of the databases (the page's settings seemed reset afterwards: the list was
+     closed, which is a guess at `localStorage.clear()` having run, not a reading). Opened again, the app went to
+     the chat as the new account's device, the owner's four conversations in its list and its number shown. Typing the
+     number would have carried them into the other account; Return alone was typed, the account removed, and the account's
+     folder held only its name before. Cause not yet found: whether the button was touched unseen, and why the clearing
+     stopped without its message. What is sure: the Mac grants the pairing before the page has cleared, and nothing on the
+     chat page (`door/history.js`, `mine`) refuses to carry what a device held under another account's note.
+  2. **Auster's lines cover the top of the page.** They are fixed over it (`door/history.js:1046`) and nothing moves the page
+     down: on the iPad the shared line hid half of the tab row and the logo, the number's and the carried lines (three lines
+     each) all of it, and on the iPhone the page's own bar, with its menu, search and logo, until the line was tapped.
+     The shared line never goes, and after this update every household's devices are shared.
+- **Found, not blocking** (SPEC's "After v0.2.0", one line each): the app's white flash at each load, since its web view
+  has no background of its own; `auster pair` alone at a device already shared says "nothing changed" and never asks whose
+  it is (`common/auster:2842`), so it cannot move one; Terminal refuses `y` and `n`, and `auster history restore` says
+  "(yes/no) [yes/no]" and "conversation(s)"; the owner found the words small and many in a dark room (which screen not
+  said); a short message on deleting, gone before it was read; the iPad unresponsive for a while after pairing back, with no
+  sign of work (owner: "maybe needs progress wheel"); a device paired again without its old credential leaves its old
+  pairing listed. The iPhone restarted once during the session, cause unknown.
+
 **Rollback.**
 - **At once, at the Mac:** `auster history off`. The paths are refused, and the script does nothing when the state is `off`,
   so it holds even on a device whose open page already runs the script. Every device keeps, in its own page store, all
@@ -2054,7 +2090,7 @@ still has to say.
 | HM2: the worker keeps no copy of the script or of a history answer. **Yes** | **Holds,** and with HD16 no worker is left to keep anything | The worker is replaced as above |
 | HM3: rows the script wrote show whole, the unreloaded edit is safe, and the page starts clean on a new device. **Yes,** with one rule | **Holds.** B stands, with the rule that no pull is written into the conversation the page has open (section 5) | **B is dropped.** Section 14 |
 | HM3: the page works whole with `connect-src 'self'`. **Yes,** for all that was tried | **Holds.** The policy as written | The policy names what the page needs and no more; if that is "anything", it is left out and section 6 loses that protection, which the owner is told |
-| HM3: the list shows within about two seconds of opening, the second load counted. **Yes** on the Mac's processor (0.31 and 0.41 s for two loads); a real iPhone is open | **Holds, provisionally.** As written | The script pulls before the page's first read where it can, or shows the line in place of loading again |
+| HM3: the list shows within about two seconds of opening, the second load counted. **Yes** on the Mac's processor (0.31 and 0.41 s for two loads), **and on the owner's iPhone** (2026-12-23): well under two seconds | **Holds.** As written | The script pulls before the page's first read where it can, or shows the line in place of loading again |
 | HM4: a 10 MB photo's conversation fits, is sent without blocking the page for more than about a tenth of a second, and two photos on two branches with ten messages after them do not make every save slow. **Fits and does not block** on the Mac's processor, **and on the owner's iPhone** over the home Wi-Fi (2026-12-21): a 27 MB save took 0.8 to 1.2 s, at 23 to 34 MB a second, with no block over 46 ms | **Holds.** Whole documents, as written; the limit stays 32 MiB, which takes two such photos and refuses three | Messages' rows travel and are kept one by one, each with its own number, and a save sends only the rows that changed. More to build in the store and the script, and T193 is written for rows |
 | HM5: the stub engine can serve the real page, a tool can drive it, and its rows match a real model's. **Yes, yes, and yes** (step 5): the rows have the engine's fields once the stub's stream carries them, and a real model's rows through the front door were the stub's, with reasoning and without | **Holds.** The real-page tests run at every `phone/test`, with the stub of section 7, and hold the page's rows to the shared fixture | They run with a real model, on the CPU, only when `door/history.js` or a recipe's engine changes, and at the release gate |
 
