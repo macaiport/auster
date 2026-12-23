@@ -14,7 +14,7 @@
 <ol>
 <li>Open the app. It asks to use the camera, to read the codes; allow it. It also asks to find devices on your local network, which is how it reaches the Mac; allow that too.</li>
 <li>Point the device at the code on the Mac's screen, and keep pointing: a second code takes the first one's place, and the app reads that too.</li>
-<li>The chat opens. On the Mac, Terminal says which device paired, and for whom.</li>
+<li>The chat opens. On the Mac, Terminal says which device paired, and for whom. For a person's device it then asks for a number the device shows (<a href="#number">below</a>); for a device paired with no name, it asks whose it is (<a href="#people">below</a>).</li>
 </ol>
 <h2 id="pair-browser">With a browser</h2>
 <ol>
@@ -26,17 +26,38 @@
 <p>What the profile does: it makes the device trust certificates made by this Mac's copy of Auster, and that authority can vouch only for names that end .local, the kind used inside a home network. It cannot vouch for any website. To check the profile, the window with the second code shows the SHA-256 of this Mac's certificate, a long figure, to compare with what Settings shows for it. To take the trust away again: Settings, General, VPN &amp; Device Management. The app needs no profile.</p>
 
 <h2 id="people">An account for each person</h2>
-<p>A device is paired for an account. The install makes one, the household's, and <code>auster pair</code> alone pairs for it: right for a shared iPad, or for a household that wants no more than that. To give a person an account of their own, type at the Mac:</p>
-<pre>auster account add &lt;name&gt;</pre>
-<p>with the person's name, then <code>auster pair &lt;name&gt;</code> for each of that person's devices. A name is up to 40 letters, digits, spaces and a few marks (comma, colon, apostrophe, period, hyphen), starting with a letter or a digit; put a name that holds a space between double quotes.</p>
-<p>Conversations are kept on the device they were written on, so they are already apart. An account adds this: Auster keeps one person's devices from learning what the Mac's engine still holds from another person's questions (<a href="/privacy/#household">Privacy</a>).</p>
+<p>A device is paired for an account. The install makes one, the household's, for devices that several people share. A person with an account of their own gets more: their conversations are kept on the Mac, and follow them from one of their devices to another (<a href="#conversations">Where conversations are kept</a>). To pair a device for a person, type at the Mac, with the person's name:</p>
+<pre>auster pair &lt;name&gt;</pre>
+<p>The first time, no account has that name, so Auster asks whether to make one, and shows no code before a yes. A name is up to 40 letters, digits, spaces and a few marks (comma, colon, apostrophe, period, hyphen), starting with a letter or a digit; put a name that holds a space between double quotes. <code>auster account add &lt;name&gt;</code> makes an account without pairing a device.</p>
+<p><code>auster pair</code> with no name shows its codes at once. Once the device has paired, Terminal asks whose it is: type the number of a person on its list, or a new person's name, and the device becomes that person's, with the conversations already on it. The device then shows its number, and Terminal asks for it (<a href="#number">below</a>). Return alone leaves the device shared, on the household's account: right for an iPad that several people use.</p>
+<p>An account also keeps people apart at the Mac's engine: Auster keeps one person's devices from learning what the engine still holds from another person's questions (<a href="/privacy/#household">Privacy</a>).</p>
 <ul>
-<li><code>auster status</code> lists each account with its devices: each device's name, its kind, the day it paired, and the day it was last used.</li>
+<li><code>auster status</code> lists each account with its devices: each device's name, its kind, the day it paired, and the day it was last used. For a person's account it also says whether its conversations are carried, and for each of its devices whether its number was typed, and the day it last carried any.</li>
 <li><code>auster device rename</code> gives a device another name. With nothing after it, it lists the devices and asks which.</li>
-<li><code>auster device revoke</code> takes a device's place away: for one that is lost, sold or given away. It is refused from its next request, an answer it has under way ends within a few seconds, and nothing restarts. It can pair again only with a new code.</li>
-<li><code>auster account remove</code> removes a person's account and its devices with it, after asking. The household's account is not removed.</li>
+<li><code>auster device confirm</code> asks for the number of a device that still waits for it (<a href="#number">below</a>).</li>
+<li><code>auster device revoke</code> takes a device's place away: for one that is lost, sold or given away. It is refused from its next request, an answer it has under way ends within a few seconds, and nothing restarts. It can pair again only with a new code. What it already holds stays on it (<a href="#lost">below</a>).</li>
+<li><code>auster account remove</code> removes a person's account and its devices with it, after asking, and deletes that person's conversations kept on the Mac (<a href="/remove/#person">Removing it</a>). The household's account is not removed.</li>
 </ul>
-<p><strong>A device paired again for someone else is cleared.</strong> When a device that was paired for one account scans a code for another, it asks first, and then removes the conversations kept on it. A code for the same account removes nothing. The app does the same for a code of another Mac. A browser does not: to it another Mac is another address, and the first Mac's conversations stay in the browser, at the first address.</p>
+
+<h2 id="number">The number a person's device shows</h2>
+<p data-obligation="history-number"><strong>A device paired for a person shows a number of four digits, and the Mac asks for it.</strong> The device shows it as it pairs, and then in a line over the chat. When Terminal asks for it, type the number, then Return. From then on the device carries that person's conversations.</p>
+<p>The number is there for one case: someone who saw the code on the Mac's screen and scanned it first, with a device of their own. Without the number, that device would be given the person's conversations. So type only a number you read on the device in your hand. If that device shows no number, another device took the code: <code>auster device revoke</code> revokes the one that paired, which Terminal names.</p>
+<ul>
+<li><strong>Until the number is typed,</strong> the device chats, and carries nothing: no conversation goes from it to the Mac, and none comes to it.</li>
+<li><strong>Return alone</strong> leaves the device paired without that person's conversations. <code>auster device confirm</code> adds them later: it lists the devices that wait, and asks for the number of the one you choose.</li>
+<li><strong>A wrong number</strong> is asked again, three times in all. The device stays paired and goes on waiting, and <code>auster device confirm</code> asks again.</li>
+<li><strong>A device paired for a person before Auster kept conversations on the Mac</strong> shows its number the next time Auster is opened on it. Nothing at the Mac asks for it by itself: type <code>auster device confirm</code>.</li>
+</ul>
+<p>The number appears on the device alone. <code>auster status</code> says which devices wait for theirs, and does not show it.</p>
+
+<h2 id="again">A device paired again for someone else</h2>
+<p>When a device that was paired for one account scans a code for another, it asks first. What becomes of the conversations on it depends on whose it was:</p>
+<ul>
+<li><strong>A shared device made one person's own keeps everything.</strong> Every conversation on it becomes that person's, and is kept on the Mac once the number is typed. The question on the device says so. On an iPad that several people use, leave it shared: everyone's conversations on it would go to that one person.</li>
+<li><strong>A person's device paired for someone else, or made shared, is cleared:</strong> the conversations kept on it are removed. Those the Mac had already been sent stay on the Mac, and on their owner's other devices; any written in the last moments, and not yet sent, are lost.</li>
+<li><strong>A code for the same account</strong> removes nothing.</li>
+</ul>
+<p>The app also clears a device at a code of another Mac. A browser does not: to it another Mac is another address, and the first Mac's conversations stay in the browser, at the first address.</p>
 
 <h2 id="this-mac">This Mac's own browser</h2>
 <p>On the Mac itself, open Auster, from Applications. It opens the chat in the Mac's browser, paired for the household's account, with nothing to scan. <code>auster open</code> in Terminal does the same.</p>
@@ -46,7 +67,29 @@
 <p><strong>Photos work only where the Mac serves the smaller of the two models,</strong> Magistral Small, which Auster chooses where the larger one does not fit, as on a Mac with 32 GB of memory. A Mac that serves the larger model, Mistral Small 4, has no photos for now: on photos of the kind a household asks about, that model was wrong more often than right. A film is refused, with the reason. A photo in Apple's HEIC form picked from Files is not sent; the same photo picked from the library is.</p>
 
 <h2 id="conversations">Where conversations are kept</h2>
-<p>On the device: in the app, or in the browser's own store for the chat page. They are not kept on the Mac's disk, and a conversation begun on one device is not on another. In the app they are left out of the device's backup, so a device restored from a backup pairs again and starts with none, and deleting the app deletes them. In a browser they go when that browser's data for the page is cleared.</p>
+<p><strong>A person's conversations are kept on the Mac, and on each of that person's devices.</strong> Once a device is paired for a person and its number is typed at the Mac, what is written on it goes to the Mac, into Auster's folder, and from there to that person's other devices. A conversation begun on the phone is on the iPad too: within about half a minute while Auster is open there, and otherwise when it is next opened. Nothing of it leaves the home (<a href="/privacy/">Privacy</a>).</p>
+<ul>
+<li><strong>What a device already held goes too.</strong> When a device first carries a person's conversations, every conversation already on it goes to that person's account, with nothing asked.</li>
+<li><strong>A new phone</strong> pairs, has its number typed, and gets all of that person's conversations from the Mac.</li>
+<li><strong>When changes arrive while you are using the chat,</strong> a line at the top says "Changes from your other devices. Tap to show them." Send what you are typing first: the tap loads the chat again, and text typed and not sent is lost.</li>
+<li><strong>A conversation of more than about 33 MB,</strong> which takes many photos, is too large to carry. It stays on the device it was written on, and that device says so.</li>
+<li><strong>The Mac keeps up to 2 GB for each person,</strong> or about 20,000 conversations, counting those deleted in the last 30 days, and takes nothing new while its disk has less than 2 GB free. What it does not take stays on the device it was written on.</li>
+</ul>
+<p data-obligation="history-household"><strong>A device paired for the household keeps its own.</strong> Nothing written on a shared device is kept on the Mac or carried to another device: its conversations are on that device alone, as they were before. A line at the top of its chat says so, and a tap on it says how to give a person an account. This Mac's own browser is such a device too.</p>
+<p data-obligation="history-admin-reads"><strong>Whoever uses the Mac's account can read every person's conversations.</strong> They are files in Auster's folder, in the folder named <code>history</code>, which the account that installed Auster can open. While the Mac is off, FileVault protects them, if it is switched on. Auster has no command that shows a conversation, and puts none into a log or a report. It says who can read them when an account is made, and twice on the person's own device: beside the number, and once the device carries them.</p>
+<p data-obligation="history-deleted-kept"><strong>A deleted conversation is kept on the Mac for 30 days.</strong> Deleting a conversation on one device takes it off every device of that person, and deleting all of them on one device empties them all. On the Mac it is kept for 30 days more, where no device sees it, and then removed. Until then, <code>auster history restore &lt;name&gt;</code>, typed at the Mac, brings back everything of that person's deleted in the last 30 days, after asking.</p>
+<p><strong>The device's own copy</strong> is in the app, or in the browser's own store for the chat page. In the app it is left out of the device's backup, and deleting the app deletes it; in a browser it goes when that browser's data for the page is cleared. Either way the Mac's copy stays, and a person's device gets it again once it is paired and its number is typed. A shared device has only its own copy: deleting the app, or clearing the browser's data, deletes its conversations for good.</p>
+
+<h2 id="lost">A lost or revoked device</h2>
+<p data-obligation="history-lost-device"><strong>A lost or revoked device still holds every conversation of its person's that had reached it,</strong> not only those written on it, until the app or its data is deleted on that device. <code>auster device revoke</code> keeps it from getting anything more, and says this as it revokes. The Mac cannot reach into the device to remove them.</p>
+
+<h2 id="history-off">Switching it off</h2>
+<p><code>auster history off</code>, typed at the Mac, stops conversations from being carried, for everyone. Each device keeps what it shows, and what the Mac keeps stays as it is. <code>auster history on</code> carries them again: each device picks up where it stopped, with what was written meanwhile. While it is off, <code>auster status</code> says so, and pairing asks for no number: once it is on again, <code>auster device confirm</code> asks for it.</p>
+
+<h2 id="restored">After the Mac is restored from a backup</h2>
+<p data-obligation="history-restored"><strong>The conversations come back with the backup, and Auster offers each person's back by name.</strong> A restored Mac has no record of its accounts or devices (<a href="/use/#backups">Daily use</a>), so the run that mends the install sets every person's conversations aside, whole, in the folder <code>history/restored</code> inside Auster's folder. <code>auster status</code> says whose are waiting there.</p>
+<p>Make each person's account again under the same name, with <code>auster pair &lt;name&gt;</code>: Auster says that conversations are kept under that name, and the day they were last added to, and asks whether to give them to this account. A name can belong to two people, so it gives nothing without a yes. After a yes, that person's devices get them once each is paired and its number is typed. After a no, they stay in <code>history/restored</code> until you delete that folder in Finder.</p>
+<p>What was written after that backup was made is not on the Mac. The app brings nothing back either: it clears a device when it pairs with a Mac that has new keys, and a restored Mac has.</p>
 
 <h2 id="unreachable">When a device cannot reach the Mac</h2>
 <ul>
@@ -70,5 +113,7 @@
 <li><strong>A paired device stays paired.</strong> Whoever can open the app on it, or the browser that paired, can use Auster. Revoke a device you no longer trust or no longer have.</li>
 <li><strong>Others on your network can see that Auster is there.</strong> Its address is announced on the network, as a printer's is. They cannot use it or read what it carries.</li>
 <li><strong>A browser's trust is wider than one page.</strong> A device that installed Auster's profile trusts whatever this Mac's copy of Auster vouches for among names ending .local, until the profile is removed. Whoever has your account on the Mac has that authority's key, which is one reason the engine and Auster's folder belong in an account you keep to yourself.</li>
+<li><strong>Whoever uses the Mac's account can read what the Mac keeps:</strong> every person's conversations, as files (<a href="#conversations">above</a>).</li>
+<li><strong>A person's device holds all of that person's conversations,</strong> so a lost phone holds more than what was typed on it (<a href="#lost">above</a>).</li>
 <li><strong>Pairing is done by whoever sits at the Mac.</strong> Anyone who can use the installing account on the Mac can pair a device, for any account. <code>auster status</code> shows every device that is paired.</li>
 </ul>

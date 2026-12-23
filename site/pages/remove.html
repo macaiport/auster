@@ -17,8 +17,9 @@
 <p>Then it lists what is left in Auster's folder, <code>~/Library/Application Support/Auster/</code>, each part with its size as Finder gives it. Nearly all of it is the model, in the folder named <code>store</code>.</p>
 
 <h2 id="second">The second yes: Auster's folder</h2>
-<p>Then it asks "Delete all of it, the models included?". A yes deletes Auster's folder: the model and the engine, the program that runs it; the records of the devices paired with this Mac; and Auster's records, programs and logs. It first checks that the folder is Auster's own, and deletes nothing if it is not. Terminal ends with "Auster is removed from this Mac."</p>
-<p>A no keeps the folder, and the model stays on the disk. To delete it later, type the whole name, since in a new Terminal window <code>auster</code> alone no longer works once its line is gone:</p>
+<p>Then it asks "Delete all of it, the models and everyone's conversations kept on this Mac included?". A yes deletes Auster's folder: the model and the engine, the program that runs it; the records of the devices paired with this Mac; and Auster's records, programs and logs. It first checks that the folder is Auster's own, and deletes nothing if it is not. Terminal ends with "Auster is removed from this Mac."</p>
+<p data-obligation="history-remove-all"><strong>That yes deletes everyone's conversations kept on this Mac:</strong> every person's, those deleted in the last 30 days and still kept among them, and any set aside in <code>history/restored</code> after a restore. They cannot be brought back from the Mac. On a Mac that keeps no conversations, the question ends "the models included?".</p>
+<p>A no keeps the folder: the model stays on the disk, and so do the conversations, in the folder named <code>history</code>. If Auster is installed again on this Mac while the folder is kept, it sets them aside and offers each person's back by name, as after a restore from a backup (<a href="/devices/#restored">Phones and iPads</a>). To delete the folder later, type the whole name, since in a new Terminal window <code>auster</code> alone no longer works once its line is gone:</p>
 <pre>"$HOME/Library/Application Support/Auster/bin/auster" remove</pre>
 <p>It asks the first question again, then the second.</p>
 
@@ -27,9 +28,14 @@
 <li><strong>A mark in macOS's list of background jobs,</strong> saying that Auster's three jobs are switched on. <code>auster remove</code> sets it so that a later install can start them. Auster cannot delete it: only an administrator of the Mac can. With the jobs themselves gone, it starts nothing.</li>
 <li><strong>The Applications folder of your home folder,</strong> if the install made it: it is left, empty.</li>
 <li><strong>The downloaded Auster,</strong> in Applications, until you move it to the Trash.</li>
-<li><strong>What each device kept:</strong> its conversations, until the app is deleted or the browser's data for the chat is cleared; and, on a device paired in a browser, Auster's profile, until it is removed in Settings. With the server gone, neither opens anything.</li>
-<li><strong>Backups made while Auster was installed,</strong> which keep their copy of Auster's folder: in those of Time Machine, the Mac's own backup, everything but the model, the engine and the front door's keys.</li>
+<li><strong>What each device kept:</strong> its conversations, until the app is deleted or the browser's data for the chat is cleared; and, on a device paired in a browser, Auster's profile, until it is removed in Settings. A person's device holds every conversation of that person's that had reached it, not only those written on it. With the server gone, neither opens anything.</li>
+<li><strong>Backups made while Auster was installed,</strong> which keep their copy of Auster's folder: in those of Time Machine, the Mac's own backup, everything but the model, the engine and the front door's keys, so the conversations kept on the Mac are among it.</li>
 </ul>
+
+<h2 id="person">Removing one person, and not Auster</h2>
+<p>To remove one person's account and leave Auster as it is, type <code>auster account remove &lt;name&gt;</code>, or <code>auster account remove</code> alone to choose from a list. It says what it will do, and asks for a yes.</p>
+<p data-obligation="history-account-remove"><strong>A yes deletes that person's conversations kept on this Mac, whole,</strong> those deleted in the last 30 days with them. They are set aside nowhere, and cannot be brought back. That person's devices are refused from their next request.</p>
+<p>Each of those devices still holds every conversation that had reached it, until the app or its data is deleted on it. The household's account is not removed: <code>auster device revoke</code> takes away one of its devices.</p>
 
 <h2 id="stopped-early">An install that stopped early</h2>
 <p>An install cut short before it had written the command <code>auster</code>, by a power cut for example, cannot be removed with it. Paste the installer line (<a href="/install/#line">Install</a>) with <code>remove</code> in place of the id at its end, so that it ends <code>auster-install remove</code>. It fetches Auster's files from GitHub, as the line always does, then removes the install in the same way, with the same two questions.</p>
