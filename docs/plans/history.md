@@ -18,8 +18,8 @@
 > `52572ac`. The engine's chat page is cited as it is in build `b12359`, read from the engine's own files on the development
 > Mac on 2026-12-11; what later builds changed is said where it matters (section 3).
 
-> **🔧 As-built (2026-12-22): partial. Steps 3 to 7 of section 9 are built (6a to 6c, 7a to 7d); steps 8 and 9 are not, nor
-> the registry's `page` kind, which waits for the first release that moves the engine (section 9, step 7).** Step 3 in three commits: 3a (the
+> **🔧 As-built (2026-12-22): partial. Steps 3 to 7 and step 9 of section 9 are done (6a to 6c, 7a to 7d; 9, the documents);
+> step 8, the ease check, is not, nor the registry's `page` kind, which waits for the first release that moves the engine (section 9, step 7).** Step 3 in three commits: 3a (the
 > store's documents, the paths, `changes`, the state's order and the counter's rebuild, with `tools/mint-id`'s kind
 > `h`) in `cd80652`; 3b (`k/`, the marks, the sweep, `back`, `auster history restore`, and the account's folders and
 > `name`, made by `auster account add` and deleted by `auster account remove`) in `86611ab`; 3c (the limits and their
@@ -429,6 +429,17 @@
 > `tests/t204-history-offer.sh`, `tests/t195-history-offer.sh`, `tests/t196-history-status.sh`,
 > `tests/t200-history-page.sh`, `tests/t202-history-root.sh`, `tests/t142-status-words.sh`, `phone/test`
 > (`t_hrestored`, `mac_step`, `mac_restored`, `mac_offered`), `phone/mutants/hrestored-a` to `-c`.
+>
+> **Step 9, the documents (2026-12-22),** written from the code as built, each sentence read against it. The guide:
+> `site/pages/devices.html` (the number, a device paired again, where conversations are kept, a lost device,
+> `auster history off`, a restored Mac), `remove.html`, `privacy.html`, `use.html`, `help.html`, `index.html` and one
+> sentence of `install.html`; nine `history-` rows and `privacy-on-mac` in `docs/plans/site.md`, section 9, and
+> `site/pages.tsv` (T148). Beside it: `docs/api.md`, section 9; `docs/plans/backup.md`; `docs/conventions.md`,
+> section 2; and in `docs/plans/app-store.md` one bullet of the listing, proposed for the owner and changed nowhere.
+> **Where the code differs from this plan, the documents follow the code:** (1) section 5's table gives no `pin` to a
+> device whose record has `self`; the door has no such test, since this Mac's own browser is on the loopback listener,
+> where no history path answers, so `docs/api.md` does not name `self`. (2) The guide gives a conversation's limit as
+> "about 33 MB" (32 MiB in `door/history.go`), and does not name the limit on a group.
 
 ## 1. Why, and what decides
 
@@ -1905,7 +1916,8 @@ One piece of work after v0.2.0: after the App Store's app and the ease check wit
    `main`, no release is cut from it: no install or update made `history/` before step 7, so a person's device would be
    asked its number and then refused each write.
 8. The ease check, with the App Store's app (criterion 6).
-9. The guide and the other documents.
+9. The guide and the other documents. (Done, 2026-12-22: the as-built header says which, and where they follow the
+   code rather than this plan.)
 
 The store alone changes nothing a household sees, so it can go to `main` first.
 

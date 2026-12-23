@@ -383,7 +383,8 @@ once it is a site, not a redirect here. The mark at the top only if the owner ch
    read its store, so what a real iPhone sends as it is put down is for the session with the devices to measure. Step 7
    followed the same day: the install and the update make the Mac's store of conversations; a Mac restored from a
    backup sets each person's aside, whole, and making their account again by the same name offers them back; and
-   `auster status` says what is carried, what waits for a number, and what is set aside. Steps 8 and 9 are next.
+   `auster status` says what is carried, what waits for a number, and what is set aside. Step 9, the guide and the other documents, followed on 2026-12-22: the guide, the privacy page,
+   `docs/api.md` and the backup plan say what history does. Step 8, the ease check, is next.
 
 **Auster's icon on the Mac (owner, 2026-11-28):** the app icon in `docs/brand/app-icon/` is to be Auster's own
 icon wherever it shows in Finder or the Dock. The first thing to carry it is the Auster app, a double-clickable
