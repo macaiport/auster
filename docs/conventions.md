@@ -88,6 +88,10 @@ How Auster speaks to a person, in Terminal, in a notification, in an alert or in
 - **Conversations kept on the Mac** (`docs/plans/history.md`, section 6): no command of Auster's prints one, and no
   log, report or notification holds a conversation's text, name or id, nor the path of its file, which is named by
   it. A failed write is logged with the account's id alone, never with the error's own words (T202).
+- **The number a person's device shows** (`docs/plans/history.md`, section 5): it is shown on the device alone. No
+  command prints it, `auster status` among them, and no log or report holds it.
+- **A person's name from `history/restored/`** is printed only when it is a label, as an account's is (section 4):
+  `auster status` and `auster account add` say it; any other folder there is counted and not named.
 - **Names found in the data root** (a folder's or an entry's name) are printed as found: only this account
   can make them (D3.1, ownership); a name used to find something is matched first.
 - **US English spelling** (owner, 2026-11-30): learned, license, color. **Codes and identifiers are English labels,

@@ -86,11 +86,11 @@ every 6 seconds. The answers:
 
 | Status | Body | Meaning |
 |---|---|---|
-| 200 | `{"paired": true, "account": "<id>"}` | A device is made for the code's account, and `Set-Cookie` carries its credential (section 5) |
+| 200 | `{"paired": true, "account": "<id>"}`, with `"pin": "<four digits>"` on the HTTPS listener when the account is a person's | A device is made for the code's account, and `Set-Cookie` carries its credential (section 5). `pin` is the number the device shows, for whoever runs the Mac to type there (section 9) |
 | 200 | `{"paired": true, "already": true, "account": "<id>"}` | The request's cookie is already a device of that account: nothing is made, and the code is spent |
 | 403 | `{"error": "unknown"}` | No such code, or it ran out, or `auster pair` ended, or it is not good on this listener |
 | 409 | `{"error": "used"}` | The code was used by another device; `auster pair` names that device |
-| 409 | `{"error": "other-account"}` | The request's cookie is a device of another account, or `was` names another account; posting again with `"replace": true` removes that device, if there still is one, and pairs this one |
+| 409 | `{"error": "other-account", "from": "household\|person\|gone", "to": "household\|person"}` | The request's cookie is a device of another account, or `was` names another account; posting again with `"replace": true` removes that device, if there still is one, and pairs this one. `to` is the kind of the code's account. `from` is the kind of the account the Mac knows the device by, or `gone` when the Mac has no record of the device and only `was` speaks |
 | 429 | `{"error": "busy"}` | Too many tries from this address |
 | 415 | `{"error": "json"}` | The body is not `application/json` |
 | 400 | `{"error": "body"}` | The body does not parse |
@@ -98,10 +98,14 @@ every 6 seconds. The answers:
 
 **What a client keeps of a person goes with their pairing.** A client that keeps conversations on the device, as the chat
 page does, removes them once a `replace` has been answered 200 and before it shows anything to the new person, and says so
-before it asks. **It keeps the `account` it was answered with, beside the conversations, and sends it as `was` with the next
+before it asks. **One way keeps them: `from` `household` with `to` `person`,** a shared device made one person's own. The
+client then removes nothing, its conversations go to that person's account once the device is confirmed (section 9), and
+its question says that whoever runs the Mac can then read them. Every other pair, and an answer without `from` and `to`,
+clears. **It keeps the `account` it was answered with, beside the conversations, and sends it as `was` with the next
 code:** a device that was revoked has no cookie the Mac knows, so without `was` the Mac can't tell that the conversations on
 it are another person's. The pairing page does all of this for a browser: it removes every database and setting of the Mac's
-address.
+address, its own notes of what was carried last, and stops with its words and a button to try again when something could
+not be removed. It shows a `pin` for two seconds and goes on to the chat page.
 
 The device's kind (iPhone, iPad, Android, Mac or browser) is read from its `User-Agent` and `touch`; its label is the
 one `auster pair` was given, or its kind and the time.
@@ -137,7 +141,7 @@ listener's own (`https://<name>.local:<https port>`, or `http://127.0.0.1:<old p
 | `GET /health` | none | the engine's own answer; `503` with `Auster-Reason: no_room` while another program on the Mac holds the memory the engine needs (section 8) |
 | `GET /pair`, `POST /pair` | none | section 4 |
 | `GET /trusted?s=&n=` | none | section 3; HTTPS listener only |
-| `GET /auster/v1/whoami` | yes | `{"account": {"id", "label"}, "device": {"id", "label", "kind"}, "mac"}`, the account and device the credential names, and the name the household gave the Mac in its System Settings, at most 40 characters. `mac` is to be shown, as plain text, and never used to find or recognise a Mac: it can change, and two Macs can have the same. It is absent when the Mac's name cannot be shown |
+| `GET /auster/v1/whoami` | yes | `{"account": {"id", "label"}, "device": {"id", "label", "kind"}, "mac"}`, the account and device the credential names (the person's, once a shared device has been moved to a person's account: section 9), and the name the household gave the Mac in its System Settings, at most 40 characters. `mac` is to be shown, as plain text, and never used to find or recognise a Mac: it can change, and two Macs can have the same. It is absent when the Mac's name cannot be shown |
 | `POST /v1/chat/completions` | yes | the OpenAI-style chat API of llama.cpp's server, streamed (`"stream": true`, server-sent events) or not; the body at most 16 MiB and judged before the engine sees it (below) |
 | `GET /v1/models` | yes | the engine's list, with `path` and `model_path` taken out, its model named by the recipe's public id when asked with a key, and `Assistant`, the engine's name, for the chat page (its cookie), which shows the list to people |
 | `GET /props` | yes | the engine's, with `model_path` taken out wherever it is, and `modalities.video` set to `false` where the engine gives it; `modalities.vision` is the engine's own, `true` when the build serving has a vision part |
@@ -145,7 +149,9 @@ listener's own (`https://<name>.local:<https port>`, or `http://127.0.0.1:<old p
 | `DELETE /v1/stream?conv_id=<id>` | yes | a kept answer stopped |
 | `POST /v1/streams/lookup` | yes | `{"conversation_ids": [<id>, ...]}`: the device's own kept answers among those ids; a body that does not parse gets `400`, `invalid_request` |
 | `GET` or `POST /tools` | yes | `403`, `{"error": {"message": "this feature is disabled", "type": "feature_disabled"}}`, as the engine answers with its tools off |
-| `GET` the chat page | yes | `/`, any path under `/_app/` or `/recommended-mcp/`, and a path of one segment ending `.js`, `.json`, `.webmanifest`, `.png`, `.svg` or `.ico`; each answer, whatever its status, carries `Content-Security-Policy: script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'`, so that the page runs scripts from the Mac alone and its requests reach the Mac alone |
+| `GET` the chat page | yes | `/`, any path under `/_app/` or `/recommended-mcp/`, and a path of one segment ending `.js`, `.json`, `.webmanifest`, `.png`, `.svg` or `.ico`; each answer, whatever its status, carries `Content-Security-Policy: script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'`, so that the page runs scripts from the Mac alone and its requests reach the Mac alone. On the HTTPS listener `/` and `/sw.js` are the front door's own (section 9) |
+| `GET /auster/v1/history.js?p=<sha256>` | yes | HTTPS listener only: the script that carries a person's conversations, or one that does nothing (section 9) |
+| `GET`, `PUT`, `DELETE`, `POST` under `/auster/v1/history/` | yes | HTTPS listener only: a person's conversations kept on the Mac (section 9) |
 
 `GET` covers `HEAD` throughout. **Every other path and method is refused** with the words of section 8, matched whole
 and never by prefix: among them `/completion`, `/infill`, `/tokenize`, `/detokenize`, `/apply-template`, `/slots`,
@@ -155,7 +161,8 @@ and never by prefix: among them `/completion`, `/infill`, `/tokenize`, `/detoken
 **What the engine never sees:** the front door takes `Cookie`, `Authorization`, `Origin`, `Proxy-Authorization`,
 `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, `X-Forwarded-Proto` and `Referer` off every request it passes, and
 puts the engine's own key on. On a chat, `GET /v1/stream`, `/props`, `/v1/models` and the lookup, whose answers it
-rewrites, it also takes off `Accept-Encoding`, so they come plain. The chat page comes gzipped, as the engine serves it.
+rewrites, it also takes off `Accept-Encoding`, so they come plain. The chat page comes gzipped, as the engine serves it,
+but for `/` on the HTTPS listener (section 9).
 
 **A chat request's body, judged whole** (`docs/plans/photos.md`, section 7). The front door reads the body of
 `POST /v1/chat/completions` whole, up to 16 MiB (16,777,216 bytes), before the engine sees any of it:
@@ -216,7 +223,9 @@ deleted, so a client deletes the answers it no longer wants. The engine's own en
 
 ## 7. Versions
 
-Auster's own routes are under `/auster/v1/`, and every answer says `Auster-API-Version: 1`. A change that would break a
+Auster's own routes are under `/auster/v1/`, and every answer says `Auster-API-Version: 1`. The history paths
+(section 9), `pin`, `from` and `to` (section 4) are additions to version 1: a client that does not know them goes on
+as before, and its device carries no conversations. A change that would break a
 client of version 1 comes under a new prefix, with `/auster/v1/` kept for a time stated when it changes. The engine's
 paths (`/v1/...`, `/props`, the chat page) are those of llama.cpp's server at build `b12359`, as the front door passes
 them; a new engine comes with a release whose notes say what changed for a client.
@@ -242,3 +251,126 @@ refused `GET` or `HEAD` from a browser asking for a page (`Sec-Fetch-Dest: docum
 gets those words as an HTML page with the same status, instead of JSON.
 
 Each listener holds at most 256 connections at once.
+
+## 9. A person's conversations, kept on the Mac
+
+A person's conversations are kept on the Mac, under the data root's `history/`, and carried between that person's
+devices (`docs/plans/history.md`, sections 5 and 6; `door/history.go`). The chat page does not do this itself: the front
+door adds one script to it, `door/history.js`, which reads and writes the page's own store on the device and talks to
+the paths below. A client with a store of its own uses the same paths.
+
+**All of it is on the HTTPS listener only.** Nothing here answers on the loopback listener, so this Mac's own browser
+carries nothing. Each path needs a paired device's credential. **The account is the credential's, never the
+request's:** no path takes an account, and a device reaches its own account's documents alone. The paths are the front
+door's own, so they answer while the engine is away (section 8, `no_room`).
+
+### Which devices carry: the state
+
+`GET /auster/v1/history/state` answers `200` with `{"state": "on" | "waiting" | "off", ...}`. The first of these that
+holds decides:
+
+| State | `code` | When | Also in the answer |
+|---|---|---|---|
+| `off` | `switched-off` | whoever runs the Mac typed `auster history off` | |
+| `off` | `page` | the chat page the front door last passed is not one the script was tested with (below) | |
+| `off` | `household` | the device's account is the household's: a shared device carries nothing | `id`, the store's id |
+| `off` | `declined` | at the Mac, Return alone was typed in place of the device's number | |
+| `on` | | at the Mac, the device's number was typed for the account it has now | `id`, `account` (the account's id) and `counter` |
+| `waiting` | | none of the above: the number has not been typed | `pin`, four digits, when the device has one |
+
+- **The number.** A device of a person's account gets a number of four digits, in `POST /pair`'s answer (section 4)
+  and in the state while it waits. The client shows it to the person, and whoever runs the Mac types it there
+  (`auster pair` asks for it; `auster device confirm` asks later). The device chats meanwhile, and every other history
+  path refuses it. The number is nowhere but on the device: no command, log or report of Auster's shows it. A device
+  paired for a person before this was built gets its number the first time it asks its state.
+- **A shared device moved to a person's account.** When whoever runs the Mac says, after a pairing with no name, that
+  the device is a person's, the Mac moves it the next time the device asks its state or `whoami`, within an hour: from
+  then on its credential names that person's account, `whoami` answers with it, and the state is `waiting` with its
+  `pin`. A client asks its state again while it is open, so that the number shows without anything done on the device;
+  the chat page's script asks every five seconds in the two minutes after it loads on a shared device, and every thirty
+  seconds otherwise, while the page is in front.
+- **`id`** is the id of the Mac's store, `h` and twelve characters. A device that kept notes of what it carried compares
+  it: another id at the same address is another store, to which the device sends what it holds as at a first
+  confirmation. An answer that names no `id` decides nothing.
+- **`counter`** is the account's: it goes up by one with every document written or deleted. A counter below the last
+  one a device saw means the Mac's store went back to an earlier copy: the device then starts from nothing, pulls
+  everything, and sends what it holds.
+
+### The documents
+
+A conversation is one document, `c/<id>`, and a group of conversations one, `g/<id>`; `<id>` is the chat page's own id
+for it, 1 to 64 characters of `A-Z`, `a-z`, `0-9` and `-`. A document is JSON, sent and kept whole. The front door reads
+of it only what it checks: a conversation's document is an object with `conv`, an object whose `id` is the path's, and
+`messages`, a list of objects each with a `convId` that is the path's; a group's is an object whose `id` is the path's.
+The rest is the client's: the script writes the chat page's rows as they are (`docs/plans/history.md`, section 5, "A
+document's shape, written out"; `tests/fixtures/history/`).
+
+| Request | Answer |
+|---|---|
+| `GET /auster/v1/history/changes?since=<n>` | `200`, `{"counter": <n>, "changes": [{"kind": "c" \| "g", "name": "<sha256 of the id>", "id": "<id>", "number": <n>, "deleted": false}, ...]}`: every document whose number is above `since`, in the order of their numbers. A deleted one has `"deleted": true` and no `id` |
+| `GET /auster/v1/history/c/<id>` | `200`, the document as it was sent, with the header `Auster-History-Number: <n>`, its number |
+| `PUT /auster/v1/history/c/<id>` | The document, with `Content-Type: application/json` and three headers: `Auster-History-Base: <n>`, the number the device last had for it, `0` for a new one; `Auster-History-Page: <sha256>`, the page the client runs in (the script's own `p`); and `Auster-History-Db: <digits>`, the version of the device's store. `200`, `{"number": <n>}`, its new number |
+| `DELETE /auster/v1/history/c/<id>` | `200`, `{"number": <n>}`. It needs no base |
+| the same three for `g/<id>` | |
+| `POST /auster/v1/history/unfit` | `{"code": "<code>"}` and no other key, in at most 4,096 bytes: why a client carries nothing, for `auster status` to say. `204`. Any paired device may send it, whatever its state. The codes: `page`, `db-missing`, `db-version`, `table`, `key`, `too-large`, `start`, `address` |
+
+- **One writer at a time, by the base.** A `PUT` whose base is not the Mac's number for that document is refused
+  `stale`, with the Mac's number: the client fetches the Mac's document, joins its own changes to it, and sends again.
+- **A deletion is carried at once, and kept for 30 days.** After a `DELETE` every other device of the account learns
+  of it from `changes`, and a `GET` or `PUT` of that id is refused `deleted`: a client then removes its own copy, and
+  never sends it again. The Mac keeps the deleted document for 30 days, out of every device's reach;
+  `auster history restore <name>` brings a person's back within that time, each under a new number, so that `changes`
+  gives them to every device again.
+- **Limits.** A conversation is at most 32 MiB and a group 64 KiB. An account holds at most 2,000,000,000 bytes and
+  20,000 documents, those deleted and still kept counted, and nothing is written while the disk has less than
+  2,000,000,000 bytes free. A deletion is never refused.
+- **One `PUT` of a device is read at a time,** and the state is checked before any of a body is read.
+- A request that changes anything and comes with the cookie carries the listener's own `Origin` (section 5).
+- Every answer carries `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
+
+### Refusals
+
+In the shape of section 8, `{"error": {"code": <status>, "type": "<type>", "message": ...}}`:
+
+| Status | Type | When |
+|---|---|---|
+| 400 | `invalid_request` | `since`, `Auster-History-Base` or `Auster-History-Db` is not plain digits, or `Auster-History-Page` is not a sha256; an id the store does not take; an `unfit` body that is not exactly one code from the list |
+| 403 | `waiting`, `declined`, `household`, `switched-off`, `page` | the state is not `on`; the type is the state's code |
+| 404 | `unknown` | no such document, and none deleted under that id: a `GET`, a `DELETE`, or a `PUT` with a base above 0 |
+| 409 | `stale`, with `"number"` | the base is not the Mac's number |
+| 410 | `deleted`, with `"number"` | the document was deleted: a `GET`, a `PUT` or a second `DELETE` |
+| 409 | `newer` | the document was written by a newer version of Auster; it is never written over |
+| 413 | `too_large` | over the conversation's limit, or the group's |
+| 415 | `not_json` | a `PUT` without `Content-Type: application/json`, or a body that is not JSON |
+| 422 | `not_this_id` | the document is not the one its path names |
+| 422 | `not_this_page` | `Auster-History-Page` names a page the script was not tested with |
+| 429 | `busy` | the device has another `PUT` being read |
+| 500 | `failed` | the document could not be written |
+| 507 | `account_full`, `disk_low` | the account's limit, or the disk's |
+
+A path or a method under `/auster/v1/history/` that is none of these is refused as any path not passed (section 8),
+once the device's state is `on`; before that, the `403` of its state comes first.
+
+### The chat page, on the HTTPS listener
+
+- **`GET /`** is fetched from the engine, unpacked, and judged by the sha256 of its bytes against the list of pages the
+  script was tested with (`door/history-pages`). A page on the list goes out with one line added after its first
+  `<head>`, `<script src="/auster/v1/history.js?p=<that sha256>"></script>`, with no `ETag`, and with `Cache-Control:
+  no-cache`, so that every load asks the Mac. A page not on the list goes out as the engine sent it, and the state is
+  then `off` with `page` for every device until a listed page is passed. While `auster history off` holds, `/` is
+  passed as the engine sends it and is not judged.
+- **`GET /auster/v1/history.js?p=<sha256>`** answers any paired device, whatever its state, with `Cache-Control:
+  no-store`: the script when the list pairs `p` with it, and otherwise a script that does nothing but post `unfit` with
+  the code `page`.
+- **`GET /sw.js`** is a worker of Auster's own, which deletes whatever the chat page's worker cached, unregisters, and
+  never takes over, so that no device goes on with a copy of the page that the Mac no longer serves. The engine is not
+  asked. On the loopback listener `/` and `/sw.js` are the engine's, as before.
+
+### What stays on the Mac, and who reads it
+
+Each document is a file of mode 0600 in a folder of mode 0700, under `history/<account id>/`, named by the sha256 of
+its id. Whoever uses the Mac's account can read every person's conversations; the guide says so, as do `auster account
+add` and the script on the person's own device. No command of Auster's prints a conversation, and no log, report or
+notification holds a conversation's text, name or id (`docs/conventions.md`, section 2). A revoked device is refused
+from its next request, and keeps what had reached it. `auster account remove` deletes the account's folder whole;
+`auster remove`, everyone's.
