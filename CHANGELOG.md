@@ -7,7 +7,7 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
-## v0.2.1 (2026-12-23)
+## v0.2.1 (2026-12-24)
 
 **An update to Auster's own programs: no model or engine is downloaded, and every device stays paired.** Most of it
 is one change: a person's conversations are now kept on the Mac. Nothing is carried until you type a number at the
@@ -39,7 +39,8 @@ Mac, so read the first three changes before your yes.
   these. To give someone their own, type `auster pair Sam` at the Mac, with their name, once for each of their
   devices, and scan the code. A shared device made one person's own this way now keeps what is on it, where v0.2.0
   cleared it: every conversation on it becomes that person's, and the device asks first. So leave an iPad that
-  several people use shared. A person's device paired for someone else, or made shared, is still cleared.
+  several people use shared. A person's device paired for someone else, or made shared, is still cleared, and is
+  paired only once nothing of the old is left on it; when the clearing cannot finish, it says so and is not paired.
 - **Whoever uses the Mac's account can read every person's conversations.** They are files in Auster's folder, in
   the folder named history. Auster has no command that shows one, and puts none in a log or a report. It says who can
   read them when an account is made, and on the person's own device beside the number. They are in the Mac's backup
