@@ -400,6 +400,15 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   running, and `6432e00` after the phone runs, 2026-12-22). Timing is suspected, since `ended` waits 10 seconds whatever
   the machine's load; nothing points to the code under test. A red T283 beside other runs is run again alone first.
 
+### A function named as a pure part stood in for it through all the wiring (2026-12-24)
+- F2's function that places Auster's lines was declared `function fit()` inside the history script's `wire`, which
+  already calls the pure store check, `fit(dbs, stores)`. A declaration is hoisted to the top of its function, so every
+  call of `fit` in the wiring reached the new one, which returns nothing: every store passed the check, one at another
+  version included, and the script would have carried from it. The suite stayed green, since T207 reaches the pure part
+  through the hook, which still held the outer `fit`; `phone/test hpage` caught it on the iPhone ("the line is [null]").
+  Prevention: the layout function is `lift`, and T207 asks that no function the wiring declares takes the name of a
+  part the hook is given (mutant T207ag). A green suite is not the door's whole test: `phone/test` runs before a tag.
+
 ## Deployment
 
 ### An app installed over an earlier build keeps that build's data (2026-12-20)

@@ -4,7 +4,8 @@
 # - Loaded as a page loads it, with no hook and every global a trap: with no page named in its own address it touches
 #   nothing more; with one, before the Mac's state is known, it puts in its wrappers (the page's store's writes,
 #   deleteDatabase, fetch), asks the state, and opens no store, reads no storage and leaves no global behind. What the
-#   wiring does after that is phone/test's table (section 8).
+#   wiring does after that is phone/test's table (section 8). No function the wiring declares has a pure part's name:
+#   hoisted, it would stand in for that part through all of the wiring.
 # - Its documents are the shared fixture's (tests/fixtures/history/): from the fixture's rows it makes the fixture's
 #   conversation byte for byte, in whatever order the rows come and with another conversation's row among them, and the
 #   fixture's group; it reads each back into the same rows, and refuses a document whose identity is not the path's.
@@ -45,7 +46,7 @@
 # T207aa (the script opens the page's store at load), T207ab (a row's text not compared at the start), T207ac (a
 # conversation the notes do not know sent to the new account), T207ad (a household device's notes deleted while they
 # name a conversation), T207ae (no store taken for another store, on an `on` device), T207af (the same on a household
-# device).
+# device), T207ag (the function that places the lines named as the store check).
 . "$TESTS/lib.sh"
 . "$TESTS/history-helpers.sh"
 H() { /usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history "$ROOT/door/history.js" "$HF" "$@" 2>&1; }
@@ -65,6 +66,13 @@ printf '%s\n' "$B" | grep -q '^touched window\.fetch\.call()$' && ok "  ...and t
   bad "  ...no request: $B"
 same "$(H 'H.NOTES + " " + H.NOTES_VERSION + " " + H.MINE')" "AusterHistory 1 auster.account" \
   "its notes are AusterHistory, at version 1, as the pairing page deletes them; its note of the account, auster.account"
+# the function that places the lines was once named fit, as the store check is, and in the wiring every store passed
+PN=$(sed -n '/^    hook({ DB:/,/});$/p' "$ROOT/door/history.js" | grep -oE '[A-Za-z_]+: [A-Za-z_]+' | sed 's/:.*//' | sort -u)
+WN=$(sed -n '/^  function wire(W) {$/,/^  }$/p' "$ROOT/door/history.js" |
+  sed -nE 's/^    (async )?function ([A-Za-z_]+)\(.*/\2/p' | sort -u)
+same "$(comm -12 <(printf '%s\n' "$PN") <(printf '%s\n' "$WN") | tr '\n' ' ')|$(printf '%s\n' "$PN" | grep -cx fit)|$(
+  printf '%s\n' "$WN" | grep -cx line)" "|1|1" \
+  "no function the wiring declares takes the name of a part the hook is given (both lists read: fit in one, line in the other)"
 
 # --- the documents: the shared fixture, both ways
 same "$(H 'H.conversation(JSON.parse(FC).conv, JSON.parse(FC).messages)')" "$(cat "$HF/conversation.json")" \

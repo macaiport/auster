@@ -1,0 +1,3 @@
+# file: door/history.js
+# the function that places the lines named as the store check, so that in the wiring every store passes it
+s/^    function lift() {$/    function fit() {/

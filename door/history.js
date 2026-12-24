@@ -1062,7 +1062,7 @@
         if (el.getAttribute('data-words') !== w) { el.setAttribute('data-words', w); words(el, w); }
         el.onclick = onTap ? function (e) { e.preventDefault(); onTap(); } : null;
       });
-      ready(fit);
+      ready(lift);
     }
     // the page's top below the lines while any shows, and as the engine made it after the last (docs/plans/history.md,
     // section 10a, F2): its narrow layout hangs from --safe-area-top; its wide one's sidebar and tabs are sticky and
@@ -1072,9 +1072,9 @@
       'html[data-auster-lines] aside.md\\:sticky{top:calc(var(--auster-lines) + .5rem)!important;' +
       'height:calc(100dvh - 1.125rem - var(--auster-lines))!important}}';
     var fitted = 0, sheet = null, watch = null;
-    function fit() {
+    function lift() {
       var root = doc.documentElement, h = box && box.childElementCount ? Math.ceil(box.getBoundingClientRect().height) : 0;
-      if (box && !watch && W.ResizeObserver) { watch = new W.ResizeObserver(fit); watch.observe(box); }
+      if (box && !watch && W.ResizeObserver) { watch = new W.ResizeObserver(lift); watch.observe(box); }
       if (h === fitted) return;
       fitted = h;
       if (!h) {

@@ -2043,12 +2043,15 @@ Mac only, not pushed): the owner's iPhone and iPad on the App Store's app, the M
 > **🔧 As-built (2026-12-23):** built, both fixes, in the commit that carries this note (on `main`, not pushed until v0.2.1
 > is cut again). F1: `door/routes.go` (`pair`, `check`), `door/pair.js` (the check, the clearing in order, the one timer),
 > T170, T176 with `tests/door-js.js`, `phone/test` (`hstall` new; `haccount`, `hmovein` and `one()` reworked), `docs/api.md`
-> section 4, `app-store.md` AS15. F2: `door/history.js` (`fit()`), `door/history-pages`, `phone/test` (`hlines` new, and a
+> section 4, `app-store.md` AS15. F2: `door/history.js` (`lift()`), `door/history-pages`, `phone/test` (`hlines` new, and a
 > look in `hshared`). Deviations from the plan as first written: the deletions go one at a time; a pairing with no answer
 > once cleared, and one refused as busy, have words of their own (steps 5 and 6); the shared line is checked in `hshared`,
-> not `hlines`; a mutant red on one device alone names it, and a run on the other passes it by. Verify against:
-> `door/pair.js`, `door/routes.go`, `door/history.js` (`fit`), `tests/t176-door-scripts.sh`, `tests/t170-door-pairing.sh`,
-> `phone/test` (`t_hlines`, `t_hstall`, `t_haccount`, the mutants' loop).
+> not `hlines`; a mutant red on one device alone names it, and a run on the other passes it by. F2's function was first
+> named `fit`, as the pure store check is; declared in the wiring, it stood in for the check there and every store
+> passed. `phone/test hpage` found it before the tag (2026-12-24); it is `lift` now, and T207 asks that no function of
+> the wiring takes a pure part's name (T207ag). Verify against: `door/pair.js`, `door/routes.go`, `door/history.js`
+> (`lift`), `tests/t176-door-scripts.sh`, `tests/t170-door-pairing.sh`, `tests/t207-history-script.sh`, `phone/test`
+> (`t_hlines`, `t_hpage`, `t_hstall`, `t_haccount`, the mutants' loop).
 
 ### F1. A device paired for another person showed the first person's conversations
 
@@ -2169,7 +2172,7 @@ the sidebar and the tabs are placed that much lower (`top` plus the height), the
 given that much padding at its top, so the page starts below the lines and its sticky parts stop below them. It follows
 the height as the lines change or wrap (a `ResizeObserver` on the box) and with the last line removes both variables and
 the attribute; its style stays in the page, inert, since every rule in it asks for the attribute. So the page with no line
-is as the engine made it (`fit()`, `door/history.js:1067-1091`). Naming the page's own parts is safe here because the script runs only on
+is as the engine made it (`lift()`, `door/history.js:1067-1091`). Naming the page's own parts is safe here because the script runs only on
 a page it was tested with ("Only a page it knows", section 5): a new engine's page is tested before the script runs on it,
 and this test goes red if its markup moved.
 
