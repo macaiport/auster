@@ -153,7 +153,8 @@
 > without an in-progress transaction"). So what is sent on leaving cannot be seen by putting the app down; `hide`
 > tells the page it is hidden while the app stays in front, and "Leaving"'s second check and "Both write"'s stale send
 > use it. "Leaving"'s first check, put down a second after asking, holds when a round ends before the store stops (it
-> failed once under a load of about 100). What a real iPhone lets that round finish stays criterion 5's session's (section 5
+> failed once under a load of about 100, and on 2026-12-24, with nothing else running, passed 3 of 6 runs before v0.2.1's
+> fixes and 2 of 10 after: a race, on the After list). What a real iPhone lets that round finish stays criterion 5's session's (section 5
 > promises nothing of the send on leaving). **The page's own moves fire no
 > `hashchange`** (it moves by `pushState`), and an address set from outside loads it again: what is held for the open
 > conversation is written at the next round, within 30 seconds, not at the move, and `phone/test`'s `walk` moves as a

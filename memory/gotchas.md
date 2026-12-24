@@ -390,7 +390,9 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   down cannot show what is sent on leaving (`hleave-a` survived three ways), and a test of the script's round on leaving
   tells the page it is hidden (`hide 1`, `visibilitychange` with `document.hidden` true) while the app stays in front.
   What iOS lets a real device finish is criterion 5's session's. "Leaving"'s first check, put down a second after
-  asking, holds only when a round ends before the store stops: it failed once under a load of 100.
+  asking, holds only when a round ends before the store stops: it failed once under a load of 100, and on 2026-12-24, with
+  nothing else running, it passed 3 of 6 runs of `84842d9` and 2 of 10 of v0.2.1's fixed tree (the lines' placing done
+  each round, and only on a change, made no difference). It is a race, not a check of the code; the After list carries it.
 - **History switched off is seen only at a device's next round.** Until then its watcher still records, and what was
   written after `auster history off` is sent as watched once it is on again, with no compare. A row about what the
   compare finds at `on` waits a round after `off` before writing (`hchanged-b` survived until it did).

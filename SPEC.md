@@ -36,7 +36,7 @@ Hermes Agent; the power cut; Stop on an answer picked up after coming back, whic
 before it (the engine's page, b12359, found 2026-12-12); Spotlight in a fresh account; U8's criterion 8; pairing from a button in Auster's app on the Mac,
 and commands the front door answers in the chat, such as `/me`, and the note under a household conversation's first answer
 (owner, 2026-12-11: "Moved", after history's ease check) (all three in `docs/plans/history.md`, section 5b); what history's
-sixth check set down (2026-12-20): the test of the page's worker taken away, for the Mac app's tests; the ease check's two Safari
+sixth check set down (2026-12-20): the test of the page's worker taken away, for the Mac app's tests; `hleave`'s first check, the app put down a second after asking, which races the simulator's stopped store (2026-12-24: it passed 3 of 6 runs before v0.2.1's fixes and 2 of 10 after), made one that does not race; the ease check's two Safari
 items, for when a browser is again a household's way in; the door's answer for a page from `b12475` on, when an engine is to
 move, and with it the registry's `page` kind, the gate's check and the update's (`history.md`, section 9, step 7: put off at its start, 2026-12-22); and the rest of `summaries.md`'s section 19, for that plan's build (`history.md`, section 13); voice (owner,
 2026-12-11, asking how feasible): the device's own dictation and reading aloud first, a hands-free voice mode in the app later,
