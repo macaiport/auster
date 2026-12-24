@@ -401,6 +401,8 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   and T282, after T205, beside eighteen busy processes, and in two later whole runs (`391d223` with nothing else
   running, and `6432e00` after the phone runs, 2026-12-22). Timing is suspected, since `ended` waits 10 seconds whatever
   the machine's load; nothing points to the code under test. A red T283 beside other runs is run again alone first.
+  A third time on 2026-12-24 (`4bcd108`, a whole run with no simulator booted, after a morning of phone runs), with the
+  same second failure; three runs alone passed.
 
 ### A function named as a pure part stood in for it through all the wiring (2026-12-24)
 - F2's function that places Auster's lines was declared `function fit()` inside the history script's `wire`, which
