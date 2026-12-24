@@ -1,0 +1,3 @@
+# file: door/pair.js
+# the stall's words once cleared saying it wasn't paired
+s/^        if (run\.cleared) msg\.textContent = /        if (false) msg.textContent = /

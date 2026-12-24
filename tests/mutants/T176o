@@ -1,3 +1,3 @@
 # file: door/pair.js
 # the number not shown, the chat page opened at once
-s/^          setTimeout(function () { location\.replace('\/'); }, 2000);/          location.replace('\/');/
+s/^    setTimeout(function () { location\.replace('\/'); }, 2000);$/    location.replace('\/');/

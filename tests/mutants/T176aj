@@ -1,0 +1,3 @@
+# file: door/pair.js
+# a post that fails leaving the timer running
+/^    }, function () {$/,/^      msg\.textContent = .This device couldn.t reach the Mac/s/^      if (run) run\.end();$//

@@ -1,0 +1,4 @@
+# file: ../door/history.js
+# the variable never set
+# device: iPhone
+s/^      root\.style\.setProperty\('--safe-area-top', h \+ 'px'\);$//

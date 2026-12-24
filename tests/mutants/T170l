@@ -1,0 +1,8 @@
+# file: door/routes.go
+# the check from a device already the code's account's answered after the code is dropped
+/^		if in\.Check { \/\/ nothing to remove/,/^		}$/d
+s/^		l\.d\.st\.dropCode(h)$/		l.d.st.dropCode(h)\
+		if in.Check {\
+			writeJSON(w, http.StatusOK, map[string]bool{"already": true})\
+			return\
+		}/

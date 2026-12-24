@@ -17,27 +17,43 @@
 # - The pairing page: with FxiOS it posts nothing, and says to get Auster AI from the App Store and scan the code
 #   with it, before it says to make Safari the default; with Safari's user agent it clears the code from the address,
 #   posts it as JSON to /pair, and goes to the chat page. On a device paired for someone else it says so, of the
-#   device, since the Auster app shows this page too, and posts again with replace only once its button is pressed.
-#   Its question says that the conversations kept on the device are removed, and they are (docs/plans/app-store.md,
-#   AS15): every database there is and the page's settings, once the Mac has answered the replace and before the chat
-#   page; not for a first pairing, and not when the Mac refuses the replace. The script names no database. It keeps the
-#   account the Mac names, after the clearing, and sends it with the next code: the one way the Mac learns, of a device
-#   that was revoked, that what it keeps is another person's.
+#   device, since the Auster app shows this page too, and posts again only once its button is pressed. Its question
+#   says that the conversations kept on the device are removed, and they are (docs/plans/app-store.md, AS15; history.md,
+#   section 10a, F1): on the yes the page posts the Mac's check, and once the Mac says it would pair, every database
+#   there is but the script's notes, then the notes, AusterHistory, then a look again that finds nothing, then the
+#   page's settings and the tab's; only then the replace, and the chat page. Not for a first pairing; not when the Mac
+#   refuses the check, which clears nothing; not when it answers that the device is already the code's account's, when
+#   the pairing is posted with no check; and when a door that knows no check answers that it paired, cleared after it,
+#   as v0.2.0 was. When the replace is refused after the clearing, no chat page, words that say what was removed, and
+#   no account written; the words for a Mac it cannot reach when it cannot; the busy words for a refusal as busy, since the code is still good; and a replace with no
+#   answer once cleared does not say it wasn't paired, since the Mac may pair it late. The script names no database. It keeps the account the Mac names, once paired, and sends it
+#   with the next code: the one way the Mac learns, of a device that was revoked, that what it keeps is another person's.
+# - No step waits for ever: one timer of 15 s from the yes, started again at each answer; a deletion, a listing or the
+#   check with no answer stops the clearing with its words and no button, no pairing posted and the settings (whose it
+#   was) kept, and a deletion that answers after that goes no further. A deletion another window holds waits past its
+#   timer, with its words, and goes on, its timer started again. A database still listed when the device is looked at
+#   again, or a look that fails, stops the page as a failed deletion does, and its Try again starts from the check.
 # - Which way it is, the Mac says (docs/plans/history.md, HD18): a shared device and a person's code, the words for
-#   making it that person's own, and nothing cleared; a person's device and the household's code, the words for making
-#   it shared; person to person, a device the Mac no longer knows (`gone`), and a Mac that says nothing, v0.2.0's words;
-#   each of these clears. The script's notes, AusterHistory, are deleted last. A database that cannot be deleted stops
-#   the page with its words and a button that tries again, nothing kept and no chat opened. A number in the pairing's
-#   answer is shown for two seconds, then the chat page; one that is not four digits is not shown.
+#   making it that person's own, no check and nothing cleared; a person's device and the household's code, the words for
+#   making it shared; person to person, a device the Mac no longer knows (`gone`), and a Mac that says nothing, v0.2.0's
+#   words; each of these is checked and cleared. A database that cannot be deleted stops the page with its words and a
+#   button that tries again, the notes and the settings kept and no pairing posted; the button starts again from the
+#   check. A number in the pairing's answer is shown for two seconds, then the chat page; one that is not four digits is
+#   not shown.
 # Mutants: T176a (the session cached at load), T176b (the not-Safari branch left out), T176c (the pairing page posting
 # whatever the browser), T176d (the device paired for another person without being asked), T176e (nothing cleared),
-# T176f (cleared before the post), T176g (the chat page opened before the databases are gone), T176h (the databases
-# kept), T176i (the question without its sentence about the conversations), T176j (the account it was paired for not
-# sent), T176k (the account kept before the clearing, and gone with it), T176l (kept on any `from` but household), T176m
-# (the notes deleted first), T176n (a clearing that failed going on to the chat), T176o (the number not shown), T176p to
-# T176w (the link to the app left out on an iPhone or iPad in one state each: checking, trusted, untrusted, noname,
-# nosession, nosession-trusted, notsafari, standalone), T176x (another app's address), T176y (the pairing page's old
-# words, which name Safari alone), T176z (the fold left out of the page, so that the script stops at it).
+# T176f (no check: cleared before the Mac said it would pair), T176g (the pairing posted whether or not the clearing
+# finished), T176h (the databases kept), T176i (the question without its sentence about the conversations), T176j (the
+# account it was paired for not sent), T176k (the settings cleared once paired, and whose it is gone with them), T176l
+# (kept on any `from` but household), T176m (the notes deleted first), T176n (a clearing that failed going on), T176o
+# (the number not shown), T176p to T176w (the link to the app left out on an iPhone or iPad in one state each: checking,
+# trusted, untrusted, noname, nosession, nosession-trusted, notsafari, standalone), T176x (another app's address), T176y
+# (the pairing page's old words, which name Safari alone), T176z (the fold left out of the page, so that the script
+# stops at it), T176aa (the clearing after the pairing), T176ab (the settings cleared first), T176ac (no time limit),
+# T176ad (no look again), T176ae (a deletion another window holds stopped by the 15 s), T176af (going on on any 200
+# to the check), T176ag (an answer after the 15 s not ignored), T176ah (the stall's words once cleared saying it wasn't
+# paired), T176ai (busy once cleared given the words for a code run out), T176aj (a post that fails leaving the timer
+# running).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
@@ -135,57 +151,137 @@ grep -q '^replaceState /pair$' "$DW/p" && ok "having cleared it from the address
 grep -q '^replace /$' "$DW/p" && ok "and goes to the chat page once paired" || bad "it does not go to the chat page"
 same "$(grep -cE '^(storage|delete) ' "$DW/p")" 0 "clearing nothing"
 same "$(grep '^keep ' "$DW/p")" "keep auster.account anew" "and keeps the account it is paired for"
-JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' "#$code" other-account > "$DW/p"
-same "$(sed -n '/^msg /,$d;/^fetch /p' "$DW/p")" "fetch POST /pair {\"code\":\"$code\",\"touch\":true}" "refused as another person's, it posts nothing more by itself"
+IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+B="{\"code\":\"$code\",\"touch\":true" STALL="This device couldn't finish removing what it kept, so it wasn't paired. Close Auster, or this page, and open it again, then scan the code again, or ask whoever runs the Mac for a new one."
+GONE="What this device kept was removed, but the code ran out or was used. Ask whoever runs the Mac for a new code."
+STOP="Some of what this device kept could not be removed. Close Auster's other windows on this device, then try again."
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account > "$DW/p"
+same "$(sed -n '/^msg /,$d;/^fetch /p' "$DW/p")" "fetch POST /pair $B}" "refused as another person's, it posts nothing more by itself"
 grep -q '^msg This device was last paired with this Mac for someone else\. ' "$DW/p" && ok "says it of the device" || bad "its words are [$(grep '^msg' "$DW/p")]"
-same "$(sed -n '/^button shown/,$p' "$DW/p" | grep '^fetch ')" "fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"replace\":true}" "and replaces the pairing once its button is pressed"
 grep -q '^msg .* Any pairing it has now ends, and the conversations kept on this device are removed\.$' "$DW/p" &&
   ok "its question says what is removed" || bad "its question is [$(grep -m 1 '^msg' "$DW/p")]"
-same "$(sed -n '/^button shown/,$p' "$DW/p" | grep -E '^(fetch|storage|delete|blocked|keep|replace) ' | sed 's/ {.*//')" "fetch POST /pair
-storage cleared
+# On the yes (docs/plans/history.md, section 10a, F1): the Mac's check, the clearing, the look again, the settings, and
+# only then the pairing. Two is held open by another window, and while it is held every timer set so far fires
+same "$(sed -n '/^button shown/,$p' "$DW/p" | grep -E '^(fetch|listed|storage|session|delete|blocked|keep|replace) ')" "fetch POST /pair $B,\"replace\":true,\"check\":true}
+listed AusterHistory,One,Two
 delete One
 delete Two
 blocked Close Auster's other windows on this device to go on.
 delete AusterHistory
+listed -
+storage cleared
+session cleared
+fetch POST /pair $B,\"replace\":true}
 keep auster.account anew
-replace /" "then clears all that was kept, after the Mac's answer and before the chat page, the script's notes last"
-JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' "#$code" other-account,used > "$DW/p"
-same "$(grep -c '^fetch ' "$DW/p") $(grep -cE '^(storage|delete|keep|replace) ' "$DW/p")" "2 0" "a code that has run out by then: nothing is cleared, and no page is opened"
+replace /" "once its button is pressed: the Mac's check, then all that was kept cleared, the notes, a look again, then the settings, and then the pairing and the chat page"
+same "$(sed -n '/^button shown/,$p' "$DW/p" | grep -cE '^timer 15000$') $(grep -cE '^timer ' "$DW/p")" "8 8" \
+  "  ...one timer of 15 s from the yes, started again at each answer"
+grep -qF "$STALL" "$DW/p" && bad "  ...and the deletion another window held stopped it" || ok "  ...and the deletion another window held waited past them"
+same "$(sed -n '/^blocked /,/^delete AusterHistory/p' "$DW/p" | grep -c '^timer 15000$')" 1 "  ...and once it went on, its timer started again"
+same "$(grep '^stored ' "$DW/p")" "stored auster.account=anew" "  ...and once paired, whose the device is now is kept"
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account,used > "$DW/p"
+same "$(grep -c '^fetch ' "$DW/p") $(grep -cE '^(listed|storage|session|delete|keep|replace) ' "$DW/p")" "2 0" "a check the Mac refuses, the code having run out: nothing is cleared, and no page is opened"
 grep '^msg ' "$DW/p" | tail -n 1 | grep -q '^msg This code was already used' && ok "and its words say why" || bad "its words are [$(grep '^msg' "$DW/p")]"
-JS pair "$DW/pair.js" 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' "#$code" other-account aold > "$DW/p"
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account,already > "$DW/p"
+same "$(sed -n '/^button shown/,$p' "$DW/p" | grep -E '^(fetch|listed|storage|session|delete|keep|replace) ')" "fetch POST /pair $B,\"replace\":true,\"check\":true}
+fetch POST /pair $B,\"replace\":true}
+keep auster.account anew
+replace /" "a check answering already the code's account's: the pairing posted with no check, nothing removed, and the chat page"
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account,paired > "$DW/p"
+same "$(sed -n '/^button shown/,$p' "$DW/p" | grep -E '^(fetch|listed|storage|session|delete|keep|replace) ')" "fetch POST /pair $B,\"replace\":true,\"check\":true}
+listed AusterHistory,One,Two
+delete One
+delete Two
+delete AusterHistory
+listed -
+storage cleared
+session cleared
+keep auster.account anew
+replace /" "a check answering paired, from a door that knows no check: cleared after the Mac's yes, as v0.2.0 was, then the chat page"
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account,-,unknown aold > "$DW/p"
+same "$(sed -n '/^button shown/,$p' "$DW/p" | grep -E '^(fetch|storage|keep|replace|end) ' | sed 's/ {.*//')" "fetch POST /pair
+storage cleared
+fetch POST /pair
+end no button" "the code run out in the clearing's own moment: cleared, and not paired"
+same "$(tail -n 3 "$DW/p")" "msg $GONE
+end no button
+stored -" "  ...its words say what was removed and to ask for a new code, and no account is written"
+AFTER="What this device kept was removed, but the Mac didn't answer in time. Close Auster, or this page, and open it again: if the chat doesn't open, ask whoever runs the Mac for a new code."
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account,-,hang aold > "$DW/p"
+same "$(grep -c '^fetch ' "$DW/p") $(grep -cE '^(keep|replace) ' "$DW/p") $(tail -n 3 "$DW/p" | tr '\n' '|')" \
+  "3 0 msg $AFTER|end no button|stored -|" "the pairing with no answer once cleared: words that do not say it wasn't paired, since the Mac may pair it late"
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account,-,busy aold > "$DW/p"
+same "$(tail -n 3 "$DW/p" | tr '\n' '|')" "msg Too many tries from this device. Wait a minute, then scan again.|end no button|stored -|" \
+  "the pairing refused as busy once cleared: the busy words, since the code is still good"
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account,-,down aold > "$DW/p"
+same "$(grep -cE '^(keep|replace) ' "$DW/p") $(tail -n 3 "$DW/p" | tr '\n' '|')" "0 msg This device couldn't reach the Mac. Scan the code again.|end no button|stored -|" \
+  "the pairing that cannot reach the Mac once cleared: its words, no chat page, and no account written"
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account aold > "$DW/p"
 same "$(grep '^fetch ' "$DW/p")" "fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"was\":\"aold\"}
+fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"was\":\"aold\",\"replace\":true,\"check\":true}
 fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"was\":\"aold\",\"replace\":true}" "a device paired before says for whom, each time"
+# No step waits for ever: a deletion, a listing or the check with no answer stops the clearing within 15 s, nothing
+# paired, and whatever answers after that is ignored
+for h in hang:One hang:list hang:look late:One; do
+  JS pair "$DW/pair.js" "$IOS" "#$code" other-account aold - "$h" > "$DW/p"
+  same "$(grep -c '^fetch ' "$DW/p") $(grep -cE '^(storage|session|keep|replace) ' "$DW/p")" "2 0" "$h, no answer in time: no pairing posted, and the settings not cleared"
+  same "$(tail -n 3 "$DW/p")" "msg $STALL
+end no button
+stored auster.account=aold" "  ...once its 15 s are up, its words and no button, and whose the device was kept"
+done
+same "$(sed -n '/^late /,$p' "$DW/p" | grep -cE '^(delete|listed|fetch) ')" 0 "  ...and the deletion that answered late went no further"
+JS pair "$DW/pair.js" "$IOS" "#$code" other-account,hang aold > "$DW/p"
+same "$(grep -c '^fetch ' "$DW/p") $(grep -cE '^(listed|storage|delete|keep|replace) ' "$DW/p") $(tail -n 3 "$DW/p" | tr '\n' '|')" \
+  "2 0 msg $STALL|end no button|stored auster.account=aold|" "the check with no answer: nothing removed, and the same words"
+# A database still there when the device is looked at again, or a look that fails: stopped as a failed deletion is
+for w in stuck:Two/Two fail:look/failed; do
+  h=${w%/*}
+  JS pair "$DW/pair.js" "$IOS" "#$code" other-account aold - "$h" > "$DW/p"
+  same "$(sed -n '/^button shown/,/^button Try again/p' "$DW/p" | grep -E '^(fetch|listed|storage|session|replace|msg) ' | sed 's/ {.*//')" "fetch POST /pair
+listed AusterHistory,One,Two
+listed ${w#*/}
+msg $STOP" "$h: the page stops, the settings kept, and posts no pairing"
+  same "$(sed -n '/^button Try again/,$p' "$DW/p" | grep -E '^(fetch|listed|keep|replace) ')" "fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"was\":\"aold\",\"replace\":true,\"check\":true}
+listed -
+listed -
+fetch POST /pair {\"code\":\"$code\",\"touch\":true,\"was\":\"aold\",\"replace\":true}
+keep auster.account anew
+replace /" "  ...and its Try again starts from the Mac's check"
+done
 # Which way it is, from the Mac's answer (docs/plans/history.md, section 5 and HD18)
-IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 OLD="This device was last paired with this Mac for someone else. Pair it for the person this code is for instead? Any pairing it has now ends, and the conversations kept on this device are removed."
 after() { sed -n '/^button shown/,$p' "$DW/p" | grep -E "^($1) " | sed 's/ {.*//'; }
 JS pair "$DW/pair.js" "$IOS" "#$code" other-account/household/person > "$DW/p"
 same "$(grep -m 1 '^msg ' "$DW/p")" "msg This device is shared now. Make it this person's own? Every conversation on it will then be kept on the Mac as theirs, where whoever runs the Mac can read them. The pairing it has now ends." \
   "a shared device and a person's code: the words for making it that person's own"
-same "$(after 'fetch|storage|delete|keep|replace')" "fetch POST /pair
+same "$(sed -n '/^button shown/,$p' "$DW/p" | grep -E '^(fetch|listed|storage|delete|keep|replace) ')" "fetch POST /pair $B,\"replace\":true}
 keep auster.account anew
-replace /" "  ...and once its button is pressed it is paired with nothing cleared"
+replace /" "  ...and once its button is pressed it is paired with no check and nothing cleared"
 for w in "person/household:Make this a shared device? Any pairing it has now ends, and the conversations kept on this device are removed. Those already carried stay with their owner's other devices." \
   "person/person:$OLD" "gone/person:$OLD" "gone/household:$OLD"; do
   JS pair "$DW/pair.js" "$IOS" "#$code" "other-account/${w%%:*}" > "$DW/p"
   same "$(grep -m 1 '^msg ' "$DW/p")" "msg ${w#*:}" "from ${w%%:*}: its words"
-  same "$(after 'storage|delete|keep|replace' | tr '\n' ',')" "storage cleared,delete One,delete Two,delete AusterHistory,keep auster.account anew,replace /," \
-    "  ...and all that was kept is cleared, the notes last, before the chat page"
+  same "$(after 'fetch|storage|delete|keep|replace' | tr '\n' ',')" "fetch POST /pair,delete One,delete Two,delete AusterHistory,storage cleared,fetch POST /pair,keep auster.account anew,replace /," \
+    "  ...and the Mac's check, then all that was kept cleared, the notes, then the settings, before the pairing and the chat page"
 done
 JS pair "$DW/pair.js" "$IOS" "#$code" other-account/person/person - - One > "$DW/p"
-same "$(sed -n '/^button shown/,/^button Try again/p' "$DW/p" | grep -E '^(storage|delete|failed|keep|replace|msg) ')" "storage cleared
+same "$(sed -n '/^button shown/,/^button Try again/p' "$DW/p" | grep -E '^(fetch|listed|storage|delete|failed|keep|replace|msg) ' | sed 's/ {.*//')" "fetch POST /pair
+listed AusterHistory,One,Two
 delete One
-delete Two
 failed One
-msg Some of what this device kept could not be removed. Close Auster's other windows on this device, then try again." \
-  "a database that could not be deleted: the page stops there and says so, the notes kept and no chat opened"
+msg $STOP" \
+  "a database that could not be deleted: the page stops there and says so, the notes and the settings kept and no pairing posted"
 grep -q '^button Try again$' "$DW/p" && ok "  ...with a button that tries again" || bad "  ...no button: [$(grep '^button' "$DW/p")]"
-same "$(sed -n '/^button Try again/,$p' "$DW/p" | grep -E '^(fetch|storage|delete|failed|keep|replace) ')" "storage cleared
+same "$(sed -n '/^button Try again/,$p' "$DW/p" | grep -E '^(fetch|listed|storage|delete|failed|keep|replace) ')" "fetch POST /pair $B,\"replace\":true,\"check\":true}
+listed AusterHistory,One,Two
 delete One
 delete Two
 delete AusterHistory
+listed -
+storage cleared
+fetch POST /pair $B,\"replace\":true}
 keep auster.account anew
-replace /" "  ...which clears it all, the notes last, and goes on to the chat page"
+replace /" "  ...which starts again from the Mac's check, clears it all, the notes, a look again, then the settings last, and goes on to the chat page"
 # The number in the pairing's answer (history.md, section 6)
 JS pair "$DW/pair.js" "$IOS" "#$code" '' - 4719 > "$DW/p"
 same "$(grep -E '^(timer|msg|replace) ' "$DW/p")" "timer 2000

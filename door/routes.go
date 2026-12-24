@@ -386,9 +386,11 @@ func (l *listener) device(cred string) *device {
 	return d
 }
 
-// pair: POST /pair, JSON {"code", "touch", "was", "replace"}: the code for a credential (section 7). `was` is the account
-// the device was last paired for, as it remembers it: once its record here is gone, by `auster device revoke`, only the
-// device can say that what it keeps is another person's (docs/plans/app-store.md, AS15).
+// pair: POST /pair, JSON {"code", "touch", "was", "replace", "check"}: the code for a credential (section 7). `was` is the
+// account the device was last paired for, as it remembers it: once its record here is gone, by `auster device revoke`,
+// only the device can say that what it keeps is another person's (docs/plans/app-store.md, AS15). `check` runs every
+// test the pairing runs and answers before anything that spends the code: the pairing page asks it before it clears the
+// device, so that a device is cleared only for a pairing the Mac would make (docs/plans/history.md, section 10a, F1).
 func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string) {
 	now := l.d.now()
 	if !l.d.pairLimit.allow(remoteIP(r), now) {
@@ -404,6 +406,7 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 		Touch   bool   `json:"touch"`
 		Was     string `json:"was"`
 		Replace bool   `json:"replace"`
+		Check   bool   `json:"check"`
 	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in) != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "body"})
@@ -438,6 +441,10 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 		cur = l.device(curCookie)
 	}
 	if cur != nil && cur.account == c.account {
+		if in.Check { // nothing to remove, and the code kept for the pairing that follows
+			writeJSON(w, http.StatusOK, map[string]bool{"already": true})
+			return
+		}
 		l.d.st.dropCode(h)
 		l.d.st.mark(c.session, "paired", "device", cur.id, "already", "1")
 		l.d.logf("pairing: device %s was already paired to account %s; the code died unused", cur.id, c.account)
@@ -454,6 +461,11 @@ func (l *listener) pair(w http.ResponseWriter, r *http.Request, curCookie string
 		}
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "other-account", "from": from,
 			"to": l.d.st.kindWord(c.account)})
+		return
+	}
+	if in.Check {
+		// every test passed: the pairing would go ahead. Nothing is taken, made, marked or logged
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 		return
 	}
 	if c, err = l.d.st.takeCode(h, now); err == errUsed {

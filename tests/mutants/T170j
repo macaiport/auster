@@ -1,0 +1,8 @@
+# file: door/routes.go
+# the check after the code is taken
+/^	if in\.Check {$/,/^	}$/d
+/^	kind := kindOf(r\.UserAgent(), in\.Touch)$/i\
+	if in.Check {\
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})\
+		return\
+	}

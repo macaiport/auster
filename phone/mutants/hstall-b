@@ -1,0 +1,4 @@
+# file: ../door/pair.js
+# the page's settings cleared first, and whose the device was with them
+/^            try \{ localStorage\.clear\(\); sessionStorage\.clear\(\); \} catch \(e\) \{ stop\(\); return; \}$/d
+s/^    try \{$/    try { localStorage.clear(); sessionStorage.clear();/

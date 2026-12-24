@@ -1,0 +1,4 @@
+# file: ../door/history.js
+# the wide layout's style left out
+# device: iPad
+s/^      if \(!sheet\.isConnected\) root\.appendChild\(sheet\);$//

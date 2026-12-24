@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the variable left set after the last line
+s/^        root\.style\.removeProperty\('--safe-area-top'\);$//

@@ -1,0 +1,3 @@
+# file: door/pair.js
+# an answer after the 15 s not ignored
+s/^      if (run\.over) return false;$/      if (run.over \&\& false) return false;/

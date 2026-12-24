@@ -14,6 +14,7 @@
 #   phone/test --pictures DIR [MODEL]   phone/store's: the pictures of the store's page, on a simulator of the store's size
 #   phone/test --mutants [NAME]   each mutant (phone/mutants/<test>-<letter>) applied to a copy of the app's source, or of
 #                                 the Mac's side when its file is named `../door/...` or the like; its test must turn red
+#                                 (a mutant whose third line is `# device: iPad`, or iPhone, runs on that device alone)
 #   AUSTER_SIM=NAME phone/test ... the simulators `NAME iPhone` and `NAME iPhone 2` (or iPad) in place of `Auster test`'s,
 #                                 so that two runs at once do not take each other's: made when missing, and left for
 #                                 whoever set NAME to delete
@@ -40,7 +41,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hnever hbefore"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hnever hbefore hlines"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -1169,6 +1170,7 @@ person_paired() { # NAME: the app paired by `auster pair NAME`, the number read 
   until pin=$(pj 'return line("number") || "";' | sed -n 's/.*this number: \([0-9 ]*\)\..*/\1/p' | tr -d ' ') && [ -n "$pin" ]; do
     n=$((n + 1)); [ $n -le 40 ] || { bad "the page shows no number: $(pj 'return line("number");')"; done_; }; sleep 1
   done
+  [ -z "${AT_NUMBER:-}" ] || "$AT_NUMBER"   # a test's look while the number shows, before it is typed
   n=0; until grep -q 'type the number it shows' "$DW/pair.out"; do
     n=$((n + 1)); [ $n -le 50 ] || { bad "the Mac asks no number: $(cat "$DW/pair.out")"; done_; }; sleep 0.2
   done
@@ -1481,6 +1483,20 @@ IDBFactory.prototype.deleteDatabase = function (n) {
 };
 return 1;' > /dev/null
 }
+old_door() { # a stand-in: the pairing page's posts sent with no "check", as to a front door from before it, which pairs at
+  # once (docs/plans/history.md, section 10a, F1: a rollback with the page open)
+  pj 'const real = window.fetch;
+window.fetch = function (u, o) {
+  if (o && o.body) o = Object.assign({}, o, { body: o.body.replace(",\"check\":true", "") });
+  return real.call(this, u, o);
+};
+return 1;' > /dev/null
+}
+hang_clear() { # a stand-in: the pairing page's deletion of LlamaUi never answers, as the iPad's did (section 10a, F1)
+  pj 'const real = IDBFactory.prototype.deleteDatabase;
+IDBFactory.prototype.deleteDatabase = function (n) { return n === "LlamaUi" ? {} : real.call(this, n); };
+return 1;' > /dev/null
+}
 phone_rec() { local f; for f in "$DOOR"/devices/*; do grep -qx "kind	$DEVICE" "$f" 2> /dev/null && printf '%s\n' "$f"; done; }   # the app's record
 phone_id() { sed -n 's/^id	//p' "$(phone_rec)"; }
 mac_confirm() { rm -f "$DOOR/declined/$(phone_id)"; confirm "$(phone_id)" "$1"; }   # ACCOUNT: as `auster device confirm` writes it
@@ -1500,6 +1516,7 @@ Q_SHARED="Make this a shared device? Any pairing it has now ends, and the conver
 Q_OWN="This device is shared now. Make it this person's own? Every conversation on it will then be kept on the Mac as theirs, where whoever runs the Mac can read them. The pairing it has now ends."
 Q_OTHER="This device was last paired with this Mac for someone else. Pair it for the person this code is for instead? Any pairing it has now ends, and the conversations kept on this device are removed."
 STOPPED="Some of what this device kept could not be removed. Close Auster's other windows on this device, then try again."
+STALLED="This device couldn't finish removing what it kept, so it wasn't paired. Close Auster, or this page, and open it again, then scan the code again, or ask whoever runs the Mac for a new one."
 SHARED="Shared device: Auster won't remember anything said here. Why?"
 stopped_at_pairing() { # -> 0 once the pairing page shows that its clearing stopped, and its Try again
   msg_is "$STOPPED" && [ "$(pj 'return document.getElementById("replace").textContent;')" = '"Try again"' ] &&
@@ -1508,9 +1525,10 @@ stopped_at_pairing() { # -> 0 once the pairing page shows that its clearing stop
 
 # Moving in: what a device holds when it is first confirmed goes to the Mac, and so to another store; a household device
 # sends nothing; a shared device made a person's own by a code (HD18) keeps what is on it and carries it to that person,
-# but never what a person before left on it when the pairing page's clearing stopped before the notes
+# but never what a person before left on it when the pairing page's clearing stopped before the notes, after a door that
+# knows no check had paired it; with today's door, a clearing that stops pairs nothing
 t_hmovein() {
-  local a x h bob f n hn=0 hi= pin
+  local a a2 x h bob f n hn=0 hi= pin
   hist_up
   pair_start Sam   # its number not typed: declined
   app_open && shows 'scan(Auster.Screen.Scan.first)' 30 && codes && shows 'chat(nil)' 20 ||
@@ -1519,7 +1537,7 @@ t_hmovein() {
   answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
   a=$(conv_id); go /
   answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer again"; return; }
-  go /; sleep 35
+  a2=$(conv_id); go /; sleep 35
   same "$(docs_of "$SAM")" 0 "declined at its pairing: its two conversations stay on the device"
   mac_confirm "$SAM"
   if at_mac 2 40; then ok "first confirmed: both are on the Mac within 40 seconds"; else bad "the Mac holds $(in_c) of them"; fi
@@ -1537,7 +1555,7 @@ t_hmovein() {
     { bad "the Mac's store was not made another"; return; }
   app_open; shows 'chat(nil)' 20
   if at_mac 2 40; then ok "another store: what the device holds is on the Mac within 40 seconds"; else bad "the new store holds $(in_c)"; fi
-  # Sam's device with one not sent (history off), paired for the household with its clearing stopped before the notes
+  # Sam's device with one not sent (history off), a code for the household, and its clearing stopped: nothing paired
   mac history off || { bad "auster history off: $(cat "$DW/cmd.out")"; return; }
   answered "Which made-up tree grows a plimble? One short sentence." || { bad "the page did not answer, history off"; return; }
   x=$(conv_id); go /
@@ -1545,7 +1563,19 @@ t_hmovein() {
   if shows pairing 20 && msg_is "$Q_SHARED"; then ok "Sam's device, a code for the household: the pairing page asks, with its words"
   else bad "the pairing page: [$(said)] [$GOT]"; fi
   sleep 1; fail_clear; do_ replace
-  stopped_at_pairing && ok "  ...its clearing stopped before the notes: its words, Try again, and no chat" ||
+  stopped_at_pairing && ok "  ...its clearing stopped: its words, Try again, and no chat" ||
+    bad "the clearing did not stop: [$(said)] [$GOT]"
+  kill $PAIR 2> /dev/null; wait $PAIR 2> /dev/null; PAIR=
+  same "$(phone_rec | wc -l | tr -d ' '):$(sed -n 's/^account	//p' "$(phone_rec | head -n 1)")" "1:$SAM" \
+    "  ...and the Mac paired nothing: the device is Sam's still"
+  app_kill; app_open; shows 'chat(nil)' 20 || bad "opened again, no chat: [$(said)]"
+  if until_js "$HERE" "$(ids "$a" "$a2" "$x")" 45; then ok "  ...opened again, Sam's, with what it kept"
+  else bad "the device holds [$GOT]"; fi
+  # a door that knows no check pairs at once, and the clearing then stopped before the notes (section 5's rule behind it)
+  new_code; pair_start; codes
+  shows pairing 20 && msg_is "$Q_SHARED" || bad "the pairing page, again: [$(said)] [$GOT]"
+  sleep 1; old_door; fail_clear; do_ replace
+  stopped_at_pairing && ok "  ...a door that knows no check, its clearing stopped before the notes: its words, Try again" ||
     bad "the clearing did not stop: [$(said)] [$GOT]"
   wait $PAIR; PAIR=
   app_kill; mac history on; app_open; shows 'chat(nil)' 20
@@ -1590,6 +1620,7 @@ t_hshared() {
   if until_js 'const b = document.getElementById("auster-lines"); return [line("shared"), b && b.getBoundingClientRect().top];' \
     "[$(jstr "$SHARED"),0]" 30; then ok "a household device: its line, with its words, at the top"
   else bad "its line: [$GOT]"; fi
+  clear_top "  ...and the page's top is clear of it"   # docs/plans/history.md, section 10a, F2
   pj 'document.getElementById("auster-line-shared").click(); return 1;' > /dev/null; sleep 1
   same "$(pj 'const w = document.getElementById("auster-why"); return w && [w.parentNode === document.documentElement, getComputedStyle(w).position, txt(w).includes("ask whoever runs the Mac to type auster pair and your name"), !!line("shared")];')" \
     '[true,"fixed",true,true]' "  ...its tap shows the message, with its steps, drawn over the page, and the line stays"
@@ -1642,8 +1673,10 @@ document.execCommand("selectAll"); document.execCommand("delete"); return 1;' > 
 }
 
 # Another account: paired again for another person, after the yes nothing of the old account is on the device and none
-# of it goes to the new one, whose conversations show; with the clearing stopped before the notes, what was carried is
-# taken off and the rest stays, never sent; revoked first, and a household device revoked first, cleared too
+# of it goes to the new one, whose conversations show; with the clearing stopped, the Mac pairs nothing and the device
+# is the old account's still; paired at once by a door that knows no check, the clearing then stopped before the notes,
+# what was carried is taken off and the rest stays, never sent; revoked first, and a household device revoked first,
+# cleared too
 t_haccount() {
   local c1 b1 b2 h1 bob pin
   hist_up
@@ -1669,7 +1702,7 @@ t_haccount() {
   if until_js "$HERE" "$(ids "$HF_CONV")" 45; then ok "  ...confirmed, Bob's conversation shows"; else bad "Bob's device holds [$GOT]"; fi
   sleep 40
   same "$(docs_of "$bob")" 1 "  ...and nothing of Sam's went to Bob's"
-  # Bob's, one carried and one not sent, then a code for Sam with the clearing stopped before the notes
+  # Bob's, one carried and one not sent, then a code for Sam with the clearing stopped: the Mac pairs nothing
   answered "Which made-up fish hums under a glimber? One short sentence." || { bad "Bob's page did not answer"; return; }
   b1=$(conv_id); go /
   until_held "$bob" "$b1" || { bad "Bob's conversation is not on the Mac"; return; }
@@ -1679,7 +1712,19 @@ t_haccount() {
   new_code; pair_start Sam; codes
   shows pairing 20 && msg_is "$Q_OTHER" || bad "the pairing page: [$(said)] [$GOT]"
   sleep 1; fail_clear; do_ replace
-  stopped_at_pairing && ok "a code for Sam, the clearing stopped before the notes: its words, Try again, and no chat" ||
+  stopped_at_pairing && ok "a code for Sam, the clearing stopped: its words, Try again, and no chat" ||
+    bad "the clearing did not stop: [$(said)] [$GOT]"
+  kill $PAIR 2> /dev/null; wait $PAIR 2> /dev/null; PAIR=
+  same "$(phone_rec | wc -l | tr -d ' '):$(sed -n 's/^account	//p' "$(phone_rec | head -n 1)")" "1:$bob" \
+    "  ...and the Mac paired nothing: the device is Bob's still, and no device is Sam's"
+  app_kill; app_open; shows 'chat(nil)' 20 || bad "opened again, no chat: [$(said)]"
+  if until_js "$HERE" "$(ids "$HF_CONV" "$b1" "$b2")" 45; then ok "  ...opened again, Bob's, with what it kept"
+  else bad "the device holds [$GOT]"; fi
+  # a door that knows no check pairs at once, and the clearing then stopped before the notes (section 5's rule behind it)
+  new_code; pair_start Sam; codes
+  shows pairing 20 && msg_is "$Q_OTHER" || bad "the pairing page, again: [$(said)] [$GOT]"
+  sleep 1; old_door; fail_clear; do_ replace
+  stopped_at_pairing && ok "a door that knows no check, the clearing stopped before the notes: its words, Try again" ||
     bad "the clearing did not stop: [$(said)] [$GOT]"
   wait $PAIR; PAIR=
   app_kill; mac history on; app_open; shows 'chat(nil)' 20
@@ -1721,6 +1766,44 @@ t_haccount() {
   else bad "the device holds [$GOT]"; fi
   sleep 40
   same "$(docs_of "$SAM")" 1 "  ...and nothing of the household's went to Sam's"
+}
+
+# The iPad's stall (docs/plans/history.md, section 10a, F1): a person's device revoked at the Mac, a code for another,
+# the yes, and a deletion that never answers: within 20 s the page says so and nothing is paired; opened again it is
+# refused, and a code scanned again asks again, since whose it was is kept; on the yes it pairs, then holds none of the
+# first person's conversations, and once confirmed sends none
+t_hstall() {
+  local c1 c2 bob pin
+  hist_up
+  person_paired Sam
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  c1=$(conv_id); go /
+  until_held "$SAM" "$c1" || { bad "Sam's conversation is not on the Mac"; return; }
+  answered "Which made-up fish hums under a glimber? One short sentence." || { bad "the page did not answer again"; return; }
+  c2=$(conv_id); go /
+  until_held "$SAM" "$c2" || { bad "Sam's second conversation is not on the Mac"; return; }
+  bob=$(person Bob) || { bad "no account for Bob"; return; }
+  rm -f "$(phone_rec)"; shows refused 20 || bad "the app was not refused: [$(said)]"
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)' 20; mac_pair Bob; codes
+  if shows pairing 20 && msg_is "$Q_OTHER"; then ok "Sam's device revoked, then a code for Bob: the pairing page asks"
+  else bad "the pairing page: [$(said)] [$GOT]"; fi
+  sleep 1; hang_clear; do_ replace
+  if msg_is "$STALLED" && [ "$(pj 'return document.getElementById("replace").hidden;')" = true ]; then
+    ok "  ...a deletion that never answers: within 20 s its words, with no button"
+  else bad "the page: [$(said)] [$GOT]"; fi
+  same "$(said | cut -f 1):$(phone_rec | wc -l | tr -d ' ')" pairing:0 "  ...no chat, and the Mac paired nothing"
+  exec 7>&-; kill $PAIR 2> /dev/null; wait $PAIR 2> /dev/null; PAIR=
+  app_kill; app_open; shows refused 20 || bad "opened again, it is not refused: [$(said)]"
+  do_ scan; shows 'scan(Auster.Screen.Scan.first)' 20; mac_pair Bob; codes
+  if shows pairing 20 && msg_is "$Q_OTHER"; then ok "  ...opened again, refused, and a new code asks again: whose it was is kept"
+  else bad "the pairing page: [$(said)] [$GOT]"; fi
+  sleep 1; do_ replace; shows 'chat(nil)' 20 || bad "no chat after the yes: [$(said)]"
+  pin=$(pin_shown) && mac_asks "Its number:" && mac_type "$pin" || bad "no number to type: [$(cat "$DW/pair.out")]"
+  mac_done
+  same "$(sed -n 's/^account	//p' "$(phone_rec | head -n 1)")" "$bob" "  ...on the yes, paired for Bob"
+  if until_js "$HERE" '""' 20; then ok "  ...and nothing of Sam's is on the device"; else bad "the device holds [$GOT]"; fi
+  sleep 40
+  same "$(docs_of "$bob"):$(docs_of "$SAM")" 0:2 "  ...confirmed, it sends none of Sam's to Bob's, and Sam's are as they were"
 }
 
 # Leaving: a conversation made and the device put down at once is on the Mac with the app still behind (provisional in
@@ -2195,6 +2278,7 @@ one() { # TEST, in a process of its own: B, APP, SRC and UDID are set, and UDID2
   DOOR_HOME=1 . "$TESTS/door-helpers.sh"
   . "$TESTS/history-helpers.sh"
   [ -z "${MUTANT:-}" ] || bad() { printf 'FAIL  %s\n' "$1"; exit 1; }   # red once is red: the rest would only wait
+  declare -F "t_$1" > /dev/null || { bad "there is no test named $1"; done_; }   # rather than one that passes by doing nothing
   DNAME=Test-Mac.local PAIR= HOSTILE= UI= LOOKS= PN=0
   trap '[ -z "$LOOKS" ] || { xcrun simctl ui "$UDID" content_size large; xcrun simctl ui "$UDID" appearance light; }; [ -z "$UI" ] || kill $UI 2> /dev/null; app_kill; [ -z "${BOX2:-}" ] || on2 app_kill; [ -z "$PAIR" ] || kill $PAIR 2> /dev/null; [ -z "$HOSTILE" ] || kill $HOSTILE 2> /dev/null; proxy_down; door_cleanup' EXIT
   door_fixture && engine_up && door_up && mac_records && proxy_up && app_fresh || { bad "the test Mac did not start"; done_; }
@@ -2202,6 +2286,40 @@ one() { # TEST, in a process of its own: B, APP, SRC and UDID are set, and UDID2
   done_
 }
 
+
+# The lines over the page leave the page's own top clear (docs/plans/history.md, section 10a, F2): no button, link, field
+# or heading in a fixed or sticky part of the page lies under them, with the number's line, then the told line (one line
+# on an iPad, as the shared line is), at the chat's top and after an answer; and with no line, the page is as the engine
+# made it
+UNDER='const b = document.getElementById("auster-lines"), r = b.getBoundingClientRect(), out = [];
+const pinned = (e) => { for (let p = e; p && p !== document.documentElement; p = p.parentElement) {
+  const s = getComputedStyle(p).position; if (s === "fixed" || s === "sticky") return true; } return false; };
+for (const e of document.querySelectorAll("button,a,input,textarea,select,[role=button],h1,h2")) {
+  if (b.contains(e)) continue;
+  const q = e.getBoundingClientRect();
+  if (q.width <= 0 || q.height <= 0 || getComputedStyle(e).visibility === "hidden") continue;
+  if (q.top < r.bottom - 1 && q.bottom > r.top + 1 && pinned(e))
+    out.push((e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 24) + "@" + Math.round(q.top));
+}
+return [b.childElementCount, Math.round(r.bottom), out.join(", ")];'
+clear_top() { # WHAT: -> ok once a line shows and nothing of the page's pinned parts lies under it
+  local got
+  got=$(pj "$UNDER")
+  case "$got" in "[0,"*) bad "$1: no line shows" ;; *',""]') ok "$1: the page's top is clear of the lines ($got)" ;;
+  *) bad "$1: under the lines: $got" ;; esac
+}
+at_number() { clear_top "the number's line"; }
+t_hlines() {
+  hist_up
+  AT_NUMBER=at_number person_paired Sam
+  clear_top "the told line"
+  answered "Which made-up bird sings to a plimble? Answer in eight short lines." || { bad "the page did not answer"; return; }
+  clear_top "  ...and after an answer"
+  pj 'document.getElementById("auster-line-told").click(); return 1;' > /dev/null; sleep 1
+  same "$(pj 'const d = document.documentElement; return [document.getElementById("auster-lines").childElementCount,
+d.style.getPropertyValue("--safe-area-top"), d.hasAttribute("data-auster-lines"), getComputedStyle(d).getPropertyValue("--safe-area-top").trim()];')" \
+    '[0,"",false,"0px"]' "with no line, the page is as the engine made it"
+}
 if [ "${1:-}" = --one ]; then one "$2"; fi
 
 export B UDID APP SRC UDID2 PAGE
@@ -2221,6 +2339,9 @@ if [ "${1:-}" = --mutants ]; then
   for m in "$PHONE"/mutants/*; do
     t=${m##*/}; t=${t%-*}
     [ $# -eq 0 ] || case " $* " in *" $t "* | *" ${m##*/} "*) ;; *) continue ;; esac
+    # a mutant red on one device alone names it on its third line, and a run on the other passes it by
+    d=$(sed -n '3s/^# device: //p' "$m")
+    [ -z "$d" ] || [ "$d" = "$DEVICE" ] || { echo "passed by  ${m##*/}: red on an $d"; continue; }
     n=$((n + 1))
     rm -rf "$B/src" "$B/mrepo"; cp -R "$PHONE" "$B/src"; mkdir -p "$B/m"
     file=$(sed -n '1s/^# file: //p' "$m")

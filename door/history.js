@@ -1062,6 +1062,32 @@
         if (el.getAttribute('data-words') !== w) { el.setAttribute('data-words', w); words(el, w); }
         el.onclick = onTap ? function (e) { e.preventDefault(); onTap(); } : null;
       });
+      ready(fit);
+    }
+    // the page's top below the lines while any shows, and as the engine made it after the last (docs/plans/history.md,
+    // section 10a, F2): its narrow layout hangs from --safe-area-top; its wide one's sidebar and tabs are sticky and
+    // read nothing, so a style of its own moves them (safe, since the script runs only on a page it was tested with)
+    var FIT = '@media (min-width:768px){html[data-auster-lines] body{padding-top:var(--auster-lines)!important}' +
+      'html[data-auster-lines] nav[aria-label="Open conversations"]{top:var(--auster-lines)!important}' +
+      'html[data-auster-lines] aside.md\\:sticky{top:calc(var(--auster-lines) + .5rem)!important;' +
+      'height:calc(100dvh - 1.125rem - var(--auster-lines))!important}}';
+    var fitted = 0, sheet = null, watch = null;
+    function fit() {
+      var root = doc.documentElement, h = box && box.childElementCount ? Math.ceil(box.getBoundingClientRect().height) : 0;
+      if (box && !watch && W.ResizeObserver) { watch = new W.ResizeObserver(fit); watch.observe(box); }
+      if (h === fitted) return;
+      fitted = h;
+      if (!h) {
+        root.style.removeProperty('--safe-area-top');
+        root.style.removeProperty('--auster-lines');
+        root.removeAttribute('data-auster-lines');
+        return;
+      }
+      if (!sheet) { sheet = doc.createElement('style'); sheet.id = 'auster-lines-fit'; sheet.textContent = FIT; }
+      if (!sheet.isConnected) root.appendChild(sheet);
+      root.style.setProperty('--safe-area-top', h + 'px');
+      root.style.setProperty('--auster-lines', h + 'px');
+      root.setAttribute('data-auster-lines', '');
     }
     function panel(open) {
       ready(function () {

@@ -1,0 +1,3 @@
+# file: door/pair.js
+# going on on any 200 to the check
+s/^      if (x\.ok \&\& check \&\& x\.j\.ok === true) {$/      if (x.ok \&\& check) {/

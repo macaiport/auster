@@ -13,14 +13,21 @@
 //       with the fragment SESSION (- for none); ANSWER is `wait` (its probes left unanswered), `standalone` (opened
 //       from an icon on the Home Screen) or PING/TRUSTED, each 1 for a probe that loads and 0 for one that fails
 //   osascript -l JavaScript tests/door-js.js pair SCRIPT USER-AGENT HASH [ERROR [WAS [PIN [FAIL]]]]
-//       the pairing page loaded at /pair with HASH, on a device last paired for WAS where it is given; the post
-//       answered {"paired":true,"account":"anew"}, with "pin":PIN where it is given, or the first one refused with
-//       ERROR and, where the page then offers its button, the button pressed. What the chat page kept is there to be
-//       cleared: the script's notes, AusterHistory, listed first, then two databases, One and Two, the second held
-//       open by another window until the script has said so; FAIL names one whose first deletion fails, and the
-//       button the page then offers is pressed too. ERROR `other-account,used` refuses the button's post too, as a
-//       code that has run out does; `other-account/FROM/TO` is the refusal with its "from" and "to" (history.md,
-//       HD18). `-` stands for a WAS or PIN not given. Timers the script set fire once all else is done
+//       the pairing page loaded at /pair with HASH, on a device last paired for WAS where it is given; each post
+//       answered in turn by the comma-separated ERROR, its first by the first, and so on: an error the Mac gives, which
+//       refuses it (`other-account/FROM/TO` with its "from" and "to", history.md, HD18); `already` and `paired`, the
+//       Mac's 200s of those names; `hang`, no answer at all; `down`, a post that fails; `-` as the Mac answers, which
+//       it does to those after too: a post with "check":true by {"ok":true}, any other by
+//       {"paired":true,"account":"anew"}, with "pin":PIN where it is given. Where the page offers its button, the
+//       button is pressed. What the chat page kept is there to be cleared:
+//       the script's notes, AusterHistory, listed first, then two databases, One and Two, the second held open by
+//       another window until the script has said so, and while it is held, every timer set so far fires; a deletion
+//       takes a database off the list. FAIL, comma-separated: NAME, one whose first deletion fails; hang:NAME, one whose
+//       deletion never answers; late:NAME, one that answers once the timers have fired; hang:list, a first listing that
+//       never answers; hang:look and fail:look, the second listing so; stuck:NAME, one still listed once after its
+//       deletion. Where the page then offers its button, it is pressed too. `-` stands for a WAS or PIN not given. Timers
+//       the script set and that have not fired fire once all else is done, the late answers come, and then the page's
+//       words, where they changed, the button, and the page's settings
 //
 //   osascript -l JavaScript tests/door-js.js history SCRIPT FIXTURES EXPRESSION...
 //       the history script loaded with the suite's hook set, AusterHistoryTest, which takes its pure parts (they are
@@ -40,8 +47,9 @@
 // TEXT`, `href ID URL`, for the trust page `app shown|hidden` (the link to the app), `safari shown|hidden` (the words
 // asking for Safari) and `fold open|folded LABEL` (the steps in Settings, and the label over them, - when hidden),
 // `timer MS`, `fetch METHOD URL BODY`, `replaceState URL`, `replace URL`, `msg TEXT`, `button
-// shown`, `storage cleared`, `delete DATABASE`, for the one held open `blocked MSG`, `failed DATABASE` for FAIL's first
-// deletion, and `keep KEY VALUE` for a setting written.
+// shown`, `storage cleared`, `listed NAMES` (`-` for none, `no answer` for one that never answers), `delete DATABASE`,
+// for the one held open `blocked MSG`, `failed DATABASE` for FAIL's first deletion, `keep KEY VALUE` for a setting
+// written, and at the end of the pairing page `end button TEXT` or `end no button`, and `stored KEY=VALUE,...` (`-`).
 ObjC.import('Foundation');
 var S = 'Ab3_dE-fGh1', T = 'Tt0_tT-tTt2', U = 'Uu9-uU_uUu3';
 var SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ' +
@@ -59,6 +67,10 @@ function run(argv) {
   function say() { out.push(Array.prototype.join.call(arguments, ' ')); }
   var mode = argv[0], src = read(argv[1]);
   var els = {}, winOn = {}, docOn = {}, timers = [], images = [], seen = 0, refusals = [], pin = '', fail = '';
+  var fired = [], hang = [], late = [], lateNow = false, lists = 0, listFirst = '', listLook = '', stuck = '',
+    ghost = '', said = null;
+  function fire() { for (var t = 0; t < timers.length; t++) if (!fired[t]) { fired[t] = true; timers[t](); } }
+  function words() { said = el('msg').textContent; say('msg', said); }
   function el(id) {
     if (!els[id]) els[id] = { id: id, hidden: true, href: undefined, textContent: '', onclick: null };
     return els[id];
@@ -72,21 +84,36 @@ function run(argv) {
   globalThis.Image = function () { images.push(this); };
   globalThis.setInterval = function (f, ms) { timers.push(f); say('timer', ms); return timers.length; };
   globalThis.setTimeout = function (f, ms) { timers.push(f); say('timer', ms); return timers.length; };
+  var never = { then: function () { return never; } }, rejected = { then: function (ok, no) { return no ? no() : never; } };
+  var down = { then: function (ok, no) { if (!no) return down; no(); return never; } };   // passed on to the next `then`
   globalThis.fetch = function (url, o) {
     say('fetch', o.method, url, o.body);
-    var e = refusals.shift(), w = (e || '').split('/'), j = { paired: true, account: 'anew' };
-    if (e) j = w.length === 3 ? { error: w[0], from: w[1], to: w[2] } : { error: e };
-    else if (pin) j.pin = pin;
-    return thenable({ ok: !e, json: function () { return thenable(j); } });
+    var e = refusals.shift() || '-', w, j;
+    if (e === 'hang') { say('unanswered', 'fetch'); return never; }
+    if (e === 'down') { say('unreached', 'fetch'); return down; }
+    if (e === 'already') j = { already: true };
+    else if (e === 'paired' || e === '-' && !/"check":true/.test(o.body)) j = { paired: true, account: 'anew' };
+    else if (e === '-') j = { ok: true };
+    else { w = e.split('/'); j = w.length === 3 ? { error: w[0], from: w[1], to: w[2] } : { error: e }; }
+    if (pin && j.paired) j.pin = pin;
+    return thenable({ ok: !j.error, json: function () { return thenable(j); } });
   };
   var kept = {};
   globalThis.localStorage = { clear: function () { kept = {}; say('storage cleared'); },
     getItem: function (k) { return k in kept ? kept[k] : null; },
     setItem: function (k, v) { kept[k] = String(v); say('keep', k, v); } };
+  globalThis.sessionStorage = { clear: function () { say('session cleared'); } };
   var asked = [];   // the databases asked to go, each settled once the script has set what it waits for
+  var dbs = ['AusterHistory', 'One', 'Two'];   // what is there, listed in this order
   globalThis.indexedDB = {
     databases: function () {
-      return thenable([{ name: 'AusterHistory', version: 1 }, { name: 'One', version: 1 }, { name: 'Two', version: 1 }]);
+      var w = ++lists === 1 ? listFirst : lists === 2 ? listLook : '';
+      if (w === 'hang') { say('listed', 'no answer'); return never; }
+      if (w === 'fail') { say('listed', 'failed'); return rejected; }
+      var l = dbs.concat(ghost ? [ghost] : []);
+      ghost = '';
+      say('listed', l.join(',') || '-');
+      return thenable(l.map(function (n) { return { name: n, version: 1 }; }));
     },
     deleteDatabase: function (n) { var r = { name: n }; say('delete', n); asked.push(r); return r; }
   };
@@ -94,9 +121,14 @@ function run(argv) {
     for (var i = 0; i < asked.length; i++) {
       var r = asked[i];
       if (r.settled) continue;
+      if (hang.indexOf(r.name) >= 0) continue;   // never answers
+      if (late.indexOf(r.name) >= 0 && !lateNow) continue;   // answers once the timers have run out
       r.settled = true;
-      if (r.name === 'Two') { r.onblocked(); say('blocked', el('msg').textContent); }
-      if (r.name === fail) { fail = ''; say('failed', r.name); r.onerror(); } else r.onsuccess();
+      if (r.name === 'Two') { r.onblocked(); say('blocked', el('msg').textContent); fire(); }   // held while time passes
+      if (r.name === fail) { fail = ''; say('failed', r.name); r.onerror(); continue; }
+      dbs = dbs.filter(function (n) { return n !== r.name; });
+      if (r.name === stuck) { stuck = ''; ghost = r.name; }
+      r.onsuccess();
     }
   }
   function probes() { for (; seen < images.length; seen++) say('probe', images[seen].src); }
@@ -156,17 +188,28 @@ function run(argv) {
     refusals = (argv[4] || '').split(',').filter(Boolean);
     if (argv[5] && argv[5] !== '-') kept['auster.account'] = argv[5];
     if (argv[6] && argv[6] !== '-') pin = argv[6];
-    fail = argv[7] || '';
+    (argv[7] || '').split(',').filter(Boolean).forEach(function (f) {
+      if (f === 'hang:list') listFirst = 'hang';
+      else if (f === 'hang:look' || f === 'fail:look') listLook = f.slice(0, 4);
+      else if (/^late:/.test(f)) late.push(f.slice(5));
+      else if (/^hang:/.test(f)) hang.push(f.slice(5));
+      else if (/^stuck:/.test(f)) stuck = f.slice(6);
+      else fail = f;
+    });
     (0, eval)(src);
-    say('msg', el('msg').textContent);
+    words();
     if (el('replace').onclick) { say('button', el('replace').hidden ? 'hidden' : 'shown'); el('replace').onclick(); settle(); }
-    if (argv[4]) say('msg', el('msg').textContent);
+    if (argv[4]) words();
     if (argv[7] && !el('replace').hidden) {
       say('button', el('replace').textContent);
       el('replace').onclick();
       settle();
     }
-    for (var t = 0; t < timers.length; t++) timers[t]();
+    fire();
+    if (late.length) { lateNow = true; say('late', late.join(',')); settle(); }
+    if (el('msg').textContent !== said) words();
+    say('end', el('replace').hidden ? 'no button' : 'button ' + el('replace').textContent);
+    say('stored', Object.keys(kept).map(function (k) { return k + '=' + kept[k]; }).join(',') || '-');
   } else if (mode === 'history') {
     var H = null;
     globalThis.AusterHistoryTest = function (parts) { H = parts; };

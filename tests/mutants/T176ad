@@ -1,0 +1,4 @@
+# file: door/pair.js
+# no look again: the pairing posted once the deletions answered
+s/^          list(function (left) {$/          (function (left) {/
+s/^          });$/          })([]);/

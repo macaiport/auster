@@ -1,0 +1,4 @@
+# file: door/pair.js
+# the clearing after the pairing, as before 10a
+s/^  function yes() { post(true, true, begin()); }$/  function yes() { post(true, false, begin()); }/
+s/^      if (x\.ok \&\& !check) home(x\.j);$/      if (x.ok \&\& !check \&\& run \&\& !cleared) { clear(begin(), function () { home(x.j); }, yes); return; } if (x.ok \&\& !check) home(x.j);/

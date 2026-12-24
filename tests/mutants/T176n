@@ -1,3 +1,3 @@
 # file: door/pair.js
-# a clearing that failed going on to the chat
-s/^      r\.onerror = function () { failed = true; next(); };/      r.onerror = next;/
+# a clearing that failed going on
+s/^      r\.onerror = stop;$/      r.onerror = r.onsuccess;/

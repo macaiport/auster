@@ -1,0 +1,3 @@
+# file: door/pair.js
+# busy once cleared given the words for a code run out
+s/^      else if (cleared \&\& e !== 'busy') msg/      else if (cleared) msg/

@@ -1,0 +1,4 @@
+# file: door/pair.js
+# no time limit: a step with no answer waited for for ever
+s/^      setTimeout(function () {$/      void (function () {/
+s/^      }, 15000);$/      });/

@@ -332,11 +332,14 @@ renamed it, a database named `LlamacppWebui`. The two ways:
     removed." On Go on the app first takes the chat's web view off the old Mac's page, then clears its store, which holds
     one Mac's data and nothing else, with `removeData(ofTypes:)` for every kind of website data; that removes the cookies
     too. Only then does the new pairing load.
-  - *After a replace on the same Mac,* the pairing page's question gains the same in its own words, and the page clears
-    **after the replace has answered 200 and before `location.replace('/')`,** never before it posts. A question left open
-    past the code's 300 seconds ends in "used" or "isn't known"; cleared first, the conversations would be gone and the
-    pairing unchanged. It clears by what is there, not by name: every database `indexedDB.databases()` lists is deleted,
-    and `localStorage` is cleared, so that a rename of the engine's database (it has happened once) is still covered.
+  - *After a replace on the same Mac,* the pairing page's question gains the same in its own words. v0.2.0 cleared
+    **after the replace had answered 200 and before `location.replace('/')`,** never before it posted: a question left
+    open past the code's 300 seconds ends in "used" or "isn't known", and cleared first, the conversations would be gone
+    and the pairing unchanged. **Since `history.md`, section 10a, F1, the page asks the Mac first** (`"check": true`,
+    which spends nothing and finds that case before anything is removed), then clears, looks again, and posts the
+    replace only once nothing is left, so a clearing that stops pairs nothing. It clears by what is there, not by name:
+    every database `indexedDB.databases()` lists is deleted, the history script's notes last, and then `localStorage`
+    and `sessionStorage` are cleared, so that a rename of the engine's database (it has happened once) is still covered.
     This part also covers a browser, where the same thing happens today.
   - Cost: a person who scans a code for another account loses the old conversations on that device, having been told.
   - **Once history is kept on the Mac this is weighed again by the history plan:** its watcher in the page patches

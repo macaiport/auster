@@ -1149,7 +1149,7 @@ conversation goes on.
   the Mac is out of reach.
 - **A device shows one account.** When a device is paired again for another account on the same Mac, the pairing page
   asks first, and on its yes clears the device: every conversation on it, sent or not, and the page's settings. That is
-  built, and went out with v0.2.0 (`app-store.md`, AS15; `clear()`, `door/pair.js:25-40`). What was carried is on the
+  built, and went out with v0.2.0 (`app-store.md`, AS15; `clear()`, `door/pair.js:58-100`). What was carried is on the
   Mac, under the old account. What was not yet sent is gone, and the question says so.
 - **But one way keeps everything: a shared device made a person's own** (HD18; owner, 2026-12-20: "Keep and carry").
   As built, the clearing takes every way alike, so a shared device scanned with a code from `auster pair NAME`, which
@@ -1157,14 +1157,14 @@ conversation goes on.
   account to a person's, the pairing page clears nothing: the device's conversations stay, and all of them go to the
   person's account once the device is confirmed (section 5a). The question before it says that whoever runs the Mac
   can then read them. That is how a person moves to an account of their own (section 5b).
-- **Which way it is, the Mac decides, from what it knows itself.** The `other-account` answer (`door/routes.go:433-434`)
+- **Which way it is, the Mac decides, from what it knows itself.** The `other-account` answer (`door/routes.go:454-464`)
   gains `"from"` and `"to"`. `to` is the kind of the code's account, `household` or `person`. `from` is `household` or
   `person` when the device's credential is still good, by its account's kind, a moved device's by its `moved` file
   (section 6); and `gone` when the Mac has no record of the device and only the device says what it was (`"was"`), or
   its account is gone. **Only `from` `household` with `to` `person` keeps.** Every other pair clears, as AS15 built: a
   device the Mac no longer knows could say anything of itself, and one person's words filed under another's account is
   the harm the clearing is there to prevent.
-- **The pairing page's words, one text for each way.** `door/pair.js:59-62` chooses among them in place of its one:
+- **The pairing page's words, one text for each way.** `door/pair.js:141-153` chooses among them in place of its one:
   - Household to person, which keeps: "This device is shared now. Make it this person's own? Every conversation on it
     will then be kept on the Mac as theirs, where whoever runs the Mac can read them. The pairing it has now ends."
   - Person to person, and `gone`, which clear, in the words v0.2.0 has: "This device was last paired with this Mac for
@@ -1172,16 +1172,20 @@ conversation goes on.
     kept on this device are removed."
   - Person to household, which clears: "Make this a shared device? Any pairing it has now ends, and the conversations
     kept on this device are removed. Those already carried stay with their owner's other devices."
-- **A clearing that does not finish does not go on to the chat.** Today `clear()` goes on whether or not each database
-  was deleted (`r.onsuccess = r.onerror = done`), and the chat would then open for the new person over what was left.
-  So: the script's own notes, `AusterHistory`, are deleted last, after every other database is gone; and when any
-  database cannot be deleted, the page stays where it is and says so, with a button that tries again ("Some of what
-  this device kept could not be removed. Close Auster's other windows on this device, then try again."). The device has
-  paired by then, so it can still be opened another way; that is why the notes go last. While they are there, the
-  script knows the conversations they mark as another account's: it takes off those that were carried, and holds back
-  from the new account those that were not (the script's rules above, "Notes of another account" and "On a household
-  device"). That rule was the plan's first design for every such pairing; since AS15 it is what stands behind a
-  clearing that failed.
+- **A clearing that does not finish does not go on to the chat, and the device is not paired by then** (section 10a,
+  F1). On the yes the page asks the Mac whether it would pair (`check`), deletes every database but the script's notes,
+  then the notes, `AusterHistory`, looks again for anything left, and only then removes its settings and posts the
+  pairing (`clear()`, `door/pair.js:58-100`). When a database cannot be deleted, or is still there, the page stays where
+  it is and says so, with a button that tries again from the check ("Some of what this device kept could not be removed.
+  Close Auster's other windows on this device, then try again."); when a step of the clearing goes 15 seconds without an
+  answer, it stops for good with words of its own. Either way the Mac pairs nothing: the device is the old account's
+  still, or refused, and its settings still say whose it was. Once cleared, a pairing with no answer says only what was
+  removed, since the Mac may yet pair it (section 10a, F1, step 6). The notes still go last for a door from before
+  `check`, which pairs at once and is cleared after, as v0.2.0 was: while they are there, the script knows the
+  conversations they mark as another account's, takes off those that were carried, and holds back from the new account
+  those that were not (the script's rules above, "Notes of another account" and "On a household device"). That rule was
+  the plan's first design for every such pairing; it now stands behind that case, and any other that leaves another
+  account's notes on a device.
 - **Another store at the same address** (another `history/id`: `history/` deleted and made again, with `door/` as it
   was): nothing is taken off the device, and what it holds is sent to the new store as at a first confirmation
   (section 5a).
@@ -1425,7 +1429,7 @@ The owner's decisions are HD12, HD13 and HD14.
 
 ## 6. What it protects, and what it does not
 
-**The number at pairing** (HD2). Today the first device to post a pairing code gets it (`takeCode`, `door/routes.go:437`); the device that
+**The number at pairing** (HD2). Today the first device to post a pairing code gets it (`takeCode`, `door/routes.go:471`); the device that
 was meant says the code was used, and `auster pair` names what paired and how to revoke it (`au_cmd_pair`, `common/auster:2578`). That is told
 after the fact. With history on the Mac, the taker would read that person's history meanwhile.
 
@@ -1468,7 +1472,7 @@ room noticed. It answers nothing else.
     device's `pins` file. From then on **a device with a `moved` file is of the account that file names, and of no
     other.** When that account has no record the device is refused, like any device whose account is gone; it never
     falls back to the household's. Every reader takes a device's account by this rule: the program's `lookup` and its
-    check for a device already paired to a code's account (`door/routes.go:426`), and bash's `au_devices` and
+    check for a device already paired to a code's account (`door/routes.go:443`), and bash's `au_devices` and
     `au_cmd_account_remove`, so `auster status`, `auster device revoke` and `auster account remove` count, list and
     forget a moved device under the person's account. The record itself is not written again. Anything else moves nothing, and the file is
     removed: the household's id, an account that is gone, a device already on a person's account, a file past its `end`.
@@ -1521,7 +1525,7 @@ room noticed. It answers nothing else.
   Sam's conversations. `auster device confirm` adds them later."
 - **Until then the device chats, and has no history:** every history path is refused, with the state `waiting`. Someone who
   took a code gets what they get today, and nothing that was said before.
-- **A code used by a device already paired to that account** (`door/routes.go:426`) pairs nothing new. If that device is still
+- **A code used by a device already paired to that account** (`door/routes.go:443`) pairs nothing new. If that device is still
   waiting, `auster pair` asks for the number it already shows.
 - **Later, or over SSH:** `auster device confirm` lists the devices waiting or declined, and asks for the number of the one
   chosen. For a declined device it removes the `declined` file first, so that the device shows its number again.
@@ -1618,7 +1622,7 @@ conversation on the device, as the page's own code can.
    paired again, chosen by the answer's `from` and `to`; **no clearing from the household account to a person's**
    (HD18), and the clearing as built for every other way; `AusterHistory` deleted last; and a clearing that did not
    finish stops there, with its words and its button. No wait. `POST /pair`'s `other-account` answer gains `from` and
-   `to` (`door/routes.go:433-434`).
+   `to` (`door/routes.go:462-463`).
 3. **`auster pair`** with no name asks whose device it is once a device has paired, writes the move, and asks for the
    number; with a name it asks for the number alone; either way it makes the account when there is none, after a yes,
    which `auster pair NAME` asks before it shows the code (section 5b, section 6; HD17); **`auster device confirm`** is new; **`auster account add`** makes the account's history folders and its `name`, offers back history kept under that name after a restore (HD19; section 5), and gains its
@@ -1984,20 +1988,22 @@ Mac only, not pushed): the owner's iPhone and iPad on the App Store's app, the M
 - **Not done:** the account used. It was to be used on the revoked iPad paired for it, and that pairing found the first
   fault below; the iPad was paired back to the owner instead, with nothing lost or carried wrongly.
 - **Found, and blocking the release** (what keeps a household's words where they belong is not cut, `CLAUDE.md`):
-  1. **A device paired for another person kept the first person's conversations.** The revoked iPad, the owner's, scanned a
+  1. **A device paired for another person showed the first person's conversations.** The revoked iPad, the owner's, scanned a
      code of a new account's. The pairing page asked its question and showed no button; the owner: "i did not do anything
      but send the screenshots". The Mac logged the pairing at 19:20:02Z, as a new device (no "replaced by" line). The page stayed on the question;
      its clearing, if it began, removed none of the databases (the page's settings seemed reset afterwards: the list was
      closed, which is a guess at `localStorage.clear()` having run, not a reading). Opened again, the app went to
-     the chat as the new account's device, the owner's four conversations in its list and its number shown. Typing the
-     number would have carried them into the other account; Return alone was typed, the account removed, and the account's
-     folder held only its name before. Cause not yet found: whether the button was touched unseen, and why the clearing
-     stopped without its message. What is sure: the Mac grants the pairing before the page has cleared, and nothing on the
-     chat page (`door/history.js`, `mine`) refuses to carry what a device held under another account's note.
-  2. **Auster's lines cover the top of the page.** They are fixed over it (`door/history.js:1046`) and nothing moves the page
-     down: on the iPad the shared line hid half of the tab row and the logo, the number's and the carried lines (three lines
-     each) all of it, and on the iPhone the page's own bar, with its menu, search and logo, until the line was tapped.
-     The shared line never goes, and after this update every household's devices are shared.
+     the chat as the new account's device, the owner's four conversations in its list and its number shown. Return alone
+     was typed at the Mac, the account removed, and the account's folder held only its name before. Said in the session, and
+     wrong: that the number would have carried them into the other account. The notes, deleted last, were most likely still
+     there, and once confirmed they would have taken the carried conversations off and sent nothing (section 10a, F1). What
+     failed is that a device shows one account. The button showed and was touched (section 10a); why the clearing stopped
+     without a word is not known.
+  2. **Auster's lines cover the top of the page.** They are fixed over it (`door/history.js:1046`, before the fix;
+     `:1047` now) and nothing moves the page down: on the iPad the shared line hid half of the tab row and the logo, the
+     number's and the carried lines (three lines each) all of it, and on the iPhone the page's own bar, with its menu,
+     search and logo, until the line was tapped. The shared line never goes, and after this update every household's
+     devices are shared.
 - **Found, not blocking** (SPEC's "After v0.2.0", one line each): the app's white flash at each load, since its web view
   has no background of its own; `auster pair` alone at a device already shared says "nothing changed" and never asks whose
   it is (`common/auster:2842`), so it cannot move one; Terminal refuses `y` and `n`, and `auster history restore` says
@@ -2028,6 +2034,161 @@ Mac only, not pushed): the owner's iPhone and iPad on the App Store's app, the M
   its question said nothing could be brought back: the yes still decides.
 - **Conversations deleted by mistake, or by a fault:** `auster history restore NAME`, for 30 days.
 
+## 10a. The two faults of criterion 5's session, and their fixes
+
+> **Status: planned 2026-12-23.** The owner, the same day, asked whether both are fixed before v0.2.1 goes out: "Yes".
+> v0.2.1's tag at `3c5e421` was never pushed; it is made again on the fixed commit (`docs/release.md`).
+> **Triple-checked 2026-12-23 — build-ready-with-fixes (pass 9), corrections folded.** Pass 8 read this section before the
+> build; pass 9 read it again against the build, and both folds are in the text below (Review log).
+> **🔧 As-built (2026-12-23):** built, both fixes, in the commit that carries this note (on `main`, not pushed until v0.2.1
+> is cut again). F1: `door/routes.go` (`pair`, `check`), `door/pair.js` (the check, the clearing in order, the one timer),
+> T170, T176 with `tests/door-js.js`, `phone/test` (`hstall` new; `haccount`, `hmovein` and `one()` reworked), `docs/api.md`
+> section 4, `app-store.md` AS15. F2: `door/history.js` (`fit()`), `door/history-pages`, `phone/test` (`hlines` new, and a
+> look in `hshared`). Deviations from the plan as first written: the deletions go one at a time; a pairing with no answer
+> once cleared, and one refused as busy, have words of their own (steps 5 and 6); the shared line is checked in `hshared`,
+> not `hlines`; a mutant red on one device alone names it, and a run on the other passes it by. Verify against:
+> `door/pair.js`, `door/routes.go`, `door/history.js` (`fit`), `tests/t176-door-scripts.sh`, `tests/t170-door-pairing.sh`,
+> `phone/test` (`t_hlines`, `t_hstall`, `t_haccount`, the mutants' loop).
+
+### F1. A device paired for another person showed the first person's conversations
+
+**What is known.** Section 10 has the session. Beside it, measured afterwards in the simulator (iOS 27.2, the iPad's path:
+a person's device in use, revoked at the Mac, then a code for another person, in dark mode): the pairing page's "Pair it" shows,
+a light grey button of 79 by 40 points under the question, so the iPad's picture without it was taken after a tap, since the
+button hides itself; and there the clearing finished and the chat opened within four seconds. The stall did not happen
+again, so the fix may not depend on its cause. What the code shows, read 2026-12-23: once the device was confirmed, its notes
+of the owner's account, deleted last, would have taken the carried conversations off and sent nothing to the new account
+(`another()`, `door/history.js:267`; `outbox()`, `:178`). Until then they were on its screen under the other account, and
+with no number typed they stay. A device shows one account (section 5) is what failed, not the carrying.
+
+**Why it could.** The clearing runs after the Mac has paired the device (AS15's order, `door/pair.js:83` before this fix: "once the Mac has
+said yes, and not before"), so a clearing that neither finishes nor fails leaves a paired device holding what it was to remove,
+and nothing says so: `clear()` has no time limit, and its words change only on an error or a blocked deletion.
+
+**The fix: the device is cleared before the Mac pairs it, and a clearing that stops pairs nothing.** On the yes of every
+way that clears (all but a shared device made a person's own, HD18, which is unchanged):
+1. **A check first.** The page posts the pairing again with `"replace": true, "check": true`. The Mac runs every test the
+   pairing runs (the limiter, the body, the code known and unused on this listener, its account there, the device's
+   account and `was`) and answers before anything that spends the code, the "already" answer's `dropCode` included
+   (`door/routes.go:443`): `200 {"ok": true}` when the pairing would go ahead; `200 {"already": true}`, the code kept, when
+   the device is already the code's account's; or the refusal the pairing would give. No code is spent, no device made, no
+   session marked. **The page goes on only on `"ok": true`.** On `already` it posts the pairing with no check, which
+   answers as today and opens the chat with nothing removed; a door that does not know `check` (a rollback with the page
+   open) pairs at once and answers `paired`: the device is then paired, and the page clears as v0.2.0 does, after the
+   Mac's yes, then opens the chat, which is no worse than the release before. AS15's reason for its order was a question left open past the code's 300
+   seconds, which would clear the device and pair nothing; the check finds that before anything is removed.
+2. **Then the clearing:** every database but the script's notes, then the notes (`AusterHistory`).
+3. **Then the device is looked at again:** `indexedDB.databases()` must list nothing. Anything listed, or a listing that
+   fails, stops the clearing as a failed deletion does.
+4. **Then the page's settings, last:** `localStorage` and `sessionStorage`. `localStorage` holds whose device it was
+   (`auster.account`), and until the look has found the databases gone, a page loaded again sends it as `was`, so the Mac
+   asks again rather than pairing a revoked device with no question.
+5. **Then the pairing:** the replace as today, and on its answer the page notes the account, shows the number and opens the
+   chat as today. Should the code run out or be used elsewhere in the clearing's own moment, the page writes no account and
+   says, with no button: "What this device kept was removed, but the code ran out or was used. Ask whoever runs the Mac for
+   a new code." The person had said yes to the removal. A refusal as busy (the limiter: a yes costs two posts, each Try
+   again two more) keeps today's busy words, since the code is still good; `other-account` cannot come back, since the
+   replace skips that test. A replace that cannot reach the Mac keeps today's words ("This device couldn't reach the
+   Mac. Scan the code again.") and writes no account.
+6. **No step waits for ever.** One timer of 15 seconds runs from the yes and starts again at each answer (each deletion's,
+   the listing's, each post's); when it runs out with a step unanswered, the clearing stops for good: whatever answers later
+   is ignored (a run marked stopped goes no further, since a deletion cannot be called back), nothing more is removed and
+   nothing is posted. The page says, with no button: "This device couldn't finish removing what it kept, so it wasn't
+   paired. Close Auster, or this page, and open it again, then scan the code again, or ask whoever runs the Mac for a new
+   one." A deletion that is blocked (another window holds the store) keeps its words and waits, since the person was told
+   what to do; once it goes on, the timer starts again. A deletion that fails keeps today's words and Try again, which
+   starts again from step 1. **Once the clearing is done** and the pairing is what has no answer, the Mac may yet pair the
+   device when its answer comes late (the cookie lands with it), so the words say only what is sure: "What this device kept
+   was removed, but the Mac didn't answer in time. Close Auster, or this page, and open it again: if the chat doesn't open,
+   ask whoever runs the Mac for a new code." On the `paired` way (the rollback with the page open) a stall shows the
+   stopped clearing's words though the device is paired; left so, since `door/pair.js` is in the door's own binary
+   (`door/pages.go:18`) and a page meets an older door only when it stayed open across the rollback. The `already` way's
+   pairing post is under the same timer and, unanswered, shows the stopped clearing's words too, though nothing was to
+   be removed; left so, since that way needs the device paired for the code's account between the question and the
+   yes.
+
+So the Mac pairs only a device the page has found empty, and a clearing that stalls leaves the device not paired: the old
+account's, or refused, and possibly partly cleared. What was removed before the stall is gone; carried conversations come
+back from the Mac at the next pairing for that account (`compare()`, `door/history.js:155`), and ones not yet sent are lost,
+as with any clearing the person said yes to. Section 5's rule for notes of another account stays as it is, behind it.
+
+**What changes.**
+- `door/routes.go`, `pair`: the `check` field and its early answers, after the code's and the account's tests, before the
+  `already` branch's `dropCode`, and again after the `other-account` test, before `takeCode`.
+- `door/pair.js`: the order above, the check, the look again, the one timer, the stopped run, the new words; its header's
+  account of the order and its comment at line 83. The household-to-person way posts its replace with no check and no
+  clearing, as today. The deletions go one at a time, where today's run together: a blocked or slow one then holds those
+  after it, which the one timer covers, and each answer restarts the timer.
+- `docs/api.md`, section 4: `check`. Section 5 above, "The device's copy and the Mac's": its bullet "A clearing that
+  does not finish does not go on to the chat" says the device is not paired by then, and its cites move (`pair.js:25-40`
+  is now `:58-100`, `:59-62` is `:141-153`, `routes.go:433-434` is `:454-464`). `docs/plans/app-store.md`, AS15's part:
+  its order.
+- `phone/test`: a test name that has no function fails the run, rather than counting as passed (found 2026-12-23: a
+  misplaced probe reported "failed: 0"). `haccount` and `hmovein` reach section 5's notes of another account through a
+  stand-in for a door from before `check` (the page's posts sent without it), since today's door pairs nothing when the
+  clearing stops.
+
+**Tests**, each with its mutant applied and seen red:
+
+| Test | What it shows | Mutant |
+|---|---|---|
+| T170 (`POST /pair`, the door) | `check` answers 200 `{"ok":true}` and spends nothing: checked twice, then paired once; no device made and no session mark by a check. A check from a device already the code's account's answers `already`, the code still good, no mark. A check without `replace` from another account's device answers `other-account`. A used code, an unknown one, one whose account was removed and one on the other listener each refused as the pairing refuses them | the check after `takeCode`; the check after the `already` branch's `dropCode`; the check before the account's test |
+| T176 (`door/pair.js`, stand-ins) | On the yes: the check's post, then every database but the notes, the notes, the listing again, then the settings, then the replace, then the chat. A check refused: nothing removed, its words. A check answering `already`: nothing removed, the chat. A check answering `paired` (a door that ignores `check`): v0.2.0's order, cleared then the chat. A deletion with no answer: the timer, its words, no replace, the settings and `auster.account` kept. The same deletion answering after the timer: still no replace, nothing more removed. A database still listed, or the second listing failing: stopped, no replace, settings kept. A replace refused after the clearing: step 5's words, no chat, no account written; refused as busy, the busy words. A replace with no answer once cleared: the words that do not say it wasn't paired, no account written. A replace that cannot reach the Mac once cleared: its words, no chat, no account written. A failed deletion: Try again, from the check. Blocked, then done: goes on, and the timer starts again. A shared device made a person's own: no check, nothing removed | the clearing after the replace; the settings cleared before the look; no check; going on on any 200; no timer; a late answer not ignored; no listing again; a blocked deletion stopped by the 15 s; the stall's words once cleared saying it wasn't paired; busy once cleared given step 5's words; a post that fails leaving the timer running |
+| `phone/test haccount`, `hmovein` | A stopped clearing: the Mac pairs nothing (the one device record still the old account's), and the app opened again is still the old account's, with what it kept. Then, on purpose, a second through the stand-in for a door from before `check`, which pairs before the clearing, so that section 5's rule for notes of another account keeps its test | the clearing after the replace (`haccount-e`) |
+| `phone/test hstall` (new) | The iPad's case on the real path: a person's device revoked, a code for another, the yes, a deletion that never answers: within 20 s the words, nothing paired; the app opened again is refused, scans again, is asked again (whose it was kept), and on the yes pairs; it then holds none of the first person's conversations, and once confirmed sends none | no timer; the settings cleared before the look |
+
+**Left for after v0.2.1** (the After list): a stall that comes back every time would leave a device that can never be paired
+for the new person. The cause of the iPad's is not known. The app can clear its web view itself, without the page
+(`Chat.forget`, `phone/Auster/Chat.swift:105`), which is the way through at the app's next update.
+
+### F2. Auster's lines cover the top of the page
+
+**What is known.** The lines are fixed over the page (`door/history.js:1047`), and nothing moves the page down. On the iPad the
+shared line hid half of the tab row and the logo, and the number's and the told line (three lines each on an iPhone) the page's
+own bar. The shared line never goes, on any household device.
+
+**The page has a way to be moved down.** b12359's page places its top from one variable, the notch's: `:root
+{--safe-area-top: env(safe-area-inset-top, 0px); --corner-control-top: calc(1rem + var(--safe-area-top)); --page-top:
+calc(var(--corner-control-top) + 3.75rem)}`, and its corner buttons (`top-(--corner-control-top)`), its top fade, its content's
+top padding (`pt-(--page-top)`) and its sheets on a phone (`border-t-(length:--safe-area-top)`) hang from it (read in its
+CSS and script, 2026-12-23). The one place that reads `env()` itself is a drawer's scale while it is dragged.
+
+**Measured in the simulator, 2026-12-23** (iOS 27.2, dark, the told line shown; every button, link, field, heading and
+picture within the top 220 points listed with its box, against the lines' bottom). **iPhone** (402 wide; the told line is
+70 points): with nothing done, the menu, search and the corner buttons lie under it; with `--safe-area-top` set on the root
+to 69.7 px, every one of them is below it, before and after an answer, and only messages scrolled up past the top are under,
+as they are under the page's own fade. **iPad** (810 wide, the page's wide layout; the line is 32 points): the variable moves
+nothing. Its two things at the top are sticky, not fixed, and do not read it: the sidebar (`md:sticky md:top-2 md:mt-2`)
+and the open conversations' tabs (`nav[aria-label="Open conversations"]`, `sticky top-0 pt-3.25`), read in the page's script.
+Both stay at 16 to 52 points, under the line, and the window scrolls, so they stick there.
+
+**The fix.** While any line shows, the script sets, on the page's root, `--safe-area-top` to the lines' height (their box
+includes the device's own inset), a variable of its own with the same height (`--auster-lines`) and an attribute of its
+own (`data-auster-lines`), and adds one small style of its own: at the wide layout (`min-width: 768px`, the page's `md`),
+the sidebar and the tabs are placed that much lower (`top` plus the height), the sidebar that much shorter, and the body is
+given that much padding at its top, so the page starts below the lines and its sticky parts stop below them. It follows
+the height as the lines change or wrap (a `ResizeObserver` on the box) and with the last line removes both variables and
+the attribute; its style stays in the page, inert, since every rule in it asks for the attribute. So the page with no line
+is as the engine made it (`fit()`, `door/history.js:1067-1091`). Naming the page's own parts is safe here because the script runs only on
+a page it was tested with ("Only a page it knows", section 5): a new engine's page is tested before the script runs on it,
+and this test goes red if its markup moved.
+
+**Tests**, in `phone/test`, on an iPhone and on an iPad: `hlines` (new), with the number's line and then the told line, at
+the chat's top and again after an answer has scrolled it: no button, link, field or heading in a fixed or sticky part of the
+page (its bar, the sidebar, the tabs; messages scrolled up behind the page's own fade are not counted) lies under the lines;
+and with no line shown, neither variable nor the attribute is set and `--safe-area-top` is the engine's own again. `hshared`
+checks the same for the shared line, on a household device. Not tested: the height followed as the lines change or wrap
+after they are drawn. Mutants: the variable never set (`hlines-a`, red on the iPhone); the wide layout's style left out
+(`hlines-b`, red on the iPad); the variable left set after the last line goes (`hlines-c`, red on both). A mutant red on
+one device names it (`# device:`), and a mutant run on the other passes it by.
+
+### What is done again before the release
+The suite (`tests/run.sh`, with the mutants), the phone tests that touch pairing and the lines (`haccount`, `hstall`, the lines'
+test, `pairing`, `another`, `refused`), on an iPhone and an iPad; then `docs/release.md` from its first step, with step 5 on the
+development Mac. Then, on the owner's iPad in one short session: a code for a throwaway account, the yes, the chat with none of
+the owner's conversations, a conversation carried into that account, the account removed; and a look at the top of the page
+with the shared line and the number's line.
+
 ## 11. The owner's decisions
 
 | | Question | Recommended |
@@ -2049,7 +2210,7 @@ Mac only, not pushed): the owner's iPhone and iPad on the App Store's app, the M
 | HD15 | **Decided (owner, 2026-12-11: "Yes to both"): as recommended.** `auster pair` with no name, and the person chosen at the question, is eleven actions from the App Store: one over the ten HD2 accepted | **Accept eleven for that way.** `auster pair NAME` is ten, and the update's words and the guide teach that one. A shared device by the unnamed way is ten, with its Return at the question, which this row had not named. What a person's first device costs is HD17: one more, for the yes. The other ways: `auster pair` with no name never asks, which undoes HD12; or the question comes before the code, which makes every pairing wait on it |
 | HD16 | **Decided (owner, 2026-12-11: "Yes to both"): as recommended; its measurement, HM6, passed the same day, and section 5 has the worker's text.** The engine's page shows its own "Update available" prompt on devices with a service worker (Safari, and Auster's app on the Mac; not the app for iPhone and iPad), about a minute after Auster changes the script or history is switched off or on, and after an engine update. Its Reload loses text being typed (HM2) | **The front door answers `sw.js` with a small worker of Auster's own that takes the page's worker and its copies away and keeps nothing.** Then no device shows the prompt, every device runs the page the Mac serves at its next load, as the phone app already does, and section 5's change to `sw.js` and the list's field for `sw.js` are not needed (a line now has two fields: the page and the script). The cost: in Safari the page no longer opens from its stored copy when the Mac is out of reach, where it could do nothing but show old conversations. The measurement that came first, HM6, found the one worker of four that does it without the prompt or a reload, and what it leaves: the old worker's emptied record, until one load in place. The other ways: leave the prompt, and tell of it in the guide; or have the script hide the prompt, which leans on one more thing of the page's |
 | HD17 | **Decided (owner, 2026-12-11: "Yes", answering "Keep the yes when pairing makes a person's account?"): the yes is kept.** Raised by the fourth pass. Whether making a person's account at pairing asks a yes. With the yes, a person's first device is eleven actions by name, and twelve with a new name given at the question. After the update nobody has an account, and the update's words teach exactly that way; HD15 was decided on ten and eleven | **Keep the yes, and accept eleven and twelve for each person's first device;** later devices stay ten and eleven. Eleven by name is over HD2's bar, and is accepted for a first device. Without the yes, a device's label typed where the person's name goes (`auster pair "Sam's iPad"`) makes an account by that name, unasked; the iPad's conversations are kept apart from Sam's; and removing the stray account later deletes its history on the Mac. With `auster pair NAME` the yes comes before the code, and a no pairs nothing. At the question, a no makes no account and leaves the device shared, with no move written. Sections 5a, 5b, 6 and 7, T195 and criterion 6 are written this way. **The other way,** which the fourth pass recommended and the plan was first written to: no yes, the name having been typed on purpose and a mistyped one undone with one `auster account remove`; then a first device would be ten and eleven |
-| HD18 | **Decided (owner, 2026-12-20: "Keep and carry").** Raised by the sixth pass. Since 2026-12-17 the pairing page clears a device paired again for another account, whichever account it came from (`app-store.md`, AS15; `door/routes.go:433`, `door/pair.js:25-40`), so a shared device made a person's own by a code from `auster pair NAME`, the way HD14 teaches, loses every conversation on it, and those exist nowhere else | **Household to person by a code: nothing is cleared, and the device's conversations go to the person's account,** after a question that says whoever runs the Mac can read them. Person to person, person to household, and a device whose account is gone still clear, as AS15 built. The sixth pass folds it |
+| HD18 | **Decided (owner, 2026-12-20: "Keep and carry").** Raised by the sixth pass. Since 2026-12-17 the pairing page clears a device paired again for another account, whichever account it came from (`app-store.md`, AS15; `door/routes.go:454`, `door/pair.js:58-100`), so a shared device made a person's own by a code from `auster pair NAME`, the way HD14 teaches, loses every conversation on it, and those exist nowhere else | **Household to person by a code: nothing is cleared, and the device's conversations go to the person's account,** after a question that says whoever runs the Mac can read them. Person to person, person to household, and a device whose account is gone still clear, as AS15 built. The sixth pass folds it |
 | HD19 | **Decided (owner, 2026-12-20: "Offer it back").** Raised by the sixth pass. A Mac restored from a backup makes `door/` anew, with a new address and new keys (`common/driver.sh:1192-1194`; `own-address.md`, section 3), so every app device empties itself when it pairs again (`phone/Auster/Chat.swift:105-115`), and the history that came back sits under account ids nothing names | **Each account's name is kept beside its history; after a restore, `auster account add NAME` or `auster pair NAME` finds history kept under that old name, shows it with its date, and asks one yes to give it to the new account.** The name only suggests; the yes decides. The sixth pass folds it |
 
 **Decided (owner, 2026-12-11):**
@@ -2527,6 +2688,8 @@ opened was true. Its verdict, build-ready-with-fixes, with one blocker; all of i
 | 2026-12-11 | 5, the fitted re-check of the fourth fold, then its own fold | One: every accepted finding landed, new contradictions, the declines, the `blocked` claim, the fixture's licence, HD17 both ways | One agent, read-only for the check, against `common/driver.sh`, `common/auster`, `door/records.go`, `door/routes.go` and `tests/`; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable | `0610e80` (no key path of code moved since `cfeeade`) | build-ready-with-fixes, one blocker; corrections folded. **Triple-checked 2026-12-11 — build-ready-with-fixes (pass 5), corrections folded; HD17 then open (decided since: the yes is kept)** |
 | 2026-12-20 | 6, full | Design against code; safety, privacy and ease; llama.cpp platform facts; a builder's simulation of steps 3 and 4 | Three agents, read-only; the builder in a worktree, with its tests and mutants run; then the fold, by one agent, each claim opened at `52572ac`, with a two-sided grep and `tests/run.sh 148` | Fable 5.2 (three lenses), Opus 5.5 (the builder); the fold by Fable 5.2 | `9098240`; folded at `52572ac` | The lenses': build-ready-with-fixes; the builder's one blocker taken as a should-fix (section 5 named the shape in prose). Folded the same day |
 | 2026-12-20 | 7, the fitted re-check of the sixth fold, then its own fold | One: every new code claim opened, the fold against itself across sections 5 to 13, the words, safety, "never", the gate, "Does it ship?" | One agent, read-only; the blocker checked inline; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable 5.2; its corrections folded by Opus 5.5 | `b1c1dd3` | build-ready-with-fixes, one blocker; corrections folded. **Triple-checked 2026-12-20 — build-ready-with-fixes (pass 7), corrections folded** |
+| 2026-12-23 | 8, section 10a before its build | One: F1 and F2 against the code, the words, the order of the clearing against the Mac's answers | One agent, read-only; its findings checked inline (the `already` branch's `dropCode`, read in `door/routes.go`); then the fold; a builder (Opus) found the same order defect on its own | Fable 5.2; the fold by Opus 5.5 | `fd345fb` | build-ready-with-fixes, five should-fix; folded, then built |
+| 2026-12-23 | 9, the fitted re-check of section 10a against the build | One: every behaviour, quoted word and cite in 10a against `door/pair.js`, `door/routes.go` and `door/history.js`; the tests table against T170, T176 and `phone/test`; 10a against section 5, `docs/api.md` section 4 and AS15 | One agent, read-only; then the fold, with T176 run, one case and one mutant added (T176aj), and the device-marked mutants run on both devices | Fable 5.2; the fold by Opus 5.5 | `84842d9` with the build uncommitted | build-ready-with-fixes, no blocker, five should-fix; corrections folded. **Triple-checked 2026-12-23 — build-ready-with-fixes (pass 9), corrections folded** |
 
 Key paths: `door/` (`routes.go`, `records.go`, `engine.go`, `main.go`, `pair.js` and its clearing, `reuse.go`, `follow.go`, `door_test.go`), `common/auster`
 (`au_cmd_pair`, `au_qr_leave`, `au_cmd_account_remove`, `au_cmd_device_revoke`, `au_device_forget`, `au_root_check`,

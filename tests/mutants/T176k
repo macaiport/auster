@@ -1,3 +1,4 @@
 # file: door/pair.js
-# the account kept before what was kept is cleared, and so gone with it
-s/^        if (replace \&\& !keep) clear(home); else home();/        try { localStorage.setItem(MINE, x.j.account); } catch (e) {} if (replace \&\& !keep) clear(function () { location.replace('\/'); }); else home();/
+# the page's settings cleared once paired, so that whose the device is goes with them
+/^            try { localStorage\.clear(); sessionStorage\.clear(); } catch (e) { stop(); return; }$/d
+s/^    try { localStorage\.setItem(MINE, j\.account); } catch (e) {}$/    try { localStorage.setItem(MINE, j.account); } catch (e) {} localStorage.clear();/

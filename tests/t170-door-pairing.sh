@@ -10,10 +10,18 @@
 #   is kept; every label written matches AU_RE_LABEL.
 # - Nothing kept in the clear: after pairing and chatting, no code or credential is in any record or log under the
 #   data root but door/probe, which holds Auster's own; credentials are there as hashes.
+# - The check (docs/plans/history.md, section 10a, F1): `check` answers 200 {"ok":true} and spends nothing: checked
+#   twice, then paired once; no cookie, no device, no session mark and no log line by a check. A used code, an unknown
+#   one, one whose account was removed and one of `auster pair` on the loopback listener are each refused as the
+#   pairing refuses them. A check from a device already the code's account's answers {"already":true}, drops nothing
+#   and marks nothing, and the pairing that follows still finds the code good. A check with no replace from another
+#   account's device is refused as another person's, the code kept.
 # Mutants: T170a (an unknown credential taken as a device), T170b (the answer flushed only at its end), T170c (no
 # Max-Age), T170d (Secure on the loopback cookie), T170e (SameSite=Strict), T170f (the cookie set on every request),
 # T170g (the User-Agent stored as the label), T170h (the credential written as is),
-# T170i (a loopback credential good on every listener).
+# T170i (a loopback credential good on every listener), T170j (the check after the code is taken), T170k (the check
+# before the code's listener and account are tested), T170l (a check from a device already the account's answered once
+# the code is dropped).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 RE_LABEL="^[A-Za-z0-9][A-Za-z0-9 ,:'.-]{0,39}$"
@@ -104,4 +112,56 @@ for secret in "$cred" "$code" "$c3" "$c4" "$lc"; do
 done
 [ "$clear" = 0 ] && ok "no code or credential is kept in the clear under the data root"
 grep -q "paired: device $dev" "$DDATA/logs/door.log" && ok "the log names the pairing by the device's id" || bad "the log has no pairing"
+
+# The check (docs/plans/history.md, section 10a, F1): every test the pairing runs, and nothing taken, made, marked or
+# logged. The front door is started again first: the posts above spent this address's pairing allowance (T177)
+door_down && door_up || { bad "the front door did not start again"; done_; }
+chk() { # BODY [CURL ARGS] -> the status and the answer; the headers in $DW/hc
+  local b=$1; shift
+  dc /pair -o "$DW/chk" -D "$DW/hc" -w '%{http_code} ' -H 'Content-Type: application/json' "$@" -d "$b"; cat "$DW/chk"
+}
+devs() { ls "$DOOR/devices" | wc -l | tr -d ' '; }
+E=$(door_account Ada) S4=$(door_session)
+k1=$(door_code "$E" - "$S4") n=$(devs) logn=$(wc -l < "$DDATA/logs/door.log")
+yes="{\"code\":\"$k1\",\"replace\":true,\"check\":true}"   # made outside $(...), where bash 3.2 brace-expands {a,b}
+same "$(chk "$yes")" '200 {"ok":true}' "a check answers 200 {\"ok\":true}"
+same "$(chk "$yes")" '200 {"ok":true}' "  ...and so does a second"
+same "$(grep -ci '^set-cookie:' "$DW/hc")" 0 "  ...with no cookie"
+[ -f "$DOOR/codes/$(hash_of "$k1")" ] && [ ! -e "$DOOR/codes/$(hash_of "$k1").used" ] && ok "  ...the code not taken" ||
+  bad "  ...the code was taken"
+same "$(devs)" "$n" "  ...no device made"
+[ ! -e "$DOOR/sessions/$S4.paired" ] && ok "  ...no session marked paired" || bad "  ...the session is marked paired"
+same "$(wc -l < "$DDATA/logs/door.log")" "$logn" "  ...and nothing logged"
+yes="{\"code\":\"$k1\",\"replace\":true}"
+same "$(chk "$yes" | cut -c1-3)" 200 "then the pairing takes the code"
+same "$(devs)" $((n + 1)) "  ...and makes the device"
+[ -f "$DOOR/sessions/$S4.paired" ] && ok "  ...and marks the session" || bad "  ...no mark"
+yes="{\"code\":\"$k1\",\"replace\":true,\"check\":true}"
+same "$(chk "$yes")" '409 {"error":"used"}' "a check of a code used: refused as the pairing refuses it"
+yes="{\"code\":\"$($O rand -hex 16)\",\"replace\":true,\"check\":true}"
+same "$(chk "$yes")" '403 {"error":"unknown"}' "a check of a code never drawn: unknown"
+G=$(door_account Gone) k2=$(door_code "$G" - "$(door_session)"); rm "$DOOR/accounts/$G"
+yes="{\"code\":\"$k2\",\"replace\":true,\"check\":true}"
+same "$(chk "$yes")" '403 {"error":"unknown"}' "a check of a code whose account was removed: unknown"
+k3=$(door_code "$E" - "$(door_session)")
+yes="{\"code\":\"$k3\",\"replace\":true,\"check\":true}"
+same "$(dc_local /pair -o "$DW/chk" -w '%{http_code} ' -H 'Content-Type: application/json' -d "$yes"; cat "$DW/chk")" '403 {"error":"unknown"}' \
+  "a check of a code of auster pair on the loopback listener: unknown"
+S5=$(door_session) k4=$(door_code "$HA" - "$S5")
+yes="{\"code\":\"$k4\",\"replace\":true,\"check\":true}"
+same "$(chk "$yes" -b "__Host-auster=$cred" -H "Origin: https://$DNAME:$HP")" '200 {"already":true}' \
+  "a check from a device already the code's account's: already"
+[ -f "$DOOR/codes/$(hash_of "$k4")" ] && [ ! -e "$DOOR/sessions/$S5.paired" ] && ok "  ...and the code is not dropped, nor the session marked" ||
+  bad "  ...the code was dropped, or the session marked"
+yes="{\"code\":\"$k4\",\"replace\":true}"
+same "$(chk "$yes" -b "__Host-auster=$cred" -H "Origin: https://$DNAME:$HP" | cut -c1-3)" 200 \
+  "  ...and the pairing that follows, with no check, still finds the code good"
+grep -q '"already":true' "$DW/chk" && [ ! -f "$DOOR/codes/$(hash_of "$k4")" ] && ok "  ...answers already, as before, and drops it" ||
+  bad "  ...its answer is [$(cat "$DW/chk")]"
+k5=$(door_code "$E" - "$(door_session)")
+yes="{\"code\":\"$k5\",\"check\":true}"
+same "$(chk "$yes" -b "__Host-auster=$cred" -H "Origin: https://$DNAME:$HP" | cut -c1-28)" '409 {"error":"other-account"' \
+  "a check with no replace from another account's device: refused as another person's"
+[ -f "$DOOR/codes/$(hash_of "$k5")" ] && ok "  ...and the code is kept" || bad "  ...the code was taken"
+same "$(devs)" $((n + 1)) "no check made a device"
 done_

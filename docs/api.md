@@ -76,18 +76,20 @@ Once the session is trusted, `auster pair` shows a second code holding
 POST /pair
 Content-Type: application/json
 
-{"code": "<code>", "touch": false, "was": "", "replace": false}
+{"code": "<code>", "touch": false, "was": "", "replace": false, "check": false}
 ```
 
 `touch` says whether the device has a touch screen (an iPad's Safari presents itself as a Mac); `was` is the account the
-device was last paired for, the `account` of the answer it had then, or nothing; `replace` is the answer to `other-account`
-below. The body is at most 4,096 bytes. Each address may post 10 times at once and once more
-every 6 seconds. The answers:
+device was last paired for, the `account` of the answer it had then, or nothing; `replace` is the answer to
+`other-account` below; `check` asks whether the Mac would pair, and pairs nothing. The body is at most 4,096 bytes. Each
+address may post 10 times at once and once more every 6 seconds, a check counted as a post. The answers:
 
 | Status | Body | Meaning |
 |---|---|---|
 | 200 | `{"paired": true, "account": "<id>"}`, with `"pin": "<four digits>"` on the HTTPS listener when the account is a person's | A device is made for the code's account, and `Set-Cookie` carries its credential (section 5). `pin` is the number the device shows, for whoever runs the Mac to type there (section 9) |
 | 200 | `{"paired": true, "already": true, "account": "<id>"}` | The request's cookie is already a device of that account: nothing is made, and the code is spent |
+| 200 | `{"ok": true}` | With `"check": true`: every test the pairing runs has passed, and the pairing would be made. Nothing is made or spent, no cookie is set, and `auster pair` sees nothing. A check is refused as the pairing would be, with the answers below |
+| 200 | `{"already": true}` | With `"check": true`, from a device already of the code's account: there is nothing to remove. The code is kept, for the pairing without `check` that follows |
 | 403 | `{"error": "unknown"}` | No such code, or it ran out, or `auster pair` ended, or it is not good on this listener |
 | 409 | `{"error": "used"}` | The code was used by another device; `auster pair` names that device |
 | 409 | `{"error": "other-account", "from": "household\|person\|gone", "to": "household\|person"}` | The request's cookie is a device of another account, or `was` names another account; posting again with `"replace": true` removes that device, if there still is one, and pairs this one. `to` is the kind of the code's account. `from` is the kind of the account the Mac knows the device by, or `gone` when the Mac has no record of the device and only `was` speaks |
@@ -97,15 +99,22 @@ every 6 seconds. The answers:
 | 500 | `{"error": "failed"}` | The Mac could not write the device's record |
 
 **What a client keeps of a person goes with their pairing.** A client that keeps conversations on the device, as the chat
-page does, removes them once a `replace` has been answered 200 and before it shows anything to the new person, and says so
-before it asks. **One way keeps them: `from` `household` with `to` `person`,** a shared device made one person's own. The
-client then removes nothing, its conversations go to that person's account once the device is confirmed (section 9), and
-its question says that whoever runs the Mac can then read them. Every other pair, and an answer without `from` and `to`,
-clears. **It keeps the `account` it was answered with, beside the conversations, and sends it as `was` with the next
-code:** a device that was revoked has no cookie the Mac knows, so without `was` the Mac can't tell that the conversations on
-it are another person's. The pairing page does all of this for a browser: it removes every database and setting of the Mac's
-address, its own notes of what was carried last, and stops with its words and a button to try again when something could
-not be removed. It shows a `pin` for two seconds and goes on to the chat page.
+page does, says so before it asks, and on the yes removes them before it pairs: it posts the `replace` with `"check":
+true`, removes what it kept once that is answered `ok`, and posts the `replace` alone once nothing is left (at once,
+removing nothing, when it is answered `already`). So the Mac pairs only a device that has been emptied, and a removal
+that stops leaves the device's pairing as it was: as before, or refused. **One way keeps them: `from` `household` with `to`
+`person`,** a shared device made one person's own. The client then removes nothing, its conversations go to that
+person's account once the device is confirmed (section 9), and its question says that whoever runs the Mac can then read
+them. Every other pair, and an answer without `from` and `to`, clears. **It keeps the `account` it was answered with,
+beside the conversations, and sends it as `was` with the next code:** a device that was revoked has no cookie the Mac
+knows, so without `was` the Mac can't tell that the conversations on it are another person's. The pairing page does all
+of this for a browser: it removes every database of the Mac's address, then its own notes of what was carried last,
+looks again, and only then removes its settings, which say whose the device was. It stops with its words and a button to
+try again, which starts from the check, when something could not be removed or is still there, and with its words alone
+when a step of the removal goes 15 seconds without an answer; either way it pairs nothing. A replace refused after the
+removal writes no account, and one with no answer for 15 seconds says what was removed and no more, since the Mac may
+still pair the device when its answer comes. A door from before `check` pairs at once and answers `paired`: the page then removes what it kept
+after the pairing, as before. It shows a `pin` for two seconds and goes on to the chat page.
 
 The device's kind (iPhone, iPad, Android, Mac or browser) is read from its `User-Agent` and `touch`; its label is the
 one `auster pair` was given, or its kind and the time.
