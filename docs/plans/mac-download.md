@@ -684,7 +684,7 @@ support pages do.
   second install.
 - **The typed answers:** "ok" is answered "Please type yes or no.", and a name with an emoji or an accent is refused and asked
   again. No one is stuck by it; the trial shows whether anyone stops there. ("y" and "n" were refused too until 2026-12-27; every
-  question that ends "[yes/no]" takes them since. How many people to install for takes yes, no or a number, and still not "y".)
+  question that ends "[yes/no]" takes them since, and so does how many people to install for, beside yes, no or a number.)
 - **The disk image's window** as Finder shows it with no arrangement was not looked at.
 - **`tools/build-frontdoor`'s header** says the linker's ad hoc signature takes its identifier from the file's name; the
   builder's lens read `a.out` on both the front door and the launcher. Outside this plan; a line in that header to correct.

@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# y and Y not taken
+s/^      yes|YES|Yes|y|Y) au_mac_record;/      yes|YES|Yes) au_mac_record;/

@@ -3,7 +3,9 @@
 # chooses again and asks again. A yes: the question named the download's size and roughly how long it
 # takes, the memory, the people and their context, the address by https:// (front-door.md, section 10), the
 # home network, that each device pairs once and what it sends is encrypted, the account, the sleep setting and the
-# firewall, and on a laptop the lid. Mutants: tests/mutants/T67a and T67b.
+# firewall, and on a laptop the lid. The short answers, as at au_yes's questions (T45): n and N are a no, y and Y a yes,
+# and anything else but a number is asked again. Mutants: tests/mutants/T67a and T67b, T67c (y and Y not taken), T67d (n and
+# N not taken), T67e (n taken as a yes), T67f (any answer that starts with y taken as a yes).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -23,6 +25,26 @@ says "  Firewall    on." "the firewall on"
 says "This Mac sleeps after 10 minutes idle" "the sleep setting"
 says "  People      2 people at a time, each with a context of 32,768 tokens." "a smaller number: chosen again for 2 people"
 says "Install for 2 people? Type yes, another number of people (1 to 4), or no:" "and asked again"
+
+# The short answers, each after one that is neither; a yes shows in the publisher being asked, which here answers 503
+PLEASE="Please type yes, no, or a number of people from 1 to 4."
+for a in n N; do
+  run_install $'no\nye\n'"$a"$'\n' "$IR"
+  same "$RC:$(grep -cF "$PLEASE" "$W/out"):$(grep -cF "Nothing was installed, and nothing of this run is left." "$W/out")" 1:1:1 "ye, then $a: asked again once, then a no"
+  same "$(snapshot "$H")" "$before" "  ...the home folder as it was before the run"
+done
+route_drop "$URL_A"
+curl_route HEAD "$URL_A" 503 -
+curl_route GET "$URL_A" 302 - "Location: https://cdn.example.test/a"
+for a in y Y; do
+  run_install $'no\nye\n'"$a"$'\nipad\n' "$IR"
+  same "$RC:$(grep -cF "$PLEASE" "$W/out")" 5:1 "ye, then $a: asked again once, then a yes"
+  says "Hugging Face answered 503 when asked about standin-a.gguf" "  ...the install went on to the model"
+  rm -rf "$DATA" "$H/.zshrc"
+done
+route_drop "$URL_A"
+curl_route HEAD "$URL_A" 302 - "Location: https://cdn.example.test/a" "x-linked-size: 3400" "x-linked-etag: \"$SA\""
+curl_route GET "$URL_A" 302 - "Location: https://cdn.example.test/a"
 
 : > "$STUB_LOG"; rm -rf "$STUB_CURL_DIR/requests"
 run_install $'no\nyes\nipad\n' "$IR"
