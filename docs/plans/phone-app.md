@@ -26,7 +26,9 @@
 > section 6 says which half it does show). **And PM1's words:** the Blocked screen names the address a parent adds in Screen Time,
 > the first code's or the chat's, with a button that copies it, and Try again after a first code's page was blocked begins the scan
 > anew on a paired device too (section 5). **Not seen on a real device:** that Screen Time's list takes the address as the button
-> copies it, the host and the port with no scheme. `phone/test`'s 56 tests and 182 mutants. **Verify against:**
+> copies it, the host and the port with no scheme. `phone/test`'s 56 tests and 182 mutants. **Run on `e7258b0`, 2026-12-27:** the
+> whole of `phone/test` green on the iPhone and on the iPad (576 checks each), and `hleave` six times over with its first check
+> green each time, where it had passed 5 runs of 16 before the change (`memory/gotchas.md`). **Verify against:**
 > `phone/Auster/Chat.swift` (`linger`, `back`, `darkFirst`), `phone/Auster/Model.swift` (`went`, `Blocked`, `copyBlocked`,
 > `tryAgain`), `phone/Auster/App.swift` (`cover`), `phone/test` (`putdown`, `dark`, `hleave`, `errors`, `buttons`). Tracking:
 > `SPEC.md`, the After list.
