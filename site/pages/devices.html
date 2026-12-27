@@ -100,6 +100,17 @@
 </ul>
 <p>On the Mac, <code>auster status</code> says how the server is (<a href="/use/#status">Daily use</a>).</p>
 
+<h2 id="screen-time">A child's device, under Screen Time</h2>
+<p><strong>Where Screen Time lets a child open only approved websites, a parent adds the Mac to that list, twice: once at each of the Mac's two codes.</strong> Until then the app says "This iPad's Screen Time settings are blocking your Mac", and nothing reaches the Mac.</p>
+<ol>
+<li>Under those words the app shows the address that was blocked, with a button that copies it. The first is a row of numbers, such as <code>192.168.1.20:8765</code>.</li>
+<li>A parent adds it in Settings, under Screen Time, where Web Content lists the approved websites. On the child's device, the copied address can be pasted there.</li>
+<li>Back in the app, tap Try again, and point the device at the Mac's code once more.</li>
+<li>The app is blocked a second time, at another address: Auster's own name, ending .local, with a number after it. Add that one too, and tap Try again. The device pairs.</li>
+</ol>
+<p>If the second address took more than five minutes, the Mac's second code has run out: tap Scan again, and point the device at the code the Mac shows now.</p>
+<p>The app shows the addresses from its version 1.0.1; version 1.0 says only that Screen Time is blocking your Mac. This was tried on an iPad set to Only Approved Websites. Screen Time's other settings for websites have not been tried.</p>
+
 <h2 id="home-network">At home only</h2>
 <p>Auster answers only on the home network it was installed on, which it knows by your router. On another Wi-Fi, or away from home, it does not answer. It looks for the home network on the Mac's own Wi-Fi or wired connection, so it can start while a VPN app is on at the Mac, and it never listens on the VPN. If your devices at home get no answer while a VPN is on, on the Mac or on the device, switch it off.</p>
 <p><strong>Auster's address is a made-up name ending .local.</strong> <span data-obligation="own-address">Nobody needs to type it.</span> Auster makes it at the install and keeps it; you may see it in the Camera's banner, in a browser's address bar and in iOS's list of profiles. Because it is Auster's own, the Mac can be given a new name without any device noticing.</p>
