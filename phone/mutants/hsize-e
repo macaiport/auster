@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# a device's words at the size iOS starts with, whatever it is set to
+s/return OWN \? 'font:-apple-system-body;' : /return OWN ? 'font:17px -apple-system,system-ui,sans-serif;' : /

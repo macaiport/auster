@@ -455,6 +455,23 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   picture named the wrong cause:** iOS's Settings in front looked like the app's shortcut losing to an item of iOS's
   own, and an app change was written for that and measured to change nothing; the log said the key had never reached
   the app. The app was right, and was put back as it was.
+- **iOS's WebKit knows the device's body text by name and no "callout", and a check at one text size cannot tell
+  (2026-12-27).** `font:-apple-system-body` in the app's web view (the simulator, iOS 27.2) is 17 px at the text size
+  iOS starts with, 21 px two sizes up and 53 px at the largest, and follows a change of the setting within a second
+  or two, with no load. `font:-apple-system-callout` is no font WebKit knows: the declaration is dropped without a
+  word and the element keeps what it inherits. On the engine's page that is 16 px, the size iOS's callout has, so the
+  first check of `phone/test hsize` passed for the wrong reason and the check two sizes up showed it. A size that is
+  to follow a setting is checked at two settings. A Mac's Safari knows the body text as well, at 13 px (macOS 27.3's
+  WebKit), so a rule meant for a device also asks for a property only iOS has (`-webkit-touch-callout`), in
+  `door/pages.go` and in `door/history.js`; T176 asks the Mac's own WebKit both. The simulator's setting does not
+  always arrive: once a page loaded five seconds after the second change in a row was at the first change's size, and
+  once in some thirty runs a page that was open did not follow the second change in ten seconds. The test waits for
+  a size to move, not for a time, and sets the size once more, saying so, when it has not.
+- **WebKit run from a test writes in the account's own Library, whatever HOME says (2026-12-27).** A web view under
+  `osascript`, with HOME a scratch folder, made `~/Library/WebKit/com.apple.osascript` and a `WebKit` folder in
+  `~/Library/Caches/com.apple.osascript` in the real home: Core Foundation takes the home folder from the account,
+  not from HOME. `CFFIXED_USER_HOME` moves it, and a data store that keeps nothing still makes the first folder
+  there, so `tests/webkit.js` is run with it set to the test's own home.
 - **History switched off is seen only at a device's next round.** Until then its watcher still records, and what was
   written after `auster history off` is sent as watched once it is on again, with no compare. A row about what the
   compare finds at `on` waits a round after `off` before writing (`hchanged-b` survived until it did).

@@ -1089,6 +1089,20 @@
         el.appendChild(c);
       });
     }
+    // Its words' size. On an iPhone or iPad, the one the device's own text size gives: a line is a pixel under iOS's
+    // body text, so 16 px at the setting iOS starts with, where it was 14 px and the owner found it small
+    // (2026-12-23), and it follows the setting as it changes, with no load between. iOS's WebKit knows the body text
+    // by name and knows no "callout": that name left the words at the page's own size at every setting (the
+    // simulator, 2026-12-27). A line stops growing at 24 px, for now: it stays over the chat, and at iOS's largest
+    // sizes three lines would leave the chat no room; the message, which scrolls, is the body text with no limit.
+    // Elsewhere, 14 px for a line and 15 px for the message, as before. The condition is the one in pages.go: a Mac's
+    // Safari knows the body text too, at a smaller size.
+    var OWN = !!(W.CSS && W.CSS.supports &&
+      W.CSS.supports('(font:-apple-system-body) and (-webkit-touch-callout:none)'));
+    function face(px) {
+      return OWN ? 'font:-apple-system-body;' : 'font:' + px + 'px -apple-system,system-ui,sans-serif;';
+    }
+    var LINE = OWN ? 'font-size:min(calc(1em - 1px),24px);' : '';
     function line(kind, w, onTap) {
       ready(function () {
         var el = lines[kind];
@@ -1097,7 +1111,7 @@
           box = doc.createElement('div');
           box.id = 'auster-lines';
           box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;pointer-events:none;' +
-            'padding-top:env(safe-area-inset-top);';
+            'padding-top:env(safe-area-inset-top);' + face(14);
         }
         if (!box.isConnected) doc.documentElement.appendChild(box);
         if (!el || el.tagName !== (onTap ? 'BUTTON' : 'DIV')) {
@@ -1106,8 +1120,8 @@
           el.id = 'auster-line-' + kind;
           if (!onTap) el.setAttribute('role', 'status');
           el.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0;border:0;' +
-            'border-bottom:1px solid #444;background:#1c1c1e;color:#fff;font:14px/1.35 -apple-system,system-ui,' +
-            'sans-serif;text-align:center;padding:6px 12px;pointer-events:auto;-webkit-appearance:none;' +
+            'border-bottom:1px solid #444;background:#1c1c1e;color:#fff;font:inherit;' + LINE +
+            'line-height:1.35;text-align:center;padding:6px 12px;pointer-events:auto;-webkit-appearance:none;' +
             'appearance:none;';
           box.appendChild(el);
           lines[kind] = el;
@@ -1154,7 +1168,7 @@
           'align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
         var card = doc.createElement('div');
         card.style.cssText = 'background:#fff;color:#111;max-width:34em;max-height:90%;overflow:auto;' +
-          'border-radius:12px;padding:16px 18px;font:15px/1.45 -apple-system,system-ui,sans-serif;text-align:left;';
+          'border-radius:12px;padding:16px 18px;' + face(15) + 'line-height:1.45;text-align:left;';
         WORDS.why.forEach(function (w) {
           var p = doc.createElement('p');
           p.style.margin = '0 0 10px';

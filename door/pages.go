@@ -32,10 +32,18 @@ const (
 	wordsUseHTTPS      = "This port speaks HTTPS only. Use the address that starts with https://."
 )
 
+// style: on an iPhone or iPad the words are the size the device's own text size gives (-apple-system-body, 17 px at the
+// setting iOS starts with). A Mac's Safari knows that font too, at 13 px, so the rule also asks for a property only iOS
+// has (measured in macOS 27.3's WebKit, 2026-12-27: the first is known, the second is not, and the page stays at 17 px).
+// There the page's sides stop at 20 px and a box's at 17 px, and a word wider than its row is broken, so that words
+// 53 px high, iOS's largest, stay inside a phone's screen; code and the small print keep their share of the words'
+// size. Elsewhere every size is as it was. The same condition is in history.js, for Auster's lines over the chat.
 const style = `<style>body{font:17px/1.45 -apple-system,system-ui,sans-serif;margin:1.2em auto;max-width:36em;
 padding:0 1em;color:#111;background:#fff}h1{font-size:1.5em}code{font:15px ui-monospace,monospace}
 .ios{border:1px solid #bbb;border-radius:14px;padding:.8em 1em;margin:.6em 0 1em;background:#f4f4f4}
 .ios b{color:#0a59c4}li{margin:.5em 0}#when{color:#555;font-size:15px}button{font:inherit;padding:.4em 1em}
+@supports (font:-apple-system-body) and (-webkit-touch-callout:none){body{font:-apple-system-body;line-height:1.45;
+padding:0 min(1em,20px);overflow-wrap:break-word}code,#when{font-size:.88em}.ios{padding:.8em min(1em,17px)}}
 @media (prefers-color-scheme:dark){body{color:#eee;background:#111}.ios{background:#222;border-color:#555}
 .ios b{color:#6fb0ff}#when{color:#aaa}a{color:#6fb0ff}}</style>`
 

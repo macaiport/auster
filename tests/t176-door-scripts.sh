@@ -14,6 +14,10 @@
 #   steps in Settings folded under "Without the app" and Safari not asked for. On a Mac and an Android phone, in each
 #   state, no link to the app, the steps open and Safari asked for, as before. Every element the script reaches is on
 #   the page once.
+# - In a Mac's own WebKit (tests/webkit.js; docs/plans/phone-app.md, section 11): the pages' style, as served, gives
+#   words of 17 px, code and the small print of 15 px and sides of 17 px, as before the words followed an iPhone's or
+#   iPad's text size; and the question door/history.js asks of the browser before it does the same for its lines is
+#   answered no. A Mac's WebKit knows the device's text by name, at 13 px, so each asks for more than that name.
 # - The pairing page: with FxiOS it posts nothing, and says to get Auster AI from the App Store and scan the code
 #   with it, before it says to make Safari the default; with Safari's user agent it clears the code from the address,
 #   posts it as JSON to /pair, and goes to the chat page. On a device paired for someone else it says so, of the
@@ -71,6 +75,23 @@ dc /pair > "$DW/pair.html"
 /usr/bin/perl -0ne 'print $1 if /<script>(.*?)<\/script>/s' "$DW/pair.html" > "$DW/pair.js"
 cmp -s "$DW/pair.js" "$ROOT/door/pair.js" && ok "the script served at /pair is door/pair.js byte for byte" ||
   bad "the script served at /pair is not door/pair.js"
+
+WK() { CFFIXED_USER_HOME="$HOME" /usr/bin/osascript -l JavaScript "$TESTS/webkit.js" "$1" 2>&1; }
+/usr/bin/perl -0ne 'print "<!doctype html><meta charset=\"utf-8\">$1" if /(<style>.*?<\/style>)/s' "$DW/pair.html" > "$DW/style.html"
+cat >> "$DW/style.html" <<'PAGE'
+<p id="when">x</p><p><code>x</code></p><div class="ios">x</div>
+<script>onload = function () {
+  function s(q, p) { return getComputedStyle(document.querySelector(q))[p]; }
+  document.title = "R:" + [s("body", "fontSize"), s("body", "paddingLeft"), s("code", "fontSize"), s("#when", "fontSize"),
+    s(".ios", "paddingLeft")].join(" ");
+};</script>
+PAGE
+same "$(WK "$DW/style.html")" "17px 17px 15px 15px 17px" \
+  "in a Mac's own WebKit the pages' words are 17 px, code and the small print 15 px, the sides 17 px: nothing follows a text size there"
+asks=$(/usr/bin/perl -ne "print \$1 if /W\.CSS\.supports\('([^']*)'\)/" "$ROOT/door/history.js")
+printf '<!doctype html><script>onload = function () { document.title = "R:" + CSS.supports("%s"); };</script>' "$asks" > "$DW/asks.html"
+[ -n "$asks" ] && same "$(WK "$DW/asks.html")" false "  ...and what the history script asks, whether it is on an iPhone or iPad, is answered no" ||
+  bad "the history script asks nothing of the browser"
 
 # The trust page, in Safari
 JS trust "$DW/trust.js" "$DW/cfg.json" > "$DW/t"

@@ -2074,6 +2074,11 @@ Mac only, not pushed): the owner's iPhone and iPad on the App Store's app, the M
 > the wiring takes a pure part's name (T207ag). Verify against: `door/pair.js`, `door/routes.go`, `door/history.js`
 > (`lift`), `tests/t176-door-scripts.sh`, `tests/t170-door-pairing.sh`, `tests/t207-history-script.sh`, `phone/test`
 > (`t_hlines`, `t_hpage`, `t_hstall`, `t_haccount`, the mutants' loop).
+> **Since 2026-12-27, on the branch `page-text-size`, not merged:** the lines' words follow the device's text size on an
+> iPhone or iPad (`phone-app.md`, section 11, "Seen in the first pictures"), 16 px as iOS starts where they were 14 px,
+> so the number's line on an iPhone is 143 px high where it was 107; `hlines` is green on both devices with them, and
+> `hsize` checks the page's top clear of a line two sizes up and at iOS's largest text, placed again each time by the
+> page as the line grew, with no load between.
 
 ### F1. A device paired for another person showed the first person's conversations
 

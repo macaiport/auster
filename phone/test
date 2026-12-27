@@ -44,7 +44,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back putdown dark errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hfrozen hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hslow hcut hnever hbefore hlines"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back putdown dark errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hfrozen hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hslow hcut hnever hbefore hlines hsize"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -1739,6 +1739,8 @@ t_hshared() {
   pj 'document.getElementById("auster-line-shared").click(); return 1;' > /dev/null; sleep 1
   same "$(pj 'const w = document.getElementById("auster-why"); return w && [w.parentNode === document.documentElement, getComputedStyle(w).position, txt(w).includes("ask whoever runs the Mac to type auster pair and your name"), !!line("shared")];')" \
     '[true,"fixed",true,true]' "  ...its tap shows the message, with its steps, drawn over the page, and the line stays"
+  same "$(pj 'return getComputedStyle(document.querySelector("#auster-why > div")).fontSize;')" '"17px"' \
+    "  ...in the device's own text, 17 px as iOS starts"   # docs/plans/phone-app.md, section 11
   same "$(pj 'const s = await snap(); return s ? JSON.stringify(s).includes("This device is shared") : null;')" false \
     "  ...and the page's store has no row of it"
   pj 'document.getElementById("auster-why-close").click(); return 1;' > /dev/null
@@ -2528,6 +2530,57 @@ t_hlines() {
   same "$(pj 'const d = document.documentElement; return [document.getElementById("auster-lines").childElementCount,
 d.style.getPropertyValue("--safe-area-top"), d.hasAttribute("data-auster-lines"), getComputedStyle(d).getPropertyValue("--safe-area-top").trim()];')" \
     '[0,"",false,"0px"]' "with no line, the page is as the engine made it"
+}
+
+# Size (door/history.js and door/pages.go; docs/plans/phone-app.md, section 11): on an iPhone or iPad Auster's own words
+# are the size the device's text size gives. A line over the chat is a pixel under iOS's body text, 16 px as iOS starts,
+# larger at a larger text size with no load between, and 24 px at the most, the page's top still clear of it; the Mac's
+# own page is iOS's body text, 17 px as iOS starts, and has no limit, with sides that stop at 20 px and no row wider
+# than the screen. The page's top is placed again as a line grows: each change is checked, since the script's round,
+# every 30 s, would place it too, and no round comes twice in the seconds between the two
+t_hsize() {
+  local n box
+  LOOKS=1   # the text size is put back as the test ends, red or green
+  size() { size2 "$1" fontSize; }
+  size2() { js "return getComputedStyle(document.querySelector('$1')).$2;" | tr -d '"'; }
+  whole() { n=$(size "$1"); n=${n%px}; n=${n%.*}; n=${n:-0}; }
+  moved() { # SELECTOR PX -> 0 once its words are no longer PX high, n what they are: a change of the device's text size
+    local t=0   # reaches a page in a second or two, with no load
+    until whole "$1"; [ "$n" != "$2" ] && [ "$n" != 0 ]; do t=$((t + 1)); [ $t -le 10 ] || return 1; sleep 1; done
+  }
+  sized() { # SIZE SELECTOR PX: the device's text size set, and SELECTOR's words no longer PX high. Set once more when
+    # the page has not followed in ten seconds, saying so: once in some thirty runs the second of two changes a few
+    # seconds apart did not reach the page (the simulator, 2026-12-27), which is not the script's or the page's doing
+    xcrun simctl ui "$UDID" content_size "$1"
+    moved "$2" "$3" && return
+    echo "      (the text size $1 set again: the simulator says $(xcrun simctl ui "$UDID" content_size), the page is still at $3 px)"
+    xcrun simctl ui "$UDID" content_size "$1"; moved "$2" "$3"
+  }
+  hist_up; person_paired Sam
+  same "$(size '#auster-lines') $(size '#auster-line-told')" "17px 16px" "a line over the chat, at the text size iOS starts with: a pixel under the device's own"
+  mark 7
+  sized extra-extra-large '#auster-lines' 17; box=$n; whole '#auster-line-told'
+  [ "$box" -gt 17 ] && [ "$n" = $((box - 1)) ] && ok "  ...and two sizes up: $n px, one under the device's $box" ||
+    bad "two sizes up the device's own is $box px and the line $n"
+  clear_top "  ...two sizes up"
+  sized accessibility-extra-extra-extra-large '#auster-lines' "$box"; box=$n
+  [ "$box" -ge 40 ] || bad "at the largest text size the device's own is $box px"
+  same "$(size '#auster-line-told')" 24px "  ...and 24 px at the largest, where the device's own is $box"
+  clear_top "  ...at the largest"
+  same "$(marked)" 7 "  ...with no load of the page between"
+  js 'location.assign("/pair"); return 1;' > /dev/null
+  moved body 16   # the chat's own
+  [ "$n" -ge 40 ] && ok "the Mac's own page at the largest text size: $n px" || bad "at the largest text size the Mac's own page is $n px"
+  same "$(size2 body paddingLeft)" 20px "  ...its sides 20 px, not as wide as the words are high"
+  box=$n
+  # The trust step's box, in its list, with a word no row holds at this size (door/pages.go, trustPage): the app loads
+  # no page of the trust listener's, and the style is the one constant
+  js 'document.body.insertAdjacentHTML("beforeend", "<ol><li>Tap <b>Allow</b>.<div class=ios id=zbox>Certificatetrustsettingsatthebottomofthelist <code id=zcode>auster</code></div></li></ol>"); return 1;' > /dev/null
+  same "$(js 'var d = document.documentElement; return d.scrollWidth <= d.clientWidth;')" true "  ...no row of it wider than the screen, a word too long for its row broken"
+  same "$(size2 '#zbox' paddingLeft)" 17px "  ...a box's sides 17 px"
+  whole '#zcode'; [ "$n" -ge 40 ] && ok "  ...and code at its share of the words' size: $n px" || bad "at the largest text size code is $n px"
+  sized large body "$box"
+  same "${n}px" 17px "  ...and 17 px at the size iOS starts with"
 }
 if [ "${1:-}" = --one ]; then one "$2"; fi
 

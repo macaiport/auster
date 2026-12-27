@@ -26,7 +26,8 @@
 > section 6 says which half it does show). **And PM1's words:** the Blocked screen names the address a parent adds in Screen Time,
 > the first code's or the chat's, with a button that copies it, and Try again after a first code's page was blocked begins the scan
 > anew on a paired device too (section 5). **Not seen on a real device:** that Screen Time's list takes the address as the button
-> copies it, the host and the port with no scheme. `phone/test`'s 56 tests and 182 mutants. **Run on `e7258b0`, 2026-12-27:** the
+> copies it, the host and the port with no scheme. `phone/test`'s 56 tests and 182 mutants (57 and 192 with the text size's,
+> section 11, on its own branch). **Run on `e7258b0`, 2026-12-27:** the
 > whole of `phone/test` green on the iPhone and on the iPad (576 checks each), and `hleave` six times over with its first check
 > green each time, where it had passed 5 runs of 16 before the change (`memory/gotchas.md`). **Its mutants, the same day,** run
 > two branches further on (`54b5d73`), where the app's own sources are these: on the iPhone all 191 red; on the iPad 38 red of the
@@ -434,8 +435,22 @@ locked (the account's conversations in the Mac's history folder, counted by tool
 Blocked screen's address copied by its button and pasted into Screen Time's list, at the first code and at the chat, since no
 tool shows whether that list takes an address with no scheme as it is pasted (it showed its entries so on 2026-12-23).
 
-**Seen in the first pictures** (2026-12-10, an iPhone 17): the pairing page's words, the Mac's own, stay small at the largest text
-size, where the app's grow; `door/pages.go` is to follow the device's text size, after v0.2.0.
+**Seen in the first pictures** (2026-12-10, an iPhone 17): the pairing page's words, the Mac's own, stay small at the largest
+text size, where the app's grow; `door/pages.go` is to follow the device's text size, after v0.2.0. **Built 2026-12-27 on the
+branch `page-text-size`, not merged,** for the Mac's next release, with Auster's lines over the chat (owner, 2026-12-23: "Text
+was pretty small"). On an iPhone or iPad the Mac's own pages are the device's own text (`-apple-system-body`: 17 px as iOS
+starts, 53 px at its largest, where the page's sides stop at 20 px), and so is the message that a line over the chat opens. A
+line is a pixel under it, 16 px where it was 14 px, and stops at 24 px, since it stays over the chat. A change of the setting
+reaches a page with no load. A Mac's browser shows all of it as before: its WebKit knows the body text too, at 13 px, so the
+rule also asks for a property only iOS has (`memory/gotchas.md`), and T176 loads the style, as served, into the Mac's own
+WebKit and reads 17 px. On a device a box's sides stop at 17 px and a word wider than its row is broken: a second reader
+reckoned, from the words' widths, that "configuration" in the trust step's box would pass a phone's edge at the largest
+size. The trust step is Safari's, which no tool here drives, so the test puts such a box and a word too long for any row
+into the pairing page. `phone/test hsize` and its nine mutants, with the message's size in `hshared`; pictures looked at:
+on the iPhone the lines and the message at iOS's first size and its largest, a line in dark at the largest, and the Mac's page
+at the largest; on the iPad the number's line and the message at the largest. **The owner's to change:** one pixel under, and
+the 24 px. At the largest size the number's line fills a third of an iPhone's screen, and the message is 53 px with no limit,
+two or three words to a row, as iOS's own text is there. Fewer words on a line is a question of its own, still open.
 
 The simulator for iOS 27.2 is on the development Mac since 2026-12-10 (PD6): build 24B8117, 8.3 GB from Apple through Xcode. Asked for as
 `27.2` alone, Xcode fetched another build that runs the iPhone Duo and nothing else.
