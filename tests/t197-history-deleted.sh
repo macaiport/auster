@@ -7,11 +7,12 @@
 # - A conversation and a group of the same id are deleted, kept and marked apart.
 # - A document last written 40 days ago and deleted now is still kept. A kept document past its 30 days (its mark's
 #   time put back 31 days, the front door started again) is removed, and its mark stays.
-# - `auster history restore NAME` says how many, asks its yes, and on no writes nothing; on yes the documents still
+# - `auster history restore NAME` says how many, in the singular for one and naming only what is there, asks its yes, and on no writes nothing; on yes the documents still
 #   kept, conversations and a group, are listed again with higher numbers, byte for byte, and their marks are gone.
 # Mutants: T197a (the file left in c/), T197b (no mark), T197c (the mark holding the id), T197d (a kept document
 # served), T197e (never removed), T197f (the age taken from the last write), T197g (no restore carried out), T197h (a
-# document brought back with its old number in its file).
+# document brought back with its old number in its file), T197i (the plural used at one), T197j (a second "(yes/no)" in
+# the question), T197k (no conversations said where only a group is kept), T197l (are and them said of one).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 stub_env
@@ -22,6 +23,7 @@ DOOR_MORE=(--history-test-limits tick=1)
 door_fixture && history_fixture && engine_up && door_up && door_bash_records || { bad "the front door did not start"; done_; }
 A() { printf '%s' "${ANSWERS:-}" > "$DW/answers"; HOME="$DH" AU_TTY="$DW/answers" AU_SCREEN="$DW/screen" /bin/bash "$ROOT/common/auster" "$@" > "$DW/out" 2>&1; RC=$?; }
 outsays() { if grep -qF -- "$1" "$DW/out"; then ok "$2"; else bad "$2: [$1] not in: $(head -c 2000 "$DW/out")"; fi; }
+asks() { same "$(sed -n 1p "$DW/out")" "$1 [yes/no] " "$2"; }   # the whole question, as Terminal shows it
 gone_file() { local n=0; while [ -e "$1" ]; do n=$((n + 1)); [ "$n" -le "${2:-60}" ] || return 1; sleep 0.1; done; }
 SAM=$(person Sam)
 pair_to "$SAM" "$DW/j1"; C1=$CRED; confirm "$DEV" "$SAM"
@@ -95,7 +97,7 @@ sleep 1.5
 # Restore
 ANSWERS=$'no\n' A history restore sam
 same "$RC" 1 "auster history restore, answered no"
-outsays "2 conversation(s) and 1 group(s) of Sam's deleted in the last 30 days are still kept on this Mac." "  ...says how many"
+asks "2 conversations and 1 group of Sam's deleted in the last 30 days are still kept on this Mac. Bring them back to Sam's devices?" "  ...says how many, conversations and a group"
 [ ! -e "$H/back" ] && ok "  ...and writes nothing" || bad "  ...it wrote back"
 ANSWERS=$'yes\n' A history restore Sam
 same "$RC" 0 "answered yes"
@@ -122,6 +124,26 @@ ANSWERS=$'yes\n' A history restore Sam
 same "$RC" 0 "auster history restore with nothing kept"
 outsays "Nothing of Sam's was deleted in the last 30 days." "  ...says so"
 [ ! -e "$H/back" ] && ok "  ...and writes nothing" || bad "  ...it wrote back"
+
+# The question's words
+TWOG=05050505-5555-4555-8555-555555555555
+hgroup "$TWOG" > "$DW/tg"
+kept="deleted in the last 30 days"
+same "$(hreq "$C1" DELETE "c/$ONE")" 200 "a conversation deleted again"
+ANSWERS=$'no\n' A history restore Sam
+asks "1 conversation of Sam's $kept is still kept on this Mac. Bring it back to Sam's devices?" "  ...one conversation, in the singular"
+same "$(hreq "$C1" DELETE "c/$BOTH")" 200 "and the other"
+ANSWERS=$'no\n' A history restore Sam
+asks "2 conversations of Sam's $kept are still kept on this Mac. Bring them back to Sam's devices?" "  ...two, and no group named"
+ANSWERS=$'yes\n' A history restore Sam
+gone_file "$H/back" 40 && ok "  ...both brought back" || bad "  ...back is still there"
+same "$(hreq "$C1" DELETE "g/$BOTH")" 200 "the group deleted again"
+ANSWERS=$'no\n' A history restore Sam
+asks "1 group of Sam's $kept is still kept on this Mac. Bring it back to Sam's devices?" "  ...one group alone, and no conversation named"
+same "$(hput "$C1" g "$TWOG" 0 "$DW/tg"):$(hreq "$C1" DELETE "g/$TWOG"):$(hreq "$C1" DELETE "c/$ONE")" 200:200:200 "a second group taken and deleted, and a conversation"
+ANSWERS=$'no\n' A history restore Sam
+asks "1 conversation and 2 groups of Sam's $kept are still kept on this Mac. Bring them back to Sam's devices?" "  ...one conversation and two groups"
+
 ANSWERS=$'yes\n' A history restore household
 same "$RC" 1 "auster history restore for the household: refused"
 A history restore Nobody

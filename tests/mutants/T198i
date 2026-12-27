@@ -1,0 +1,3 @@
+# file: common/auster
+# no device counted as "0 paired devices"
+/^au_cmd_account_remove() {/,/^}/{/^    0) refused=/d;}

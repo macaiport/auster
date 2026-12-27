@@ -1323,7 +1323,7 @@ The owner's decisions are HD12, HD13 and HD14.
     by that name, unasked; the iPad's conversations would be kept apart from Sam's; and removing the stray account
     later would delete its history on the Mac. The question says the name that was typed ("No account is named Sam.
     Make one, for Sam's devices and conversations?"), and is asked through
-    `au_yes`: only yes is a yes; anything but yes or no, Return alone among them, is asked again, at most five times;
+    `au_yes`: only yes, or y, is a yes; anything but yes, y, no or n, Return alone among them, is asked again, at most five times;
     and the end of input is a no. A no says: "No account was made, and nothing was paired.", or at the question of
     whose device, "No account was made, so iPhone stays shared."
   - **The yes comes last of all that can stop the command.** First everything that refuses: the door not ready, a

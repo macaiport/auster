@@ -1,0 +1,3 @@
+# file: common/auster
+# a second "(yes/no)" in the question
+/^au_cmd_history_restore() {/,/^}/s/ back to \$label's devices?\"/ back to $label's devices? (yes\/no)\"/

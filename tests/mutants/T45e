@@ -1,0 +1,3 @@
+# file: common/auster
+# n taken as a yes
+/^au_yes() {/,/^}/s/|Yes|y|Y)/|Yes|y|Y|n)/

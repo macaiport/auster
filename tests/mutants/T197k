@@ -1,0 +1,3 @@
+# file: common/auster
+# no conversations said where only a group is kept
+/^au_cmd_history_restore() {/,/^}/s/^  case "\$n" in 0) ;;/  case "$n" in/
