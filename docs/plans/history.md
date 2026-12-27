@@ -157,7 +157,7 @@
 > fixes and 2 of 10 after: a race). **Since the app's first store update (2026-12-27) it is no race:** the app keeps the page's
 > store running for 15 s after a put-down (`phone-app.md`, section 6, "Put down"), and the check slows the network so that the
 > round reaches the store 4 s on, when a page without that time has lost it; mutant `hleave-c`, the app's time taken away, is red
-> there. What a real iPhone lets that round finish stays a device's to show (section 5
+> there on the iPhone (the iPad's page goes on without it while a request is under way: `memory/gotchas.md`). What a real iPhone lets that round finish stays a device's to show (section 5
 > promises nothing of the send on leaving). **The page's own moves fire no
 > `hashchange`** (it moves by `pushState`), and an address set from outside loads it again: what is held for the open
 > conversation is written at the next round, within 30 seconds, not at the move, and `phone/test`'s `walk` moves as a

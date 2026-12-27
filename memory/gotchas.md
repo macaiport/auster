@@ -410,10 +410,19 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   back needs a second use inside the first: `putdown`'s second put-down came after the first's time was over in effect,
   so the test stayed green with the time never given back on return, and with the first time's clock ending the second.
   It now puts down again 3 s after coming back, about 8 s into the first time, and asks the store 4 s on, before the first would have ended, and 11 s on, after (mutants `putdown-d` and `putdown-e`). And
-  any call into the page keeps its store, the app's own among them: the app asks the Mac how it is each 10 s by such a
-  call, and one that begins between `network slow` and the put-down waits 4 s, so `hleave-c` can come through about one
-  run in ten or twenty (reasoned from the code, not seen); `putdown-a` is the same change against a page with no slow
-  network.
+  any call into the page keeps its store, the app's own among them (the app asks the Mac how it is each 10 s by such a
+  call).
+  **What a mutant that comes through means is to be measured, not reasoned** (2026-12-27). `hleave-c`, the app's time
+  taken away, came through on the iPad, and the written guess was that such a call had held the page. By the page's own
+  clock it had not: the call was 3 to 6 s before the put-down, and the next not due for 4. In the simulator, without the
+  app's time, a page put down with **no** request under way loses its store within a second on both devices; with one
+  under way the iPhone's loses it too (nine runs of nine), and the iPad's goes on (eleven of eleven with the answer 4 s
+  late, two of two at 8 s). So that mutant is red on the iPhone alone, and `putdown-a`, the same change with no request
+  under way, is red on both. Why the iPad's differs is not known, and whether a real iPad's does is not measured.
+  **A test's step whose answer is thrown away cannot say that it did not happen.** `hbefore` failed once in a whole run on
+  the iPhone: the old conversation was not copied at the page's first start, which is what the page does when its marker is
+  still there. It did not fail again in twenty runs, and a removal once made held in every try at restarting the app
+  straight after it, so most likely the removal had not run; the test sent its answer to /dev/null. It now checks it.
 - **The app's white flash on a dark device was mostly the engine's page, not the web view** (measured 2026-12-27 by
   recording the simulator, `xcrun simctl io recordVideo`, and reading the brightness of the middle of each frame with
   a few lines of Swift and AVFoundation). Before: 252 of 255 for about 80 ms at each reload, 300 ms at opening. With the

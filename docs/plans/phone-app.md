@@ -28,7 +28,11 @@
 > anew on a paired device too (section 5). **Not seen on a real device:** that Screen Time's list takes the address as the button
 > copies it, the host and the port with no scheme. `phone/test`'s 56 tests and 182 mutants. **Run on `e7258b0`, 2026-12-27:** the
 > whole of `phone/test` green on the iPhone and on the iPad (576 checks each), and `hleave` six times over with its first check
-> green each time, where it had passed 5 runs of 16 before the change (`memory/gotchas.md`). **Verify against:**
+> green each time, where it had passed 5 runs of 16 before the change (`memory/gotchas.md`). **Its mutants, the same day,** run
+> two branches further on (`54b5d73`), where the app's own sources are these: on the iPhone all 191 red; on the iPad 38 red of the
+> 39 of `hlines`, `putdown`, `dark`, `hleave`, `errors`, `buttons`, `audit` and `hshared` that run there, and not `hleave-c`,
+> which the iPad cannot show and which is now the iPhone's alone. In that round's whole runs `hbefore` failed once, on the iPhone, and
+> not again in twenty; it now checks the step that most likely had not run. Both are told in `memory/gotchas.md`. **Verify against:**
 > `phone/Auster/Chat.swift` (`linger`, `back`, `darkFirst`), `phone/Auster/Model.swift` (`went`, `Blocked`, `copyBlocked`,
 > `tryAgain`), `phone/Auster/App.swift` (`cover`), `phone/test` (`putdown`, `dark`, `hleave`, `errors`, `buttons`). Tracking:
 > `SPEC.md`, the After list.

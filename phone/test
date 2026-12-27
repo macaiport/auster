@@ -2465,13 +2465,16 @@ t_hbefore() {
   if [ "$(pj "$HERE")" = '""' ] && ! held_by "$SAM" "$old"; then
     ok "the page's store made, its marker naming eleven of the twelve: the script writes nothing, and sends nothing"
   else bad "the device holds [$(pj "$HERE")]; the Mac $(in_c)"; fi
-  pj 'localStorage.removeItem("LlamaUi.migration-state"); return await dropDb("LlamaUi");' > /dev/null
+  # said when it did not happen: in one run of many the old conversation was not copied, as when the marker is still there
+  same "$(pj 'localStorage.removeItem("LlamaUi.migration-state"); await dropDb("LlamaUi");
+return [localStorage.getItem("LlamaUi.migration-state"), (await dbNames()).split(" ").includes("LlamaUi")];')" '[null,false]' \
+    "  ...the marker and the page's store removed"
   rm -f "$DDATA/history/unfit"; whole_page; app_open; shows 'chat(nil)' 20
   whole="const s = await snap(); const ms = s.messages.filter((m) => m.convId === '$old');
 return [ms.length, ms.some((m) => m.content === 'Old question'), ms.some((m) => /Old answer/.test(m.content))];"
   if until_js "$HERE" "$(ids "$old" "$HF_CONV")" 45 && [ "$(pj "$whole")" = '[3,true,true]' ]; then
     ok "  ...at the page's first start, its copy from the old database is whole, and the account's arrive"
-  else bad "the device holds [$GOT], the old one [$(pj "$whole")]"; fi
+  else bad "the device holds [$GOT], the old one [$(pj "$whole")], the marker [$(pj 'return localStorage.getItem("LlamaUi.migration-state");')]"; fi
   if until_held "$SAM" "$old" 45; then ok "  ...and the copy is then sent"; else bad "the copy is not on the Mac"; fi
   pj 'marker(TWELVE.concat(["another-v1"])); return 1;' > /dev/null
   if mac_unfit start; then ok "a marker of another form: start is at the Mac within 40 seconds"
