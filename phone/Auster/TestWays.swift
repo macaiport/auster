@@ -34,7 +34,7 @@
       if m.question != nil { (screen, w) = ("question", Model.question) }
       if let text = m.alert { (screen, w) = ("alert", Words(text: text)) }
       if let file = m.export { (screen, w) = ("export", Words(text: file.path())) }
-      let line = "\(screen)\t\([w.title, w.text, w.more].filter { !$0.isEmpty }.joined(separator: " "))\n"
+      let line = "\(screen)\t\([w.title, w.text, w.address, w.then, w.more].filter { !$0.isEmpty }.joined(separator: " "))\n"
       guard line != last else { return }
       last = line
       write(line)
@@ -154,6 +154,8 @@
           case "help": m.help()
           case "privacy": m.privacy()
           case "copyAddress": m.copyAddress()
+          case "copyBlocked": m.copyBlocked()
+          case "tryAgain": m.tryAgain()
           default: _ = try? await m.chat.web.evaluateJavaScript("document.getElementById('\(d)').click()")  // to WebKit, a person's
           }
         }

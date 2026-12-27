@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the time not given back when the app is in front again: put down once more, it has what was left of the first
+s/ else if !behind \{ chat\.back\(\) \}//

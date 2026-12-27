@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the first code's address named with no port, which Screen Time's list needs
+s/:\\\(url\.port \?\? 80\)//

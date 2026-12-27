@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# the chat's address named with its scheme, which Screen Time's list does not take
+s|Blocked\(address: "\\\(\$0\.host\)|Blocked(address: "https://\\($0.host)|

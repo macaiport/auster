@@ -12,7 +12,10 @@ struct AusterApp: App {
   var body: some Scene {
     WindowGroup {
       Root(model: model)
-        .onChange(of: phase, initial: true) { _, now in model.became(active: now == .active) }
+        .onChange(of: phase, initial: true) { _, now in
+          model.became(active: now == .active)
+          model.went(behind: now == .background)
+        }
         #if AUSTER_TEST
           .task { await TestWays.run(model) }
         #endif
@@ -104,6 +107,12 @@ struct Root: View {
       }
     case .blocked:
       Message(words: model.words) {
+        VStack(spacing: 12) {
+          Text(verbatim: model.words.address).font(.body.monospaced().bold()).textSelection(.enabled)
+          Button(model.blocked?.copied == true ? "Copied" : "Copy the address") { model.copyBlocked() }
+            .buttonStyle(.bordered).tint(.primary)  // blue is hard to read on this grey
+        }
+        Text(model.words.then)
         Button("Try again") { model.tryAgain() }.buttonStyle(.borderedProminent)
       }
     case .unreachable:

@@ -1,0 +1,6 @@
+# file: Auster/Model.swift
+# no time asked for when the app is put down
+# (This one can come through now and then. The app asks the Mac how it is each 10 s, by a call into the page; one that
+# begins in the half second between the slow network and the put-down is still waiting 4 s on, and a call that has not
+# come back keeps the page's store as the app's time does. `putdown-a` is the same change against the time's own test.)
+s/if behind, case \.chat = screen \{ chat\.linger\(\) \} else if !behind \{ chat\.back\(\) \}/if !behind { chat.back() }/

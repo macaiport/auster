@@ -1,0 +1,3 @@
+# file: Auster/Chat.swift
+# the page not marked dark before its first paint
+s/WKUserScript\(source: Chat\.darkFirst,/WKUserScript(source: "",/

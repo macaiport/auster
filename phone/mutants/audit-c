@@ -1,0 +1,3 @@
+# file: Auster/App.swift
+# Copy the address in blue on its grey, too faint to read
+s/^( +)\.buttonStyle\(\.bordered\)\.tint\(\.primary\)  \/\/ blue is hard to read on this grey$/\1.buttonStyle(.bordered)/

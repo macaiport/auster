@@ -152,9 +152,12 @@
 > until the app came back to the front, and once failed there ("UnknownError: Attempt to open a cursor in database
 > without an in-progress transaction"). So what is sent on leaving cannot be seen by putting the app down; `hide`
 > tells the page it is hidden while the app stays in front, and "Leaving"'s second check and "Both write"'s stale send
-> use it. "Leaving"'s first check, put down a second after asking, holds when a round ends before the store stops (it
+> use it. "Leaving"'s first check, put down a second after asking, held when a round ended before the store stopped (it
 > failed once under a load of about 100, and on 2026-12-24, with nothing else running, passed 3 of 6 runs before v0.2.1's
-> fixes and 2 of 10 after: a race, on the After list). What a real iPhone lets that round finish stays criterion 5's session's (section 5
+> fixes and 2 of 10 after: a race). **Since the app's first store update (2026-12-27) it is no race:** the app keeps the page's
+> store running for 15 s after a put-down (`phone-app.md`, section 6, "Put down"), and the check slows the network so that the
+> round reaches the store 4 s on, when a page without that time has lost it; mutant `hleave-c`, the app's time taken away, is red
+> there. What a real iPhone lets that round finish stays a device's to show (section 5
 > promises nothing of the send on leaving). **The page's own moves fire no
 > `hashchange`** (it moves by `pushState`), and an address set from outside loads it again: what is held for the open
 > conversation is written at the next round, within 30 seconds, not at the move, and `phone/test`'s `walk` moves as a
@@ -1896,7 +1899,7 @@ One piece of work after v0.2.0: after the App Store's app and the ease check wit
    "Yes", to moving them until the script exists): measured then with the built script and the store's app on the
    development Mac's own install, where now they could only be stand-ins. HM3's answer can change how the script shows
    what arrived (its line in place of loading again, section 12); the put-down's can change the app, which would then
-   ask iOS for time to finish a send, in a store update before the ease check. **HM4 is a page of its own in Safari** on the
+   ask iOS for time to finish a send, in a store update before the ease check (built 2026-12-27, section 10). **HM4 is a page of its own in Safari** on the
    home Wi-Fi (`scripts/history/hm4-phone.py`, 2026-12-21), not the app: what it measures is the phone's processor and
    memory and the Wi-Fi, which every page in iOS's WebKit shares, and it costs the owner one address and one tap. It
    makes hm4.py's three documents (13.4, 26.9 and 40.3 MB) and its ten saves, and reports each step before it starts,
@@ -1988,7 +1991,11 @@ Mac only, not pushed): the owner's iPhone and iPad on the App Store's app, the M
 - **The put-down failed, and loses nothing:** a question asked on the iPhone, the phone locked as the answer ended; the Mac
   had the conversation up to the exchange before, and the last one arrived at 14:15:32 local, when the phone was opened
   again. The send begun on leaving does not finish before iOS suspends the app's web view. Section 9, step 6's answer for
-  this case: the app asks iOS for time to finish a send, in a store update before the ease check.
+  this case: the app asks iOS for time to finish a send, in a store update before the ease check. **Built 2026-12-27, in the
+  simulator** (`phone-app.md`, section 6, "Put down"; the app's version 1.0.1): put down with the chat up, the app keeps the page
+  and its store running for 15 s. There a rename made with the network refused was on the Mac 7 s after the put-down, the app
+  still behind, and without the change only once the app was back. **Not yet seen on a real iPhone,** where it is tried once
+  with the update's build: a question asked, the phone locked as the answer ends, the Mac's count read while it is locked.
 - **Not done:** the account used. It was to be used on the revoked iPad paired for it, and that pairing found the first
   fault below; the iPad was paired back to the owner instead, with nothing lost or carried wrongly.
 - **Found, and blocking the release** (what keeps a household's words where they belong is not cut, `CLAUDE.md`):
@@ -2009,7 +2016,8 @@ Mac only, not pushed): the owner's iPhone and iPad on the App Store's app, the M
      search and logo, until the line was tapped. The shared line never goes, and after this update every household's
      devices are shared.
 - **Found, not blocking** (SPEC's "After v0.2.0", one line each): the app's white flash at each load, since its web view
-  has no background of its own; `auster pair` alone at a device already shared says "nothing changed" and never asks whose
+  has no background of its own (measured 2026-12-27: more of it was the engine's page, light until its code runs; both gone in the
+  app's version 1.0.1, `phone-app.md`, section 6, "Dark"); `auster pair` alone at a device already shared says "nothing changed" and never asks whose
   it is (`common/auster:2842`), so it cannot move one; Terminal refuses `y` and `n`, and `auster history restore` says
   "(yes/no) [yes/no]" and "conversation(s)"; the owner found the words small and many in a dark room (which screen not
   said); a short message on deleting, gone before it was read; the iPad unresponsive for a while after pairing back, with no

@@ -389,10 +389,63 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   instead, "UnknownError: Attempt to open a cursor in database without an in-progress transaction". So putting the app
   down cannot show what is sent on leaving (`hleave-a` survived three ways), and a test of the script's round on leaving
   tells the page it is hidden (`hide 1`, `visibilitychange` with `document.hidden` true) while the app stays in front.
-  What iOS lets a real device finish is criterion 5's session's. "Leaving"'s first check, put down a second after
+  What iOS lets a real device finish is a device's to show. "Leaving"'s first check, put down a second after
   asking, holds only when a round ends before the store stops: it failed once under a load of 100, and on 2026-12-24, with
   nothing else running, it passed 3 of 6 runs of `84842d9` and 2 of 10 of v0.2.1's fixed tree (the lines' placing done
-  each round, and only on a change, made no difference). It is a race, not a check of the code; the After list carries it.
+  each round, and only on a change, made no difference). It was a race, not a check of the code.
+- **A call into the page that has not come back keeps the page's store running while the app is behind; a background
+  task alone does not (the simulator, 2026-12-27).** The app's version 1.0.1 does both when it is put down
+  (`Chat.linger`: `beginBackgroundTask`, and `callAsyncJavaScript` awaiting a promise that settles when the time is
+  over). Taken apart as scratch mutants of `phone/test putdown`: with the call and no task the store still answered 4 s
+  after the put-down (the mutant survived), and with the task and no call it did not (red). So in the simulator the
+  call is the whole of it, and the task cannot be tested there: the simulator suspends no app, and that iOS runs the
+  app for the task's time on a real device is Apple's documented behaviour, to be seen once on an iPhone. With the
+  hold, a rename made with the network refused was on the Mac 7 s after the put-down, the app still behind; without it,
+  only once the app was back. **How the race was ended:** `network slow` (`phone/net.pl`: each new connection waits
+  4 s) before the put-down, so the round on leaving reaches its first read of the store 4 s on, by when a page put down
+  without the hold had lost it in each of four runs; "Leaving"'s first check is then the app's time and the script's round together
+  (mutants `hleave-a` and `hleave-c` both red there). A test's own timers in a page put down run at most once a
+  second, so its waits are counted in whole seconds, and the hold's clock is the app's (`Task.sleep`), not the page's.
+  **Two things a second reader found (2026-12-27), both from that same fact.** A test of a time that is given and given
+  back needs a second use inside the first: `putdown`'s second put-down came after the first's time was over in effect,
+  so the test stayed green with the time never given back on return, and with the first time's clock ending the second.
+  It now puts down again 3 s after coming back, about 8 s into the first time, and asks the store 4 s on, before the first would have ended, and 11 s on, after (mutants `putdown-d` and `putdown-e`). And
+  any call into the page keeps its store, the app's own among them: the app asks the Mac how it is each 10 s by such a
+  call, and one that begins between `network slow` and the put-down waits 4 s, so `hleave-c` can come through about one
+  run in ten or twenty (reasoned from the code, not seen); `putdown-a` is the same change against a page with no slow
+  network.
+- **The app's white flash on a dark device was mostly the engine's page, not the web view** (measured 2026-12-27 by
+  recording the simulator, `xcrun simctl io recordVideo`, and reading the brightness of the middle of each frame with
+  a few lines of Swift and AVFoundation). Before: 252 of 255 for about 80 ms at each reload, 300 ms at opening. With the
+  web view made see-through over the device's background (`isOpaque = false`): the reloads as white as before, since
+  the page's style sheet is light until its code adds the class `dark` to the document. With a script of the app's at
+  the document's start adding that class by the page's own rule: 12 of 255 at the brightest. A screenshot cannot show a
+  flash, and a reading of the source named only the first cause; the frames named the second.
+- **A condition that stood in for "the first code's page was blocked" missed a paired device (2026-12-27).** The app's
+  `tryAgain` asked `pending == nil, kept == nil`, which is that fact only on a device with no Mac yet. On a paired device
+  whose new first code was blocked (a Mac at another address after a new router), Try again went back to the chat of
+  before. Found while writing the Blocked screen's words, which have to say what the button does. The model now records
+  which page was refused, where it is refused (`Model.Blocked.first`; mutant `errors-e`).
+- **Apple's audit on a new screen of the app (2026-12-27):** iOS's own bordered button, blue on its grey, fails the
+  contrast check in light mode ("Contrast failed"), so a bordered button of the app's is tinted `.primary`, as the
+  scan's are (mutant `audit-c`); and a text that is an address alone is "Label not human-readable", which the hand
+  passes over as it does support's address, since the words before it say what it is. `phone/test audit` is run on a
+  new screen before its pictures are looked at: both were on the first build of the Blocked screen's address.
+- **In the simulator a keyboard's keys belong to the home screen once the app that first had them has ended
+  (2026-12-27).** `phone/test buttons` presses Command and comma with XCTest's `typeKey`. The first key after the
+  simulator starts goes to the app in front, and to that app for as long as it runs. After it has ended, the
+  simulator's log (`backboardd`, "sequence starting with key command") names the home screen as the keyboard's owner
+  at every later key; the home screen answers Command and comma by opening iOS's Settings; and nothing done in an app
+  opened since gave that app the keys: its sheet opened and closed, a tap in the page, the scan and back, the home
+  button and back, each tried alone after a fresh opening. So `buttons` passed as the first test after a start and
+  failed at "Command and comma opens it" in any later run on the same start, which only a run of the mutants does:
+  there `buttons-d` and every mutant after it went red at that check and never reached its own. `buttons` now starts
+  the simulator again as it begins (4 to 5 s, and the app is opened only once the simulator takes the request), run
+  twice in one go it passes twice, and the shortcut has a mutant (`buttons-h`). Two lessons. **A mutant is red only
+  at the check written for it:** read the line a mutant run prints beside "red", do not count the word. **And the
+  picture named the wrong cause:** iOS's Settings in front looked like the app's shortcut losing to an item of iOS's
+  own, and an app change was written for that and measured to change nothing; the log said the key had never reached
+  the app. The app was right, and was put back as it was.
 - **History switched off is seen only at a device's next round.** Until then its watcher still records, and what was
   written after `auster history off` is sent as watched once it is on again, with no compare. A row about what the
   compare finds at `on` waits a round after `off` before writing (`hchanged-b` survived until it did).

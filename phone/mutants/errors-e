@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# Try again after a new first code's page was blocked goes to the chat of before
+s/if screen == \.blocked, blocked\?\.first == true \{/if pending == nil, kept == nil {/

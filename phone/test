@@ -29,6 +29,9 @@ set -u
 PHONE=$(cd "$(dirname "$0")" && pwd -P)
 export ROOT=${AUSTER_ROOT:-${PHONE%/*}}; export TESTS="$ROOT/tests"   # AUSTER_ROOT: a mutant's copy of phone/ has no repo around it
 ID=local.auster.phonetest
+# the app's version and build number, as the project names them for every configuration: the one place a store update changes
+AV=$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);$/\1/p' "$PHONE/Auster.xcodeproj/project.pbxproj" | sort -u)
+AB=$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);$/\1/p' "$PHONE/Auster.xcodeproj/project.pbxproj" | sort -u)
 export DEVICE=${DEVICE:-iPhone}
 [ "${1:-}" != --ipad ] || { DEVICE=iPad; shift; }
 SIM="${AUSTER_SIM:-Auster test} $DEVICE" TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17   # AUSTER_SIM: another run's own
@@ -41,7 +44,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hfrozen hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hslow hcut hnever hbefore hlines"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back putdown dark errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hfrozen hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hslow hcut hnever hbefore hlines"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -636,8 +639,13 @@ t_buttons() { # each button there, by the name VoiceOver gives it, and wired to 
   cat > "$ER/page" <<'P'
 <!doctype html><body><button id=later onclick="setTimeout(() => alert('Later.'), 1500)">x</button>
 P
+  # The simulator's keyboard belongs to the app in front at its first key, and once that app has ended, to the home screen
+  # for good: Command and comma then opens iOS's Settings, whatever app was opened since (memory/gotchas.md). Started
+  # again, it gives the first key to the app in front, so this test has the keys whichever test ran before it.
+  xcrun simctl shutdown "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
   xcrun simctl privacy "$UDID" grant camera $ID
-  app_open; shows 'scan(Auster.Screen.Scan.first)' 30; hand_up
+  local tries=0; until app_open 2> /dev/null; do tries=$((tries + 1)); [ $tries -lt 40 ] || break; sleep 0.5; done   # it opens no app for its first seconds
+  shows 'scan(Auster.Screen.Scan.first)' 30 || bad "the app did not open once the simulator had started again"; hand_up
   big "About Auster"; do_ cameraRefused; shows noCamera; big "About Auster"; do_ scan; shows 'scan(Auster.Screen.Scan.first)'
   press "About Auster"; note "About Auster, on the scan of a device with no Mac" sheet "$none"
   press Help; note "Help" open https://auster.build/help/
@@ -659,7 +667,13 @@ P
   see "https://other-mac.local:$HP/pair#$(printf '0%.0s' $(seq 32)).$f"; shows question; press Cancel; want "Cancel" 'scan(Auster.Screen.Scan.first)'
   press "Back to the chat"; want "Back to the chat" 'chat(nil)' 20
   do_ scan; do_ cameraRefused; shows noCamera; opens "with no camera" "$KEPT"; press "Back to the chat"; shows 'chat(nil)' 20
-  tell fail "chat WebKitErrorDomain 105"; shows blocked; opens "when the Mac is blocked" "$KEPT"; press "Try again"; want "Try again" 'chat(nil)' 20
+  tell fail "chat WebKitErrorDomain 105"; shows blocked; opens "when the Mac is blocked" "$KEPT"
+  case "$(hand text "test-mac.local:$HP")" in "ok "*) ok "the address that was blocked is on the screen" ;; *) bad "the address that was blocked is not on the screen" ;; esac
+  echo none | xcrun simctl pbcopy "$UDID"; big "Copy the address"; press "Copy the address"; sleep 1
+  same "$(xcrun simctl pbpaste "$UDID")" "test-mac.local:$HP" "and Copy the address copies it"; same "$(hand names Copied)" "ok 1" "and says so"
+  xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1; sleep 1; xcrun simctl launch "$UDID" $ID > /dev/null; sleep 1
+  same "$(hand names "Copy the address")" "ok 1" "  ...until the app is back from Settings, where it offers the copy again"
+  press "Try again"; want "Try again" 'chat(nil)' 20
   engine_down; app_open; shows starting 20; opens "as the Mac starts" "$KEPT"; engine_up; door_down; mac_again; shows 'chat(nil)' 20
   network refuse; app_open; shows unreachable 30; opens "when the Mac can't be reached" "$KEPT"
   press "Scan a new code"; want "Scan a new code, there too" 'scan(Auster.Screen.Scan.first)'; network ok; do_ backToChat; shows 'chat(nil)' 20
@@ -695,7 +709,8 @@ t_audit() { # Apple's accessibility audit, on every screen of the app's own
     long=; case $mode in large) long=clipped; xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large ;; esac
     [ $mode = light ] || { app_fresh; xcrun simctl privacy "$UDID" grant camera $ID; app_open; shows 'scan(Auster.Screen.Scan.first)' 30; }
     audit "the scan" contrast; do_ settings; sleep 1; tell fail open; do_ email; sleep 1; audit "About Auster, with no mail app"; do_ done
-    pair_start; see "$(link http)"; see2; shows 'chat(nil)' 20; wait $PAIR; audit "the chat"
+    pair_start; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; tell fail "first WebKitErrorDomain 105"; shows blocked; audit "blocked at the first code" $long
+    do_ tryAgain; shows 'scan(Auster.Screen.Scan.first)'; see "$(link http)"; see2; shows 'chat(nil)' 20; wait $PAIR; audit "the chat"
     do_ settings; sleep 1; audit "Settings" clipped; do_ done
     engine_down; shows 'chat(Optional(Auster.Screen.Notice.starting))' 15; audit "the chat with a line over it" contrast
     app_open; shows starting 20; audit "starting" $long; game; shows busy 20; audit "busy" $long; rm "$DDATA/builds/$RECIPE/start"
@@ -715,7 +730,7 @@ t_email() {
   u=$(noted open)
   same "${u%%\?*}" "mailto:support@auster.build" "a message to support"
   same "$(echo "${u#*\?}" | /usr/bin/perl -pe 's/%([0-9A-Fa-f]{2})/chr(hex $1)/ge' | tr -d '\r' | tr '\n&' '|\n' | sed -E 's/(iOS|iPadOS) [0-9.]+[|]*$/\1 N/')" \
-    "$(printf 'subject=Auster on %s\nbody=|||Auster 1.0 (1)|%s|%s N' "$DEVICE" "$DEVICE" "$([ "$DEVICE" = iPad ] && echo iPadOS || echo iOS)")" \
+    "$(printf 'subject=Auster on %s\nbody=|||Auster %s (%s)|%s|%s N' "$DEVICE" "$AV" "$AB" "$DEVICE" "$([ "$DEVICE" = iPad ] && echo iPadOS || echo iOS)")" \
     "with the app's version, the kind of device and its system at the foot, and nothing else"
   same "$(noted mail)" "" "it opened, so no address is shown"
   tell fail "open"; do_ email; note "nothing on the device opens it: the address is shown" mail support@auster.build
@@ -862,6 +877,7 @@ t_look() {
     engine_up; door_down; mac_again; shows 'chat(nil)' 20
     network refuse; app_open; shows unreachable 20; pic 11-unreachable; network ok; shows 'chat(nil)' 20
     rm "$(devices)"; shows refused 15; pic 12-refused; rm -f "$DOOR"/devices/*
+    do_ scan; pair_start; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'; tell fail "first WebKitErrorDomain 105"; shows blocked; pic 18-blocked-first; kill $PAIR 2> /dev/null
   done
   xcrun simctl ui "$UDID" content_size large; xcrun simctl ui "$UDID" appearance light
 }
@@ -1001,13 +1017,109 @@ web_ended() { # those, ended as iOS ends them
   p=$(web_pids) && [ -n "$p" ] && kill -9 $p
 }
 
+# Put down (docs/plans/phone-app.md, section 6): with the chat up the page is given `lingerSeconds`, and no more. The
+# page does later what the history script does as it is hidden: 4 s on, when a page put down without that time has lost
+# its store in the simulator (memory/gotchas.md), it writes to its store and then tells the Mac; and again 21 s on
+t_putdown() {
+  local t
+  told() { requests_to "/_app/tell/$1" | wc -l | tr -d ' '; }
+  until_told() { local i; for i in $(seq $(($2 * 5))); do [ "$(told "$1")" -gt 0 ] && return; sleep 0.2; done; return 1; }
+  down() { xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1; }
+  cat > "$ER/page" <<'P'
+<!doctype html><script>
+const tell = (w) => fetch('/_app/tell/' + w);
+const db = new Promise((ok) => { const r = indexedDB.open('putdown', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); });
+const write = async (w) => { const t = (await db).transaction('s', 'readwrite'); t.objectStore('s').put(Date.now(), w); t.oncomplete = () => tell(w); };
+let n = 0;
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  const k = ++n;
+  setTimeout(() => write('sent' + k), 4000);
+  setTimeout(() => write('mid' + k), 11000);
+  setTimeout(() => { tell('tried' + k); write('late' + k); }, 21000);
+});
+db.then(() => tell('up'));
+</script>
+P
+  paired; until_told up 10 || { bad "the page did not start"; return; }
+  down
+  until_told sent1 12 && ok "put down with the chat up: 4 s on, the page still writes to its store and sends" ||
+    bad "put down, the page's store was not written: it told $(ls "$ER"/req/*/path 2> /dev/null | xargs cat 2> /dev/null | grep -c tell) things"
+  # put down again about 8 s into the first time's 15 s, which ended as the app came back: 4 s on is before the first
+  # would have ended and 11 s on is after, so a time left running, or one that the first's clock ends, still writes at
+  # 4 s and has lost the store by 11 s
+  xcrun simctl launch "$UDID" $ID > /dev/null; sleep 3; down; t=$(date +%s)
+  until_told sent2 12 && ok "  ...and again the next time it is put down" || bad "put down a second time, the page's store was not written"
+  until_told mid2 12 && ok "  ...with a time of its own: 11 s on, past the end of the first, the store still answers" ||
+    bad "put down a second time, the store answered no more 11 s on: the first time's end was the second's"
+  until_told tried2 $((t + 30 - $(date +%s))) || { bad "21 s on the page did not try its store"; return; }
+  sleep 3; same "$(told late2)" 0 "the time ends: 21 s on the page tries its store, which answers no more"
+}
+
+# Dark (docs/plans/phone-app.md, section 6): on a device set to dark nothing is white before the page has painted. A
+# page is marked dark before its first script runs, unless its own setting says light; where it paints nothing the
+# device's own background shows; and the engine's own page, its code not yet come, is dark with that mark
+middle() { # -> how bright the middle of the screen is, from 0 (black) to 255 (white)
+  xcrun simctl io "$UDID" screenshot "$DW/shot.png" > /dev/null 2>&1 &&
+    sips -c 200 200 -s format bmp "$DW/shot.png" --out "$DW/shot.bmp" > /dev/null 2>&1 &&
+    /usr/bin/perl -e 'open my $f, "<:raw", $ARGV[0] or die "$ARGV[0]: $!\n"; local $/; my $b = <$f>;
+      my ($at, $w, $h, $bits) = (unpack("V", substr($b, 10, 4)), unpack("l<", substr($b, 18, 4)), unpack("l<", substr($b, 22, 4)), unpack("v", substr($b, 28, 2)));
+      my $row = int(($w * $bits + 31) / 32) * 4;
+      my @p = unpack("C3", substr($b, $at + int(abs($h) / 2) * $row + int($w / 2) * $bits / 8, 3));
+      print int(($p[0] + $p[1] + $p[2]) / 3), "\n"' "$DW/shot.bmp"
+}
+t_dark() {
+  local n
+  LOOKS=1
+  told() { requests_to "/_app/tell/$1" | wc -l | tr -d ' '; }
+  until_told() { local i; for i in $(seq $(($2 * 5))); do [ "$(told "$1")" -gt 0 ] && return; sleep 0.2; done; return 1; }
+  again() { js "$1 setTimeout(() => location.reload(), 50); return 1;" > /dev/null; }   # the page loaded again, a setting first
+  all() { cat "$ER"/req/*/path 2> /dev/null | sed -n 's|^/_app/tell/||p' | xargs; }
+  # what the document held as the page's first script ran, and the page's own setting
+  cat > "$ER/page" <<'P'
+<!doctype html><script>
+fetch('/_app/tell/' + (document.documentElement.classList.contains('dark') ? 'dark' : 'light') + '-' + (localStorage.getItem('mode-watcher-mode') ?? 'none'));
+</script>
+P
+  xcrun simctl ui "$UDID" appearance dark
+  paired
+  until_told dark-none 10 && ok "a device set to dark: the page is marked dark before its first script runs" || bad "it told [$(all)], not dark-none"
+  sleep 1; n=$(middle)
+  [ "${n:-255}" -lt 40 ] && ok "  ...and where the page paints nothing, the screen is dark ($n of 255)" || bad "where the page paints nothing the screen is not dark (${n:-nothing} of 255)"
+  again "localStorage.setItem('mode-watcher-mode', 'light');"
+  until_told light-light 10 && ok "  ...the page's own setting light: it is not marked" || bad "it told [$(all)], not light-light"
+  xcrun simctl ui "$UDID" appearance light; sleep 1
+  again "localStorage.setItem('mode-watcher-mode', 'dark');"
+  until_told dark-dark 10 && ok "a device set to light, the page's own setting dark: it is marked" || bad "it told [$(all)], not dark-dark"
+  again "localStorage.removeItem('mode-watcher-mode');"
+  until_told light-none 10 && ok "  ...and with no setting it is not" || bad "it told [$(all)], not light-none"
+  sleep 1; n=$(middle)
+  [ "${n:-0}" -gt 215 ] && ok "  ...and where the page paints nothing, the screen is white ($n of 255)" || bad "where the page paints nothing the screen is not white (${n:-nothing} of 255)"
+  # the engine's own page, as it is before its code has come: its style sheet alone decides what is painted
+  stub_page && broken_page || return
+  xcrun simctl ui "$UDID" appearance dark; sleep 1
+  again ""; sleep 3; n=$(middle)
+  [ "${n:-255}" -lt 60 ] && ok "the engine's own page on a device set to dark, its code not yet come: it is dark ($n of 255)" ||
+    bad "the engine's own page, its code not yet come, is not dark (${n:-nothing} of 255)"
+}
+
 t_errors() { # errors nothing here gives, made by the test
+  local block="This iPhone's Screen Time settings are blocking your Mac. A parent can allow it. In Settings, under Screen Time, they add this website to the ones allowed:"
   fail_() { tell fail "$1"; }
+  copies() { echo none | xcrun simctl pbcopy "$UDID"; do_ copyBlocked; sleep 1; same "$(xcrun simctl pbpaste "$UDID")" "$1" "and Copy the address copies it, as Screen Time's list takes it"; }
   app_open; shows 'scan(Auster.Screen.Scan.first)' 30; see "http://127.0.0.1:$TP/start#abcdefghijk.$(printf 'A%.0s' $(seq 43))"
   shows 'scan(Auster.Screen.Scan.got)'; fail_ "first WebKitErrorDomain 105"; want "the first page blocked by the content filter" blocked
-  words "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time."
+  words "$block 127.0.0.1:$TP Then tap Try again and scan the Mac's code once more. If Auster shows a second address, add that one too."
+  copies "127.0.0.1:$TP"; do_ tryAgain; want "Try again: the scan, from the start" 'scan(Auster.Screen.Scan.first)'
   app_fresh; paired
-  for e in 105 106; do fail_ "chat WebKitErrorDomain $e"; want "error $e" blocked; app_open; shows 'chat(nil)' 20; done
+  for e in 105 106; do fail_ "chat WebKitErrorDomain $e"; want "error $e" blocked; words "$block test-mac.local:$HP Then tap Try again."; app_open; shows 'chat(nil)' 20; done
+  fail_ "chat WebKitErrorDomain 105"; shows blocked; copies "test-mac.local:$HP"; do_ tryAgain; want "Try again: the chat" 'chat(nil)' 20
+  # paired, and a new first code's page blocked, as after a new router gave the Mac another address
+  do_ settings; do_ scanNew; shows 'scan(Auster.Screen.Scan.first)'; pair_start; see "$(link http)"; shows 'scan(Auster.Screen.Scan.got)'
+  fail_ "first WebKitErrorDomain 105"; want "paired, and a new first code's page blocked" blocked
+  words "allowed: 127.0.0.1:$TP Then tap Try again and scan the Mac's code once more."
+  do_ tryAgain; want "Try again: the scan, not the chat of before" 'scan(Auster.Screen.Scan.first)'
+  kill $PAIR 2> /dev/null; do_ backToChat; shows 'chat(nil)' 20
   for e in -1001 -1003 -1004 -1009; do fail_ "chat NSURLErrorDomain $e"; want "error $e" unreachable; words "$OUT"; shows 'chat(nil)' 20; done
   for e in "WebKitErrorDomain 102" "NSURLErrorDomain -999"; do
     hush; fail_ "chat $e"; sleep 1; [ ! -s "$BOX/Documents/test/said" ] && ok "$e says nothing" || bad "$e: [$(said)]"
@@ -1092,27 +1204,27 @@ S
   build "$SRC" Release "$B/release" || { bad "the release build fails"; return; }
   cp -R "$B/release/out/Release-iphonesimulator/Auster.app" "$app"
   known PAID111111 "Example, LLC" false FREE111111 "A Person" true
-  store_ yes 1.0 1 --check; same "$RC $(calls)" "0 archive" "told to stop before sending, it archives, checks, and stops"
+  store_ yes "$AV" "$AB" --check; same "$RC $(calls)" "0 archive" "told to stop before sending, it archives, checks, and stops"
   grep -q 'DEVELOPMENT_TEAM=PAID111111' "$DW/calls" && ok "with the paid team" || bad "the team is another: $(cat "$DW/calls")"
-  store_ no 1.0 1; same "$RC $(calls)" "1 archive" "without a yes nothing is sent"
-  store_ yes 1.0 1; same "$RC $(calls)" "0 archive export" "on a yes it is sent"
+  store_ no "$AV" "$AB"; same "$RC $(calls)" "1 archive" "without a yes nothing is sent"
+  store_ yes "$AV" "$AB"; same "$RC $(calls)" "0 archive export" "on a yes it is sent"
   grep -q 'under the name of Example, LLC?' "$DW/out" && ok "having said under whose name" || bad "its question is [$(cat "$DW/out")]"
   o() { plutil -extract "$1" raw -o - "$DW/options.plist"; }
   same "$(o method) $(o destination) $(o teamID) $(o manageAppVersionAndBuildNumber)" "app-store-connect upload PAID111111 false" "to App Store Connect, its build number as it is"
-  touch "$DW/fails"; store_ yes 1.0 1; same "$RC" 1 "and says so when it is refused"; grep -q 'the stand-in refuses' "$DW/out" && ok "with Xcode's words" || bad "without Xcode's words"; rm "$DW/fails"
-  refuses "its version is [1.0], not [1.1]" "another version" 1.1 1
-  refuses "its build is [1], not [2]" "another build number" 1.0 2
-  TEAM=FREE111111 refuses "a personal team" "a personal team named" 1.0 1; same "$(calls)" "" "before anything is archived"
-  TEAM=PAID111111 store_ yes 1.0 1 --check; same "$RC" 0 "the paid team named"
-  known FREE111111 "A Person" true; refuses "no paid team" "a personal team alone" 1.0 1; same "$(calls)" "" "before anything is archived"
+  touch "$DW/fails"; store_ yes "$AV" "$AB"; same "$RC" 1 "and says so when it is refused"; grep -q 'the stand-in refuses' "$DW/out" && ok "with Xcode's words" || bad "without Xcode's words"; rm "$DW/fails"
+  refuses "its version is [$AV], not [9.9]" "another version" 9.9 "$AB"
+  refuses "its build is [$AB], not [$((AB + 1))]" "another build number" "$AV" $((AB + 1))
+  TEAM=FREE111111 refuses "a personal team" "a personal team named" "$AV" "$AB"; same "$(calls)" "" "before anything is archived"
+  TEAM=PAID111111 store_ yes "$AV" "$AB" --check; same "$RC" 0 "the paid team named"
+  known FREE111111 "A Person" true; refuses "no paid team" "a personal team alone" "$AV" "$AB"; same "$(calls)" "" "before anything is archived"
   known PAID111111 "Example, LLC" false
-  plutil -replace CFBundleIdentifier -string local.auster.phonetest "$app/Info.plist"; refuses "the app's identifier" "another identifier" 1.0 1
+  plutil -replace CFBundleIdentifier -string local.auster.phonetest "$app/Info.plist"; refuses "the app's identifier" "another identifier" "$AV" "$AB"
   plutil -replace CFBundleIdentifier -string local.auster.mobile "$app/Info.plist"
-  plutil -remove ITSAppUsesNonExemptEncryption "$app/Info.plist"; refuses "the encryption key" "no word about encryption" 1.0 1
+  plutil -remove ITSAppUsesNonExemptEncryption "$app/Info.plist"; refuses "the encryption key" "no word about encryption" "$AV" "$AB"
   plutil -insert ITSAppUsesNonExemptEncryption -bool false "$app/Info.plist"
-  mv "$app/PrivacyInfo.xcprivacy" "$DW/"; refuses "the privacy manifest" "no privacy manifest" 1.0 1; mv "$DW/PrivacyInfo.xcprivacy" "$app/"
+  mv "$app/PrivacyInfo.xcprivacy" "$DW/"; refuses "the privacy manifest" "no privacy manifest" "$AV" "$AB"; mv "$DW/PrivacyInfo.xcprivacy" "$app/"
   cp "$APP/Auster" "$app/Auster"; [ ! -e "$APP/Auster.debug.dylib" ] || cp "$APP/Auster.debug.dylib" "$app/Auster"
-  refuses "a test way" "a build with a test way in it" 1.0 1
+  refuses "a test way" "a build with a test way in it" "$AV" "$AB"
 }
 
 t_pictures() { # phone/store pictures, with the tests' own page
@@ -1841,14 +1953,17 @@ t_hleave() {
   local c m
   hist_up; person_paired Sam
   pj 'return await send("Which made-up bird sings to a plimble? One short sentence.");' > /dev/null; sleep 1   # written
-  xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1   # put down at once: the page's round is 3 s after its write
-  if at_mac 1 20; then ok "a conversation made and the device put down at once: it is on the Mac, the app still behind"
+  # put down at once, before the page's round 3 s after its write, and the network slow: the round on leaving reaches the
+  # page's store 4 s on, when a page put down without the app's time has lost it (`putdown`, above), so this is the app's
+  # time and the script's round together, and no race
+  network slow; xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1
+  if at_mac 1 14; then ok "a conversation made and the device put down at once: it is on the Mac, the app still behind"
   else bad "the Mac holds none of it"; fi
-  xcrun simctl launch "$UDID" $ID > /dev/null; sleep 3
+  network ok; xcrun simctl launch "$UDID" $ID > /dev/null; sleep 3
   # renamed with the network refused, so that its round 3 s on sends nothing, and the page hidden before the next, 30 s
   # on: the round on leaving sends it. Hidden by `hide`, the app in front: in the simulator a page put down has its store
-  # stopped (the round on leaving waited at its first read until the app came back, and once failed there with
-  # "UnknownError"), so this is the script's half; what iOS lets it finish is criterion 5's session's
+  # stopped once the app's time is over (the round on leaving waited at its first read until the app came back, and once
+  # failed there with "UnknownError"), so this is the script's half alone
   m=$(pj 'const s = await snap(); return s.conversations[0].id;' | tr -d '"'); walk; network refuse
   pj "await menu('$m'); await item('Edit'); const d = await until(() => dlg(), 3000); setv(\$\$('input', d)[0], 'Plimble songs');
 await S(300); (btn('Save', d) || btn('Rename', d)).click(); await S(800); return 1;" > /dev/null || bad "the page could not rename"
