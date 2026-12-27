@@ -359,6 +359,20 @@ needs a person's yes, a scope and a plain voice.
 - **Within night work's limits** (LD10), and its ideas are cold memory until the person accepts one
   (as agents' results are, `agents-and-escalation.md`, A5).
 
+### M4c. Reading up: night work that keeps topics current from outside sources
+
+The owner's idea (2026-12-26): "periodic web searches during off line time to provide more detailed and
+accurate data on conversation topics. Review news, Wikipedia and reliable sources", creating, curating and
+maintaining "a topical repository of interests". Captured here, not yet designed or placed (owner, the same day:
+"Capture it"). It answers the model's knowledge stopping in 2024 (`SPEC.md`, item 2a) with a store that outlasts
+any model. A search built from a conversation sends the household's words out, so the first shape is: whole sources
+fetched without regard to any topic (an offline Wikipedia, the feeds of a curated list of outlets, released like the
+registry), matched to topics on the Mac; a search for one topic only where its person marks that topic for it, listed
+before it goes, health, money and relationships and a child's topics off unless chosen, later through the relay
+(`agents-and-escalation.md`). Each item kept with its source, date and hash; a summary of it checked as M4a's are;
+its text quoted, never in charge (M3b); within night work's limits (LD10) and, for a child, the child's guardrails
+(`children.md`). Its sources are LD11's question.
+
 ### M5. Lighter models
 
 For the first years most households will run light builds. "Lighter" is measured, not read from the size:
@@ -565,7 +579,7 @@ What it means for the plan:
 | LD8 | Whether the three agnostic replacements go into phase 2 now |
 | LD9 | Whether the reminder pass (M3a) is on by default. Measured (M10): it does not earn its cost; fetching first is the default |
 | LD10 | Night work's limits: how long a quiet spell before it starts, how many hours a night, and on battery never |
-| LD11 | Which external sources a reference may point at: on the Mac and home network only, or internet sources too, each turned on by the household |
+| LD11 | Which external sources a reference may point at: on the Mac and home network only, or internet sources too, each turned on by the household; and which sources M4c's reading up may fetch |
 | LD12 | The channel for ticklers that speak up unprompted, if any: a notification on a device, a calendar entry, nothing |
 | LD13 | Whether night work may make a cross reference itself when the match is exact (the same name and date), or always proposes |
 | LD14 | Mulling it over (M4b): whether it comes at all; off for each person until they turn it on; "mull this over" on one conversation first, mulling over any recent conversation only after measurement |
