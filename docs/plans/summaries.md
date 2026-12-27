@@ -322,7 +322,7 @@ someone who did not write them (section 16).
   summary of each person's kept conversations, old and new, while nobody is asking it anything. Each person is told on their
   own device first, sees their own in the Auster app's Settings, and can turn theirs off. Like the conversations, the
   summaries are files on this Mac, and whoever runs the Mac can read them. The Mac works for up to 20 minutes a day to make
-  them, as hard as when it answers a question. Auster sends nothing off the Mac. Make summaries? (yes/no)". After a no: "No summaries
+  them, as hard as when it answers a question. Auster sends nothing off the Mac. Make summaries?", asked by `au_yes`, which adds `[yes/no]` itself. After a no: "No summaries
   will be made. `auster summaries on` turns them on later." Whether "old and new" stands is SU12.
 - **`auster summaries`** says whether they are on, for whom, how many conversations have one, how many wait, how many were
   too long, could not be read or were refused, when the worker last ran and why it is not running now, in fixed sentences
