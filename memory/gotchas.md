@@ -396,13 +396,13 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
 - **History switched off is seen only at a device's next round.** Until then its watcher still records, and what was
   written after `auster history off` is sent as watched once it is on again, with no compare. A row about what the
   compare finds at `on` waits a round after `off` before writing (`hchanged-b` survived until it did).
-- **T283 failed twice in a whole `tests/run.sh` on a busy machine, and its cause is not found.** "Control-C at the
-  install's last wait did not end it within 10 seconds", twice on `af756a1`. It passed alone (three runs), after T28
-  and T282, after T205, beside eighteen busy processes, and in two later whole runs (`391d223` with nothing else
-  running, and `6432e00` after the phone runs, 2026-12-22). Timing is suspected, since `ended` waits 10 seconds whatever
-  the machine's load; nothing points to the code under test. A red T283 beside other runs is run again alone first.
-  A third time on 2026-12-24 (`4bcd108`, a whole run with no simulator booted, after a morning of phone runs), with the
-  same second failure; three runs alone passed.
+- **A command begun with `&` by a shell ignores Control-C, and so does everything it starts.** A bash below it cannot
+  take that back, `trap` and `set -m` included. That is what made T283 ("Control-C: still running") go red in some
+  whole runs and pass alone (2026-12-22, 2026-12-24, 2026-12-27): the whole runs were begun in the background, the runs
+  alone in front. The machine's load had been blamed. Shown 2026-12-28: under `trap "" INT` it fails every time with
+  nothing else running; `tests/run.sh` now starts each test through a line of perl that gives SIGINT and SIGQUIT back,
+  and it passes both ways. **Before load is blamed, compare how the two runs were started.** A test that sends a signal
+  is the one that shows it.
 
 ### A function named as a pure part stood in for it through all the wiring (2026-12-24)
 - F2's function that places Auster's lines was declared `function fit()` inside the history script's `wire`, which

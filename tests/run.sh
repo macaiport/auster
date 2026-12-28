@@ -35,10 +35,13 @@ done
 # (docs/plans/history.md, section 8); empty where there is none, and T206 says so
 AU_TEST_GO=$("$ROOT/tools/build-frontdoor" --go 2> /dev/null) AU_TEST_GO_HOME=${AUSTER_GO_HOME:-$HOME/Library/Developer/Auster/go}
 
+# A run begun in the background by a shell (`tests/run.sh &`) ignores Control-C, and so does all it starts, which no bash
+# below it can take back; perl can, so that a test may send one (T283).
 run_file() { # root, test file -> exit code of the test
   mkdir -p "$WORK/home"
   env -i HOME="$WORK/home" TMPDIR="$WORK/" PATH="$BARE" ROOT="$1" TESTS="$1/tests" \
-    AU_TEST_GO="$AU_TEST_GO" AU_TEST_GO_HOME="$AU_TEST_GO_HOME" /bin/bash "$2"
+    AU_TEST_GO="$AU_TEST_GO" AU_TEST_GO_HOME="$AU_TEST_GO_HOME" \
+    /usr/bin/perl -e '$SIG{INT} = $SIG{QUIT} = "DEFAULT"; exec @ARGV or die "exec: $!\n"' /bin/bash "$2"
 }
 
 files_for() { # root, numbers... -> test files
