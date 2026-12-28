@@ -27,13 +27,16 @@
 > the first code's or the chat's, with a button that copies it, and Try again after a first code's page was blocked begins the scan
 > anew on a paired device too (section 5). **Not seen on a real device:** that Screen Time's list takes the address as the button
 > copies it, the host and the port with no scheme. `phone/test`'s 56 tests and 182 mutants (57 and 192 with the text size's,
-> section 11, on its own branch). **Run on `e7258b0`, 2026-12-27:** the
+> section 11, on its own branch). **Run on `81866cb`, 2026-12-27** (then on an older `main`): the
 > whole of `phone/test` green on the iPhone and on the iPad (576 checks each), and `hleave` six times over with its first check
 > green each time, where it had passed 5 runs of 16 before the change (`memory/gotchas.md`). **Its mutants, the same day,** run
-> two branches further on (`54b5d73`), where the app's own sources are these: on the iPhone all 191 red; on the iPad 38 red of the
+> two branches further on (`f35957c`), where the app's own sources are these: on the iPhone all 191 red; on the iPad 38 red of the
 > 39 of `hlines`, `putdown`, `dark`, `hleave`, `errors`, `buttons`, `audit` and `hshared` that run there, and not `hleave-c`,
 > which the iPad cannot show and which is now the iPhone's alone. In that round's whole runs `hbefore` failed once, on the iPhone, and
-> not again in twenty; it now checks the step that most likely had not run. Both are told in `memory/gotchas.md`. **Verify against:**
+> not again in twenty; it now checks the step that most likely had not run. Both are told in `memory/gotchas.md`. **Put on v0.2.1's
+> commit (`07da3aa`), 2026-12-28,** as the first of three branches: the Mac's whole suite on the third is green (279 files), all 1,180 of
+> its mutants are red, 917 of them before the move, and `hleave`, `hsize`, `hbefore`, `hshared`, `errors`, `putdown` and `dark` are green
+> on the iPhone. On `main`, without this change, `hleave`'s first check failed 3 runs of 4 the same night. **Verify against:**
 > `phone/Auster/Chat.swift` (`linger`, `back`, `darkFirst`), `phone/Auster/Model.swift` (`went`, `Blocked`, `copyBlocked`,
 > `tryAgain`), `phone/Auster/App.swift` (`cover`), `phone/test` (`putdown`, `dark`, `hleave`, `errors`, `buttons`). Tracking:
 > `SPEC.md`, the After list.
