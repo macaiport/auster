@@ -69,8 +69,11 @@ Mac, so read the first three changes before your yes.
   On an iPhone or iPad, the page a new device meets at the first code now offers the app first, and keeps the steps
   for Safari under "Without the app". With the app a device pairs with no profile. It needs iOS 26 or later; an older
   iPhone or iPad uses Safari, under "Without the app".
-- **The chat page can now reach only the Mac.** A tool server (MCP) at another address, set up in the chat's own
-  settings, no longer works from it.
+- **The chat page can now reach only the Mac.** In a browser, an answer that named a picture at another address made
+  the browser fetch it as the answer came, and so did some diagrams; an answer could have used that to tell the address
+  something of your chat. Now nothing at another address is fetched, for an answer or for the preview of a web page it
+  wrote, and such a picture is not shown. The app never fetched one. A link still opens when you press it. A tool
+  server (MCP) at another address, set up in the chat's own settings, no longer works from the page.
 
 ## v0.2.0 (2026-12-19)
 

@@ -585,6 +585,20 @@ runs `import("https://cdn.jsdelivr.net/npm/heic-to@1.5.2/dist/heic-to.js")` (rea
   worker-src 'self' blob:`, with T252's new mutant T252e, which puts `'unsafe-eval'` back; `common/frontdoor` rebuilt.
   **Since `docs/plans/history.md`'s step 6a (2026-12-21) the policy also holds `connect-src 'self'`**, so that the page's
   requests reach the Mac alone; a photo and a PDF were measured under the three first (that plan, section 5).
+  **Since 2026-12-27 it refuses whatever it does not name,** because scripts and requests were not the only way out. An
+  answer that named a picture at another address made the browser ask that address for it, as the answer came, with
+  whatever words the address held; so did three kinds of diagram, and the preview of an answer's HTML, once pressed.
+  Found while the Inkling plan was written (its section 3). In the app the page was kept to the Mac already
+  (`phone/Auster/Chat.swift`); in a paired browser it was not, in v0.2.0 either. The policy as it is now is
+  `default-src 'self'`, the three above, `style-src 'self' 'unsafe-inline'`, `font-src 'self' data:`, `img-src 'self'
+  data: blob:`, `media-src 'self' data: blob:`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'` and
+  `frame-ancestors 'none'`. **Measured the same day, in Chromium and in WebKit,** with the suite's stub engine in the
+  model's place (`scripts/photos/outside.py`): of eighteen ways to name another address, four were fetched as the answer
+  came and three more at a press of Preview; under this policy none is. With the pictures' part alone (`img-src` and the
+  last five), the preview still fetched a stylesheet and a frame, hence `default-src`. An ordinary answer, a photo, a
+  PDF's text and its pages as pictures were as under the three (`ph3a.py --stand-in connect closed`). What it does not
+  stop is a link that somebody presses. T252g and T252h hold the two new halves; both scripts are run again when the
+  engine's page changes.
 - A HEIC file from Files is then refused the same way in the app and in a browser. It is rare, and section 14 holds it.
 
 **Video: the front door says no until it is measured.** `withoutModelPath` (`door/engine.go:284`) already rewrites every

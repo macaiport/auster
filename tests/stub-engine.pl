@@ -35,7 +35,8 @@
 # id, object, created, model and system_fingerprint, a first with the role, a last with finish_reason, usage and timings,
 # and timings on every chunk when the request asks timings_per_token; DIR/reasoning, with it, that many chunks of
 # reasoning_content before the answer's. DIR/away (when present): /health answers 503, as the engine's does while it
-# loads its model.
+# loads its model. DIR/answer (when present): a streamed answer's words, in one chunk in place of the numbered ones
+# (scripts/photos/outside.py).
 #
 # Routes: GET /health; GET /props, with a model_path; GET /v1/models, naming the model by the build; POST
 # /v1/chat/completions, streamed or not; POST /v1/streams/lookup, an entry for each running answer whose id equals
@@ -168,7 +169,9 @@ sub full_chunk {
 # the engine's does, until its chunks are spent or a DELETE removes it; any other stops when its client leaves.
 sub stream {
   my ($c, $req, $id) = @_;
-  my $chunks = setting('chunks', 5);
+  my $said = slurp("$dir/answer");
+  utf8::decode($said) if defined $said;
+  my $chunks = defined $said ? 1 : setting('chunks', 5);
   my $gap = setting('gap', 200) / 1000;
   my $run = defined $id ? "$dir/running/" . hexid($id) : undef;
   put($run, "$id\n") if $run;
@@ -182,7 +185,7 @@ sub stream {
   }
   for my $i (1 .. $chunks + $think) {
     if ($run && !-e $run) { put("$req/evicted", ''); last; }
-    my $data = !$full ? "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"word$i \"}}]}\n\n"
+    my $data = defined $said ? 'data: ' . $J->encode({choices => [{index => 0, delta => {content => $said}}]}) . "\n\n" : !$full ? "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"word$i \"}}]}\n\n"
       : $full->($i <= $think ? {reasoning_content => "thought$i "} : {content => 'word' . ($i - $think) . ' '}, undef, $i);
     if ($open && (gone($c) || !send_all($c, $data))) {
       $open = 0;

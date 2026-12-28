@@ -7,13 +7,17 @@
 #   today, 502 engine_unavailable.
 # - The chat page's files (/, a file under /_app/, /sw.js, the manifest, an icon), asked with GET and HEAD, carry the
 #   page's Content-Security-Policy, scripts from 'self', no eval of either kind, no host named, and the page's requests
-#   to the Mac alone (connect-src 'self', docs/plans/history.md, step 6); /props, /v1/models, a chat answer and
+#   to the Mac alone (connect-src 'self', docs/plans/history.md, step 6), and nothing an answer names fetched from
+#   another address (docs/plans/photos.md, section 7); /props, /v1/models, a chat answer and
 #   /auster/v1/whoami carry none.
 # Mutants: T252a (the rewrite of video left out), T252b (vision set false too), T252c (the policy left out), T252d (the
-# policy naming another host), T252e (the policy allowing eval again).
+# policy naming another host), T252e (the policy allowing eval again), T252f (the page's requests let out of the Mac),
+# T252g (a picture from any address again), T252h (what the policy does not name let through again).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
-POLICY="script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'"
+POLICY="default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'; "\
+"style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; "\
+"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 door_fixture && engine_up && door_up || { bad "the front door did not start"; done_; }
 c=$(door_code "$HA" - "$(door_session)")
 [ "$(dc_pair "$c" "$DW/j")" = 200 ] && A=$(dc_cred "$DW/j") && [ -n "$A" ] && ok "a device paired" ||
@@ -55,10 +59,12 @@ st=$(dc / -I -o /dev/null -D "$DW/h" -w '%{http_code}' -H 'Accept-Encoding: gzip
 same "$st" 200 "HEAD / passes"
 same "$(csp "$DW/h")" "$POLICY" "  ...with the policy"
 GOT=$(csp "$DW/h") bad_src=
-for s in $(printf '%s' "$GOT" | tr ';' '\n' | sed 's/^ *[a-z-]*-src //'); do
-  case "$s" in "'self'" | "'unsafe-inline'" | blob:) ;; *) bad_src="$bad_src $s" ;; esac
+for s in $(printf '%s' "$GOT" | tr ';' '\n' | sed 's/^ *[a-z-]* //'); do
+  case "$s" in "'self'" | "'unsafe-inline'" | "'none'" | blob: | data:) ;; *) bad_src="$bad_src $s" ;; esac
 done
-same "${bad_src:-none}" none "the policy names no host and allows no eval: its sources are 'self', 'unsafe-inline' and blob: alone"
+same "${bad_src:-none}" none "the policy names no host and allows no eval: its sources are 'self', 'unsafe-inline', blob:, data: and none alone"
+same "$(printf '%s' "$GOT" | tr ';' '\n' | sed 's/^ //' | grep '^\(default\|script\|worker\|connect\)-src' | grep -c 'data:')" 0 \
+  "  ...with data: for a font, a picture and a sound, never for a script, a worker or a request"
 printf '%s' "$GOT" | grep -q "script-src 'self'" && ok "  ...scripts from 'self'" || bad "  ...scripts not from 'self'"
 for p in /props /v1/models /auster/v1/whoami; do
   dc "$p" -o /dev/null -D "$DW/h" -H "Authorization: Bearer $A"

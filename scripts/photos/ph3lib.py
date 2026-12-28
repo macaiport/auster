@@ -6,6 +6,7 @@
 #   Engine(RUN)    order 2's build of the repo's registry.tsv with its vision part, started as the engine job starts it
 #                  (common/auster-engine, step 8): every file named by its sha256 in a store of links, the three-key UI
 #                  config written by the job's own JavaScript, a key file of its own; one person at 8,192 tokens
+#   StandIn(RUN)   in Engine's place, the suite's stub engine: no model, nothing on the GPU
 #   Proxy(RUN, N)  scripts/photos/proxy.py in front of a port
 #   Browser(RUN)   a headless Chromium with a profile made for the run (PH_BROWSER, else the newest
 #                  chrome-headless-shell Playwright keeps in ~/Library/Caches), driven over its DevTools pipe; it
@@ -124,6 +125,47 @@ class Engine:
                 self.proc.wait()
         if self.own_key:
             os.remove(self.key)
+
+
+class StandIn:
+    """In Engine's place, with no model and nothing on the GPU, so beside the household's engine: the suite's stub
+    engine (tests/stub-engine.pl), which serves the pinned engine's own page (phone/page.pl) and says what DIR/answer
+    holds. What a request held is in the proxy's record; nothing here reads a picture."""
+
+    def __init__(self, run):
+        self.dir, self.build = os.path.join(run, 'stub'), 'bstubstubstub'
+        page = os.path.join(self.dir, 'pagedir')
+        os.makedirs(os.path.join(run, 'page'))
+        os.makedirs(self.dir)
+        subprocess.run(['/usr/bin/perl', os.path.join(REPO, 'phone', 'page.pl'),
+                        os.path.join(os.path.dirname(BIN), 'libllama-server-impl.dylib'), os.path.join(run, 'page')],
+                       check=True, capture_output=True)
+        open(page, 'w').write(os.path.join(run, 'page'))
+        self.key = os.path.join(run, 'engine.keys')
+        with os.fdopen(os.open(self.key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as f:
+            f.write(os.urandom(16).hex() + '\n')
+        json.dump({'model_alias': self.build, 'total_slots': 1, 'modalities': {'vision': True, 'video': False, 'audio': False},
+                   'chat_template': '', 'default_generation_settings': {'n_ctx': 8192, 'params': {}},
+                   'ui_settings': {'systemMessage': '', 'customJson': '{"tools":[]}', 'maxImageMPixels': 1}},
+                  open(os.path.join(self.dir, 'props'), 'w'))
+        self.log = open(os.path.join(run, 'engine.log'), 'ab')
+        self.proc = subprocess.Popen(['/usr/bin/perl', os.path.join(REPO, 'tests', 'stub-engine.pl'), self.dir, self.key],
+                                     stdout=self.log, stderr=self.log)
+        p = os.path.join(self.dir, 'port')
+        self.port = int(wait(lambda: os.path.exists(p) and open(p).read(), 20, 'the stub engine to listen'))
+
+    def say(self, words):
+        p = os.path.join(self.dir, 'answer')
+        open(p + '.t', 'w').write(words)
+        os.rename(p + '.t', p)
+
+    def props(self):
+        return json.load(open(os.path.join(self.dir, 'props')))
+
+    def stop(self):
+        self.proc.terminate()
+        self.proc.wait()
+        os.remove(self.key)
 
 
 class Proxy:

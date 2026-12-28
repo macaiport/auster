@@ -36,7 +36,16 @@ const (
 // the Mac alone (docs/plans/history.md, section 5), so that a script that got into the page cannot send a person's
 // history anywhere else; a photo and a PDF, as text and as pictures, still work under the three, measured in Chromium
 // and in WebKit on 2026-12-21 (scripts/photos/ph3a.py connect).
-const pagePolicy = "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'"
+// Nothing an answer names is fetched from another address either (docs/plans/photos.md, section 7): a picture or a
+// diagram in an answer made the browser ask the address it named, words of the chat in it, and the page's preview of an
+// answer's HTML let that HTML ask for anything. So whatever the policy does not name is refused, and a picture, a font
+// or a sound comes from the Mac or from the page itself. Measured in both on 2026-12-27: of eighteen ways to name another
+// address, four were fetched as the answer came and three more at a press of Preview; now none is
+// (scripts/photos/outside.py), and a photo and a PDF work as before (scripts/photos/ph3a.py --stand-in closed). When the
+// engine's page changes, both are run again.
+const pagePolicy = "default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'; " +
+	"style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; " +
+	"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 // pageMax: the most of `/` the front door reads, and unpacks, to judge it (docs/plans/history.md, section 5).
 const pageMax = 32 << 20

@@ -908,7 +908,8 @@ the device's account); else `waiting`. To tell a household's device the program 
 - **Why the policy.** A hostile answer that got past the page's own sanitizer and ran as script could otherwise send an
   account's whole history anywhere. With `connect-src 'self'` its requests reach only the Mac. It closes `fetch`, `XHR` and
   WebSockets, not every way out of a browser; in the app the page is kept to the Mac whatever it runs (`phone-app.md`,
-  section 6). HM3 found no violation in the page's own use and in nine of its features. What it shuts: an MCP server on
+  section 6). (Since 2026-12-27 the policy also refuses whatever it does not name: a picture in an answer was such a way
+  out, and needed no script. `photos.md`, section 7.) HM3 found no violation in the page's own use and in nine of its features. What it shuts: an MCP server on
   another origin, reached from the page directly. Through the front door that does not work today either, since the door
   forwards no `/cors-proxy`.
 - **A page not listed** is sent on as the engine sent it, byte for byte.

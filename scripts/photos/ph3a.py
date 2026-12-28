@@ -4,8 +4,11 @@
 # scripts/photos/proxy.py, which sets the page's policy on the page's files as the front door does (door/engine.go,
 # pagePolicy). Development Mac only; beside the household's engine, which it does not touch.
 #
-#   /usr/bin/python3 -I scripts/photos/ph3a.py [--webkit] [POLICY ...]
+#   /usr/bin/python3 -I scripts/photos/ph3a.py [--webkit] [--stand-in] [POLICY ...]
 #
+# --stand-in puts the suite's stub engine in the model's place (ph3lib.StandIn), so nothing goes on the GPU: the photo
+# and the PDFs are then judged by what the request held, and the answer, always the word, says only that the page shows
+# one.
 # --webkit runs it in Playwright's WebKit (ph3lib.WebKit), the engine the iPhone and iPad app uses, and never with
 # the policy none; POLICY names limit it to those policies.
 #
@@ -21,8 +24,8 @@
 #   - every refusal by the policy (securitypolicyviolation), and the browser's errors.
 # The policies: none, as a control; the front door's as step 6 built it; 'unsafe-eval' given way to
 # 'wasm-unsafe-eval'; neither (the front door's since); the inline start script named by its sha256 in place of
-# 'unsafe-inline'; worker-src without blob:; and the front door's with connect-src 'self' joined (docs/plans/history.md,
-# section 5, measured before its step 6).
+# 'unsafe-inline'; worker-src without blob:; the front door's with connect-src 'self' joined (docs/plans/history.md,
+# section 5, measured before its step 6); and closed, which refuses whatever it does not name (scripts/photos/outside.py).
 # Chromium resolves no name but 127.0.0.1, so the CDN is never reached, with or without a policy: without one, the
 # import fails as a name not found; with one, the policy refuses it before any request. WebKit's pages have a dead end
 # as their proxy (ph3lib.Nowhere), shown to be in the way by a probe before the HEIC is given; what reaches it is
@@ -59,7 +62,10 @@ def policies(h):
             ('noeval', "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:"),
             ('hash', "script-src 'self' %s; worker-src 'self' blob:" % h),
             ('noblob', "script-src 'self' 'unsafe-inline'; worker-src 'self'"),
-            ('connect', "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'")]
+            ('connect', "script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'"),
+            ('closed', "default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'; "
+                       "style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' "
+                       "data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")]
 
 
 def chats(proxy, since):
@@ -103,6 +109,9 @@ def one(run, proxy, name, pics, webkit):
                 out['probe'] += '; then a picture: ' + t.js(
                     "return await new Promise(r => { const i = new Image(); i.onload = () => r('loaded');"
                     " i.onerror = () => r('failed'); i.src = 'http://ph3-probe.invalid/p.png' })")
+            if not any('ph3-probe.invalid' in l for l in b.nowhere.seen):  # and img-src the picture: a page of its own
+                out['probe'] += '; then a page of its own'
+                b.tab().go('http://ph3-probe.invalid/')
             if not any('ph3-probe.invalid' in l for l in b.nowhere.seen):
                 raise RuntimeError('the probe did not reach the dead end: stopped before the HEIC')
         doc = [e for e in t.events('Network.responseReceived') if e['response']['url'] == url]
@@ -198,7 +207,8 @@ def kinds(a):
 
 def main():
     webkit = '--webkit' in sys.argv[1:]
-    names = [a for a in sys.argv[1:] if a != '--webkit']
+    stand_in = '--stand-in' in sys.argv[1:]
+    names = [a for a in sys.argv[1:] if a not in ('--webkit', '--stand-in')]
     run = os.path.join(ph3lib.WS, 'runs', ('ph3a-webkit-' if webkit else 'ph3a-') + time.strftime('%Y%m%d-%H%M%S'))
     os.makedirs(os.path.join(run, 'pics'))
     pics = {'jpeg': os.path.join(run, 'pics', 'photo-12mp.jpg'), 'heic': os.path.join(run, 'pics', 'photo-12mp.heic'),
@@ -210,7 +220,9 @@ def main():
     engine = proxy = None
     results = []
     try:
-        engine = ph3lib.Engine(run)
+        engine = ph3lib.StandIn(run) if stand_in else ph3lib.Engine(run)
+        if stand_in:
+            engine.say(WORD)
         proxy = ph3lib.Proxy(os.path.join(run, 'proxy'), engine.port, key=engine.key)
         proxy.build = engine.build
         props = engine.props()
@@ -234,8 +246,9 @@ def main():
                                                                           None for k, v in pics.items()},
                'results': results}, open(os.path.join(run, 'results.json'), 'w'), indent=1)
     with open(os.path.join(run, 'report.txt'), 'w') as f:
-        f.write('PH3a, %s, llama-server b12359, build %s with its vision part; %s\n'
-                % (time.strftime('%Y-%m-%d %H:%M'), engine.build, results[0].get('browser') if results else '-'))
+        f.write('PH3a, %s, llama-server b12359\'s page, %s; %s\n'
+                % (time.strftime('%Y-%m-%d %H:%M'), 'a stand-in for the model' if stand_in else
+                   'build %s with its vision part' % engine.build, results[0].get('browser') if results else '-'))
         f.write('the engine\'s /props modalities: %s\n' % json.dumps(props.get('modalities')))
         for r in results:
             f.write('\n== %s: %s\n' % (r['policy'], r['policy_text'] or '(no policy)'))

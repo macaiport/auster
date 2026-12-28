@@ -3,7 +3,7 @@
 # keeps them, with a worker and a bundle of its own beside it.
 # - Before the first `/` there is no history/page, and the state is on.
 # - A listed page comes back with the script's line once, straight after <head>, naming the page's sha256; with one
-#   Content-Security-Policy header that holds script-src, worker-src and connect-src 'self'; its Content-Length right;
+#   Content-Security-Policy header, the whole of the page's (door/engine.go, pagePolicy); its Content-Length right;
 #   gzipped again for a device that takes gzip, and as it is for one that does not; no ETag; no-cache. HEAD / has the
 #   same headers; a conditional GET / gets 200 and the page, and the stub engine sees no If-None-Match for `/`. The page's
 #   other files carry the same policy.
@@ -26,7 +26,9 @@
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 . "$TESTS/history-helpers.sh"
-POLICY="script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'"
+POLICY="default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self'; "\
+"style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; "\
+"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 FIX=$TESTS/fixtures/pages/b12359.html
 P=$DW/listed P2=$DW/other
 mkdir -p "$P/_app/immutable" "$P2"
@@ -73,7 +75,7 @@ cmp -s "$DW/page" "$DW/want" && ok "  ...the page with the script's line straigh
   bad "  ...not the page with its line: $(diff "$DW/want" "$DW/page" | head -n 6)"
 same "$(grep -c 'auster/v1/history.js' "$DW/page")" 1 "  ...the line once"
 same "$(grep -ci '^content-security-policy:' "$DW/h")" 1 "  ...one Content-Security-Policy header"
-same "$(hdr Content-Security-Policy)" "$POLICY" "  ...holding script-src, worker-src and connect-src 'self'"
+same "$(hdr Content-Security-Policy)" "$POLICY" "  ...holding the whole of the page's policy"
 same "$(hdr Content-Length)" "$(wc -c < "$DW/b" | tr -d ' ')" "  ...its Content-Length right"
 same "$(hdr ETag)" "" "  ...no ETag"
 same "$(hdr Cache-Control)" no-cache "  ...no-cache"

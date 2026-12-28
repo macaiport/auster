@@ -1,0 +1,3 @@
+# file: door/engine.go
+# what the policy does not name let through again
+s/^const pagePolicy = "default-src 'self'; /const pagePolicy = "/
