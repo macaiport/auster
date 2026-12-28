@@ -7,7 +7,7 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
-## v0.2.1 (2026-12-24)
+## v0.2.1 (2026-12-28)
 
 **An update to Auster's own programs: no model or engine is downloaded, and every device stays paired.** Most of it
 is one change: a person's conversations are now kept on the Mac. Nothing is carried until you type a number at the
