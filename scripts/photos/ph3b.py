@@ -38,8 +38,8 @@ O = '/usr/bin/openssl'
 HA = 'ahousehold234'
 WORDS = 'Only text and pictures sent inside the request are taken.'
 # the page's policy as the front door sets it, read from its source
-DOOR_POLICY = re.search(r'^const pagePolicy = "(.*)"$', open(os.path.join(ph3lib.REPO, 'door', 'engine.go')).read(),
-                        re.M).group(1)
+DOOR_POLICY = ''.join(re.findall(r'"([^"]*)"', re.search(
+    r'^const pagePolicy = (".*?")$', open(os.path.join(ph3lib.REPO, 'door', 'engine.go')).read(), re.M | re.S).group(1)))
 
 
 def rec(path, *kv):
