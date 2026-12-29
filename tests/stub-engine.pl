@@ -31,7 +31,8 @@
 # names one is answered as the engine answers it: its bytes as they are with Content-Encoding: gzip, an ETag that is the
 # sha256 of those bytes, 304 to an If-None-Match that names it, 415 without gzip in Accept-Encoding, and Cache-Control
 # no-cache for index.html, sw.js, manifest.webmanifest, _app/version.json and build.json, a year and immutable for the
-# rest; a path it does not name gets the stand-in. DIR/full: a streamed answer's chunks as b12359 writes them, each with
+# rest; index.html alone, when it is sent, with the two headers that choose a page's process (server-http.cpp:536-539; the
+# iPad's stall, section 10a); a path it does not name gets the stand-in. DIR/full: a streamed answer's chunks as b12359 writes them, each with
 # id, object, created, model and system_fingerprint, a first with the role, a last with finish_reason, usage and timings,
 # and timings on every chunk when the request asks timings_per_token; DIR/reasoning, with it, that many chunks of
 # reasoning_content before the answer's. DIR/away (when present): /health answers 503, as the engine's does while it
@@ -281,6 +282,7 @@ sub real_page {
   my %nocache = map { $_ => 1 } qw(index.html sw.js manifest.webmanifest _app/version.json build.json);
   my @h = ('Cache-Control: ' . ($nocache{$name} ? 'no-cache' : 'public, max-age=31536000, immutable'), "ETag: $etag");
   if (($hdr->{'if-none-match'} // '') eq $etag) { answer($c, 304, '', '', @h); return; }
+  push @h, 'Cross-Origin-Embedder-Policy: require-corp', 'Cross-Origin-Opener-Policy: same-origin' if $name eq 'index.html';
   my $type = $name =~ /\.js$/ ? 'application/javascript' : $name =~ /\.json$/ ? 'application/json'
     : $name =~ /\.webmanifest$/ ? 'application/manifest+json' : $name =~ /\.css$/ ? 'text/css'
     : $name =~ /\.png$/ ? 'image/png' : $name =~ /\.svg$/ ? 'image/svg+xml' : $name =~ /\.ico$/ ? 'image/x-icon'

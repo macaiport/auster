@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the two headers that choose a page's process not set by the door
+/^	alike(w\.Header())$/d

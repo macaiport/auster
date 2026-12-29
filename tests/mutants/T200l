@@ -1,0 +1,3 @@
+# file: door/engine.go
+# the engine's own two headers left beside the door's
+/^	resp\.Header\.Del("Cross-Origin-/d

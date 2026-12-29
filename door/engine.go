@@ -389,8 +389,11 @@ func setBody(r *http.Request, b []byte) {
 // rewrite: the answers the front door rewrites: a chat's answer and a replay, cleaned of what tells of the engine's
 // reuse (cleanAnswer); and, each read whole, GET /props for a device, /v1/models by the recipe's public id, and the
 // lookup with each device's prefix taken off and anything without it left out. The chat page's files get the page's
-// policy, whatever their status, and `/` asked to be judged is judged (root).
+// policy, whatever their status, and `/` asked to be judged is judged (root). The engine's own two headers that choose a
+// page's process come off, since the front door has set them on every answer (alike, routes.go).
 func (e *engine) rewrite(resp *http.Response) error {
+	resp.Header.Del("Cross-Origin-Opener-Policy")
+	resp.Header.Del("Cross-Origin-Embedder-Policy")
 	path := resp.Request.URL.Path
 	if pageFile(path) {
 		resp.Header.Set("Content-Security-Policy", pagePolicy)

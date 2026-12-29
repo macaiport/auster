@@ -63,7 +63,17 @@ func (l *listener) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		l.trust(w, r)
 		return
 	}
+	alike(w.Header())
 	l.serve(w, r)
+}
+
+// alike: the two headers that choose a page's process, the same on every answer of these listeners to one of the Mac's
+// names, and in place of the engine's own (rewrite), so that the chat page, the pairing page and those that refuse are always in one. A page kept
+// for the way back in a process of its own, which an iPad suspends, never answers the pairing page's deletions
+// (docs/plans/history.md, section 10a, "F1's cause").
+func alike(h http.Header) {
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
+	h.Set("Cross-Origin-Embedder-Policy", "require-corp")
 }
 
 // hostOK: every listener answers only to a Host that is one of its own names, which defeats DNS rebinding onto

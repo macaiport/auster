@@ -19,10 +19,14 @@
 #   loopback listener come back byte for byte. With the page not listed, `auster status` says the page's sentence
 #   (au_status_history, the part of it that reads history/page, on the file as the door wrote it; the whole command's
 #   words are T196's).
+# - The two headers that choose a page's process (section 10a, "F1's cause") are the same, and there once, on every page
+#   either listener shows: `/` listed and not listed, /pair, the page that says a device isn't paired and the one that
+#   refuses another site, and on an answer that is no page, which a browser can be shown too; the trust step's page, on plain HTTP, has neither.
 # Mutants: T200a (the line always put in), T200b (the engine's sw.js passed on), T200c (await put before the
 # unregister), T200d (skipWaiting added), T200e (Auster's worker served on loopback), T200f (the list not read), T200g
 # (the script served for any p), T200h (a 304 passed on), T200i (the photos plan's directives dropped from /), T200j
-# (the page's sentence left out of `auster status`).
+# (the page's sentence left out of `auster status`), T200k (the two headers not set by the door), T200l (the engine's own
+# left beside them), T200m (none on /pair).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 . "$TESTS/history-helpers.sh"
@@ -53,6 +57,9 @@ get() { # CRED PATH [CURL ARGS] -> status; the body as sent in $DW/b, the header
 }
 local_get() { rm -f "$DW/b"; : > "$DW/b"; dc_local "$1" -H "Authorization: Bearer $C1" -H 'Accept-Encoding: gzip' -o "$DW/b" -w '%{http_code}'; }
 hdr() { tr -d '\r' < "$DW/h" | sed -n "s/^$1: //Ip"; }
+process() { # WHAT: the last answer's two headers that choose its page's process, each once
+  same "$(hdr Cross-Origin-Opener-Policy)|$(hdr Cross-Origin-Embedder-Policy)" 'same-origin|require-corp' "$1: the two process headers, once"
+}
 heads() { tr -d '\r' < "$DW/h" | grep -iv '^date:' | sort; }
 sha() { shasum -a 256 | cut -c1-64; }
 page_rec() { sed -n 's/^page	//p;s/^listed	//p' "$DDATA/history/page" 2> /dev/null | tr '\n' ' '; }
@@ -79,6 +86,7 @@ same "$(hdr Content-Security-Policy)" "$POLICY" "  ...holding the whole of the p
 same "$(hdr Content-Length)" "$(wc -c < "$DW/b" | tr -d ' ')" "  ...its Content-Length right"
 same "$(hdr ETag)" "" "  ...no ETag"
 same "$(hdr Cache-Control)" no-cache "  ...no-cache"
+process "/, listed"
 G=$(heads)
 same "$(page_rec)" "$HP_PAGE 1 " "history/page: the page, listed"
 same "$(get "$C1" / -I -H 'Accept-Encoding: gzip, deflate, br')" 200 "HEAD /"
@@ -131,6 +139,7 @@ printf '%s\n' "$P2" > "$ER/pagedir"
 same "$(get "$C1" / -H 'Accept-Encoding: gzip')" 200 "GET / of a page not listed"
 cmp -s "$DW/b" "$P2/index.html" && ok "  ...the engine's own, byte for byte" || bad "  ...not the engine's own"
 same "$(hdr ETag)" "\"$(sha < "$P2/index.html")\"" "  ...with the engine's ETag"
+process "/, not listed"
 same "$(hdr Content-Security-Policy)" "$POLICY" "  ...and the page's policy"
 same "$(page_rec)" "$OTHER 0 " "history/page: that page, not listed"
 same "$(hreq "$C1" GET state)" 200 "the state"
@@ -154,4 +163,17 @@ cmp -s "$DW/b" "$ROOT/door/history.js" && ok "  ...the script" || bad "  ...not 
 rm -f "$DDATA/history/off"
 same "$(local_get /)" 200 "GET / on the loopback listener"
 cmp -s "$DW/b" "$P/index.html" && ok "  ...the engine's own, byte for byte" || bad "  ...not the engine's own"
+# The two headers that choose a page's process, the same on every page a device can be shown
+for l in dc dc_local; do
+  [ $l = dc ] && w=HTTPS || w=loopback
+  $l / -o /dev/null -D "$DW/h" -H "Authorization: Bearer $C1" -H 'Accept-Encoding: gzip'; process "$w: the chat page"
+  same "$($l /pair -o /dev/null -D "$DW/h" -w '%{http_code}')" 200 "$w: the pairing page"; process "$w: the pairing page"
+  same "$($l / -o /dev/null -D "$DW/h" -w '%{http_code}' -H 'Accept: text/html')" 401 "$w: a device not paired, asking for a page"
+  process "$w: the page that says so"
+  same "$($l / -o /dev/null -D "$DW/h" -w '%{http_code}' -H 'Accept: text/html' -H 'Origin: https://elsewhere.example')" 403 "$w: another site's request"
+  process "$w: the page that refuses it"
+  $l /auster/v1/whoami -o /dev/null -D "$DW/h" -H "Authorization: Bearer $C1"; process "$w: an answer that is not a page"
+done
+same "$("$C" -sS --max-time 20 --resolve "$DNAME:$TP:127.0.0.1" -o /dev/null -D "$DW/h" -w '%{http_code}' "http://$DNAME:$TP/start")" 200 "the trust step's page"
+same "$(hdr Cross-Origin-Opener-Policy)|$(hdr Cross-Origin-Embedder-Policy)" '|' "  ...has neither, on plain HTTP"
 done_

@@ -39,9 +39,11 @@
         if (run.cleared) msg.textContent = 'What this device kept was removed, but the Mac didn\'t answer in time. ' +
           'Close Auster, or this page, and open it again: if the chat doesn\'t open, ask whoever runs the Mac for a ' +
           'new code.';
+        // In a browser every page of it closed, and none opened before the scan: a chat in another tab may be suspended,
+        // and a deletion waits for it (history.md, section 10a, "F1's cause")
         else msg.textContent = 'This device couldn\'t finish removing what it kept, so it wasn\'t paired. Close ' +
-          'Auster, or this page, and open it again, then scan the code again, or ask whoever runs the Mac for a new ' +
-          'one.';
+          'Auster and open it again, or in a browser close every page of it, then scan the code again, or ask ' +
+          'whoever runs the Mac for a new one.';
       }, 15000);
       return true;
     };

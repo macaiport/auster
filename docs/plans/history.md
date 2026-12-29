@@ -1151,7 +1151,7 @@ conversation goes on.
   the Mac is out of reach.
 - **A device shows one account.** When a device is paired again for another account on the same Mac, the pairing page
   asks first, and on its yes clears the device: every conversation on it, sent or not, and the page's settings. That is
-  built, and went out with v0.2.0 (`app-store.md`, AS15; `clear()`, `door/pair.js:58-100`). What was carried is on the
+  built, and went out with v0.2.0 (`app-store.md`, AS15; `clear()`, `door/pair.js:60-102`). What was carried is on the
   Mac, under the old account. What was not yet sent is gone, and the question says so.
 - **But one way keeps everything: a shared device made a person's own** (HD18; owner, 2026-12-20: "Keep and carry").
   As built, the clearing takes every way alike, so a shared device scanned with a code from `auster pair NAME`, which
@@ -1159,14 +1159,14 @@ conversation goes on.
   account to a person's, the pairing page clears nothing: the device's conversations stay, and all of them go to the
   person's account once the device is confirmed (section 5a). The question before it says that whoever runs the Mac
   can then read them. That is how a person moves to an account of their own (section 5b).
-- **Which way it is, the Mac decides, from what it knows itself.** The `other-account` answer (`door/routes.go:454-464`)
+- **Which way it is, the Mac decides, from what it knows itself.** The `other-account` answer (`door/routes.go:466-476`)
   gains `"from"` and `"to"`. `to` is the kind of the code's account, `household` or `person`. `from` is `household` or
   `person` when the device's credential is still good, by its account's kind, a moved device's by its `moved` file
   (section 6); and `gone` when the Mac has no record of the device and only the device says what it was (`"was"`), or
   its account is gone. **Only `from` `household` with `to` `person` keeps.** Every other pair clears, as AS15 built: a
   device the Mac no longer knows could say anything of itself, and one person's words filed under another's account is
   the harm the clearing is there to prevent.
-- **The pairing page's words, one text for each way.** `door/pair.js:141-153` chooses among them in place of its one:
+- **The pairing page's words, one text for each way.** `door/pair.js:143-155` chooses among them in place of its one:
   - Household to person, which keeps: "This device is shared now. Make it this person's own? Every conversation on it
     will then be kept on the Mac as theirs, where whoever runs the Mac can read them. The pairing it has now ends."
   - Person to person, and `gone`, which clear, in the words v0.2.0 has: "This device was last paired with this Mac for
@@ -1177,7 +1177,7 @@ conversation goes on.
 - **A clearing that does not finish does not go on to the chat, and the device is not paired by then** (section 10a,
   F1). On the yes the page asks the Mac whether it would pair (`check`), deletes every database but the script's notes,
   then the notes, `AusterHistory`, looks again for anything left, and only then removes its settings and posts the
-  pairing (`clear()`, `door/pair.js:58-100`). When a database cannot be deleted, or is still there, the page stays where
+  pairing (`clear()`, `door/pair.js:60-102`). When a database cannot be deleted, or is still there, the page stays where
   it is and says so, with a button that tries again from the check ("Some of what this device kept could not be removed.
   Close Auster's other windows on this device, then try again."); when a step of the clearing goes 15 seconds without an
   answer, it stops for good with words of its own. Either way the Mac pairs nothing: the device is the old account's
@@ -1624,7 +1624,7 @@ conversation on the device, as the page's own code can.
    paired again, chosen by the answer's `from` and `to`; **no clearing from the household account to a person's**
    (HD18), and the clearing as built for every other way; `AusterHistory` deleted last; and a clearing that did not
    finish stops there, with its words and its button. No wait. `POST /pair`'s `other-account` answer gains `from` and
-   `to` (`door/routes.go:462-463`).
+   `to` (`door/routes.go:472-473`).
 3. **`auster pair`** with no name asks whose device it is once a device has paired, writes the move, and asks for the
    number; with a name it asks for the number alone; either way it makes the account when there is none, after a yes,
    which `auster pair NAME` asks before it shows the code (section 5b, section 6; HD17); **`auster device confirm`** is new; **`auster account add`** makes the account's history folders and its `name`, offers back history kept under that name after a restore (HD19; section 5), and gains its
@@ -2100,7 +2100,7 @@ way that clears (all but a shared device made a person's own, HD18, which is unc
    is ignored (a run marked stopped goes no further, since a deletion cannot be called back), nothing more is removed and
    nothing is posted. The page says, with no button: "This device couldn't finish removing what it kept, so it wasn't
    paired. Close Auster, or this page, and open it again, then scan the code again, or ask whoever runs the Mac for a new
-   one." A deletion that is blocked (another window holds the store) keeps its words and waits, since the person was told
+   one." (its second sentence changed 2026-12-29: "F1's cause", below). A deletion that is blocked (another window holds the store) keeps its words and waits, since the person was told
    what to do; once it goes on, the timer starts again. A deletion that fails keeps today's words and Try again, which
    starts again from step 1. **Once the clearing is done** and the pairing is what has no answer, the Mac may yet pair the
    device when its answer comes late (the cookie lands with it), so the words say only what is sure: "What this device kept
@@ -2142,9 +2142,96 @@ as with any clearing the person said yes to. Section 5's rule for notes of anoth
 | `phone/test haccount`, `hmovein` | A stopped clearing: the Mac pairs nothing (the one device record still the old account's), and the app opened again is still the old account's, with what it kept. Then, on purpose, a second through the stand-in for a door from before `check`, which pairs before the clearing, so that section 5's rule for notes of another account keeps its test | the clearing after the replace (`haccount-e`) |
 | `phone/test hstall` (new) | The iPad's case on the real path: a person's device revoked, a code for another, the yes, a deletion that never answers: within 20 s the words, nothing paired; the app opened again is refused, scans again, is asked again (whose it was kept), and on the yes pairs; it then holds none of the first person's conversations, and once confirmed sends none | no timer; the settings cleared before the look |
 
-**Left for after v0.2.1** (the After list): a stall that comes back every time would leave a device that can never be paired
-for the new person. The cause of the iPad's is not known. The app can clear its web view itself, without the page
-(`Chat.forget`, `phone/Auster/Chat.swift:105`), which is the way through at the app's next update.
+### F1's cause, found 2026-12-29, and its fix
+
+> **Triple-checked 2026-12-29 — build-ready-with-fixes (pass 10), corrections folded** (Review log).
+> **🔧 As-built (2026-12-29):** built, in the commit that carries this note (on `main`, not pushed until v0.2.1 is cut again).
+> `alike` in `door/routes.go`, `rewrite` in `door/engine.go`, the words in `door/pair.js`, the stub's two headers, T200, T290
+> and `phone/test hfrozen` with their mutants. No deviation from the text below, which the build and pass 10 were folded into.
+> The whole suite green (279 test files), every mutant of the tests that touch the changed files red (196), and `hfrozen-a`
+> seen to stall in the page's own words. Not proven until the owner's iPad is cleared ("What decides it"). Verify against:
+> `door/routes.go` (`alike`), `door/engine.go` (`rewrite`), `tests/t200-history-page.sh`, `phone/test` (`t_hfrozen`).
+
+**The stall came back.** On the owner's iPad, in the app, at `docs/release.md`'s step 5 of v0.2.1 (the tag at `07da3aa`,
+on the development Mac alone, not pushed), a code for a throwaway account was scanned twice, and each time the page asked,
+was answered yes, and 15 seconds later said that it couldn't finish removing what the device kept. The Mac paired nothing,
+so the fix above held: the device was still its owner's, and the Mac's copy of the conversations was as before. But a
+stall at every try leaves a device that can never be paired for another person, so it blocks the release.
+
+**The cause: the chat page and the pairing page were in different processes.** The engine sends its page with
+`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` (b12359,
+`tools/server/server-http.cpp:536-539`; seen on the running engine: on `/`, answered 200, and on no other file), which the
+front door passed on. The pairing page had neither. A browser gives a page whose policies differ from the last one's a
+process of its own (WebKit, `matchingCOOP`, `CrossOriginOpenerPolicy.cpp`). The chat page left behind is kept whole for a
+way back, its databases open, and an iPad suspends its process. A deletion first asks every open connection to close and
+waits for each answer, with no limit (`UniqueIDBDatabase.cpp`, `maybeNotifyConnectionsOfVersionChange`), so one asked of a
+suspended process is never answered: no success, no error, no `blocked`. In a process that runs, its own or the pairing
+page's, the kept page's connections are closed for it (`IDBConnectionProxy.cpp`, `fireVersionChangeEvent`) and the
+deletion goes on.
+
+**Why no test had shown it.** The suite's stub engine sent the page without the two headers, so there was one process; and
+the simulator suspends none.
+
+**Made to happen, 2026-12-29** (the simulator's iPad, iOS 27.2, the engine's own page, the stub sending the two headers as
+the engine does; at the pairing page the chat page's process stopped with `kill -STOP`, as an iPad suspends it; then the
+yes), one run each:
+
+| The front door | Processes at the pairing page | After the yes |
+|---|---|---|
+| As at `07da3aa`, the old process stopped | two | the stall, in the iPad's words |
+| The same, nothing stopped | two | cleared, and the chat opens |
+| `/pair` with the chat page's two headers | one, so nothing to stop | cleared, and the chat opens |
+| The check answered with `Clear-Site-Data: "storage"`, the old process stopped | two | cleared, and the chat opens |
+| The chat page sent with `Cache-Control: no-store`, the old process stopped | two, the chat page not kept | cleared, and the chat opens |
+
+That it is what happened on the owner's iPad is not proven: nothing there says which processes it had. It fits all that was
+seen: every try stalled, on a device whose chat had been open, and none in the simulator.
+
+**The fix.**
+1. **The front door sends the two headers itself, the same on everything it answers** on its HTTPS and loopback listeners
+   (`alike`, `door/routes.go`; a request under a name not the Mac's, another origin with a store of its own, is refused
+   before it), and takes the engine's own off the engine's answers (`rewrite`, `door/engine.go`), so that each goes once.
+   So the chat, the pairing page and the pages that say no (not paired, another site's request) are always alike, whatever
+   a later engine sends: llama.cpp's own next versions send `credentialless` in place of `require-corp` (its `master`,
+   read 2026-12-29), which a copy of today's values on `/pair` alone would no longer match. Not only `/pair`: Safari shows
+   the page that says a device isn't paired, and one page between without the headers splits the processes again. Not the
+   trust step's plain HTTP listener, where a browser ignores them. The page's policy already keeps it to its own address
+   (`pagePolicy`), so `require-corp` forbids it nothing new. It does mean that no page of these listeners may ever show
+   anything from another address, the trust step's own port included; none does. A chat page already open from v0.2.0 or
+   before has the same two values from the engine, so it matches.
+2. **The stopped clearing's words name the way through in a browser.** A code scanned with the Camera opens a tab of its
+   own, so a chat left open in another tab is in another process whatever the headers say, and may be suspended: the
+   headers do nothing for it, and closing the pairing page alone would stall at every try. So the words ask for every page
+   closed, and for none opened again before the scan: "This device couldn't finish removing what it kept, so it wasn't
+   paired. Close Auster and open it again, or in a browser close every page of it, then scan the code again, or ask
+   whoever runs the Mac for a new one." Read from the code, not measured: no test here opens two tabs in Safari.
+
+**What decides it.** The real iPad: v0.2.1 goes out only once the owner's iPad, in the app, is asked, answered yes, and opens
+the new account's chat with none of the owner's conversations. If it stalls once more, `Clear-Site-Data` (below) is built
+before the release, not after it.
+
+**Not taken.** `Clear-Site-Data` is the only one of the three that would reach another tab's process, but it rests on one
+run in the simulator, and it removes everything as the Mac answers the check, in no order, whose device it was included,
+against steps 2 to 4 above, so the page would have to write that back; it is the way to go if a stall is ever seen again.
+`no-store` on the chat page would load it whole at every way back, and does nothing for a page already open.
+
+**What changes.** `door/routes.go`, `door/engine.go`, `door/pair.js` (the words), and so `common/frontdoor`;
+`tests/stub-engine.pl` (the two headers on its page, as the engine sends them); T176, T200, T290, `phone/test` and their
+mutants. `docs/api.md`: nothing; the headers mean nothing to a
+client that is not a browser.
+
+**Tests**, each with its mutant applied and seen red:
+
+| Test | What it shows | Mutant |
+|---|---|---|
+| T290 (the stub engine) | The page's `/` carries the two headers, with their values, and no other file does | the headers left out (T290j); on every file (T290k) |
+| T200 (the door) | On the HTTPS and the loopback listener: `/` listed and not listed, `/pair`, the page that says a device isn't paired, the one that refuses another site and an answer that is no page (`whoami`) each carry each header once, with the one value; and the trust step's page carries neither | not set by the door (T200k); the engine's not taken off, so that they go twice (T200l); not on `/pair` (T200m) |
+| T176 | The stopped clearing's new words | (T176ah, T176ac: the words' own) |
+| `phone/test hfrozen` (new) | The chat in use, then a code for another person: the pairing page is in the chat page's own web process, so there is none to suspend; on the yes it pairs, and holds nothing of the first person's. Were there a second process, the test stops it, as an iPad does | `/pair` without the headers (`hfrozen-a`): two processes, the chat page's stopped, and the stall |
+
+**Left for after v0.2.1:** Safari on a real device with the chat open in another tab, which the headers do not help:
+whether it stalls, and then `Clear-Site-Data`. The app can also clear its web view itself, without the page
+(`Chat.forget`, `phone/Auster/Chat.swift:105`).
 
 ### F2. Auster's lines cover the top of the page
 
@@ -2188,7 +2275,7 @@ after they are drawn. Mutants: the variable never set (`hlines-a`, red on the iP
 one device names it (`# device:`), and a mutant run on the other passes it by.
 
 ### What is done again before the release
-The suite (`tests/run.sh`, with the mutants), the phone tests that touch pairing and the lines (`haccount`, `hstall`, the lines'
+The suite (`tests/run.sh`, with the mutants), the phone tests that touch pairing and the lines (`haccount`, `hstall`, `hfrozen`, the lines'
 test, `pairing`, `another`, `refused`), on an iPhone and an iPad; then `docs/release.md` from its first step, with step 5 on the
 development Mac. Then, on the owner's iPad in one short session: a code for a throwaway account, the yes, the chat with none of
 the owner's conversations, a conversation carried into that account, the account removed; and a look at the top of the page
@@ -2695,6 +2782,7 @@ opened was true. Its verdict, build-ready-with-fixes, with one blocker; all of i
 | 2026-12-20 | 7, the fitted re-check of the sixth fold, then its own fold | One: every new code claim opened, the fold against itself across sections 5 to 13, the words, safety, "never", the gate, "Does it ship?" | One agent, read-only; the blocker checked inline; then the fold, with a two-sided grep and `tests/run.sh 148` | Fable 5.2; its corrections folded by Opus 5.5 | `b1c1dd3` | build-ready-with-fixes, one blocker; corrections folded. **Triple-checked 2026-12-20 — build-ready-with-fixes (pass 7), corrections folded** |
 | 2026-12-23 | 8, section 10a before its build | One: F1 and F2 against the code, the words, the order of the clearing against the Mac's answers | One agent, read-only; its findings checked inline (the `already` branch's `dropCode`, read in `door/routes.go`); then the fold; a builder (Opus) found the same order defect on its own | Fable 5.2; the fold by Opus 5.5 | `fd345fb` | build-ready-with-fixes, five should-fix; folded, then built |
 | 2026-12-23 | 9, the fitted re-check of section 10a against the build | One: every behaviour, quoted word and cite in 10a against `door/pair.js`, `door/routes.go` and `door/history.js`; the tests table against T170, T176 and `phone/test`; 10a against section 5, `docs/api.md` section 4 and AS15 | One agent, read-only; then the fold, with T176 run, one case and one mutant added (T176aj), and the device-marked mutants run on both devices | Fable 5.2; the fold by Opus 5.5 | `84842d9` with the build uncommitted | build-ready-with-fixes, no blocker, five should-fix; corrections folded. **Triple-checked 2026-12-23 — build-ready-with-fixes (pass 9), corrections folded** |
+| 2026-12-29 | 10, section 10a's "F1's cause", beside its build | One: the mechanism against WebKit's and llama.cpp's sources, every page the app and Safari can show between the chat and the pairing page, what the two headers could break, the words, the tests table, the ways not taken | One agent, read-only; two of its claims checked inline (llama.cpp's `master` sends `credentialless`; "Scan again" is the app's button, so the stall was in the app); then the fold, with the suite, the mutants and `phone/test hfrozen` run on it | Fable 5.2; the fold and the build by Opus 5.6 | `07da3aa` with the build uncommitted | build-ready-with-fixes, no blocker, three should-fix (the words, which in a browser led back to the stall; the tests table; what decides it); folded |
 
 Key paths: `door/` (`routes.go`, `records.go`, `engine.go`, `main.go`, `pair.js` and its clearing, `reuse.go`, `follow.go`, `door_test.go`), `common/auster`
 (`au_cmd_pair`, `au_qr_leave`, `au_cmd_account_remove`, `au_cmd_device_revoke`, `au_device_forget`, `au_root_check`,

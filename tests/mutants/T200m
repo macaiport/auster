@@ -1,0 +1,3 @@
+# file: door/routes.go
+# the pairing page without the two headers, so in a process of its own
+s/^		pairPage(w)$/		w.Header().Del("Cross-Origin-Opener-Policy"); w.Header().Del("Cross-Origin-Embedder-Policy"); pairPage(w)/

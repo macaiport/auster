@@ -3,7 +3,8 @@
 # - With DIR/pagedir, a folder of gzipped files made here as phone/page.pl lays out the engine's own page: each path that
 #   names a file gets that file's bytes as they are, byte for byte, with Content-Encoding gzip, an ETag that is the
 #   sha256 of those bytes, and Cache-Control no-cache for `/`, sw.js, the manifest, _app/version.json and build.json, a year
-#   and immutable for the rest; 304 with no body to an If-None-Match that names the ETag, 200 to another; 415 asked without
+#   and immutable for the rest; `/` alone with Cross-Origin-Opener-Policy same-origin and Cross-Origin-Embedder-Policy
+#   require-corp, as the engine sends its page; 304 with no body to an If-None-Match that names the ETag, 200 to another; 415 asked without
 #   gzip; HEAD with the same headers and no body. A path it does not name, a name with a dot first and one that climbs out
 #   get the stand-in, and so does `/` without DIR/pagedir.
 # - /health answers 200, 503 with the engine's words while DIR/away is there, and 200 once it is gone.
@@ -13,7 +14,7 @@
 #   DIR/full the stream is as it was.
 # Mutants: T290a (the ETag of the bytes unpacked), T290b (no 304), T290c (no 415), T290d (every file no-cache), T290e
 # (/health 200 while away), T290f (no id in the chunks), T290g (no reasoning_content), T290h (no timings on the last
-# chunk), T290i (the page's bytes gzipped again).
+# chunk), T290i (the page's bytes gzipped again), T290j (/ without its two headers), T290k (every file with them).
 . "$TESTS/lib.sh"
 . "$TESTS/door-helpers.sh"
 door_fixture && engine_up || { bad "the stub engine did not start"; done_; }
@@ -55,6 +56,8 @@ for f in index.html:/:no-cache:text/html sw.js:/sw.js:no-cache:application/javas
   same "$(hdr ETag)" "\"$(sha "$P/$n")\"" "  ...its ETag the sha256 of those bytes"
   same "$(hdr Content-Encoding)|$(hdr Cache-Control)" "gzip|$cc" "  ...gzipped, Cache-Control $cc"
   case "$(hdr Content-Type)" in "$type"*) ok "  ...a $type" ;; *) bad "  ...its type is [$(hdr Content-Type)]" ;; esac
+  [ "$p" = / ] && want='same-origin|require-corp' || want='|'
+  same "$(hdr Cross-Origin-Opener-Policy)|$(hdr Cross-Origin-Embedder-Policy)" "$want" "  ...its two process headers [$want]"
 done
 same "$(gunzip -c < "$DW/b" | sha)" "$(sha "$DW/css")" "and the bytes unpack to what was put there"
 

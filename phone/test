@@ -41,7 +41,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hnever hbefore hlines"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hfrozen hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hnever hbefore hlines"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -991,11 +991,14 @@ P
   [ "$(requests_to / | wc -l)" -gt "$n" ] && ok "from the Mac" || bad "the page was not asked again"
   want "and the chat page is up" 'chat(nil)' 10
 }
-web_ended() { # the app's web processes in the simulator, ended as iOS ends them
-  local l p
+web_pids() { # the app's web processes in the simulator, one to a line
+  local l
   l=$(pgrep -f "CoreSimulator/Devices/$UDID/data/var/run/launchd_bootstrap.plist") || return 1
-  p=$(ps -ax -o pid=,ppid=,command= | awk -v l="$l" '$2 == l && /com\.apple\.WebKit\.WebContent/ { print $1 }')
-  [ -n "$p" ] && kill -9 $p
+  ps -ax -o pid=,ppid=,command= | awk -v l="$l" '$2 == l && /com\.apple\.WebKit\.WebContent/ { print $1 }' | sort -n
+}
+web_ended() { # those, ended as iOS ends them
+  local p
+  p=$(web_pids) && [ -n "$p" ] && kill -9 $p
 }
 
 t_errors() { # errors nothing here gives, made by the test
@@ -1516,7 +1519,7 @@ Q_SHARED="Make this a shared device? Any pairing it has now ends, and the conver
 Q_OWN="This device is shared now. Make it this person's own? Every conversation on it will then be kept on the Mac as theirs, where whoever runs the Mac can read them. The pairing it has now ends."
 Q_OTHER="This device was last paired with this Mac for someone else. Pair it for the person this code is for instead? Any pairing it has now ends, and the conversations kept on this device are removed."
 STOPPED="Some of what this device kept could not be removed. Close Auster's other windows on this device, then try again."
-STALLED="This device couldn't finish removing what it kept, so it wasn't paired. Close Auster, or this page, and open it again, then scan the code again, or ask whoever runs the Mac for a new one."
+STALLED="This device couldn't finish removing what it kept, so it wasn't paired. Close Auster and open it again, or in a browser close every page of it, then scan the code again, or ask whoever runs the Mac for a new one."
 SHARED="Shared device: Auster won't remember anything said here. Why?"
 stopped_at_pairing() { # -> 0 once the pairing page shows that its clearing stopped, and its Try again
   msg_is "$STOPPED" && [ "$(pj 'return document.getElementById("replace").textContent;')" = '"Try again"' ] &&
@@ -1804,6 +1807,31 @@ t_hstall() {
   if until_js "$HERE" '""' 20; then ok "  ...and nothing of Sam's is on the device"; else bad "the device holds [$GOT]"; fi
   sleep 40
   same "$(docs_of "$bob"):$(docs_of "$SAM")" 0:2 "  ...confirmed, it sends none of Sam's to Bob's, and Sam's are as they were"
+}
+
+# Why it stalled (section 10a, "F1's cause"): an iPad suspends the process of a page left behind, and a deletion waits for
+# that page's databases to be closed. The chat in use, a code for another person, and every web process but the pairing
+# page's own stopped as an iPad stops it: there is none, since the two pages are in one, and the yes clears and pairs
+t_hfrozen() {
+  local was now p apart=
+  hist_up
+  person_paired Sam
+  answered "Which made-up bird sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+  person Bob > /dev/null || { bad "no account for Bob"; return; }
+  was=$(web_pids)
+  new_code; pair_start Bob; codes
+  shows pairing 20 && msg_is "$Q_OTHER" || bad "the pairing page: [$(said)] [$GOT]"
+  now=$(web_pids)
+  [ -n "$was" ] || bad "no web process seen"
+  same "$now" "$was" "the pairing page is in the chat page's own web process"
+  for p in $now; do printf '%s\n' "$was" | grep -qx "$p" || apart=1; done
+  [ -z "$apart" ] || kill -STOP $was   # the pairing page has one of its own, so these are of the pages behind it
+  sleep 1; do_ replace
+  if shows 'chat(nil)' 20; then ok "  ...with every other stopped, the yes clears the device and pairs it, and the chat opens"
+  else bad "no chat after the yes: [$(said)] [$(pj 'return document.getElementById("msg").textContent;')]"; fi
+  [ -z "$apart" ] || kill -CONT $was 2> /dev/null
+  kill $PAIR 2> /dev/null; wait $PAIR 2> /dev/null; PAIR=
+  if until_js "$HERE" '""' 20; then ok "  ...with nothing of Sam's on it"; else bad "the device holds [$GOT]"; fi
 }
 
 # Leaving: a conversation made and the device put down at once is on the Mac with the app still behind (provisional in

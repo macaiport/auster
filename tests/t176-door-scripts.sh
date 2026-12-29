@@ -152,7 +152,7 @@ grep -q '^replace /$' "$DW/p" && ok "and goes to the chat page once paired" || b
 same "$(grep -cE '^(storage|delete) ' "$DW/p")" 0 "clearing nothing"
 same "$(grep '^keep ' "$DW/p")" "keep auster.account anew" "and keeps the account it is paired for"
 IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-B="{\"code\":\"$code\",\"touch\":true" STALL="This device couldn't finish removing what it kept, so it wasn't paired. Close Auster, or this page, and open it again, then scan the code again, or ask whoever runs the Mac for a new one."
+B="{\"code\":\"$code\",\"touch\":true" STALL="This device couldn't finish removing what it kept, so it wasn't paired. Close Auster and open it again, or in a browser close every page of it, then scan the code again, or ask whoever runs the Mac for a new one."
 GONE="What this device kept was removed, but the code ran out or was used. Ask whoever runs the Mac for a new code."
 STOP="Some of what this device kept could not be removed. Close Auster's other windows on this device, then try again."
 JS pair "$DW/pair.js" "$IOS" "#$code" other-account > "$DW/p"
