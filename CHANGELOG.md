@@ -9,6 +9,13 @@ and no release names yet is under "Unreleased", which a release's commit turns i
 
 ## Unreleased
 
+- **A newly paired device says that a person's conversations are on their way, and shows them by itself.** After the
+  number was typed at the Mac, the device could say "No conversations yet" for up to a minute, or wait for a tap on a
+  line that spoke of "your other devices". Now it goes on within a few seconds of the number, a line at the top says
+  "Fetching your conversations from the Mac." with a wheel that turns, and the ten latest show by themselves, the rest
+  after them. Nothing you have begun is lost by it: with something typed, a photo chosen, or conversations of the
+  device's own, the line waits for your tap, as before.
+
 ## v0.2.1 (2026-12-30)
 
 **An update to Auster's own programs: no model or engine is downloaded, and every device stays paired.** Most of it
