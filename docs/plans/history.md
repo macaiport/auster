@@ -998,8 +998,8 @@ store check and the joining rule) load under the stand-ins of `tests/door-js.js`
   That is what makes `auster history off`
   immediate, even on a device whose open page already runs the script. While `waiting` it shows the number's line
   (section 6) and touches nothing. While `off` or `waiting` it asks the state again when the page comes to the front and
-  every thirty seconds while it is in front; and every five seconds for the first two minutes after a load while `off`
-  with `household`. So a device moved to a person's account (section 6) shows its number within seconds, without being
+  every thirty seconds while it is in front; every two seconds for five minutes while the number shows (section 10b); and
+  every five seconds for the first two minutes after a load while `off` with `household`. So a device moved to a person's account (section 6) shows its number within seconds, without being
   opened again.
 - **It keeps the pairing page's note of whose device this is true.** The pairing page keeps the account's id in
   `localStorage`, as `auster.account`, and sends it at the next pairing so that the Mac can tell a device that was
@@ -1113,7 +1113,9 @@ store check and the joining rule) load under the stand-ins of `tests/door-js.js`
   that a tool's touch counts as a person's and the rule can be tested. Otherwise it shows a line over the page, "Changes
   from your other devices. Tap to show them. Text you have typed and not sent will be lost.", and waits for the tap. The
   words fit a new message, a rename and a delete as well as a new conversation. The tap loads the page again, and a load
-  loses text being typed (HM2): so the line says it, and the script never loads the page by itself once it was used.
+  loses text being typed (HM2): so the line says it, and the script does not load the page by itself once it was used, but
+  for one case: a device's first pull, while the page shows no conversation and holds nothing a person could lose (section
+  10b, which also has the order in which conversations come, the stop after ten, and the line shown while they are fetched).
 - **A document** is the conversation's row and all its messages' rows, as the page holds them, under the two keys
   `conv` and `messages`. A group is its row. The shape is written out above ("A document's shape, written out").
 
@@ -2359,6 +2361,7 @@ with the shared line and the number's line.
 
 > **Status: planned 2026-12-30.** The owner, the same day, after pairing an iPad back to their own account (section 10,
 > "After the release"), asked whether to build what follows for the next release: "Start it".
+> **Check-it'd 2026-12-30 — build-ready-with-fixes, corrections folded** (pass 11, one lens; the review log).
 
 **What was seen.** The number was typed at the Mac, and for about a minute the iPad's list said "No conversations yet",
 with seven on their way or already in the page's store. Three causes, all in `door/history.js`: a page that shows its
@@ -2367,61 +2370,83 @@ devices" (`again`), which reads as if nothing concerned it; and nothing says tha
 
 **The fix, in five parts.**
 
-1. **While the number shows, the page asks every two seconds,** as long as it is in front. The number is on the screen
-   because someone is about to type it, and two small requests cost the Mac nothing it would notice (`stateOf` reads the
-   device's record; nothing is written). When the state is `on`, off or for the household, today's times hold.
-2. **A page that shows no conversation loads again without a tap, touched or not.** `again` takes one more fact, `bare`:
-   the address is the page's start (`START` alone, not its settings or other pages, where a load would lose a choice not
-   yet saved), nothing was typed since it loaded or was last sent (`typed`), and every conversation in the store is one
-   that the script itself put there since the page loaded (`brought`, set in `place` when the page had no row of it). So a
-   page with a conversation of its own, from before this load, made since, imported or written by another tab, is not
-   bare, and waits for its tap as today. An answer being written still holds the load, and so does an engine away. What
-   was typed and the address are looked at once more after `/health` has answered, just before the load. A picture pasted
-   or a file dropped makes no `input` event, so `paste` and `drop` count as typing from now on, on every page.
+1. **While the number shows, the page asks every two seconds,** as long as it is in front, for five minutes from when the
+   number first showed or the page came to the front, then every 30 as before (`pause`, a pure part). The number is on the
+   screen because someone is about to type it. An asking costs the Mac two small requests; it takes no lock, and writes and
+   logs nothing.
+2. **On its first pull, a page that shows no conversation loads again without a tap, touched or not** (`bare`, a pure
+   part; `again` takes it). All of these hold: what came came on the first pull of this load of the page, from a counter of
+   0, so a page whose list stays empty for a month is never loaded under someone; the address is the page's start (`START`
+   alone, not its settings or other pages); nothing was typed since it loaded or was last sent; the message's own box was
+   not touched, since a photo, a recording or a model is chosen there by taps alone; no answer is being written; nothing is
+   held, and no change of the page's waits to be noted; and every conversation in the store is one the script itself put
+   there since the page loaded (`brought`, set in `place` when the page had no row of it). A page with a conversation of its
+   own, from before, made since, imported or written by another tab, waits for its tap as today.
+   **Looked at twice:** before `/health` is asked, and again after its answer with nothing between that look and the load.
+   A file chosen, a picture pasted or a file dropped makes no `input` event the script could count on, so `change`, `paste`
+   and `drop` count as typing from now on, on every page.
 3. **A line says so while they are fetched,** with a wheel that turns: "Fetching your conversations from the Mac." It
-   shows on a device's first pull for an account (the notes' counter still 0) once the Mac has named at least one document
-   to fetch, never on a later round, so that a change from another device draws no line of its own, and an account with
-   nothing on the Mac is told nothing. It goes with the load, or gives way to the line that waits for a tap, or when the
-   pull stops or has nothing to show. While it shows with the fetching done, since the engine is away, the page asks every
-   two seconds rather than every 30. The wheel is a ring drawn by the script's own style, hidden from VoiceOver, still
-   under Reduce Motion; the words are a `status`, as the other lines are.
+   shows during the first pull of a load, from a counter of 0, once the Mac has named a conversation to fetch, and goes when
+   that round ends, however it ends. A later round draws no line, and an account with nothing on the Mac is told nothing.
+   The wheel is a ring drawn by the script's own style, hidden from VoiceOver, still under Reduce Motion; the words are a
+   `status`, as the other lines are.
 4. **The newest first, shown after the first ten.** The script orders what the Mac names (`arrange`, a pure part):
    deletions, then groups, so that a conversation finds its group there, then conversations from the highest number down.
-   The Mac's list stays as it is (`changes`, `docs/api.md`). On a first pull and a bare page the script stops after ten
-   conversations when more are left, and the page loads with those ten; the counter is not raised, so the round after the
-   load goes on with the rest, skipping what the notes hold, as after any pull cut short today. The rest then shows as
-   anything does: by itself if the page was not used, otherwise at the tap. **A number is the order in which the Mac took
-   a conversation, not its age,** so the script now sends the least recently changed first (`local`, by the page's own
-   index `lastModified`; a row the index lacks after them), and a device's conversations moved in from now on have numbers
-   that rise with their age. Conversations already on a Mac keep the numbers they have: there the first ten may not be the
-   newest ten, for the seconds until the rest is in.
-5. **When the first pull does wait for a tap** (something typed, or conversations of the device's own), the line says
-   "Conversations from the Mac are here. Tap to show them. Text you have typed and not sent will be lost." instead of
-   "Changes from your other devices".
+   The Mac's list stays as it is (`changes`, `docs/api.md`). While the page is bare the script stops once it has written
+   ten conversations (written, not fetched: a document it refuses must not be counted, or ten such would stop every round
+   at the same place), if more are left, and the page loads with those ten. The counter is not raised, so the round after
+   the load goes on with the rest, skipping what the notes hold, as after any pull cut short today; with no load, the next
+   round comes a second later. The rest then shows as anything does: by itself if the page was not used, otherwise at the
+   tap.
+   **A number is the order in which the Mac took a conversation, not its age.** So the script now sends conversations never
+   sent from the least recently changed (`local`, by the page's own index `lastModified`, when there is one, with any row it
+   lacks after them), and before them the ones already carried that changed here, so that what was just written does not wait
+   behind a move. A device's conversations moved in from now on have numbers that rise with their age. Conversations already
+   on a Mac keep the numbers they have: there the first ten may not be the newest ten, for the seconds until the rest is in.
+5. **When the first pull does wait for a tap,** the line says "Conversations from the Mac are here. Tap to show them. Text
+   you have typed and not sent will be lost." instead of "Changes from your other devices". It shows too when the engine is
+   away, since they are here and the page cannot load yet: the page then asks every two seconds, within the same five
+   minutes, and loads by itself once the engine answers.
 
 **What it is not.** The owner's first thought was the titles alone, before the conversations: the engine's page lists what
 its store holds, and a row with no messages would open empty and could be written in. Ten whole conversations come in well
 under a second on a home network. The page itself lists six and "Show more".
 
 **What stays as it was.** A page not used loads again by itself. A page with conversations of its own and used waits for
-the tap. Nothing changes on the Mac's side, in the notes' shape, or in what is sent, but its order.
+the tap. Nothing changes on the Mac's side, in the notes' shape, or in what is sent, but its order. Known, older, and left:
+an answer asked for again while something new is typed clears the script's note of the typing (`typed`), so that a page put
+down and brought back then loads under it.
 
-**Tests.** T207: `again` with `bare`, touched and not, writing, the engine away; `arrange`. Mutants: `bare` ignored
-(T207ap), the oldest first (T207aq), the groups after the conversations (T207ar). `phone/test hnew` (new), on an iPhone
-and an iPad, the Mac holding thirteen of Sam's conversations and a group, one document at a time held back by the test
-(its file a pipe until the test fills it):
-- the number typed, the page is on within 8 seconds;
-- touched, with nothing yet arrived: the line with its words and a wheel that turns, and once the newest is let through
-  the page loads by itself and lists the ten newest, each in its group, while the line shows and the eleventh waits;
-- used then, and the rest let through: no load, the line that waits with its new words, and the tap shows all thirteen;
-- paired again as new, with text typed: no load, the text still there, the line that waits;
-- a device with conversations of its own made while the number showed, touched: no load, the line that waits; and on the
-  Mac their numbers rise with their age.
+**Tests.** T207, for the pure parts: `bare`, each condition alone keeping it false; `again` with it; `arrange`; `pause`,
+its two bounds; `outbox`'s order. Mutants, one for each condition and rule, from T207ap on. `phone/test hnew` (new), on an
+iPhone and an iPad, for the wiring. The Mac holds thirteen of Sam's conversations and a group, the later the higher its
+number, one of them sharing a message's id with a newer one, so that the script refuses it. The test holds a conversation
+back by putting a pipe in its file's place once the front door has listed it: the read waits, with Sam's account locked,
+until the test fills it and puts the file back, so nothing else is asked of the Mac meanwhile.
 
-Mutants: the page asks every 30 seconds while the number shows (`hnew-a`); `bare` left out (`hnew-b`); never set by what
-is typed (`hnew-c`); set whatever the page holds (`hnew-d`); no stop after ten (`hnew-e`); no line while fetching
-(`hnew-f`); sent in the order of their ids (`hnew-g`). Then every history row of `phone/test` again, since the ordinary
-load goes through the same function, and a look at the line on both devices, light and dark.
+- The number typed a few seconds after the page asked, the page is on within 8 seconds.
+- Touched, with nothing yet arrived: the line with its words and a wheel that turns, the group there; the newest let
+  through, the page loads by itself and holds the ten newest it takes, the refused one not counted, and the line shows
+  again while the eleventh waits.
+- Used then, and the rest let through: no load, the line that waits with its new words, and the tap shows them all.
+- As new again, a word typed while `/health` is being asked: no load, the word still there, the line that waits, and the
+  rest fetched all the same.
+- As new again, a photo chosen by the page's own input: no load. The same with the message's box touched.
+- As new again with the engine away: the line that waits; and it loads by itself within 10 seconds of the engine's answer.
+- A device with conversations of its own, made while the number showed until the order of their ids is not that of their
+  making, back at the page's start and touched: no load, the line that waits; and on the Mac their numbers rise with their
+  age.
+- A later change from another device: no fetching line.
+
+Mutants: every 30 seconds while the number shows (`hnew-a`); never bare (`hnew-b`); the second look left out (`hnew-c`); a
+chosen file not counted (`hnew-d`); no stop after ten (`hnew-e`); no line while fetching (`hnew-f`); sent in the order of
+their ids (`hnew-g`); documents fetched counted, not those written (`hnew-h`); bare whatever the page holds (`hnew-i`); the
+message's box not counted (`hnew-j`).
+
+**Exit criteria.** T207 and its mutants; `hnew` and its mutants on both devices; every other history row of `phone/test` on
+both, since the ordinary load goes through the same function; the whole suite; the line looked at on both devices, light and
+dark; section 5's "Showing what arrived" and "When it works" saying what the script does. It reaches a household with the
+release after it, and the owner's iPad then pairs once more or not at all: no session is asked for.
 
 ## 11. The owner's decisions
 
@@ -2925,6 +2950,7 @@ opened was true. Its verdict, build-ready-with-fixes, with one blocker; all of i
 | 2026-12-23 | 8, section 10a before its build | One: F1 and F2 against the code, the words, the order of the clearing against the Mac's answers | One agent, read-only; its findings checked inline (the `already` branch's `dropCode`, read in `door/routes.go`); then the fold; a builder (Opus) found the same order defect on its own | Fable 5.2; the fold by Opus 5.5 | `fd345fb` | build-ready-with-fixes, five should-fix; folded, then built |
 | 2026-12-23 | 9, the fitted re-check of section 10a against the build | One: every behaviour, quoted word and cite in 10a against `door/pair.js`, `door/routes.go` and `door/history.js`; the tests table against T170, T176 and `phone/test`; 10a against section 5, `docs/api.md` section 4 and AS15 | One agent, read-only; then the fold, with T176 run, one case and one mutant added (T176aj), and the device-marked mutants run on both devices | Fable 5.2; the fold by Opus 5.5 | `84842d9` with the build uncommitted | build-ready-with-fixes, no blocker, five should-fix; corrections folded. **Triple-checked 2026-12-23 — build-ready-with-fixes (pass 9), corrections folded** |
 | 2026-12-29 | 10, section 10a's "F1's cause", beside its build | One: the mechanism against WebKit's and llama.cpp's sources, every page the app and Safari can show between the chat and the pairing page, what the two headers could break, the words, the tests table, the ways not taken | One agent, read-only; two of its claims checked inline (llama.cpp's `master` sends `credentialless`; "Scan again" is the app's button, so the stall was in the app); then the fold, with the suite, the mutants and `phone/test hfrozen` run on it | Fable 5.2; the fold and the build by Opus 5.6 | `07da3aa` with the build uncommitted | build-ready-with-fixes, no blocker, three should-fix (the words, which in a browser led back to the stall; the tests table; what decides it); folded |
+| 2026-12-30 | 11, section 10b before its build | One: any load that could lose words, a picture or an answer; the stop after ten and the rounds after it; who reads the changed order; the line's life; the two-second asking on the Mac's side; whether each mutant would go red | One agent, read-only; its findings checked inline (the composer's form, the file input and the store's index in the page's own bundle; the lock in `door/history.go`, `get`); then the fold, by Opus 5.6 | Fable 5.2 | `4b409a8` (branch `page-text-size`) | build-ready-with-fixes, no blocker, six should-fix, all folded: a load under a photo being chosen by taps alone, so only on the first pull and not once the message's box was touched; the second look put next to the load; the asking bounded; written conversations counted, not fetched ones; how the test holds a document; three mutants that could stay green. Its minor ones folded too, but one older fault, named in 10b and left |
 
 Key paths: `door/` (`routes.go`, `records.go`, `engine.go`, `main.go`, `pair.js` and its clearing, `reuse.go`, `follow.go`, `door_test.go`), `common/auster`
 (`au_cmd_pair`, `au_qr_leave`, `au_cmd_account_remove`, `au_cmd_device_revoke`, `au_device_forget`, `au_root_check`,
