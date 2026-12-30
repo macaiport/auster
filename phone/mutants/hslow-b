@@ -1,0 +1,4 @@
+# file: ../door/history.js
+# the script as it was: such a message counted as changed, and an empty answer taken for one with words
+s/c\.links = relinked\(g\.result, now\);/c.links = false;/
+s/return !!a \&\& !!b \&\& a\.role === 'assistant'/return false \&\& a.role === 'assistant'/

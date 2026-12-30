@@ -11,8 +11,10 @@
 // counter: the last counter seen, kept: the documents kept from another account, never sent, docs: a note for each
 // document carried, by `c/<id>` or `g/<id>`, and household: true where a household device wrote them}. A
 // conversation's note is {number: the Mac's, dirty: changes to send, ids: its messages' ids as of the last pull,
-// lastModified: its row's as of the last pull, changed: the messages changed here since, row: whether its row was,
-// deleted: deleted here and not yet sent, text: its row as sent}; a group's has no ids, lastModified or changed.
+// lastModified: its row's as of the last pull, changed: the messages changed here since, links: those of them of which
+// only the list of children changed, empty: its answers with nothing in them as of the last pull or send (either of the
+// two may be missing: none), row: whether its row was, deleted: deleted here and not yet sent, text: its row as sent}; a
+// group's has no ids, lastModified, changed, links or empty.
 (function (hook) {
   'use strict';
   var DB = 'LlamaUi', VERSION = 20, TABLES = ['conversations', 'groups', 'messages'];   // each keyed by `id`
@@ -32,6 +34,28 @@
   function union(a, b) { var s = set(a); return (a || []).concat((b || []).filter(function (k) { return !s[k]; })); }
   function without(a, b) { var s = set(b.map(idOf)); return a.map(idOf).filter(function (k) { return !s[k]; }); }
   function kids(x) { return Array.isArray(x.children) ? x.children : []; }
+  // relinked: whether two rows of a message differ in their lists of children alone: the page writes a message's row
+  // again for each message put under it
+  function relinked(a, b) {
+    return obj(a) && obj(b) && Object.keys(a).concat(Object.keys(b)).every(function (k) {
+      return k === 'children' || a[k] === b[k] || JSON.stringify(a[k]) === JSON.stringify(b[k]);
+    });
+  }
+
+  // touched: the note N with the message ID as changed here, or, by LINKS, as given only new children; a write of
+  // anything else makes it changed whatever came before or after
+  function touched(n, id, links) {
+    var r = copy(n), before = (n.changed || []).indexOf(id) >= 0;
+    if (!links) r.links = (n.links || []).filter(function (k) { return k !== id; });
+    else if (!before) r.links = union(n.links, [id]);
+    r.changed = union(n.changed, [id]);
+    return r;
+  }
+  // emptier: whether A is an answer with nothing in it where B, the same message, has words
+  function emptier(a, b) { return !!a && !!b && a.role === 'assistant' && !a.content && !!b.content; }
+  function empties(messages) {
+    return messages.filter(function (x) { return x.role === 'assistant' && !x.content; }).map(idOf);
+  }
 
   // --- the documents (section 5, "A document's shape, written out")
 
@@ -84,18 +108,23 @@
   // {conv, messages}, by NOTE. A message one side alone has is kept, but for one in the notes' ids of the last pull
   // that is missing here (deleted here, and stays deleted), and one in those ids that the Mac lacks and that was not
   // changed here since (deleted on another device, and removed here). A message both have is this device's when it
-  // changed it since, else the Mac's. A message's children are the two lists joined, each once, without a message that
-  // is not kept. The row is row()'s, with this device's currNode, so that nobody's place moves under them; when that
-  // message was not kept, the Mac's. Returns {conv, messages}.
+  // changed it since, else the Mac's; and the Mac's too when all that changed here is its children, since what it says
+  // may have been finished meanwhile where it was asked. An answer with nothing in it never stands for one with words,
+  // whoever changed it. A message's children are the two lists joined, each once, without a message that is not kept.
+  // The row is row()'s, with this device's currNode, so that nobody's place moves under them; when that message was not
+  // kept, the Mac's. Returns {conv, messages}.
   function join(here, mac, note) {
-    var was = set(note.ids), mine = set(note.changed), h = map(), m = map(), keep = map(), ids = [];
+    var was = set(note.ids), mine = set(note.changed), links = set(note.links);
+    var h = map(), m = map(), keep = map(), ids = [];
     here.messages.forEach(function (x) { h[x.id] = x; });
     mac.messages.forEach(function (x) { m[x.id] = x; });
     here.messages.concat(mac.messages).forEach(function (y) {
       var id = y.id, a = h[id], b = m[id], x;
       if (id in keep) return;
-      if (a && b) x = mine[id] ? a : b;
-      else if (a) x = was[id] && !mine[id] ? null : a;
+      if (a && b) {
+        x = mine[id] && !links[id] ? a : b;
+        if (emptier(x, x === a ? b : a)) x = x === a ? b : a;
+      } else if (a) x = was[id] && !mine[id] ? null : a;
       else x = was[id] ? null : b;
       keep[id] = x;
       if (x) ids.push(id);
@@ -134,15 +163,20 @@
     }
     if (doc.messages.some(function (x) { return has(owner, x.id) && owner[x.id] !== id; })) return no;
     var ids = doc.messages.map(idOf), mac = doc.conv.lastModified;
-    var pulled = { number: number, dirty: false, ids: ids, lastModified: mac, changed: [], row: false };
+    var pulled = { number: number, dirty: false, ids: ids, lastModified: mac, changed: [], empty: empties(doc.messages),
+      row: false };
     if (!here) return { applied: true, conv: doc.conv, messages: doc.messages, del: [], send: false, note: pulled };
     var n = note ? copy(note) : { ids: [], changed: here.messages.map(idOf), row: true, dirty: true };
     var was = set(n.ids), unknown = here.messages.map(idOf).filter(function (k) { return !was[k]; });
     if (unknown.length) { n.dirty = true; n.changed = union(n.changed, unknown); }
+    var held = map();   // an answer with words here and none in the document, though the notes know of no change
+    here.messages.forEach(function (x) { held[x.id] = x; });
+    if (doc.messages.some(function (x) { return emptier(x, held[x.id]); })) n.dirty = true;
     if (n.dirty) {
       var j = join(here, doc, n);
       return { applied: true, conv: j.conv, messages: j.messages, del: without(here.messages, j.messages), send: true,
-        note: { number: number, dirty: true, ids: ids, lastModified: mac, changed: n.changed, row: n.row } };
+        note: { number: number, dirty: true, ids: ids, lastModified: mac, changed: n.changed, links: n.links || [],
+          empty: empties(doc.messages), row: n.row } };
     }
     return { applied: true, conv: doc.conv, messages: doc.messages, del: without(here.messages, doc.messages),
       send: false, note: pulled };
@@ -150,9 +184,11 @@
 
   // compare: what the watcher could not see, since no working script ran (section 5, "What it finds at its start"), at
   // the script's start and whenever the state turns `on`. NOTES as above; HERE, the page's conversations, by `c/<id>`,
-  // each {lastModified: its row's, ids: its messages'}. A carried conversation with ids the notes lack is marked as
-  // changed, those ids with it, and so is one whose row's lastModified is later than the notes'; one the notes hold and
-  // the store lacks, with no watched delete, is to be pulled again from nothing, its note gone. Returns {notes, again}.
+  // each {lastModified: its row's, ids: its messages', filled: the answers empty by the notes that have words now}. A
+  // carried conversation with ids the notes lack is marked as changed, those ids with it, and so is one with an answer
+  // filled (the page moves no lastModified for it), and one whose row's lastModified is later than the notes'; one the
+  // notes hold and the store lacks, with no watched delete, is to be pulled again from nothing, its note gone. Returns
+  // {notes, again}.
   function compare(notes, here) {
     var docs = {}, again = [];
     Object.keys(notes.docs).forEach(function (k) {
@@ -165,6 +201,7 @@
       if (typeof n.text === 'string' && typeof h.row === 'string' && h.row !== n.text) { n.dirty = true; n.row = true; }
       if (k.charAt(0) !== 'c') return;
       var known = set(n.ids), fresh = h.ids.filter(function (id) { return !known[id]; });
+      fresh = fresh.concat(h.filled || []);
       if (fresh.length) { n.dirty = true; n.changed = union(n.changed, fresh); }
       if (h.lastModified > n.lastModified) { n.dirty = true; n.row = true; }
     });
@@ -233,21 +270,25 @@
   // whether it completed, calls: [{table, op, key}]}, op `put`, `add`, `delete` or a cursor's `update`; a range's
   // delete and a clear carry, as `keys`, the keys read in the same transaction before the call ran. A deleteDatabase of
   // the page's store is {done: true, calls: [{op: 'deleteDatabase', name}]}. Returns each row's last change, in the
-  // order first touched, {table, id, op}: op `put`, `delete` (a person's), or `gone` (emptied, which no person asked:
-  // nothing is deleted on the Mac for it); a deleteDatabase is [{op: 'gone'}]. An aborted transaction did nothing.
+  // order first touched, {table, id, op}, with `links` when every write of it changed its children alone (the call's
+  // own `links`): op `put`, `delete` (a person's), or `gone` (emptied, which no person asked: nothing is deleted on the
+  // Mac for it); a deleteDatabase is [{op: 'gone'}]. An aborted transaction did nothing.
   function reduce(tx) {
     var out = [], at = map(), all = false;
     if (!tx || !tx.done) return out;
-    function note(table, id, op) {
+    function note(table, id, op, links) {
       if (id == null) return;
-      var k = table + '\n' + id;
-      if (!(k in at)) { at[k] = out.length; out.push({ table: table, id: id }); }
-      out[at[k]].op = op;
+      var k = table + '\n' + id, first = !(k in at), x;
+      if (first) { at[k] = out.length; out.push({ table: table, id: id }); }
+      x = out[at[k]];
+      if (links && (first || x.links)) x.links = true;
+      else delete x.links;
+      x.op = op;
     }
     tx.calls.forEach(function (c) {
       if (c.op === 'deleteDatabase') { all = all || c.name === DB; return; }
       if (TABLES.indexOf(c.table) < 0) return;
-      if (c.op === 'put' || c.op === 'add' || c.op === 'update') note(c.table, c.key, 'put');
+      if (c.op === 'put' || c.op === 'add' || c.op === 'update') note(c.table, c.key, 'put', c.links);
       else if (c.op === 'delete') (c.keys || [c.key]).forEach(function (k) { note(c.table, k, 'delete'); });
       else if (c.op === 'clear') (c.keys || []).forEach(function (k) { note(c.table, k, 'gone'); });
     });
@@ -520,15 +561,20 @@
         });
     }
     function shape() {   // compare's HERE
-      var t = tx(['conversations', 'groups']);
-      return Promise.all([req(t.objectStore('conversations').getAll()), pairs(), req(t.objectStore('groups').getAll())])
-        .then(function (x) {
+      var t = tx(TABLES), empty = [];
+      Object.keys(notes.docs).forEach(function (k) { empty = empty.concat(notes.docs[k].empty || []); });
+      return Promise.all([req(t.objectStore('conversations').getAll()), pairs(), req(t.objectStore('groups').getAll()),
+        Promise.all(empty.map(function (id) { return req(t.objectStore('messages').get(id)); }))]).then(function (x) {
         var here = {};
         x[0].forEach(function (c) {
           here['c/' + c.id] = { lastModified: c.lastModified, ids: [], row: JSON.stringify(c) };
         });
         x[1].forEach(function (p) { if (here['c/' + p[1]]) here['c/' + p[1]].ids.push(p[0]); });
         x[2].forEach(function (g) { here['g/' + g.id] = { row: JSON.stringify(g) }; });
+        x[3].forEach(function (y) {
+          var h = y && y.content && here['c/' + y.convId];
+          if (h) h.filled = (h.filled || []).concat(y.id);
+        });
         return here;
       });
     }
@@ -598,8 +644,14 @@
     }
     function written(op) {
       return function (s, a) {
-        var w = track(s);
-        if (w) w.calls.push({ table: s.name, op: op, key: inline(s, a[0], a[1]), conv: a[0] && a[0].convId });
+        var w = track(s), c, now, g;
+        if (!w) return;
+        c = { table: s.name, op: op, key: inline(s, a[0], a[1]), conv: a[0] && a[0].convId };
+        w.calls.push(c);
+        if (op !== 'put' || s.name !== 'messages') return;
+        now = copy(a[0]);
+        g = quiet(s.get(c.key));   // its row as it was, read before the write runs
+        g.addEventListener('success', function () { c.links = relinked(g.result, now); });
       };
     }
     var OS = W.IDBObjectStore && W.IDBObjectStore.prototype, CU = W.IDBCursor && W.IDBCursor.prototype;
@@ -681,16 +733,17 @@
       n = notes.docs[k];
       if (!n) return;   // never carried: it is sent as it is (outbox)
       n.dirty = true;
-      if (c.table === 'messages') { if (c.op === 'put') n.changed = union(n.changed, [c.id]); }
-      else if (c.op === 'delete') n.deleted = true;
+      if (c.table === 'messages') {
+        if (c.op === 'put') notes.docs[k] = touched(n, c.id, c.links);
+      } else if (c.op === 'delete') n.deleted = true;
       else n.row = true;
     }
     function isKept(k) { return !!notes && (notes.kept || []).indexOf(k) >= 0; }
     function blank() { return { store: null, account: null, counter: 0, kept: [], docs: {} }; }
     function clean(kind, here, number) {   // the note once the Mac holds what is here
       return kind === 'g' ? { number: number, dirty: false, row: false, text: JSON.stringify(here) } : { number: number,
-        dirty: false, ids: here.messages.map(idOf), lastModified: here.conv.lastModified, changed: [], row: false,
-        text: JSON.stringify(here.conv) };
+        dirty: false, ids: here.messages.map(idOf), lastModified: here.conv.lastModified, changed: [],
+        empty: empties(here.messages), row: false, text: JSON.stringify(here.conv) };
     }
     function text(kind, x) { return kind === 'g' ? group(x) : conversation(x.conv, x.messages); }
     function blocked(id) {   // its conversation is the open one, or the address is of a form not known: held
@@ -1144,8 +1197,8 @@
   if (typeof hook === 'function') {
     hook({ DB: DB, VERSION: VERSION, NOTES: NOTES, NOTES_VERSION: NOTES_VERSION, MINE: MINE, MARK: MARK,
       conversation: conversation, group: group, read: read, join: join, apply: apply, compare: compare,
-      outbox: outbox, fit: fit, started: started, opened: opened, hold: hold, reduce: reduce, another: another,
-      stays: stays, mine: mine, again: again, household: household });
+      outbox: outbox, fit: fit, started: started, opened: opened, hold: hold, reduce: reduce, relinked: relinked,
+      touched: touched, another: another, stays: stays, mine: mine, again: again, household: household });
     return;
   }
   try { wire(window); } catch (e) {}

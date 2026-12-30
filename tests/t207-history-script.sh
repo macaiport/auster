@@ -10,7 +10,7 @@
 #   conversation byte for byte, in whatever order the rows come and with another conversation's row among them, and the
 #   fixture's group; it reads each back into the same rows, and refuses a document whose identity is not the path's.
 # - The joining rule, each clause of section 5: children joined; a message both have is this device's when changed here,
-#   else the Mac's; a message deleted here stays deleted; one deleted on another device is removed here, unless changed
+#   else the Mac's, and the Mac's when only its children changed here; a message deleted here stays deleted; one deleted on another device is removed here, unless changed
 #   here; the row is this device's when it changed it, else the Mac's; currNode is this device's, or the Mac's when this
 #   device's was not kept.
 # - Applying a pull: a row the notes do not know is kept and marks the conversation; a clean pull removes what the
@@ -46,7 +46,11 @@
 # T207aa (the script opens the page's store at load), T207ab (a row's text not compared at the start), T207ac (a
 # conversation the notes do not know sent to the new account), T207ad (a household device's notes deleted while they
 # name a conversation), T207ae (no store taken for another store, on an `on` device), T207af (the same on a household
-# device), T207ag (the function that places the lines named as the store check).
+# device), T207ag (the function that places the lines named as the store check), T207ah (a message given only new children
+# kept as this device has it), T207ai (one write of several that did no more taken for all), T207aj (the words not compared),
+# T207ak (an empty answer taken for one with words), T207al (a clean pull putting an empty answer over one with words), T207am
+# (an answer filled unseen not marked at the start), T207an (a later edit still noted as only written under), T207ao (that note
+# lost at a pull).
 . "$TESTS/lib.sh"
 . "$TESTS/history-helpers.sh"
 H() { /usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history "$ROOT/door/history.js" "$HF" "$@" 2>&1; }
@@ -103,6 +107,19 @@ same "$(H 'ls(H.join({ conv: cv("b"), messages: [m("r", null, ["a"]), m("a", "r"
   { conv: cv("b"), messages: [m("r", null, ["a"]), m("a", "r", ["b"], "A-mac"), m("b", "a", [], "B-mac")] },
   n({ ids: ["r", "a", "b"], changed: ["a"] })))')" \
   "N @b | a=A-here[b] b=B-mac[] r=r[a]" "  ...a message changed here stays as this device has it; one not changed here is the Mac's"
+same "$(H 'ls(H.join({ conv: cv("x"), messages: ['"$B"', m("b", "a", ["x"], "half"), m("x", "b")] },
+  { conv: cv("b"), messages: ['"$B"', m("b", "a", [], "whole")] }, n({ ids: ["r", "a", "b"], changed: ["b", "x"], links: ["b"] })))')" \
+  "N @x | a=a[b] b=whole[x] r=r[a] x=x[]" "  ...one that was only written under here is the Mac's, with what was written under it"
+AN='function (words, kids) { return Object.assign(m("b", "a", kids), { role: "assistant", content: words }); }'
+same "$(H '[["", "whole", ["b"]], ["whole", "", []], ["", "", ["b"]]].map(function (w) { var A = '"$AN"'; return ls(H.join(
+  { conv: cv("b"), messages: ['"$B"', A(w[0])] }, { conv: cv("b"), messages: ['"$B"', A(w[1])] }, n({ ids: ["r", "a", "b"], changed: w[2] }))).split(" ")[4]; }).join(" ")')" \
+  "b=whole[] b=whole[] b=[]" "  ...an answer with nothing in it never stands for one with words, on whichever side it is and whoever changed it"
+same "$(H 'ls(H.join({ conv: cv("a"), messages: [m("r", null, ["a"]), Object.assign(m("a", "r"), { role: "system", content: "" })] },
+  { conv: cv("a"), messages: [m("r", null, ["a"]), m("a", "r")] }, n({ ids: ["r", "a"], changed: ["a"] })))')" \
+  "N @a | a=[] r=r[a]" "  ...but another message emptied here on purpose stays so"
+same "$(H 'ls(H.join({ conv: cv("x"), messages: ['"$B"', m("b", "a", ["x"]), m("x", "b")] },
+  { conv: cv("a"), messages: [m("r", null, ["a"]), m("a", "r", [])] }, n({ ids: ["r", "a", "b"], changed: ["b", "x"], links: ["b"] })))')" \
+  "N @x | a=a[b] b=b[x] r=r[a] x=x[]" "  ...and one deleted on another device meanwhile stays, with what was written under it here"
 same "$(H 'ls(H.join({ conv: cv("a"), messages: [m("r", null, ["a"]), m("a", "r", [])] },
   { conv: cv("b"), messages: ['"$B"', m("b", "a")] }, n({ ids: ["r", "a", "b"], changed: ["a"] })))')" \
   "N @a | a=a[] r=r[a]" "  ...a message deleted here stays deleted, and out of its parent's children"
@@ -136,6 +153,13 @@ same "$(H '('"$P"')({ conv: cv("b"), messages: [m("r", null, ["a"]), m("a", "r",
   { conv: cv("b"), messages: [m("r", null, ["a"]), m("a", "r", ["b"], "A-mac"), m("b", "a", ["c"]), m("c", "b")] },
   n({ ids: ["r", "a", "b"], dirty: true, changed: ["a"] }))')" \
   "true ; true ; 4 ; a ; r,a,b,c ;  ; N @b | a=A-here[b] b=b[c] c=c[] r=r[a]" "  ...one with changes here is joined and sent, not overwritten"
+same "$(H '["", "whole"].map(function (w) { var A = '"$AN"', d = JSON.stringify({ conv: cv("b"), messages: ['"$B"', A(w, [])] });
+  var p = H.apply("c", "c1", d, 4, { conv: cv("b"), messages: ['"$B"', A("here", [])] }, n({ ids: ["r", "a", "b"], links: ["a"] }), {});
+  return [p.send, p.note.dirty, p.note.empty.join(), p.messages[2].content].join(); }).join(" ")')" \
+  "true,true,b,here false,false,,whole" "  ...nor one whose answer has words here and none on the Mac, though the notes know of no change; the note names the empty one"
+same "$(H '(function () { var p = H.apply("c", "c1", JSON.stringify({ conv: cv("b"), messages: ['"$B"', m("b", "a")] }), 4,
+  { conv: cv("b"), messages: ['"$B"', m("b", "a")] }, n({ ids: ["r", "a", "b"], dirty: true, changed: ["a", "b"], links: ["b"] }), {}); return p.note.links.join(); })()')" \
+  "b" "  ...and what was only written under here is still known as that after a pull"
 same "$(H '['"$P"'].map(function (f) { var d = { conv: cv("b"), messages: ['"$B"', m("b", "a")] };
   return [f(null, d, null, { b: "c2" }), f(null, d, null, { b: "c1" }).slice(0, 5)].join(" | "); })[0]')" \
   "not applied | false" "  ...not applied when a message of it is here under another conversation; applied when under its own"
@@ -146,6 +170,10 @@ same "$(H '(function (d) { return [H.apply("c", "c9", FC, 4, null, null, {}).app
 same "$(H '[{ dirty: true, row: true }, { dirty: false, row: false }].map(function (note) {
   var p = H.apply("g", "g1", JSON.stringify({ id: "g1", name: "mac" }), 6, { id: "g1", name: "here" }, note, {});
   return p.group.name + " " + p.send; }).join(" | ")')" "here true | mac false" "  ...a group with changes here keeps its row, and is sent"
+
+same "$(H '[[true], [true, false], [false, true], [false]].map(function (w) { var t = w.reduce(function (t, l) { return H.touched(t, "b", l); }, n({ changed: ["a"], links: ["a"] }));
+  return t.changed.join("") + ":" + (t.links || []).join(""); }).join(" ")')" "ab:ab ab:a ab:a ab:a" \
+  "a message only written under is noted as that, until or unless anything else of it changes, before or after"
 
 # --- the start's compare, and what is sent
 same "$(H '(function () { var r = H.compare({ store: "h1", account: "a1", counter: 9, kept: [], docs: {
@@ -166,6 +194,9 @@ same "$(H '(function () { var J = JSON.stringify, r = H.compare({ store: "h1", a
   return Object.keys(r.notes.docs).map(function (k) { var d = r.notes.docs[k]; return k + ":" + d.dirty + "/" + d.row; }).join(" "); })()')" \
   "c/c1:true/true c/c2:false/false c/c3:false/false g/g1:true/true g/g2:false/false" \
   "  ...and a row whose text is not the note's, with no later lastModified (a move into a group), a group's too; none without a text"
+same "$(H '(function () { var r = H.compare({ store: "h1", account: "a1", counter: 9, kept: [], docs: { "c/c1": n({ ids: ["r", "b"], lastModified: 10, empty: ["b"] }) } },
+  { "c/c1": { lastModified: 10, ids: ["r", "b"], filled: ["b"] } }).notes.docs["c/c1"]; return r.dirty + " " + r.changed.join(); })()')" "true b" \
+  "  ...and an answer that was empty at the last send and has words now, its row no later"
 same "$(H 'H.outbox({ kept: ["c/k"], docs: { "c/a": { dirty: true }, "c/b": { dirty: false } } }, ["c/a", "c/b", "c/k", "c/new"])')" \
   '["c/a","c/new"]' "what is sent: the changed ones and those never carried, not one kept from another account"
 
@@ -212,6 +243,12 @@ same "$(H '[H.reduce({ done: true, calls: [{ op: "deleteDatabase", name: "LlamaU
 same "$(H '('"$RD"')(true, [{ table: "messages", op: "delete", key: "m1" }, { table: "messages", op: "put", key: "m1" },
   { table: "messages", op: "clear", keys: ["m2", "m3"] }, { table: "messages", op: "put", key: "m2" }])')" \
   "messages m1 put, messages m2 put, messages m3 gone" "  ...each row's last change"
+LK='function (calls) { return H.reduce({ done: true, calls: calls.map(function (l) { return { table: "messages", op: "put", key: "m1", links: l }; }) })[0].links === true; }'
+same "$(H '[[true], [true, true], [true, false], [false, true], [undefined]].map('"$LK"').join(" ")')" "true true false false false" \
+  "  ...a message counts as given only new children when every write of it did no more"
+same "$(H '[H.relinked(m("b", "a", []), m("b", "a", ["x"])), H.relinked(m("b", "a", [], ""), m("b", "a", ["x"], "whole")), H.relinked(m("b", "a"), Object.assign(m("b", "a"), { extra: [1] })),
+  H.relinked(Object.assign(m("b", "a"), { extra: [1] }), Object.assign(m("b", "a", ["x"]), { extra: [1] })), H.relinked(undefined, m("b", "a"))].join(" ")')" \
+  "true false false true false" "  ...which its row before and after says: its words, or a part more, are a change; so is a new message"
 
 # --- whose device
 NT='{ store: "h1", account: "aA", counter: 7, kept: ["c/k0"], docs: { "c/c1": { dirty: false }, "c/c2": { dirty: true }, "g/g1": { dirty: false } } }'

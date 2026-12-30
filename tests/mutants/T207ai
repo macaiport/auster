@@ -1,0 +1,3 @@
+# file: door/history.js
+# one write of several that did no more taken for all
+s/if (links && (first || x\.links)) x\.links = true;/if (links) x.links = true;/

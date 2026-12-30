@@ -1,0 +1,3 @@
+# file: door/history.js
+# an answer filled unseen not marked at the start
+s/fresh = fresh\.concat(h\.filled || \[\]);//

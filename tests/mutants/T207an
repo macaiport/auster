@@ -1,0 +1,3 @@
+# file: door/history.js
+# a later edit still noted as only written under
+s/if (!links) r\.links = (n\.links || \[\])\.filter.*$/if (!links) r.links = n.links || [];/

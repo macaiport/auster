@@ -1,0 +1,3 @@
+# file: door/history.js
+# the words not compared
+s/return k === 'children' || a\[k\] === b\[k\]/return k === 'children' || k === 'content' || a[k] === b[k]/

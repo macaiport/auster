@@ -1,0 +1,3 @@
+# file: door/history.js
+# a message given only new children kept as this device has it
+s/x = mine\[id\] && !links\[id\] ? a : b;/x = mine[id] ? a : b;/

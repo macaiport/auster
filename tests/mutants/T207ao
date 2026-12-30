@@ -1,0 +1,3 @@
+# file: door/history.js
+# that note lost at a pull
+s/changed: n\.changed, links: n\.links || \[\],/changed: n.changed, links: [],/

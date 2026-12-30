@@ -41,7 +41,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hfrozen hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hnever hbefore hlines"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hfrozen hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hslow hcut hnever hbefore hlines"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -63,7 +63,7 @@ for r in json.load(sys.stdin)["runtimes"]:
 }
 # The second device (docs/plans/history.md, section 7), `Auster test iPhone 2` or `Auster test iPad 2`, booted beside the
 # first only for a test that needs it (TWO), and shut down at the end when this run booted it.
-TWO="two hcarried hwhile hrest hrename hboth hchanged hoff hopen"
+TWO="two hcarried hwhile hrest hrename hboth hchanged hoff hopen hslow hcut"
 sim2() { # -> UDID2, booted
   [ -z "${UDID2:-}" ] || return 0
   local SIM="$SIM 2" UDID MINE
@@ -2257,6 +2257,69 @@ sam_on_mac() { # a conversation of Sam's on the Mac, HF_CONV, put there by a tes
 # database, and db-missing is at the Mac within 40 seconds. Its store then made as the page makes it, with its start
 # never finished (a stand-in): the script writes nothing, and start is at the Mac. After the page's first start, the
 # account's conversations arrive
+# An answer slower than its question's way to the Mac: the second device holds the question alone, and is written on there.
+# It opens the conversation only once the answer has ended: opened before, its page takes the running answer up by itself.
+# Then an answer changed on the Mac by another device of Sam's, while the second, which has it open, writes under it; words
+# are typed there first, since a page nobody uses loads again by itself and has the change before anything is written.
+t_hslow() {
+  local id q f nb whole='["system (empty)","system","user","assistant","user","assistant"]'
+  two_sams
+  printf '200\n' > "$ER/chunks"; printf '100\n' > "$ER/gap"   # twenty seconds of answer: a round sends the question 3 s in
+  on2 app_kill
+  tell ask "Name three made-up birds, one line each."
+  at_mac 1 || { bad "the question is not on the Mac"; return; }
+  id=$(grep -ohE '"convId":"[^"]*"' "$DDATA/history/$SAM/c"/* | head -n 1 | cut -d '"' -f 4)
+  on2 app_open
+  q="const s = await snap(); return thread(s, '$id').map((m) => m.role + (m.content ? '' : ' (empty)'));"
+  if on2 until_js "$q" '["system (empty)","system","user","assistant (empty)"]' 14; then ok "the second, opened as the answer is written: the question, and an empty answer"
+  else bad "the second holds [$GOT]"; return; fi
+  for f in $(seq 60); do [ -n "$(noted asked)" ] && break; sleep 0.5; done
+  [ "$(noted asked)" = done ] || { bad "the first did not answer: [$(noted asked)]"; return; }
+  printf '10\n' > "$ER/gap"
+  on2 walk "$id"
+  same "$(on2 pj "$q")" '["system (empty)","system","user","assistant (empty)"]' "  ...opened there once the answer has ended: still empty"
+  on2 sent "Now one made-up fish. One line." || { bad "the second did not answer"; return; }
+  # it is to send that while the conversation is open: left at once, it takes the Mac's first and the fault is not met
+  mac_has "$id" 'one made-up fish' 20 || { bad "the question asked there is not on the Mac"; return; }
+  go /; on2 go /
+  if until_js "$q" "$whole" 60; then ok "  ...written on there, and both left: the first holds both answers, whole"
+  else bad "the first holds [$GOT]"; fi
+  if on2 until_js "$q" "$whole" 60; then ok "  ...and so does the second"
+  else bad "the second holds [$GOT]"; fi
+  sleep 5   # in step
+  pair_to "$SAM" "$DW/js" && confirm "$DEV" "$SAM" || { bad "no test client of Sam's"; return; }
+  on2 walk "$id"
+  on2 pj 'const c = $$(".cm-content").pop(); c.focus(); document.execCommand("insertText", false, "half a thought"); return 1;' > /dev/null
+  f=$(mac_doc "$id"); nb=$(sed -n 2p "$f" | grep -oE 'number.[0-9]+' | grep -oE '[0-9]+')
+  sed -n '3,$p' "$f" | /usr/bin/perl -0777 -pe 's/(.*)word24/$1word24 mended/s' > "$DW/edoc"
+  [ "$(hput "$CRED" c "$id" "$nb" "$DW/edoc")" = 200 ] || { bad "the changed answer was not put: [$nb] $(cat "$DW/hb")"; return; }
+  on2 sent "Now one made-up tree. One line." || { bad "the second did not answer again"; return; }
+  mac_has "$id" 'one made-up tree' 20 || { bad "the last question is not on the Mac"; return; }
+  on2 go /
+  if mac_has "$id" 'one made-up tree' && mac_has "$id" 'word24 mended' 1; then ok "an answer changed on another device and written under here: the Mac has both"
+  else bad "the Mac's: the change $(grep -c 'word24 mended' "$(mac_doc "$id")") times, the question $(mac_count "$id" 'one made-up tree')"; fi
+  q="const s = await snap(); const t = thread(s, '$id'); return [t.length, t.some((m) => m.content.includes('word24 mended'))];"
+  if on2 until_js "$q" '[8,true]' 45 && until_js "$q" '[8,true]' 45; then ok "  ...and so do both devices"
+  else bad "the second holds [$(on2 pj "$q")], the first [$(pj "$q")]"; fi
+}
+# The app gone in the moment after an answer ends, before the script's note of it: the page marks the conversation no later
+t_hcut() {
+  local id q
+  two_sams
+  printf '80\n' > "$ER/chunks"; printf '100\n' > "$ER/gap"
+  answered "Name three made-up trees, one line each." || { bad "the page did not answer"; return; }
+  app_kill
+  id=$(grep -ohE '"convId":"[^"]*"' "$DDATA/history/$SAM/c"/* 2> /dev/null | head -n 1 | cut -d '"' -f 4)
+  [ -n "$id" ] || { bad "the question is not on the Mac"; return; }
+  if mac_has "$id" 'word24' 1; then bad "the answer was sent before the app was gone: nothing is tried"; return; fi
+  ok "the answer ended and the app was gone at once: the Mac has the question alone"
+  sleep 5; app_open
+  if mac_has "$id" 'word24' 45; then ok "  ...opened again: the Mac has the answer"
+  else bad "the Mac's: $(head -c 700 "$(mac_doc "$id")")"; fi
+  q="const s = await snap(); return thread(s, '$id').map((m) => m.role + (m.content ? '' : ' (empty)'));"
+  if on2 until_js "$q" '["system (empty)","system","user","assistant"]' 60; then ok "  ...and so does the second device"
+  else bad "the second holds [$GOT]"; fi
+}
 t_hnever() {
   hist_up && sam_on_mac || { bad "Sam's conversation was not put on the Mac"; return; }
   broken_page || { bad "the page was not served without its code"; return; }

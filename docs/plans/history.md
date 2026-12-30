@@ -1064,7 +1064,8 @@ store check and the joining rule) load under the stand-ins of `tests/door-js.js`
   chat or its store.
 - **Its own notes** are in a database of its own, `AusterHistory`: the store's id, the account's id, the last counter seen,
   the conversations it kept from another account (below), and for each carried conversation its number,
-  whether it has changes to send, the message ids and the row's `lastModified` as of the last pull, and the set of messages changed here since.
+  whether it has changes to send, the message ids and the row's `lastModified` as of the last pull, the set of messages changed here since, those of them only written under, and the answers with nothing in
+  them yet (section 10a, F3).
   It is opened at a fixed version, 1 in this release. Every connection of the script's, to either database, closes on
   `versionchange`, so a later release's open is not held up by a page left open. Notes are deleted by clearing its
   stores in one transaction, and not with `deleteDatabase`, which another open tab would hold up. Should its own open be blocked all the same, the script does
@@ -1078,7 +1079,7 @@ store check and the joining rule) load under the stand-ins of `tests/door-js.js`
   script runs: with history off, on a page not listed, or before this release. So at its start, and whenever the state
   turns `on`, the script compares each carried conversation's message ids with its notes, and its row's `lastModified` with the one the
   notes keep; a later one marks it as changed. A conversation with ids the
-  notes lack is marked as changed. One the notes hold and the store lacks, with no watched delete, is pulled again from
+  notes lack is marked as changed, and so is one with an answer that the notes have as empty and that has words now (section 10a, F3). One the notes hold and the store lacks, with no watched delete, is pulled again from
   nothing, its note kept until it has arrived: a round that stops first compares again at the next.
 - **Sending on leaving** is an ordinary send, begun when the page is hidden: a plain `fetch`, with `keepalive` only when
   the body is under 60 KiB, about the most a browser lets such a request carry. Nothing is promised of it, since iOS may
@@ -1124,7 +1125,8 @@ computed from the script's notes alone:
     the notes' ids of the last pull and is missing here was deleted here, and stays deleted. One that is in those ids, is
     missing from the Mac's document and was not changed here since, was deleted on another device, and is removed here.
     A message this device changed since its last pull stays as
-    this device has it. Every other is the Mac's. A message's list of children is the two lists joined.
+    this device has it, unless all that changed is its list of children (section 10a, F3). Every other is the Mac's. An
+    answer with nothing in it never stands for one with words, on either side. A message's list of children is the two lists joined.
   - **The conversation's row.** This device's if this device changed it since its last pull, else the Mac's. `currNode` is
     always this device's, so nobody's place in a conversation moves under them. A group follows the same rule.
   - Then it writes again, on the Mac's number. In its own store the joined rows wait, like any pull, while that conversation
@@ -2273,6 +2275,55 @@ checks the same for the shared line, on a household device. Not tested: the heig
 after they are drawn. Mutants: the variable never set (`hlines-a`, red on the iPhone); the wide layout's style left out
 (`hlines-b`, red on the iPad); the variable left set after the last line goes (`hlines-c`, red on both). A mutant red on
 one device names it (`# device:`), and a mutant run on the other passes it by.
+
+### F3. An answer still being written when another device pulled it could be lost
+
+> **🔧 As-built (2026-12-30):** built, in the commit that carries this note, for v0.2.1 (owner, 2026-12-30, asked whether
+> it goes in before the release: "Yes"), then read by a second reader, whose three findings are in it. `door/history.js`: `relinked`, `touched`,
+> `emptier`, `empties`, `join`, `apply`, `compare`, `reduce`, the watcher's `written`, `shape`, and the notes' `links` and
+> `empty`. T207 with T207ah to T207ao; `phone/test hslow` and `hcut` with `hslow-a`, `hslow-b` and
+> `hcut-a`. Verify against those.
+
+Found 2026-12-30, while the newer engine was measured (`newer-model.md`, NMM5), and made to happen with the stub engine and
+b12359's own page in the simulator. A question is asked on one device; a round sends the conversation about 3 s later, the
+answer's row in it still empty, since the page writes an answer's words only once it has ended. A second device opens the
+conversation then. The first finishes its answer and sends it, whole. Someone now writes under that answer on the second,
+before the second has pulled again.
+
+**The cause.** For every message put under another the page writes the upper one's row again, with a longer list of children.
+So the second had "changed" the empty answer since its last pull, and the joining rule kept its row: the empty one, which then
+went to the Mac and to the first device. The answer was gone everywhere, with no copy of it left.
+
+**The fix, in three parts.**
+
+1. **A message only written under is not a changed one,** so words changed on another device are kept too. The watcher reads a message's row just before the page writes over
+   it, in the page's own transaction, and notes when the list of children is all that differs (`links`). The join then takes
+   the Mac's row for that message and joins the two lists of children as before. A write that changed anything else, before or
+   after, makes it this device's again; a row that could not be read, and a note from before this change, count as they did.
+2. **An answer with nothing in it never stands for one with words,** on whichever side it is and whoever changed it: in a
+   join, and in a pull that would otherwise replace the device's copy, which is then joined and sent. For answers alone: any
+   other message emptied on purpose stays so.
+3. **An answer that filled in unseen is sent.** The page moves the conversation's `lastModified` when a question is asked and
+   not when its answer ends (b12359's `onComplete`), so an app gone in the 3 s between that write and the script's note left
+   the Mac with the question alone, until something else changed. The notes now name the answers that were empty at the last
+   send or pull (`empty`), and the start looks at those rows alone.
+
+**What stays as it was:** a message edited in place and the app gone within those 3 s, while another device changed the same
+conversation: the join takes the Mac's words. The person made the edit seconds before and sees it undone.
+
+**Tests.** T207: each of the three rules, and which writes count as new children alone. Mutants: this device's row kept all the
+same (T207ah), one such write among several taken for all (T207ai), the words not compared (T207aj), an empty answer taken in a
+join (T207ak) and in a pull (T207al), an answer filled unseen passed over (T207am), a later edit still counted as only written
+under (T207an), that note lost at a pull (T207ao). `phone/test hslow`: the steps above on two simulated devices, the answer
+twenty seconds long; both then hold both answers, whole (`hslow-b`: the script as it was). Then an answer changed on the Mac by
+another device while the second, which has it open, writes under it: both are kept, on the Mac and on both devices (`hslow-a`:
+every such write counted as a change). `hcut`: the app gone
+the moment the answer ends, then opened again: the Mac has the answer, and so does the second device (`hcut-a`: the start does
+not look).
+
+Run on the final code, 2026-12-30: the whole suite, 279 files, none failed; the mutants of T192 to T194, T197 to T200, T202, T203
+and T205 to T207 red; every history test of `phone/test` on an iPhone and on an iPad, 68 checks with two devices and 121 with one on
+each, none red; `hslow-a`, `hslow-b` and `hcut-a` red.
 
 ### What is done again before the release
 The suite (`tests/run.sh`, with the mutants), the phone tests that touch pairing and the lines (`haccount`, `hstall`, `hfrozen`, the lines'

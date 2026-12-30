@@ -1,0 +1,3 @@
+# file: door/history.js
+# a clean pull putting an empty answer over one with words
+s/return emptier(x, held\[x\.id\]); })) n\.dirty = true;/return false; })) n.dirty = true;/

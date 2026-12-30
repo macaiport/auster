@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# an answer filled unseen not looked for at the start
+s/^( +)if \(h\) h\.filled = .*$/\1void h;/
