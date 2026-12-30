@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# a chosen file not counted
+s/'input', 'change', 'paste'/'input', 'paste'/

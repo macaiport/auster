@@ -1,3 +1,0 @@
-# file: ../door/history.js
-# ten fetched, not ten written
-s/Object\.keys\(brought\)\.length >= 10/(W.tried = (W.tried || 0) + 1) > 10/

@@ -1,3 +1,3 @@
 # file: ../door/history.js
-# not looked at again after /health
-s/^( +)s = sight\(tapped, ids, \(await ask\('\/health'\)\)\.status\);$/\1s = sight(tapped, ids, 0); s.health = (await ask('\/health')).status;/
+# no stop after ten
+s/Object\.keys\(brought\)\.length >= 10/false/

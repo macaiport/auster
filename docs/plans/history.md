@@ -2375,8 +2375,8 @@ devices" (`again`), which reads as if nothing concerned it; and nothing says tha
    screen because someone is about to type it. An asking costs the Mac two small requests; it takes no lock, and writes and
    logs nothing.
 2. **On its first pull, a page that shows no conversation loads again without a tap, touched or not** (`bare`, a pure
-   part; `again` takes it). All of these hold: what came came on the first pull of this load of the page, from a counter of
-   0, so a page whose list stays empty for a month is never loaded under someone; the address is the page's start (`START`
+   part; `again` takes it). All of these hold: the first pull of this load of the page, from a counter of 0, brought a
+   conversation, so a page whose list stays empty for a month is never loaded under someone; the address is the page's start (`START`
    alone, not its settings or other pages); nothing was typed since it loaded or was last sent; the message's own box was
    not touched, since a photo, a recording or a model is chosen there by taps alone; no answer is being written; nothing is
    held, and no change of the page's waits to be noted; and every conversation in the store is one the script itself put
@@ -2387,7 +2387,11 @@ devices" (`again`), which reads as if nothing concerned it; and nothing says tha
    and `drop` count as typing from now on, on every page.
 3. **A line says so while they are fetched,** with a wheel that turns: "Fetching your conversations from the Mac." It
    shows during the first pull of a load, from a counter of 0, once the Mac has named a conversation to fetch, and goes when
-   that round ends, however it ends. A later round draws no line, and an account with nothing on the Mac is told nothing.
+   that round ends, or as what is the device's own begins to be sent. A later round draws no line, and an account with
+   nothing on the Mac is told nothing. If the Mac does not give a conversation it named, as when the network fails for a
+   moment, the pull is not over (`cut`): the line stays, and the page asks again every two seconds, for five minutes from
+   the first failure; then the line goes, and the page asks every 30 as before. Without that, one failed request brought
+   back all of what was seen (the review of the build, 2026-12-30).
    The wheel is a ring drawn by the script's own style, hidden from VoiceOver, still under Reduce Motion; the words are a
    `status`, as the other lines are.
 4. **The newest first, shown after the first ten.** The script orders what the Mac names (`arrange`, a pure part):
@@ -2418,32 +2422,40 @@ an answer asked for again while something new is typed clears the script's note 
 down and brought back then loads under it.
 
 **Tests.** T207, for the pure parts: `bare`, each condition alone keeping it false; `again` with it; `arrange`; `pause`,
-its two bounds; `outbox`'s order. Mutants, one for each condition and rule, from T207ap on. `phone/test hnew` (new), on an
-iPhone and an iPad, for the wiring. The Mac holds thirteen of Sam's conversations and a group, the later the higher its
-number, one of them sharing a message's id with a newer one, so that the script refuses it. The test holds a conversation
-back by putting a pipe in its file's place once the front door has listed it: the read waits, with Sam's account locked,
-until the test fills it and puts the file back, so nothing else is asked of the Mac meanwhile.
+its two bounds; `outbox`'s order. Mutants, one for each condition and rule: T207ap to T207bf. For the wiring, two new
+rows of `phone/test`, on an iPhone and an iPad: `hnew`, what shows by itself, and `hkeep`, what waits for a tap. The Mac
+holds thirteen of Sam's conversations and a group, the later the higher its number, one of them sharing a message's id
+with a newer one, so that the script refuses it. The test holds a conversation back by putting a pipe in its file's place
+once the front door has listed it: the read waits, with Sam's account locked, until the test fills it and puts the file
+back. It is not given while its file cannot be read.
 
-- The number typed a few seconds after the page asked, the page is on within 8 seconds.
+`hnew`:
+
+- The number typed just after the page asked, the page is on within 8 seconds.
 - Touched, with nothing yet arrived: the line with its words and a wheel that turns, the group there; the newest let
-  through, the page loads by itself and holds the ten newest it takes, the refused one not counted, and the line shows
-  again while the eleventh waits.
+  through, the page has not loaded with nine written and one refused, and loads by itself with the tenth; the line shows
+  again while the next waits.
 - Used then, and the rest let through: no load, the line that waits with its new words, and the tap shows them all.
+- As new again, the newest not given: the line, there throughout while the page asks again; given, the page loads by
+  itself within 10 seconds, and the line is gone once all are here.
+
+`hkeep`:
+
 - As new again, a word typed while `/health` is being asked: no load, the word still there, the line that waits, and the
-  rest fetched all the same.
-- As new again, a photo chosen by the page's own input: no load. The same with the message's box touched.
+  rest fetched all the same. The same with a photo chosen by the page's own input, and with the message's box touched.
 - As new again with the engine away: the line that waits; and it loads by itself within 10 seconds of the engine's answer.
 - A device with conversations of its own, made while the number showed until the order of their ids is not that of their
   making, back at the page's start and touched: no load, the line that waits; and on the Mac their numbers rise with their
   age.
 - A later change from another device: no fetching line.
 
-Mutants: every 30 seconds while the number shows (`hnew-a`); never bare (`hnew-b`); the second look left out (`hnew-c`); a
-chosen file not counted (`hnew-d`); no stop after ten (`hnew-e`); no line while fetching (`hnew-f`); sent in the order of
-their ids (`hnew-g`); documents fetched counted, not those written (`hnew-h`); bare whatever the page holds (`hnew-i`); the
-message's box not counted (`hnew-j`).
+Mutants: every 30 seconds while the number shows (`hnew-a`); never bare (`hnew-b`); no stop after ten (`hnew-c`); no line
+while fetching (`hnew-d`); documents fetched counted, not those written (`hnew-e`); the first pull given up on at a failure
+(`hnew-f`); the second look left out (`hkeep-a`); a chosen file not counted (`hkeep-b`); sent in the order of their ids
+(`hkeep-c`); bare whatever the page holds (`hkeep-d`); the message's box not counted (`hkeep-e`); nothing said, and asked
+every 30 seconds, while the engine is away (`hkeep-f`); the line at every pull (`hkeep-g`).
 
-**Exit criteria.** T207 and its mutants; `hnew` and its mutants on both devices; every other history row of `phone/test` on
+**Exit criteria.** T207 and its mutants; `hnew`, `hkeep` and their mutants on both devices; every other history row of `phone/test` on
 both, since the ordinary load goes through the same function; the whole suite; the line looked at on both devices, light and
 dark; section 5's "Showing what arrived" and "When it works" saying what the script does. It reaches a household with the
 release after it, and the owner's iPad then pairs once more or not at all: no session is asked for.

@@ -386,9 +386,10 @@
   }
 
   // pause: how long until the next round, in ms, from S: {quick: this one stopped on its way, state and code: the
-  // Mac's, away: what the first pull brought waits for the engine alone, eager: the ms since the number first showed,
-  // that wait began or the page came to the front, loaded: since the page loaded}. Every two seconds for the first five
-  // minutes while someone is looking at a number or at an empty list (section 10b), else as section 5 has it
+  // Mac's, away: what the first pull brought waits for the engine alone, or the Mac did not give it a conversation,
+  // eager: the ms since the number first showed, that wait began or the page came to the front, loaded: since the page
+  // loaded}. Every two seconds for the first five minutes while someone is looking at a number or at an empty list
+  // (section 10b), else as section 5 has it
   function pause(s) {
     if (s.quick) return 1000;
     if ((s.state === 'waiting' || s.away) && s.eager < 300000) return 2000;
@@ -437,10 +438,12 @@
     var used = false, typed = false, writing = 0, shown = false, cleaned = false, unfitCode = '', auto = false;
     var pend = [], ours = new WeakSet(), txs = new WeakMap(), reported = map(), large = map(), hashes = map();
     var pdb = null, ndb = null, notes = null, held = map(), owned = null, box = null, lines = map(), why = null;
-    // Section 10b. pulled: this load's first pull has begun; opening: it is under way, and from a counter of 0; early:
-    // it brought a conversation; brought: the conversations the script put in the page's store since the load; boxed:
-    // the message's box was touched; away: what came waits for the engine alone; eager: when someone began to look
-    var pulled = false, opening = false, early = false, brought = map(), boxed = false, away = false, eager = loadedAt;
+    // Section 10b. pulled: this load's first pull is over; opening: it is under way, and from a counter of 0; early: it
+    // brought a conversation; cut: the Mac did not give it one, which is asked for again soon; brought: the
+    // conversations the script put in the page's store since the load; boxed: the message's box was touched; away: what
+    // came waits for the engine alone; eager: when someone began to look; going: the page is being loaded again
+    var pulled = false, opening = false, early = false, cut = false, brought = map(), boxed = false, away = false;
+    var eager = loadedAt, going = false;
 
     // --- requests to the Mac, by the page's own credential and never through the wrapped fetch
     function ask(path, o) {
@@ -839,7 +842,7 @@
       clearTimeout(timer);
       timer = null;
       if (stopped || doc.hidden) return;
-      var now = Date.now(), ms = pause({ quick: quick, state: st && st.state, code: st && st.code, away: away,
+      var now = Date.now(), ms = pause({ quick: quick, state: st && st.state, code: st && st.code, away: away || cut,
         eager: now - eager, loaded: now - loadedAt });
       timer = setTimeout(function () { round(false); }, ms);
     }
@@ -857,7 +860,9 @@
       owned = null;
       try { await step(leaving); } catch (e) {}
       if (tapNext) { tapNext = false; try { await show(true); } catch (e) {} }
-      if (opening) { opening = false; line('fetching', null); }
+      opening = false;
+      if (cut && (!watching() || Date.now() - eager >= 300000)) { cut = false; pulled = true; }   // given up on
+      if (!cut && !going) line('fetching', null);
       busy = false;
       if (rerun && !stopped) { var l = rerun === 2; rerun = 0; return round(l); }
       later();
@@ -954,14 +959,13 @@
       await nput('notes', 'notes', notes);
       if (!stopped) await sendAll(leaving);
       await nput('notes', 'notes', notes);
-      if (shown) await show(false);
+      if (shown && (early || !cut)) await show(false);   // a group alone, its conversations still to come, waits
     }
     async function pull(refetch) {   // first what changed on the Mac; REFETCH keeps what did not arrive
       while (refetch.length) { if (!(await fetched(refetch[0], 0))) return; refetch.shift(); }
       var r = await ask(API + 'changes?since=' + notes.counter), c = r.status === 200 && parsed(r), names = null;
       if (!c || !Array.isArray(c.changes)) return;
       opening = !pulled && notes.counter === 0;
-      pulled = true;
       for (var x of arrange(c.changes)) {
         if (x.kind !== 'c' && x.kind !== 'g') continue;
         if (x.deleted) {
@@ -975,10 +979,15 @@
         if (opening && x.kind === 'c') {
           line('fetching', WORDS.fetching);
           // ten written and more to come: these are shown first, and the counter stays, so that the next round goes on
-          if (Object.keys(brought).length >= 10 && empty(await convs(), true)) { quick = true; return; }
+          if (Object.keys(brought).length >= 10 && empty(await convs(), true)) { pulled = quick = true; return; }
         }
-        if (!(await fetched(key, x.number))) return;
+        if (!(await fetched(key, x.number))) {
+          if (opening) { if (!cut) eager = Date.now(); cut = true; pulled = early; }   // the line stays
+          return;
+        }
       }
+      pulled = true;
+      cut = false;
       if (typeof c.counter === 'number') notes.counter = Math.max(notes.counter, c.counter);
     }
     async function fetched(k, number) {   // false when the round is to stop here
@@ -1003,7 +1012,7 @@
       }
       for (var o of outbox(notes, await local())) {
         if (large[o] || (held[o] && held[o].deleted)) continue;
-        if (opening) line('fetching', null);   // nothing is fetched any more
+        if (opening && !cut) line('fetching', null);   // nothing is fetched any more
         if ((await send(o, leaving)) === false) return;
       }
     }
@@ -1099,7 +1108,7 @@
           await nput('notes', 'notes', notes);
         }
       }
-      opening = false;   // the line stays until the page goes
+      going = true;   // the line stays until the page goes
       W.location.reload();
     }
     function tap() {   // the line's tap, between rounds

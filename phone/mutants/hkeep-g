@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the line at every pull
+s/^( +)opening = !pulled && notes\.counter === 0;$/\1opening = true;/
