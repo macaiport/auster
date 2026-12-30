@@ -1,0 +1,3 @@
+# file: door/history.js
+# the oldest conversation first
+s/rank(a) === 2 ? b\.number - a\.number : /rank(a) === 2 ? a.number - b.number : /

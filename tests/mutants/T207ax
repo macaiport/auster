@@ -1,0 +1,3 @@
+# file: door/history.js
+# bare, an answer being written
+s/s\.box || s\.writing || s\.held/s.box || s.held/

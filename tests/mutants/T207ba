@@ -1,0 +1,3 @@
+# file: door/history.js
+# bare, whatever the store holds
+s/return !!s\.ids && s\.ids\.every.*$/return !!s.ids;/

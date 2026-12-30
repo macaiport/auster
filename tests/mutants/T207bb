@@ -1,0 +1,3 @@
+# file: door/history.js
+# bare, the store not read
+s/return !!s\.ids && s\.ids\.every/return !s.ids || s.ids.every/

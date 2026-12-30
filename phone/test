@@ -44,7 +44,7 @@ esac
 LLAMA=${LLAMA:-$HOME/Library/Developer/Auster/phase-1/engine/llama-b12359/llama-server}
 # The recipe's, for Magistral Small, whose file carries none: without one the question never reaches the model.
 TEMPLATE=${TEMPLATE:-$ROOT/assets/mistralai-Ministral-3-14B-Reasoning-2512.jinja}
-ALL="codes pairing silent first key again another newcode icon refused starting busy gone back putdown dark errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hfrozen hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hslow hcut hnever hbefore hlines hsize"
+ALL="codes pairing silent first key again another newcode icon refused starting busy gone back putdown dark errors rule calls links settings nomac profile email backup release plist buttons labels audit archive pictures rows two hcarried hwhile hrest hrename hpage hmovein haccount hstall hfrozen hshared hleave hstore hboth hwait hwent hrestored hchanged hoff hlarge hopen hslow hcut hnever hbefore hlines hsize hnew"
 
 sim() { # -> UDID, booted
   UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -I -c 'import json, sys
@@ -1289,11 +1289,12 @@ person_paired() { # NAME: the app paired by `auster pair NAME`, the number read 
   n=0; until grep -q 'type the number it shows' "$DW/pair.out"; do
     n=$((n + 1)); [ $n -le 50 ] || { bad "the Mac asks no number: $(cat "$DW/pair.out")"; done_; }; sleep 0.2
   done
-  printf '%s\n' "$pin" >&7; wait $PAIR; PAIR=; exec 7>&-
+  printf '%s\n' "$pin" >&7; TOLD_IN=$SECONDS; wait $PAIR; PAIR=; exec 7>&-
   n=0; until [ -n "$(pj 'return line("told") || "";' | tr -d '"')" ]; do
     n=$((n + 1)); [ $n -le 45 ] || { bad "the page did not turn on: $(pj 'return [line("number"), line("unfit")];')"; done_; }
     sleep 1
   done
+  TOLD_IN=$((SECONDS - TOLD_IN))   # the seconds from the number typed to that line
 }
 
 two_sams() { # the history's Mac, and both devices Sam's, paired, confirmed and on
@@ -2581,6 +2582,125 @@ t_hsize() {
   whole '#zcode'; [ "$n" -ge 40 ] && ok "  ...and code at its share of the words' size: $n px" || bad "at the largest text size code is $n px"
   sized large body "$box"
   same "${n}px" 17px "  ...and 17 px at the size iOS starts with"
+}
+
+# A device just paired (docs/plans/history.md, section 10b): on within seconds of the number typed; with no conversation
+# of its own, a line with a wheel while they are fetched and a load by itself, though it was touched, with the ten
+# newest, then the rest; with something typed or chosen meanwhile, or conversations of its own, no load but at the tap.
+# The Mac holds thirteen of Sam's, made as the shared fixture's, the later the higher its number; the eighth names a
+# message of the thirteenth's, so that a device that has that one refuses it. One is held back by making its file a pipe
+# once the front door has listed it: the read waits, with Sam's account locked, until the test fills it
+soup() { printf '%02x2409ff-cb77-4d9c-8a1c-18fcddd4d872' "$1"; }   # N: conversation N's id
+soup_file() { printf '%s\n' "$DDATA/history/$SAM/c/$(printf '%s' "$(soup "$1")" | shasum -a 256 | cut -c1-64)"; }
+soup_put() { # N: conversation N put on the Mac by a test client of Sam's; the first and the thirteenth are in the group
+  /usr/bin/perl -pe 'BEGIN { $n = shift @ARGV } s/\b[0-9a-f]{2}(2409ff|207ea6|c65a0c|7a35a6|599bda)(?=-)/sprintf("%02x", $n) . $1/ge;
+    s/1797100000020(?=,"name")/1797100000020 + $n * 60000/e; s/Soup for a cold evening/Soup number $n/;
+    s/"groupId":"[^"]*",// unless $n == 1 || $n == 13; s/087a35a6/0d7a35a6/g' "$1" "$HF/conversation.json" > "$DW/soup"
+  [ "$(hput "$CRED" c "$(soup "$1")" 0 "$DW/soup")" = 200 ]
+}
+thirteen() {
+  local n
+  pair_to "$SAM" "$DW/js" && confirm "$DEV" "$SAM" && hgroup "$HF_GROUP" > "$DW/sgroup" &&
+    [ "$(hput "$CRED" g "$HF_GROUP" 0 "$DW/sgroup")" = 200 ] || return 1
+  for n in $(seq 13); do soup_put $n || return 1; done
+}
+soups() { local n; ids $(for n in "$@"; do soup $n; echo; done); }   # N...: as HERE gives them
+hold() { local f; f=$(soup_file "$1"); mv "$f" "$DW/held.$1" && mkfifo -m 600 "$f"; }   # N: conversation N held back
+let_through() { # N: the read that waits on it answered, and the file in its place again
+  local f; f=$(soup_file "$1"); exec 8<> "$f"; cat "$DW/held.$1" >&8; exec 8>&-; sleep 0.3; mv "$DW/held.$1" "$f"
+}
+until_reading() { # -> 0 once the front door reads a conversation that is held back: Sam's account does not answer
+  local n=0; until [ "$(hreq "$CRED" GET state -m 1)" = 000 ]; do n=$((n + 1)); [ $n -le 80 ] || return 1; sleep 0.5; done
+}
+health_past() { # N: -> 0 once /health was asked more than N times
+  local n=0; until [ "$(asked_of /health)" -gt "$1" ]; do n=$((n + 1)); [ $n -le 160 ] || return 1; sleep 0.25; done
+}
+touch_page() { pj 'document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); return 1;' > /dev/null; }
+FETCHING="Fetching your conversations from the Mac."
+ARRIVED_FIRST="Conversations from the Mac are here. Tap to show them. Text you have typed and not sent will be lost."
+just_asked() { # while the number shows: the page has this moment asked the Mac, so that its next asking is the one measured
+  pj 'const n = () => performance.getEntriesByType("resource").filter((e) => /history\/state$/.test(e.name)).length, a = n();
+return !!(await until(() => n() > a, 35000));' > /dev/null
+}
+own_first() { # while the number shows: conversations of the device's own, made until a later one's id sorts before an
+  # earlier one's, so that the order of their ids is not that of their making; then its start again, and a touch
+  local n=0
+  MADE=
+  while [ "$MADE" = "$(printf '%s\n' $MADE | sort | xargs)" ]; do
+    n=$((n + 1)); [ $n -le 8 ] || break
+    answered "Which made-up bird number $n sings to a plimble? One short sentence." || { bad "the page did not answer"; return; }
+    MADE="$MADE $(conv_id)"; MADE=${MADE# }; walk
+  done
+  mark 6; touch_page
+}
+number_of() { # ID: the number the Mac gave Sam's conversation ID
+  awk -F'\t' 'NR == 2 { for (i = 1; i < NF; i += 2) if ($i == "number") print $(i + 1) }' "$(mac_doc "$1")"
+}
+meanwhile() { # WHAT BODY: as new again, and BODY done on the page after its first ten came and before it may load again
+  local n
+  app_fresh; : > "$ER/health-held"; n=$(asked_of /health)
+  person_paired Sam; mark 3; touch_page
+  health_past "$n" || bad "$1: the page did not ask whether it may load"
+  [ "$(pj "$2")" = 1 ] || bad "$1: not done on the page"
+  rm -f "$ER/health-held"
+  if until_js 'return line("arrived");' "\"$ARRIVED_FIRST\"" 20; then ok "$1 just before it would load: the line that waits"
+  else bad "$1 just before it would load, its line: [$GOT]"; fi
+  same "$(marked)" 3 "  ...and no load"
+  if until_js "$HERE" "$(soups 1 2 3 4 5 6 7 9 10 11 12 13)" 20; then ok "  ...the rest fetched all the same"
+  else bad "the store, $1: [$GOT]"; fi
+}
+t_hnew() {
+  local n i was
+  hist_up && thirteen || { bad "Sam's thirteen conversations were not put on the Mac"; return; }
+  sed -i '' 's/"vision":false/"vision":true/' "$ER/props"   # so that the page takes a photo
+  hold 13; hold 2
+  AT_NUMBER=just_asked person_paired Sam
+  [ "$TOLD_IN" -le 8 ] && ok "the number typed, the page is on in $TOLD_IN s" || bad "the page was on only $TOLD_IN s after the number was typed"
+  mark 1; touch_page
+  if until_js 'return line("fetching");' "\"$FETCHING\"" 10; then ok "the newest not yet here: the line that says they are being fetched, with its words"
+  else bad "the line: [$GOT]"; fi
+  same "$(pj 'const w = document.querySelector("#auster-line-fetching [aria-hidden=true]"), s = w && getComputedStyle(w);
+return s && [s.animationName, s.animationIterationCount, s.width === s.height && parseFloat(s.width) > 8];')" '["auster-turn","infinite",true]' "  ...and a wheel that turns"
+  same "$(pj 'const s = await snap(); return [s.conversations.length, s.groups.map((g) => g.name).join()];')" '[0,"Kitchen"]' "  ...the group here before any conversation"
+  let_through 13
+  if until_js 'return [window.__austerMark === undefined, await here()];' "[true,$(soups 3 4 5 6 7 9 10 11 12 13)]" 30; then
+    ok "touched, it loads again by itself, with the ten newest it takes"
+  else bad "the page: [$GOT]"; fi
+  until_js 'return line("fetching");' "\"$FETCHING\"" 20 && ok "  ...the line there again, while the rest is fetched" || bad "the line, after the load: [$GOT]"
+  listed "$(soup 12)" && ok "  ...and the list shows them" || bad "the list: [$GOT]"
+  mark 2; touch_page; let_through 2
+  if until_js 'return [line("arrived"), line("fetching")];' "[\"$ARRIVED_FIRST\",null]" 30; then ok "used, and the rest here: the line that waits for a tap, with its words, in the other's place"
+  else bad "the lines: [$GOT]"; fi
+  same "$(marked):$(pj "$HERE")" "2:$(soups 1 2 3 4 5 6 7 9 10 11 12 13)" "  ...no load, and all it takes in the store"
+  pj 'document.getElementById("auster-line-arrived").click(); return 1;' > /dev/null
+  until_js 'return window.__austerMark === undefined;' true 20 && ok "  ...the tap loads it" || bad "after the tap: [$GOT]"
+  if until_js "await navOpen(); const m = btn('Show more'); if (m) { m.click(); await S(500); } return !!row('$(soup 2)');" true 30; then
+    ok "  ...and the oldest are listed too"
+  else bad "the oldest are not listed: [$GOT]"; fi
+
+  meanwhile "a word typed" 'const c = $$(".cm-content").pop(); c.focus(); document.execCommand("insertText", false, "half a thought"); return 1;'
+  same "$(pj 'return $$(".cm-content").pop().innerText.trim();')" '"half a thought"' "  ...and the word still there"
+  meanwhile "a photo chosen" 'await chosen(await photo()); return 1;'
+  meanwhile "the message's box touched" '$$(".cm-content").pop().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); return 1;'
+
+  app_fresh; : > "$ER/away"; person_paired Sam; mark 5; touch_page
+  if until_js 'return line("arrived");' "\"$ARRIVED_FIRST\"" 20; then ok "with the engine away: the line that waits"
+  else bad "the line, with the engine away: [$GOT]"; fi
+  health_past "$(asked_of /health)"; same "$(marked)" 5 "  ...and no load"
+  rm -f "$ER/away"
+  until_js 'return window.__austerMark === undefined;' true 10 && ok "  ...and it loads by itself within seconds of the engine's answer" ||
+    bad "not loaded again 10 s after the engine's answer: [$GOT]"
+
+  app_fresh; AT_NUMBER=own_first person_paired Sam
+  if until_js 'return line("arrived");' "\"$ARRIVED_FIRST\"" 30; then ok "conversations of the device's own, made while the number showed: the line that waits"
+  else bad "the line, with conversations of its own: [$GOT]"; fi
+  same "$(marked)" 6 "  ...no load"
+  at_mac $((13 + $(echo $MADE | wc -w))) || bad "the Mac holds $(in_c)"
+  was=0 n=ok; for i in $MADE; do i=$(number_of "$i"); [ "${i:-0}" -gt "$was" ] || n=not; was=${i:-0}; done
+  same "$n" ok "  ...and the Mac took them in the order of their making: $(for i in $MADE; do number_of "$i"; done | xargs)"
+  soup_put 14 && hold 14 && until_reading || bad "a later conversation was not fetched"
+  same "$(pj 'return line("fetching");')" null "a change of another device's, later: no line while it is fetched"
+  let_through 14
 }
 if [ "${1:-}" = --one ]; then one "$2"; fi
 

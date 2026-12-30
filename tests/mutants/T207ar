@@ -1,0 +1,3 @@
+# file: door/history.js
+# the groups after the conversations
+s/x\.deleted ? 0 : x\.kind === 'g' ? 1 : 2;/x.deleted ? 0 : x.kind === 'g' ? 3 : 2;/

@@ -1,0 +1,3 @@
+# file: door/history.js
+# the deletions last
+s/return x\.deleted ? 0 : /return x.deleted ? 3 : /

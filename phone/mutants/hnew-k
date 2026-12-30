@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the engine away: nothing said, and asked every 30 seconds
+s/^( +)away = true;$/\1;/

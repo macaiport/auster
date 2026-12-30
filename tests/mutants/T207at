@@ -1,0 +1,3 @@
+# file: door/history.js
+# bare, whatever the round
+s/if (!s\.first || !START/if (!START/

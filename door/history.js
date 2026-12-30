@@ -211,10 +211,21 @@
   }
 
   // outbox: what the script sends next (section 5a): of the documents in the page's store, HERE (`c/<id>`, `g/<id>`),
-  // those its notes mark as changed, and those it has no note of, but never those kept from another account
+  // those its notes mark as changed, and those it has no note of, but never those kept from another account. The
+  // changed ones first, so that what was just written does not wait behind a move; each in HERE's order (section 10b)
   function outbox(notes, here) {
     var kept = set(notes.kept);
-    return here.filter(function (k) { return has(notes.docs, k) ? !!notes.docs[k].dirty : !kept[k]; });
+    return here.filter(function (k) { return has(notes.docs, k) && !!notes.docs[k].dirty; })
+      .concat(here.filter(function (k) { return !has(notes.docs, k) && !kept[k]; }));
+  }
+
+  // arrange: the changes the Mac names, in the order the script takes them (section 10b): deletions, then groups, so
+  // that a conversation finds its group here, each as the Mac has them, then conversations from the highest number down
+  function arrange(changes) {
+    var rank = function (x) { return x.deleted ? 0 : x.kind === 'g' ? 1 : 2; };
+    return changes.slice().sort(function (a, b) {
+      return rank(a) - rank(b) || (rank(a) === 2 ? b.number - a.number : a.number - b.number);
+    });
   }
 
   // --- the store check (section 5, "It checks before it touches anything")
@@ -350,16 +361,38 @@
     return true;
   }
 
+  // bare: whether the page may load again under someone who has used it, since it shows no conversation and holds
+  // nothing they could lose (section 10b), from S: {first: what came came on this load's first pull, from a counter of
+  // 0, hash: the address, typed, box: the message's own box was touched, where a photo, a recording or a model is
+  // chosen by taps alone, writing: an answer being written, held and pend: how many documents wait for an open
+  // conversation, and how many changes of the page's to be noted, ids: the conversations in the page's store, null
+  // when it was not read, brought: those the script itself put there since the page loaded}
+  function bare(s) {
+    if (!s.first || !START.test(String(s.hash || ''))) return false;
+    if (s.typed || s.box || s.writing || s.held || s.pend) return false;
+    return !!s.ids && s.ids.every(function (id) { return !!s.brought[id]; });
+  }
+
   // again: what to do once a pull changed what the page shows (section 5, "Showing what arrived"), from S: {used: the
-  // page used since it loaded or came to the front, writing: an answer being written, tapped: the line's tap, health:
-  // the status of GET /health, asked before any load}. By itself only when the page was not used and no answer is
-  // being written; at the tap whatever was; and in either case only once /health answers 200, since the history
-  // paths answer while the engine is away and `/` does not. `load`; `line`, shown and waiting for its tap; or `wait`,
-  // for the next round, the line as it is.
+  // page used since it loaded or came to the front, bare: as above, writing: an answer being written, tapped: the
+  // line's tap, health: the status of GET /health, asked before any load}. By itself only when the page was not used,
+  // or is bare, and no answer is being written; at the tap whatever was; and in either case only once /health answers
+  // 200, since the history paths answer while the engine is away and `/` does not. `load`; `line`, shown and waiting
+  // for its tap; or `wait`, for the next round, the line as it is.
   function again(s) {
-    if (!s.tapped && s.used) return 'line';
+    if (!s.tapped && s.used && !s.bare) return 'line';
     if (!s.tapped && s.writing) return 'wait';
     return s.health === 200 ? 'load' : 'wait';
+  }
+
+  // pause: how long until the next round, in ms, from S: {quick: this one stopped on its way, state and code: the
+  // Mac's, away: what the first pull brought waits for the engine alone, eager: the ms since the number first showed,
+  // that wait began or the page came to the front, loaded: since the page loaded}. Every two seconds for the first five
+  // minutes while someone is looking at a number or at an empty list (section 10b), else as section 5 has it
+  function pause(s) {
+    if (s.quick) return 1000;
+    if ((s.state === 'waiting' || s.away) && s.eager < 300000) return 2000;
+    return s.state === 'off' && s.code === 'household' && s.loaded < 120000 ? 5000 : 30000;
   }
 
   // --- the wiring (step 6c): what calls the parts above, in the page
@@ -368,6 +401,8 @@
   var WORDS = {   // given whole for the word pass (section 12)
     shared: 'Shared device: Auster won\'t remember anything said here. Why?',
     arrived: 'Changes from your other devices. Tap to show them. Text you have typed and not sent will be lost.',
+    here: 'Conversations from the Mac are here. Tap to show them. Text you have typed and not sent will be lost.',
+    fetching: 'Fetching your conversations from the Mac.',
     unfit: 'Conversations aren\'t being carried to your other devices. Tell whoever runs the Mac.',
     large: 'One conversation is too large to carry to your other devices. It stays on this device.',
     why: ['This device is shared, so Auster keeps nothing said on it: no conversation is kept on the Mac or carried ' +
@@ -402,6 +437,10 @@
     var used = false, typed = false, writing = 0, shown = false, cleaned = false, unfitCode = '', auto = false;
     var pend = [], ours = new WeakSet(), txs = new WeakMap(), reported = map(), large = map(), hashes = map();
     var pdb = null, ndb = null, notes = null, held = map(), owned = null, box = null, lines = map(), why = null;
+    // Section 10b. pulled: this load's first pull has begun; opening: it is under way, and from a counter of 0; early:
+    // it brought a conversation; brought: the conversations the script put in the page's store since the load; boxed:
+    // the message's box was touched; away: what came waits for the engine alone; eager: when someone began to look
+    var pulled = false, opening = false, early = false, brought = map(), boxed = false, away = false, eager = loadedAt;
 
     // --- requests to the Mac, by the page's own credential and never through the wrapped fetch
     function ask(path, o) {
@@ -553,12 +592,16 @@
     function getGroup(id) {
       return req(tx('groups').objectStore('groups').get(id)).then(function (g) { return g || null; });
     }
-    function local() {   // `c/<id>` and `g/<id>` of what the page holds
-      var t = tx(['conversations', 'groups']);
-      return Promise.all([req(t.objectStore('conversations').getAllKeys()), req(t.objectStore('groups').getAllKeys())])
-        .then(function (x) {
-          return x[0].map(function (k) { return 'c/' + k; }).concat(x[1].map(function (k) { return 'g/' + k; }));
-        });
+    function convs() {   // the conversations' ids, the least recently changed first, any its index lacks after them
+      var s = tx(['conversations']).objectStore('conversations'), by = s.indexNames.contains('lastModified');
+      return Promise.all([by ? req(s.index('lastModified').getAllKeys()) : [], req(s.getAllKeys())]).then(function (x) {
+        return union(x[0], x[1]);
+      });
+    }
+    function local() {   // `c/<id>` and `g/<id>` of what the page holds, in the order they are sent
+      return Promise.all([convs(), req(tx(['groups']).objectStore('groups').getAllKeys())]).then(function (x) {
+        return x[0].map(function (k) { return 'c/' + k; }).concat(x[1].map(function (k) { return 'g/' + k; }));
+      });
     }
     function shape() {   // compare's HERE
       var t = tx(TABLES), empty = [];
@@ -767,7 +810,11 @@
         if (here && kind === 'c' && !r.del.length && text('c', here) === text('c', r)) return;
         if (here && kind === 'g' && group(here) === group(r.group)) return;
         shown = true;
-        return write(kind, r);
+        return write(kind, r).then(function () {
+          if (here || kind !== 'c') return;
+          brought[id] = true;
+          if (opening) early = true;
+        });
       });
     }
     function gone(k) {   // deleted on the Mac
@@ -792,8 +839,9 @@
       clearTimeout(timer);
       timer = null;
       if (stopped || doc.hidden) return;
-      var fast = quick || (!!st && st.state === 'off' && st.code === 'household' && Date.now() - loadedAt < 120000);
-      timer = setTimeout(function () { round(false); }, quick ? 1000 : fast ? 5000 : 30000);
+      var now = Date.now(), ms = pause({ quick: quick, state: st && st.state, code: st && st.code, away: away,
+        eager: now - eager, loaded: now - loadedAt });
+      timer = setTimeout(function () { round(false); }, ms);
     }
     function soon(ms) {
       if (busy) { rerun = Math.max(rerun, 1); return; }
@@ -809,6 +857,7 @@
       owned = null;
       try { await step(leaving); } catch (e) {}
       if (tapNext) { tapNext = false; try { await show(true); } catch (e) {} }
+      if (opening) { opening = false; line('fetching', null); }
       busy = false;
       if (rerun && !stopped) { var l = rerun === 2; rerun = 0; return round(l); }
       later();
@@ -829,6 +878,7 @@
       }
       var was = st;
       st = s;
+      if (s.state === 'waiting' && (!was || was.state !== 'waiting')) eager = Date.now();
       if (household) return shared(s, me);
       line('shared', null);
       panel(false);
@@ -910,7 +960,9 @@
       while (refetch.length) { if (!(await fetched(refetch[0], 0))) return; refetch.shift(); }
       var r = await ask(API + 'changes?since=' + notes.counter), c = r.status === 200 && parsed(r), names = null;
       if (!c || !Array.isArray(c.changes)) return;
-      for (var x of c.changes) {
+      opening = !pulled && notes.counter === 0;
+      pulled = true;
+      for (var x of arrange(c.changes)) {
         if (x.kind !== 'c' && x.kind !== 'g') continue;
         if (x.deleted) {
           if (!names) names = await named();
@@ -920,6 +972,11 @@
         }
         var key = x.kind + '/' + x.id, n = notes.docs[key];
         if (isKept(key) || (n && n.number >= x.number)) continue;
+        if (opening && x.kind === 'c') {
+          line('fetching', WORDS.fetching);
+          // ten written and more to come: these are shown first, and the counter stays, so that the next round goes on
+          if (Object.keys(brought).length >= 10 && empty(await convs(), true)) { quick = true; return; }
+        }
         if (!(await fetched(key, x.number))) return;
       }
       if (typeof c.counter === 'number') notes.counter = Math.max(notes.counter, c.counter);
@@ -946,6 +1003,7 @@
       }
       for (var o of outbox(notes, await local())) {
         if (large[o] || (held[o] && held[o].deleted)) continue;
+        if (opening) line('fetching', null);   // nothing is fetched any more
         if ((await send(o, leaving)) === false) return;
       }
     }
@@ -1011,20 +1069,37 @@
     }
 
     // --- showing what arrived (section 5)
-    async function show(tapped) {
+    function empty(ids, now) {   // bare(), of the page as it is, IDS its conversations; NOW, in the first pull itself
+      return bare({ first: now || (early && !stopped), hash: W.location.hash, typed: typed, box: boxed,
+        writing: writing > 0, held: Object.keys(held).length, pend: pend.length, ids: ids, brought: brought });
+    }
+    function sight(tapped, ids, health) {   // again()'s S, of the page as it is
       var open = opened(W.location.hash), anyHeld = Object.keys(held).length > 0;
-      var s = { used: used || (open !== '' && anyHeld && (open === null || !!held['c/' + open])), writing: writing > 0,
-        tapped: !!tapped, health: 0 };
-      if (!s.tapped && s.used) return line('arrived', WORDS.arrived, tap);
-      s.health = (await ask('/health')).status;
-      var a = again(s);
-      if (a === 'line') return line('arrived', WORDS.arrived, tap);
-      if (a !== 'load') return;
-      if (!stopped && pdb) await flush(true);
-      if (!stopped && notes && pend.length) {   // what the watcher saw since the round, kept for the next load
-        pend.splice(0).forEach(mark);
-        await nput('notes', 'notes', notes);
+      return { used: used || (open !== '' && anyHeld && (open === null || !!held['c/' + open])), bare: empty(ids),
+        writing: writing > 0, tapped: !!tapped, health: health };
+    }
+    async function show(tapped) {
+      var ids = !tapped && early && !stopped ? await convs() : null, waits = away, s, a;
+      away = false;
+      a = again(sight(tapped, ids, 0));
+      if (a !== 'line') {   // looked at again once /health has answered: it may have been used meanwhile
+        s = sight(tapped, ids, (await ask('/health')).status);
+        a = again(s);
       }
+      if (a === 'wait' && s.health !== 200 && !s.writing && early && !stopped) {   // here, and only the engine is away
+        away = true;
+        if (!waits) eager = Date.now();
+      }
+      if (a === 'line' || away) return line('arrived', early && !stopped ? WORDS.here : WORDS.arrived, tap);
+      if (a !== 'load') return;
+      if (!s.bare) {   // bare, nothing is held or to be noted: the load comes with nothing between it and that look
+        if (!stopped && pdb) await flush(true);
+        if (!stopped && notes && pend.length) {   // what the watcher saw since the round, kept for the next load
+          pend.splice(0).forEach(mark);
+          await nput('notes', 'notes', notes);
+        }
+      }
+      opening = false;   // the line stays until the page goes
       W.location.reload();
     }
     function tap() {   // the line's tap, between rounds
@@ -1126,7 +1201,15 @@
           box.appendChild(el);
           lines[kind] = el;
         }
-        if (el.getAttribute('data-words') !== w) { el.setAttribute('data-words', w); words(el, w); }
+        if (el.getAttribute('data-words') !== w) {
+          el.setAttribute('data-words', w);
+          words(el, w);
+          if (kind === 'fetching') {   // a wheel that turns, for the eye alone (WHEEL)
+            var i = doc.createElement('span');
+            i.setAttribute('aria-hidden', 'true');
+            el.insertBefore(i, el.firstChild);
+          }
+        }
         el.onclick = onTap ? function (e) { e.preventDefault(); onTap(); } : null;
       });
       ready(lift);
@@ -1138,6 +1221,10 @@
       'html[data-auster-lines] nav[aria-label="Open conversations"]{top:var(--auster-lines)!important}' +
       'html[data-auster-lines] aside.md\\:sticky{top:calc(var(--auster-lines) + .5rem)!important;' +
       'height:calc(100dvh - 1.125rem - var(--auster-lines))!important}}';
+    var WHEEL = '@keyframes auster-turn{to{transform:rotate(360deg)}}#auster-line-fetching [aria-hidden]{' +
+      'display:inline-block;box-sizing:border-box;width:.85em;height:.85em;margin-right:.55em;vertical-align:-.08em;' +
+      'border:2px solid #636366;border-top-color:#fff;border-radius:50%;animation:auster-turn 1s linear infinite}' +
+      '@media (prefers-reduced-motion:reduce){#auster-line-fetching [aria-hidden]{animation:none}}';
     var fitted = 0, sheet = null, watch = null;
     function lift() {
       var root = doc.documentElement, h = box && box.childElementCount ? Math.ceil(box.getBoundingClientRect().height) : 0;
@@ -1150,7 +1237,11 @@
         root.removeAttribute('data-auster-lines');
         return;
       }
-      if (!sheet) { sheet = doc.createElement('style'); sheet.id = 'auster-lines-fit'; sheet.textContent = FIT; }
+      if (!sheet) {
+        sheet = doc.createElement('style');
+        sheet.id = 'auster-lines-fit';
+        sheet.textContent = FIT + WHEEL;
+      }
       if (!sheet.isConnected) root.appendChild(sheet);
       root.style.setProperty('--safe-area-top', h + 'px');
       root.style.setProperty('--auster-lines', h + 'px');
@@ -1193,13 +1284,15 @@
     function use(e) {
       used = true;
       if (e.type !== 'pointerdown') { typed = true; if (auto) panel(false); }
+      else if (e.target && e.target.closest && e.target.closest('form')) boxed = true;   // the start page's one form
     }
-    ['pointerdown', 'keydown', 'input'].forEach(function (t) {
+    // a file chosen, a picture pasted and one dropped make no `input` that reaches the window for certain
+    ['pointerdown', 'keydown', 'input', 'change', 'paste', 'drop'].forEach(function (t) {
       W.addEventListener(t, use, { capture: true, passive: true });
     });
     doc.addEventListener('visibilitychange', function () {
       if (doc.hidden) { clearTimeout(timer); round(true); }   // sending on leaving: an ordinary send
-      else { used = typed; round(false); }
+      else { used = typed; eager = Date.now(); round(false); }
     });
     W.addEventListener('hashchange', function () {
       if (st && st.state === 'off' && st.code === 'household') daily();
@@ -1212,7 +1305,8 @@
     hook({ DB: DB, VERSION: VERSION, NOTES: NOTES, NOTES_VERSION: NOTES_VERSION, MINE: MINE, MARK: MARK,
       conversation: conversation, group: group, read: read, join: join, apply: apply, compare: compare,
       outbox: outbox, fit: fit, started: started, opened: opened, hold: hold, reduce: reduce, relinked: relinked,
-      touched: touched, another: another, stays: stays, mine: mine, again: again, household: household });
+      touched: touched, another: another, stays: stays, mine: mine, again: again, household: household, bare: bare,
+      arrange: arrange, pause: pause });
     return;
   }
   try { wire(window); } catch (e) {}

@@ -1,0 +1,3 @@
+# file: door/history.js
+# bare, a change to be noted
+s/s\.held || s\.pend) return false/s.held) return false/

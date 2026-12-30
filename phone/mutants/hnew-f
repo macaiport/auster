@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# no line while fetching
+s/^( +)line\('fetching', WORDS\.fetching\);$/\1;/
