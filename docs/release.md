@@ -291,7 +291,8 @@ the gate passing every question but the tag, then with it. Step 5, its answers f
 own programs, nothing downloaded), then `yes`, since `y` is refused; the server check passed at 74.1 tokens a second, the installed programs were the tag's byte for byte, and `auster verify` passed. Then the iPad's session passed
 (`history.md`, section 10). Then the gate once more, `main`, the tag and `release` pushed; the draft with the kept image, unchanged since v0.2.0, its sha256 the pin's, published (immutable), and fetched
 again from the page with the same sha256. `hleave` on the simulated iPhone is a race known before this release; its mending waits on the app's update.
-The guide's commit is `18c7353`, which corrects one sentence on VPNs in `site/` alone.
+Step 9 the same day: the guide deployed by the owner from `18c7353`, which corrects one sentence on VPNs in `site/` alone, tagged
+`site/prod-2026-12-30`; checked from outside, its 15 paths by the deploy itself, and the install page's link to v0.2.1's image by hand.
 
 **The guide launched on 2026-12-20 (UTC)** at `auster.build`, from v0.2.0's commit `2af52e2`, with the owner's approval of
 each deploy and apply in the website's repository; the outside check passed on 15 paths, and the tag is
