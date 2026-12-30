@@ -7,8 +7,11 @@
 # starts and stops nothing: answered yes with disk to spare, it removes the download and the file no build names, and every
 # earlier build stays; run again, there is nothing to remove (exit 0). A kept entry that cannot be read makes it refuse and
 # remove nothing, since the files no descriptor names can no longer be told (D3.3).
+# Its question stands for every one au_yes asks: y and Y are a yes, n and N a no, and anything else is asked again, five
+# times in all, then a no.
 # Mutants: tests/mutants/T45a (remove before asking), T45b (refuse while builds/stopped exists), T45c (go on when a
-# descriptor cannot be read).
+# descriptor cannot be read), T45d (y and Y not taken), T45e (n taken as a yes), T45f (n and N not taken), T45g (any
+# answer that starts with y taken as a yes).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -59,6 +62,27 @@ outsays "  build $BK, kept since 2026-11-20: the one before the build in use, so
 outsays "That frees $(commas $((1000 + T1Z + 500 + 700))) bytes." "  ...what it frees"
 outsays "Even with all of it gone, this Mac has less free than Auster keeps free." "  ...and that the Mac stays short"
 same "$(data_snap)" "$before" "  ...the data root as it was"
+
+# --- the short answers (au_yes): y and n in either case; anything else asked again, five times in all
+PLEASE="Please type yes or no."
+for a in n N; do
+  ANSWERS="$a"$'\n' auster cleanup
+  same "$RC:$(grep -cF "$PLEASE" "$W/out"):$(tail -n 1 "$W/out")" "1:0:Nothing was removed." "answered $a: a no, asked once"
+  same "$(data_snap)" "$before" "  ...the data root as it was"
+done
+ANSWERS=$'ok\nye\n\nnn\nyy\ny\n' auster cleanup
+same "$RC:$(grep -cF "$PLEASE" "$W/out"):$(tail -n 1 "$W/out")" "1:5:Nothing was removed." "five answers that are neither: asked again each time, then a no"
+same "$(data_snap)" "$before" "  ...the data root as it was"
+cp -Rp "$DATA/store/$T1" "$W/t1"
+ANSWERS=$'ok\ny\n' auster cleanup
+same "$RC:$(grep -cF "$PLEASE" "$W/out")" 0:1 "answered ok, then y: asked again once, then a yes"
+[ -e "$DATA/store/$SA.part" ] || [ -e "$DATA/store/$T1" ] && bad "  ...a file is still there" || ok "  ...both files are gone"
+again() { head -c 1000 "$FX/models/standin-a.gguf" > "$DATA/store/$SA.part"; chmod 600 "$DATA/store/$SA.part"; cp -p "$W/t1" "$DATA/store/$T1"; }
+again
+ANSWERS=$'Y\n' auster cleanup
+same "$RC:$(grep -cF "$PLEASE" "$W/out")" 0:0 "answered Y: a yes, asked once"
+[ -e "$DATA/store/$SA.part" ] || [ -e "$DATA/store/$T1" ] && bad "  ...a file is still there" || ok "  ...both files are gone"
+again
 
 # --- while builds/stopped exists, answered yes with disk to spare
 printf 'auster-record 1\thousehold\t2026-11-27T08:00:00Z\n' > "$DATA/builds/stopped"; chmod 600 "$DATA/builds/stopped"

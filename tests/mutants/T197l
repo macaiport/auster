@@ -1,0 +1,3 @@
+# file: common/auster
+# are and them said of one
+/^au_cmd_history_restore() {/,/^}/s/^  \[ \$((n + g)) != 1 \] || are=is them=it$/  :/

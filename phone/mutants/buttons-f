@@ -1,0 +1,3 @@
+# file: Auster/App.swift
+# the Copy the address button does nothing
+s/\{ model\.copyBlocked\(\) \}/{}/

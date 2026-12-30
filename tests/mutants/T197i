@@ -1,0 +1,4 @@
+# file: common/auster
+# the plural used at one
+/^au_cmd_history_restore() {/,/^}/s/ 1) what="1 conversation" ;;//;
+/^au_cmd_history_restore() {/,/^}/s/ 1) what="${what:+$what and }1 group" ;;//

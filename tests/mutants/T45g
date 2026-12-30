@@ -1,0 +1,3 @@
+# file: common/auster
+# any answer that starts with y taken as a yes
+/^au_yes() {/,/^}/s/|Yes|y|Y)/|Yes|[yY]*)/

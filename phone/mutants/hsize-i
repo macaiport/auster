@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the page's top not placed again when a line grows
+s/if \(box && !watch && W\.ResizeObserver\) \{ watch = new W\.ResizeObserver\(lift\); watch\.observe\(box\); \}//

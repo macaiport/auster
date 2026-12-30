@@ -92,7 +92,8 @@ final class Hand: XCTestCase {
           if issue.compactDescription.contains("nearly") || name == "Done" { return true }
           if let e, sheet.exists, e.frame.maxY > sheet.frame.maxY - 60 { return true }
         }
-        if issue.auditType == .sufficientElementDescription, name.contains("@") { return true }  // the address
+        // an address shown to be copied: support's, and on the Blocked screen the Mac's, a host and a port
+        if issue.auditType == .sufficientElementDescription, name.contains("@") || name.wholeMatch(of: /[a-z0-9.-]+:[0-9]+/) != nil { return true }
         if issue.auditType == .elementDetection, sheet.exists { return true }  // words behind the sheet, which an iPad shows round it
         found.append("\(issue.compactDescription) [\(name)]")
         return true

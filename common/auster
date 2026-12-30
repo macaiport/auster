@@ -724,11 +724,11 @@ au_ask() { # PROMPT -> AU_REPLY, one line read from the terminal (or the file AU
   AU_REPLY=$(au_trim "$AU_REPLY")
 }
 
-au_yes() { # PROMPT -> 0 only on the answer yes; asked again, at most five times, for anything but yes or no
+au_yes() { # PROMPT -> 0 only on the answer yes or y; asked again, at most five times, for anything but yes, y, no or n
   local i
   for i in 1 2 3 4 5; do
     au_ask "$1 [yes/no]" || return 1
-    case "$AU_REPLY" in yes|YES|Yes) return 0 ;; no|NO|No) return 1 ;; esac
+    case "$AU_REPLY" in yes|YES|Yes|y|Y) return 0 ;; no|NO|No|n|N) return 1 ;; esac
     au_say "Please type yes or no."
   done
   return 1
@@ -2438,7 +2438,7 @@ au_cmd_account_remove() { # [NAME] -> a person's account removed on a yes: its r
   # one of its devices from their next request (section 9a), then each device's records, then its history on this Mac,
   # whole and set aside nowhere (docs/plans/history.md, section 6), then its label. The household account is never
   # removed; with no NAME, the person chooses by number
-  local i ac id n=0 f h label words=
+  local i ac id n=0 f h label refused words=
   au_door_ready || return 1
   au_accounts
   if [ -n "${1:-}" ]; then
@@ -2463,7 +2463,12 @@ au_cmd_account_remove() { # [NAME] -> a person's account removed on a yes: its r
   if [ -e "$AU_DATA/history/$id" ]; then
     words=", and $label's conversations kept on this Mac are deleted, those deleted in the last 30 days with them. They cannot be brought back. Its devices still hold every conversation that had reached them, until the app or its data is deleted on them."
   fi
-  au_yes "Remove the account $label? Its $n paired device(s) are refused from their next request${words:-.} (yes/no)" || {
+  case "$n" in
+    0) refused="No device is paired for it" ;;
+    1) refused="Its 1 paired device is refused from its next request" ;;
+    *) refused="Its $n paired devices are refused from their next request" ;;
+  esac
+  au_yes "Remove the account $label? $refused${words:-.}" || {
     au_say "Nothing was removed."; return 1; }
   rm -f "$AU_DATA/door/accounts/$id"
   [ ! -e "$AU_DATA/door/accounts/$id" ] || { au_say "The account's record could not be deleted, so nothing was removed."; return 1; }
@@ -2486,7 +2491,7 @@ au_cmd_account_remove() { # [NAME] -> a person's account removed on a yes: its r
 au_cmd_history_restore() { # NAME -> on a yes, history/<account>/back, a request that the front door bring back within
   # a minute every document of the person's deleted and still kept (docs/plans/history.md, section 5). Counted by the
   # marks in x/ whose kept file is still in k/; no document is opened
-  local ac id label h f n=0 g=0
+  local ac id label h f n=0 g=0 what= are=are them=them
   au_door_ready || return 1
   au_accounts
   au_account_find "$1" || { au_say "No account has that label. \`auster status\` lists the accounts."; return 1; }
@@ -2500,7 +2505,10 @@ au_cmd_history_restore() { # NAME -> on a yes, history/<account>/back, a request
     case "$f" in c-*) n=$((n + 1)) ;; *) g=$((g + 1)) ;; esac
   done
   if [ "$n" = 0 ] && [ "$g" = 0 ]; then au_say "Nothing of $label's was deleted in the last 30 days."; return 0; fi
-  au_yes "$n conversation(s)$([ "$g" = 0 ] || printf ' and %s group(s)' "$g") of $label's deleted in the last 30 days are still kept on this Mac. Bring all of them back to $label's devices? (yes/no)" || {
+  case "$n" in 0) ;; 1) what="1 conversation" ;; *) what="$n conversations" ;; esac
+  case "$g" in 0) ;; 1) what="${what:+$what and }1 group" ;; *) what="${what:+$what and }$g groups" ;; esac
+  [ $((n + g)) != 1 ] || are=is them=it
+  au_yes "$what of $label's deleted in the last 30 days $are still kept on this Mac. Bring $them back to $label's devices?" || {
     au_say "Nothing was brought back."; return 1; }
   au_rec_write "$h/back" time "$(date +%s)" || { au_say "The request could not be written, so nothing is brought back."; return 1; }
   if [ -e "$AU_DATA/history/off" ]; then

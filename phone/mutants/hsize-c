@@ -1,0 +1,3 @@
+# file: ../door/pages.go
+# the page at 17 px whatever the device is set to
+s/body\{font:-apple-system-body;line-height:1\.45;/body{/

@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the message's box not counted
+s/if \(s\.typed \|\| s\.box \|\|/if (s.typed ||/

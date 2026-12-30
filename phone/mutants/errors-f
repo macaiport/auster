@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# Copy the address copies nothing
+/UIPasteboard\.general\.string = b\.address/d

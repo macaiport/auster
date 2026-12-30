@@ -1,0 +1,3 @@
+# file: door/history.js
+# every 30 seconds while the number shows
+s/(s\.state === 'waiting' || s\.away) && /s.away \&\& /

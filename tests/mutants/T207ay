@@ -1,0 +1,3 @@
+# file: door/history.js
+# bare, a document held
+s/s\.writing || s\.held || s\.pend/s.writing || s.pend/

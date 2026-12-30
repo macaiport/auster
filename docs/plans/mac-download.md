@@ -682,8 +682,9 @@ support pages do.
   account that has not installed it. It is in the signed app, so it waits for the next image, whatever asks for one (ML4, or
   `start-with-mac.md`, ST5): "Auster is not installed for this account yet." Three typed answers stand between that dialog and a
   second install.
-- **The typed answers:** "y" and "ok" are answered "Please type yes or no.", and a name with an emoji or an accent is refused and asked
-  again. No one is stuck by it; the trial shows whether anyone stops there.
+- **The typed answers:** "ok" is answered "Please type yes or no.", and a name with an emoji or an accent is refused and asked
+  again. No one is stuck by it; the trial shows whether anyone stops there. ("y" and "n" were refused too until 2026-12-27; every
+  question that ends "[yes/no]" takes them since, and so does how many people to install for, beside yes, no or a number.)
 - **The disk image's window** as Finder shows it with no arrangement was not looked at.
 - **`tools/build-frontdoor`'s header** says the linker's ad hoc signature takes its identifier from the file's name; the
   builder's lens read `a.out` on both the front door and the launcher. Outside this plan; a line in that header to correct.

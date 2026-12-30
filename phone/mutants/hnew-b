@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# never bare
+s/if \(!s\.tapped && s\.used && !s\.bare\) return/if (!s.tapped \&\& s.used) return/

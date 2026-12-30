@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# no stop after ten
+s/Object\.keys\(brought\)\.length >= 10/false/

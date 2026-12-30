@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# sent in the order of their ids
+s/^( +)return union\(x\[0\], x\[1\]\);$/\1return x[1];/

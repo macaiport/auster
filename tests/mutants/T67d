@@ -1,0 +1,3 @@
+# file: common/driver.sh
+# n and N not taken
+s/^      no|NO|No|n|N) au_refuse/      no|NO|No) au_refuse/

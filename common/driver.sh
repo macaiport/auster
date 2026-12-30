@@ -721,8 +721,8 @@ au_step6_question() { # -> on a yes, AU_AWAKE and the choice are settled; a no r
     au_ask "Install for $AU_PEOPLE people? Type yes, another number of people (1 to $AU_DEFAULT_PEOPLE), or no:" ||
       au_refuse "Nothing was installed."
     case "$AU_REPLY" in
-      yes|YES|Yes) au_mac_record; au_device_name; au_zprofile_add "$HOME/.zshrc" || au_say "~/.zshrc could not be changed. For Terminal to find auster, add this line to it yourself: $AU_PATH_LINE"; return 0 ;;
-      no|NO|No) au_refuse "Nothing was installed, and nothing of this run is left." ;;
+      yes|YES|Yes|y|Y) au_mac_record; au_device_name; au_zprofile_add "$HOME/.zshrc" || au_say "~/.zshrc could not be changed. For Terminal to find auster, add this line to it yourself: $AU_PATH_LINE"; return 0 ;;
+      no|NO|No|n|N) au_refuse "Nothing was installed, and nothing of this run is left." ;;
     esac
     n=$AU_REPLY
     if [[ $n =~ ^[1-9][0-9]?$ ]] && [ "$n" -le "$AU_DEFAULT_PEOPLE" ]; then

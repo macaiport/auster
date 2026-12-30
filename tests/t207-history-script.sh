@@ -31,8 +31,10 @@
 #   notes of another store take nothing off; a state that names no store decides nothing (the script then touches
 #   nothing, on and household alike). The household's account
 #   moved to a person's goes on, any other change stops; auster.account written when missing or another.
-# - Loading again: by itself only unused and with no answer being written, at the tap whatever was, and only once
-#   /health answered 200.
+# - Loading again: by itself only unused, or bare, and with no answer being written, at the tap whatever was, and only
+#   once /health answered 200. Bare (section 10b): each thing a person could lose, alone, keeps it false.
+# - What the Mac names, in the order it is taken: deletions, groups, conversations from the newest. What is sent: the
+#   changed ones before the new ones. How long until the next round, with both its bounds.
 # Mutants: T207a (children not joined), T207b (the Mac's message always taken), T207c (a message deleted here brought
 # back), T207d (a message deleted on another device brought back), T207e (the row's rule: the Mac's row always), T207f
 # (currNode taken from the Mac), T207g (a pull removing rows the notes do not know), T207h (another database's name
@@ -41,16 +43,21 @@
 # T207o (an address of another form taken for none), T207p (the connection not closed on versionchange), T207q (an
 # aborted transaction's calls counted), T207r (a clear taken for deletes), T207s (another account's unsent conversation
 # sent), T207t (a tab that goes on under another account), T207u (the page loaded while the engine is away), T207v (the
-# messages in the order they came), T207w (a document with another conversation's message applied), T207x (ids the
-# notes lack not marked at the start), T207y (a later lastModified not marked), T207z (auster.account kept when another),
+# messages in the order they came), T207w (a document with another conversation's message applied), T207x (ids the notes
+# lack not marked at the start), T207y (a later lastModified not marked), T207z (auster.account kept when another),
 # T207aa (the script opens the page's store at load), T207ab (a row's text not compared at the start), T207ac (a
 # conversation the notes do not know sent to the new account), T207ad (a household device's notes deleted while they
 # name a conversation), T207ae (no store taken for another store, on an `on` device), T207af (the same on a household
-# device), T207ag (the function that places the lines named as the store check), T207ah (a message given only new children
-# kept as this device has it), T207ai (one write of several that did no more taken for all), T207aj (the words not compared),
-# T207ak (an empty answer taken for one with words), T207al (a clean pull putting an empty answer over one with words), T207am
-# (an answer filled unseen not marked at the start), T207an (a later edit still noted as only written under), T207ao (that note
-# lost at a pull).
+# device), T207ag (the function that places the lines named as the store check), T207ah (a message given only new
+# children kept as this device has it), T207ai (one write of several that did no more taken for all), T207aj (the words
+# not compared), T207ak (an empty answer taken for one with words), T207al (a clean pull putting an empty answer over
+# one with words), T207am (an answer filled unseen not marked at the start), T207an (a later edit still noted as only
+# written under), T207ao (that note lost at a pull). Section 10b's: T207ap (bare left out of again), T207aq (the oldest
+# conversation first), T207ar (the groups after the conversations), T207as (the deletions last), T207at to T207ba (bare,
+# whatever: the round, the address, what was typed, the message's box, the answer, what is held, what is to be noted,
+# the store's conversations), T207bb (bare, the store not read), T207bc (the new sent before the changed), T207bd (every
+# 30 seconds while the number shows), T207be (every two seconds for ever), T207bf (every 30 seconds while the engine is
+# away).
 . "$TESTS/lib.sh"
 . "$TESTS/history-helpers.sh"
 H() { /usr/bin/osascript -l JavaScript "$TESTS/door-js.js" history "$ROOT/door/history.js" "$HF" "$@" 2>&1; }
@@ -291,4 +298,31 @@ same "$(H '[{}, { used: true }, { writing: true }, { tapped: true, used: true, w
   return [200, 503, undefined].map(function (h) { s.health = h; return H.again(s); }).join("/"); })')" \
   '["load/wait/wait","line/line/line","wait/wait/wait","load/wait/wait"]' \
   "loading again: unused, once /health answers 200; used, the line; while an answer is written, not; tapped, once /health answers 200"
+same "$(H '[200, 503].map(function (h) { return H.again({ used: true, bare: true, health: h }); })')" '["load","wait"]' \
+  "  ...used and bare, once /health answers 200"
+
+# --- a device's first pull (section 10b)
+BARE='function (d) { var s = { first: true, hash: "#/", typed: false, box: false, writing: false, held: 0, pend: 0,
+  ids: ["a", "b"], brought: { a: true, b: true, z: true } }; Object.keys(d).forEach(function (k) { s[k] = d[k]; }); return H.bare(s); }'
+same "$(H '[{}, { hash: "" }, { hash: "#/?new_chat=true" }, { ids: [] }].map('"$BARE"')')" "[true,true,true,true]" \
+  "bare: on its first pull, at its start, nothing typed or touched, and every conversation in its store the script's"
+for x in 'not the first pull:first: false' 'a conversation open:hash: "#/chat/be2409ff-cb77-4d9c-8a1c-18fcddd4d872"' \
+  'its settings open:hash: "#/settings"' 'something typed:typed: true' "the message's box touched:box: true" \
+  'an answer being written:writing: true' 'a document held:held: 1' 'a change to be noted:pend: 1' \
+  'a conversation of its own:ids: ["a", "mine"]' 'the store not read:ids: null'; do
+  same "$(H '('"$BARE"')({ '"${x#*:}"' })')" false "  ...not with ${x%%:*}"
+done
+same "$(H 'H.arrange([{ kind: "c", id: "c3", number: 3 }, { kind: "c", id: "c4", number: 4 }, { kind: "g", id: "g5", number: 5 },
+  { kind: "c", name: "d6", number: 6, deleted: true }, { kind: "g", id: "g7", number: 7 }, { kind: "g", name: "d8", number: 8, deleted: true },
+  { kind: "c", id: "c9", number: 9 }]).map(function (x) { return x.id || x.name; }).join()')" "d6,d8,g5,g7,c9,c4,c3" \
+  "what the Mac names is taken in this order: deletions, groups, then conversations from the newest"
+same "$(H 'H.outbox({ kept: [], docs: { "c/b": { dirty: true }, "c/c": { dirty: false }, "g/g": { dirty: true } } },
+  ["c/new1", "c/b", "c/new2", "c/c", "g/new", "g/g"]).join()')" "c/b,g/g,c/new1,c/new2,g/new" \
+  "what is sent: first what was carried and changed here, then the new, each in the order it came"
+same "$(H '[{ state: "waiting", eager: 0 }, { state: "waiting", eager: 299999 }, { state: "waiting", eager: 300000 }, { state: "on", eager: 0 },
+  { state: "on", away: true, eager: 299999 }, { state: "on", away: true, eager: 300000 }, { state: "on", quick: true, eager: 300000 },
+  { state: "off", code: "household", loaded: 119999, eager: 0 }, { state: "off", code: "household", loaded: 120000, eager: 0 },
+  { state: "off", code: "declined", loaded: 0, eager: 0 }, { eager: 0, loaded: 0 }].map(H.pause)')" \
+  "[2000,2000,30000,30000,2000,30000,1000,5000,30000,30000,30000]" \
+  "the next round: in two seconds while the number shows or only the engine is away, for five minutes; else as before"
 done_

@@ -1,0 +1,3 @@
+# file: door/history.js
+# bare, whatever the address
+s/if (!s\.first || !START.*) return false;/if (!s.first) return false;/

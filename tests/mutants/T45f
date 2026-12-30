@@ -1,0 +1,3 @@
+# file: common/auster
+# n and N not taken
+/^au_yes() {/,/^}/s/|No|n|N)/|No)/

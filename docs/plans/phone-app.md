@@ -15,6 +15,32 @@
 > iPhone 17 and a 9th-generation iPad, and each of its 45 mutants was seen red (since 2026-12-17, with `app-store.md`'s build: 30 tests and 99 mutants). **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
 > **Section 8's change 1 built 2026-12-21,** with `app-store.md`'s item 9 (its header says how): it goes out once the store's page loads.
 >
+> **🔧 As-built (2026-12-27): the app's first store update, 1.0.1 (build 2), built in Apple's simulator and not yet sent.** Two things
+> criterion 5's session found (`history.md`, section 10): **put down with the chat up,** the app keeps the page and its store running
+> for 15 s, so that what the page sends on leaving reaches the Mac; and **on a device set to dark** nothing is white while a page
+> loads (section 6, "Put down" and "Dark"). Measured there: a rename made with the network refused was on the Mac 7 s after the app was
+> put down, and without the change only once the app was back; the brightest frame of three reloads and one opening fell from 252 of
+> 255 to 12. Deviations from what that session's record named: the white was the engine's page more than the web view, so the app marks
+> the page dark before it paints, as well as giving the web view a background; and the time is the app's own 15 s, not as long as iOS
+> allows. **Not seen on a real device:** whether iOS lets the send finish there, which the simulator cannot show (it suspends nothing;
+> section 6 says which half it does show). **And PM1's words:** the Blocked screen names the address a parent adds in Screen Time,
+> the first code's or the chat's, with a button that copies it, and Try again after a first code's page was blocked begins the scan
+> anew on a paired device too (section 5). **Not seen on a real device:** that Screen Time's list takes the address as the button
+> copies it, the host and the port with no scheme. `phone/test`'s 56 tests and 182 mutants (57 and 192 with the text size's,
+> section 11, on its own branch). **Run on `81866cb`, 2026-12-27** (then on an older `main`): the
+> whole of `phone/test` green on the iPhone and on the iPad (576 checks each), and `hleave` six times over with its first check
+> green each time, where it had passed 5 runs of 16 before the change (`memory/gotchas.md`). **Its mutants, the same day,** run
+> two branches further on (`f35957c`), where the app's own sources are these: on the iPhone all 191 red; on the iPad 38 red of the
+> 39 of `hlines`, `putdown`, `dark`, `hleave`, `errors`, `buttons`, `audit` and `hshared` that run there, and not `hleave-c`,
+> which the iPad cannot show and which is now the iPhone's alone. In that round's whole runs `hbefore` failed once, on the iPhone, and
+> not again in twenty; it now checks the step that most likely had not run. Both are told in `memory/gotchas.md`. **Put on v0.2.1's
+> commit (`07da3aa`), 2026-12-28,** as the first of three branches: the Mac's whole suite on the third is green (279 files), all 1,180 of
+> its mutants are red, 917 of them before the move, and `hleave`, `hsize`, `hbefore`, `hshared`, `errors`, `putdown` and `dark` are green
+> on the iPhone. On `main`, without this change, `hleave`'s first check failed 3 runs of 4 the same night. **Verify against:**
+> `phone/Auster/Chat.swift` (`linger`, `back`, `darkFirst`), `phone/Auster/Model.swift` (`went`, `Blocked`, `copyBlocked`,
+> `tryAgain`), `phone/Auster/App.swift` (`cover`), `phone/test` (`putdown`, `dark`, `hleave`, `errors`, `buttons`). Tracking:
+> `SPEC.md`, the After list.
+>
 > **On the owner's iPhone and iPad (2026-12-12, iOS 27.2.1 and 26.7.2),** a release build signed with the owner's own Apple
 > account (section 10, stage 1), paired with the household's Mac as installed, which is older than section 8's changes. The camera read
 > the Mac's real codes on both; the iPhone's whole pairing was done by VoiceOver, with everything read; iOS asked nothing about the local
@@ -96,6 +122,12 @@ entry of the name with the old port does nothing. So the design holds for childr
 and nothing is built again. What it changes is words: the guide, and the Blocked screen at the app's next update, name both
 entries for a parent, and the first is a number a new router can change, which the Mac's own name (`own-address.md`) does not
 cover. Not tried: Ask to Browse, Limit Adult Websites, and whether installing asked a parent (the owner installed it).
+**Built 2026-12-27, for the app's 1.0.1** (section 5, Blocked; the guide, "A child's device, under Screen Time"): the app names
+each address as it is refused, one at a time, so a parent adds the first, scans again, and is shown the second. That order is
+what PM1 met, with only the first entry added: the Blocked screen came once more, at the chat. It is read as the filter judging a
+page and not what a page fetches, since the first code's page reached the Mac by its name; nothing here can show it, and nothing
+in the simulator gives 105 or 106 at all. **For the device check of 1.0.1,** with the put-down (section 11, "By hand"): on a
+child's iPad with both entries removed, the address copied by the button and pasted into Screen Time's list, both times.
 
 ## 4. Adding a device, counted
 
@@ -128,7 +160,7 @@ Everything but these is the chat page, edge to edge, with no bar around it.
 | | The second code is from another Mac than the first | "That code is from another Mac. Point this iPhone at the Mac you started with." (Added in the build, 2026-12-10) |
 | | Opened while the app belongs to a Mac | Button: Back to the chat, on No camera too; without it, a scan begun by mistake had no way out. (Added in the build, 2026-12-10) |
 | No camera | The camera was refused | "Auster needs the camera to read the Mac's code." Button: Open Settings. Under it: "On a child's device, Screen Time may have turned the camera off." |
-| Blocked | iOS's filter refused the Mac's page (105, 106) | Written from PM1. Until then: "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time." |
+| Blocked | iOS's filter refused a page of the Mac's (105, 106): the first code's, or the chat's | "This iPhone's Screen Time settings are blocking your Mac." Then: "A parent can allow it. In Settings, under Screen Time, they add this website to the ones allowed:" and under it the address that was refused, as that list takes it, the host and the port and no scheme (`192.168.1.20:8765` at the first code, `kitchen-imac.local:8443` at the chat). Button: Copy the address, since the list is in Settings on the same device. Then, at the first code: "Then tap Try again and scan the Mac's code once more. If Auster shows a second address, add that one too." ("If", since a device paired before, or one whose parent added both addresses from the guide, sees no second.) At the chat: "Then tap Try again." The button reads Copied once pressed, until the app is next in front. Button: Try again: after the first code's page it begins the scan anew, on a paired device too, where 1.0 went back to the chat of before; after the chat's it loads the page again, and a pairing code that ran out meanwhile (5 minutes) is said by the pairing page, with Scan again. The name is shown in lower case, as WebKit asks for it. (Written from PM1 and built 2026-12-27, for the app's 1.0.1. 1.0 says: "This iPhone's Screen Time settings are blocking your Mac. A parent can allow it in Screen Time.") |
 | Can't reach the Mac | The page did not load: no such name, no answer, no network | "Can't reach your Mac." Then: "Auster works at home, with this iPhone on the home Wi-Fi and any VPN off. If that's so, the Mac may be off or asleep, or waiting after a restart: ask whoever set up Auster to log in to the Mac and open Auster there. This iPhone keeps trying." One text for all of them, since the app looks nothing up by itself and cannot tell them apart ([`own-address.md`](own-address.md), section 4, 2026-12-16). The app tries again by itself. Buttons: Try again, Scan a new code |
 | Starting | The front door answers and the engine does not, or not yet (502, 503) | "Auster is starting on your Mac." It tries again by itself |
 | Busy | The same, with the header `Auster-Reason: no_room`: another program, such as a game, holds the memory the engine needs (2026-12-16, [`give-way.md`](give-way.md), section 6) | "Kitchen iMac is busy", by the name the household gave that Mac, or "Your Mac is busy". Then: "Another program on it, such as a game, is using the memory Auster needs. Auster comes back by itself, a few minutes after that program is closed." It tries again by itself |
@@ -233,6 +265,25 @@ Measured on the Mac where marked (M); section 3's PM3 repeats it on iOS.
   answer still coming is picked up 4 s after the app comes back, and one the Mac finished meanwhile is shown whole 5 s after. Never
   while the message box holds text, which the page keeps in memory only. If iOS ended the page's process meanwhile, the app loads it
   again at the address it was on, which is the conversation that was open.
+- **Put down.** As the page is hidden it sends the Mac what it has not yet sent (`history.md`, section 5, "Sending on leaving"), and
+  on the owner's iPhone that send did not finish: locked as an answer ended, the phone's last exchange reached the Mac only when it
+  was opened again (2026-12-23). So when the app goes behind with the chat up, it asks iOS for time (`beginBackgroundTask`) and makes
+  a call into the page that does not come back until the time is over. For `lingerSeconds`, 15 s, the page goes on as if in front:
+  its timers, its network and its store. The time ends when the 15 s are over, when iOS says its own limit is near (about 30 s, by
+  Apple's documents), or when the app is in front again; put down again, it begins again. **What each half does, measured in the
+  simulator (2026-12-27):** the call into the page is what keeps the page's store running: with it alone the store answered 4 s after
+  the put-down, and with the background task alone it did not. The simulator suspends no app, so it cannot show the task's half:
+  that iOS runs the app for that time on a real device is Apple's documented behaviour, **not seen here**, and one put-down on a real
+  iPhone settles it (section 11, by hand). It is a best effort, as the page's own send is: what does not arrive in the time arrives
+  when the app is next opened, and nothing is lost either way.
+- **Dark.** On a device set to dark the app showed white at each load, for about 80 ms at a reload and 300 ms at opening (measured in
+  the simulator, frame by frame, 2026-12-27). Two causes. Where a page has painted nothing, WebKit shows white: the web view is now
+  see-through over the device's own background. And the engine's page paints its light colours until its own code has run, which then
+  marks the document `dark` (b12359): a script of the app's, run before the page's first, sets that mark by the page's own rule, the
+  page's setting if it has one (`mode-watcher-mode` in its storage, `dark` or `light`) and the device's otherwise. With the first
+  change alone the reloads were as white as before; with both, the brightest frame is 12 of 255. A page that knows no such mark is
+  left as it was, and the Mac's own pages (pairing, refusals) follow the device already. Safari has the same white from the engine's
+  page, which only the front door could change; not built, since the app is the household's way in.
 
 **What is kept**
 - The Mac's address, name and fingerprint in the app's settings. The credential as the page's cookie, and the conversations as
@@ -367,21 +418,42 @@ saying that nothing is collected; the privacy manifest; and the developer's name
 | The key | Another key refused with section 5's words, at the first code, at opening and with the page up | every certificate accepted |
 | Opened again | The chat page, with no scan; the app killed straight after pairing too | the Mac not kept; the web view made before the app runs, which ends it at the first touch |
 | Each refusal | Revoked, the engine down, no such name, no answer, each at opening and with the page up: its own words, and back by itself when the Mac is | a 401 taken for a page; `whoami` not asked; `/health` not asked |
-| Blocked | Errors 105 and 106, made by the test since nothing in the simulator gives them, get the Blocked screen | shown as "Can't reach" |
+| Blocked | Errors 105 and 106, made by the test since nothing in the simulator gives them, get the Blocked screen, with the address that was refused, the first code's with its port and the chat's by its name, each with no scheme; the button copies it; Try again after the first code's page is the scan, on a paired device too, and after the chat's the chat (`errors`). By the button's own name: the address on the screen, Copy the address copying it and saying Copied, until the app is back from Settings (`buttons`) | shown as "Can't reach"; the port left out; the scheme left in; Try again to the chat of before; nothing copied; a blocked chat told to scan once more; the button doing nothing; no address shown; Copied staying |
 | Another Mac's code | Cancel changes nothing. Go on: the old cookie never arrives at the new Mac, of the same name or another, and the new Mac's page opens. Nothing of the old pairing is left on the device. A pairing left half done still belongs to the old Mac, which answers with Pair again | the cookie kept; the conversations kept; cleared under the old page; the Mac replaced before the pairing; the old rule kept |
 | Scan a code by the icon | It opens the camera's screen, which the page loading behind it does not end, and a code for another person ends in that account | the page ending the scan; a scan under way begun again |
 | Kept to the Mac | The page's own blob pictures and workers load; a picture, `fetch`, WebSocket, beacon, form, frame and change of address to another server are never asked for | the rule left out; the blob line left out |
 | The page's calls | `alert` shown, and the page waiting for it; a link handed to the browser on a tap alone, not on a script's click, form or change of address; an export reaching the share sheet with the chat still there, and no copy of it left; a new tab opened in the app | each handler left out; a link opened without a tap; the copy kept |
 | Coming back | An answer coming in is left alone; one cut short is picked up at its conversation, once, and not while something is typed; quiet since the app came back, within 10 s; cut short with the app in front, once quiet for 15 s; with its process ended, the page is loaded again at the conversation that was open | not looked for; loaded over what is typed; an answer coming in taken for one cut short; loaded at the start, not where it was; nothing done when the process ends; quiet since coming back waits 15 s; cut short in front never picked up |
+| Put down | With the chat up and the app put down, a page writes to its store 4 s on and tells the Mac, where a page put down without the app's time has lost its store; again at the next put-down, inside the first time's 15 s, where its time is its own, the store still answering 11 s on; and 21 s on, the time over, the store answers no more (`putdown`). With the history script: a conversation made and the app put down at once, the network slow, is on the Mac while the app is still behind (`hleave`, first check) | no time asked for; the time once given back never asked for again; the app's own limit left out; the time not given back when the app is in front again; the clock of a time given back ending the one running |
+| Dark | On a device set to dark a page is marked dark before its first script runs, and the screen is dark where it paints nothing; not marked when the page's own setting says light; on a device set to light, marked only by the page's own setting, and white where it paints nothing; the engine's own page, its code not yet come, is dark (`dark`) | the web view left white; the page not marked; the page's setting passed over, light and dark |
 | Backup | The store's folder is marked as left out, after a pairing and after opening again | the mark left out |
 | A release build | Takes no code but the camera's, no script, no proxy and no loopback address | the test ways left in |
 | The look | Each screen in light and dark, at the largest text, on both devices: the pictures looked at | |
 
 **By hand, only what no tool reaches:** PM1, PM2, the camera on the Mac's real codes, a stage 2 build put on a device
-by cable, and once the App Store has the app, the way from the Camera through the trust page to it.
+by cable, and once the App Store has the app, the way from the Camera through the trust page to it. **With the first store update:**
+one put-down on a real iPhone, a question asked and the phone locked as the answer ends, and the Mac looked at while it is still
+locked (the account's conversations in the Mac's history folder, counted by tool, none read): the simulator shows the page's half of
+"Put down" and not iOS's. And on a child's iPad under Only Approved Websites, with the Mac's two entries removed first: the
+Blocked screen's address copied by its button and pasted into Screen Time's list, at the first code and at the chat, since no
+tool shows whether that list takes an address with no scheme as it is pasted (it showed its entries so on 2026-12-23).
 
-**Seen in the first pictures** (2026-12-10, an iPhone 17): the pairing page's words, the Mac's own, stay small at the largest text
-size, where the app's grow; `door/pages.go` is to follow the device's text size, after v0.2.0.
+**Seen in the first pictures** (2026-12-10, an iPhone 17): the pairing page's words, the Mac's own, stay small at the largest
+text size, where the app's grow; `door/pages.go` is to follow the device's text size, after v0.2.0. **Built 2026-12-27 on the
+branch `page-text-size`, on `main` since 2026-12-30,** for the Mac's next release, with Auster's lines over the chat (owner, 2026-12-23: "Text
+was pretty small"). On an iPhone or iPad the Mac's own pages are the device's own text (`-apple-system-body`: 17 px as iOS
+starts, 53 px at its largest, where the page's sides stop at 20 px), and so is the message that a line over the chat opens. A
+line is a pixel under it, 16 px where it was 14 px, and stops at 24 px, since it stays over the chat. A change of the setting
+reaches a page with no load. A Mac's browser shows all of it as before: its WebKit knows the body text too, at 13 px, so the
+rule also asks for a property only iOS has (`memory/gotchas.md`), and T176 loads the style, as served, into the Mac's own
+WebKit and reads 17 px. On a device a box's sides stop at 17 px and a word wider than its row is broken: a second reader
+reckoned, from the words' widths, that "configuration" in the trust step's box would pass a phone's edge at the largest
+size. The trust step is Safari's, which no tool here drives, so the test puts such a box and a word too long for any row
+into the pairing page. `phone/test hsize` and its nine mutants, with the message's size in `hshared`; pictures looked at:
+on the iPhone the lines and the message at iOS's first size and its largest, a line in dark at the largest, and the Mac's page
+at the largest; on the iPad the number's line and the message at the largest. **The owner's to change:** one pixel under, and
+the 24 px. At the largest size the number's line fills a third of an iPhone's screen, and the message is 53 px with no limit,
+two or three words to a row, as iOS's own text is there. Fewer words on a line is a question of its own, still open.
 
 The simulator for iOS 27.2 is on the development Mac since 2026-12-10 (PD6): build 24B8117, 8.3 GB from Apple through Xcode. Asked for as
 `27.2` alone, Xcode fetched another build that runs the iPhone Duo and nothing else.

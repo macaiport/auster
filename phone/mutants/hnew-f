@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the first pull given up on at a failure
+s/^( +)if \(opening\) \{ if \(!cut\) eager = Date\.now\(\); cut = true; pulled = early; \}.*$/\1pulled = true;/

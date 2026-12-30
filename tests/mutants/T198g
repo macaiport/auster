@@ -1,0 +1,3 @@
+# file: common/auster
+# the plural used at one
+/^au_cmd_account_remove() {/,/^}/{/^    1) refused=/d;}

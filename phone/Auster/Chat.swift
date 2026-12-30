@@ -4,6 +4,7 @@
 import WebKit
 
 let loadSeconds: TimeInterval = 10  // WebKit's own patience is 60
+let lingerSeconds: TimeInterval = 15  // iOS gives an app put down about 30
 
 @MainActor
 final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
@@ -28,20 +29,38 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
   private var committed = false  // a page is here: what it asks for by itself fails without a word to the app
   private var turn = 0
   private var left: (() -> Void)?  // what waits for the page of another Mac to be gone
+  private var lingering = UIBackgroundTaskIdentifier.invalid
 
   // A web view made before UIApplication is there looks right and ends the app at the first touch.
   override init() {
     let c = WKWebViewConfiguration()
     c.websiteDataStore = store
+    c.userContentController.addUserScript(
+      WKUserScript(source: Chat.darkFirst, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient))
     #if AUSTER_TEST
       TestWays.appRuns()
       TestWays.proxy(store)
     #endif
     web = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 780), configuration: c)
+    // Where a page has painted nothing, the device's own background shows, dark or light, in place of WebKit's white.
+    web.isOpaque = false
+    web.backgroundColor = .systemBackground
     super.init()
     web.navigationDelegate = self
     web.uiDelegate = self
   }
+
+  // The engine's page paints light until its own code has run, and only then turns dark: a white flash at each load on
+  // a device set to dark. This marks the page dark before anything is painted, by the rule its code then applies itself
+  // (b12359: the class `dark` on the document, unless the page's own setting, kept under `mode-watcher-mode`, says light).
+  // A page that knows no such class is left as it is.
+  static let darkFirst = """
+    try {
+      const m = localStorage.getItem('mode-watcher-mode');
+      if (m === 'dark' || (m !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
+        document.documentElement.classList.add('dark');
+    } catch (e) {}
+    """
 
   // Everything is blocked but the Mac's own address. With no rule nothing is loaded.
   private static func rule(_ m: Mac) -> String {
@@ -79,6 +98,34 @@ final class Chat: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
   private func load(_ url: URL) {
     (keyRefused, committed) = (false, false)
     web.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: loadSeconds))
+  }
+
+  // Put down with the chat up: as it is hidden the page sends the Mac what it has not yet sent, and iOS stops a page
+  // behind before that is done (docs/plans/history.md, section 10). A background task keeps the app running, and a call
+  // into the page that has not yet come back keeps WebKit's own processes running with it, the page's store among
+  // them: until `lingerSeconds` have passed, iOS says the time is up, or the app is in front again.
+  func linger() {
+    guard lingering == .invalid else { return }
+    let mine = UIApplication.shared.beginBackgroundTask(withName: "sending on leaving") { [weak self] in self?.back() }
+    guard mine != .invalid else { return }
+    lingering = mine
+    let over = { [weak self] in if self?.lingering == mine { self?.back() } }
+    Task {
+      _ = try? await web.callAsyncJavaScript(
+        "await new Promise((r) => { globalThis.austerBack = r; });", arguments: [:], contentWorld: .defaultClient)
+      over()  // the page went, or its process
+    }
+    Task {
+      try? await Task.sleep(for: .seconds(lingerSeconds))
+      over()
+    }
+  }
+
+  func back() {
+    guard lingering != .invalid else { return }
+    web.evaluateJavaScript("globalThis.austerBack?.()", in: nil, in: .defaultClient)  // the call above comes back
+    UIApplication.shared.endBackgroundTask(lingering)
+    lingering = .invalid
   }
 
   // An answer cut short in the conversation that is open. The page keeps how far it got under this key until the answer

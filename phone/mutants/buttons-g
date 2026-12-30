@@ -1,0 +1,3 @@
+# file: Auster/App.swift
+# the Blocked screen without the address
+/Text\(verbatim: model\.words\.address\)/d

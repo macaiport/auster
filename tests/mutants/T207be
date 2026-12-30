@@ -1,0 +1,3 @@
+# file: door/history.js
+# every two seconds for ever
+s/ && s\.eager < 300000) return 2000/) return 2000/

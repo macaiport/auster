@@ -3,7 +3,8 @@
 #
 #   net.pl proxy DIR PORT    a CONNECT proxy: a name in DIR/names leads to 127.0.0.1 at the port asked for, and any other
 #                            place is refused. Each place asked for is a line of DIR/asked. With DIR/mode `hang` it takes
-#                            every request and answers none; with `refuse` it refuses them all.
+#                            every request and answers none; with `refuse` it refuses them all; with `slow` each new
+#                            connection waits 4 s before it is made.
 #   net.pl serve DIR PORT    a web server: every path answers DIR/page as HTML. Each request's line is added to DIR/got.
 #
 # PORT 0 is one the system picks; the port is written to DIR/port once it listens.
@@ -39,6 +40,7 @@ sub proxy {
   add('asked', "$host:$p");
   my $mode = slurp("$dir/mode");
   if ($mode =~ /hang/) { sleep 3600; return; }
+  sleep 4 if $mode =~ /slow/;
   my $known = grep { lc $host eq lc $_ } split /\n/, slurp("$dir/names");
   my $s = $known && $mode !~ /refuse/ ? IO::Socket::INET->new(PeerAddr => '127.0.0.1', PeerPort => $p, Proto => 'tcp') : undef;
   if (!$s) { syswrite $c, "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"; return; }

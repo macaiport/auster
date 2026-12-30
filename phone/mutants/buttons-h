@@ -1,0 +1,3 @@
+# file: Auster/Settings.swift
+# Settings with no keys of its own
+s/\.accessibilityLabel\("Settings"\)\.keyboardShortcut\(","\)/.accessibilityLabel("Settings")/

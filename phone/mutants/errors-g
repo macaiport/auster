@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# a blocked chat told to scan the Mac's code once more
+s/first: false\)/first: true)/

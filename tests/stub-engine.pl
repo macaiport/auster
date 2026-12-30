@@ -36,7 +36,7 @@
 # id, object, created, model and system_fingerprint, a first with the role, a last with finish_reason, usage and timings,
 # and timings on every chunk when the request asks timings_per_token; DIR/reasoning, with it, that many chunks of
 # reasoning_content before the answer's. DIR/away (when present): /health answers 503, as the engine's does while it
-# loads its model. DIR/answer (when present): a streamed answer's words, in one chunk in place of the numbered ones
+# loads its model. DIR/health-held (when present): /health answers once it is gone, 30 s at the most. DIR/answer (when present): a streamed answer's words, in one chunk in place of the numbered ones
 # (scripts/photos/outside.py).
 #
 # Routes: GET /health; GET /props, with a model_path; GET /v1/models, naming the model by the build; POST
@@ -331,7 +331,10 @@ sub serve {
     json_answer($c, 503, {error => {code => 503, message => 'Loading model', type => 'unavailable_error'}});
     return;
   }
-  if ($path eq '/health') { json_answer($c, 200, {status => 'ok'}); return; }
+  if ($path eq '/health') {
+    for (1 .. 600) { last unless -e "$dir/health-held"; select undef, undef, undef, 0.05; }
+    json_answer($c, 200, {status => 'ok'}); return;
+  }
   if (($hdr{authorization} // '') ne "Bearer $key") {
     json_answer($c, 401, {error => {code => 401, message => 'Invalid API Key', type => 'authentication_error'}});
     return;

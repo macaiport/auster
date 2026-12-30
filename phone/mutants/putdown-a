@@ -1,0 +1,3 @@
+# file: Auster/Model.swift
+# no time asked for when the app is put down
+s/if behind, case \.chat = screen \{ chat\.linger\(\) \} else if !behind \{ chat\.back\(\) \}/if !behind { chat.back() }/

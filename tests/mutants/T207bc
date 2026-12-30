@@ -1,0 +1,6 @@
+# file: door/history.js
+# the new sent before the changed
+/^  function outbox(/,/^  }/{
+s/return here\.filter(function (k) { return has(notes\.docs, k) && !!notes\.docs\[k\]\.dirty; })/return here.filter(function (k) { return !has(notes.docs, k) \&\& !kept[k]; })/
+s/\.concat(here\.filter(function (k) { return !has(notes\.docs, k) && !kept\[k\]; }));/.concat(here.filter(function (k) { return has(notes.docs, k) \&\& !!notes.docs[k].dirty; }));/
+}

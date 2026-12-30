@@ -1,0 +1,3 @@
+# file: ../door/history.js
+# the words at fixed sizes on a device too, as a Mac shows the message and a pixel under for a line
+s/return OWN \? .font:-apple-system-body;. : /return /

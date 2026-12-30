@@ -179,7 +179,7 @@ mv "$DW/lee" "$DOOR/accounts/$LEE"
 # Sam's account removed
 ANSWERS=$'yes\n' A account remove Sam
 same "$RC" 0 "Sam's account removed"
-outsays "Its 3 paired device(s) are refused" "  ...auster account remove counted the moved devices with Sam's own"
+outsays "Its 3 paired devices are refused from their next request" "  ...auster account remove counted the moved devices with Sam's own"
 same "$(who "$C3")" 401 "  ...the moved device is refused at its next request"
 for s in confirmed declined moves moved pins; do
   [ ! -e "$DOOR/$s/$D3" ] && ok "  ...its $s file gone" || bad "  ...its $s file stays"

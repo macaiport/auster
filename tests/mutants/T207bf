@@ -1,0 +1,3 @@
+# file: door/history.js
+# every 30 seconds while the engine is away
+s/(s\.state === 'waiting' || s\.away) && /s.state === 'waiting' \&\& /

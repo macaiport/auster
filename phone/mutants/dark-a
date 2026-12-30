@@ -1,0 +1,4 @@
+# file: Auster/Chat.swift
+# the web view left with WebKit's white where a page paints nothing
+/^    web\.isOpaque = false$/d
+/^    web\.backgroundColor = \.systemBackground$/d

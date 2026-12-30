@@ -52,6 +52,10 @@ final class Model {
     }
   }
   private(set) var first: First?
+  // The page iOS's filter refused (section 5, Blocked): its address as Screen Time's list of allowed websites takes it, the
+  // host and the port with no scheme (PM1), and whether it was the first code's.
+  struct Blocked: Equatable { var address: String, first: Bool, copied = false }
+  private(set) var blocked: Blocked?
   private(set) var kept: Mac?  // the Mac this app belongs to: written only once its chat page has answered
   // A Mac's fingerprint and the name its household gave it, as it last said it (whoami): shown for that Mac alone, and never
   // used to tell one from another.
@@ -133,6 +137,7 @@ final class Model {
       case .otherKey: self?.show(.scan(.otherKey))
       case .blocked:
         self?.closeFirst()  // nothing more from it: Try again begins the scan anew
+        self?.blocked = Blocked(address: "\(url.host() ?? ""):\(url.port ?? 80)", first: true)
         self?.show(.blocked)
       case .unreachable: break  // said once 15 s have passed
       }
@@ -170,7 +175,7 @@ final class Model {
   }
 
   func tryAgain() {
-    if pending == nil, kept == nil { return scan() }  // the first code's page was blocked: from the start
+    if screen == .blocked, blocked?.first == true { return scan() }  // the first code's page was blocked: from the start
     show(.opening)
     chat.again()
   }
@@ -183,6 +188,13 @@ final class Model {
   }
 
   func cameraRefused() { if case .scan = screen { show(.noCamera) } }
+
+  // For Screen Time's list, which is in Settings on this same device.
+  func copyBlocked() {
+    guard let b = blocked else { return }
+    UIPasteboard.general.string = b.address
+    blocked?.copied = true
+  }
 
   // MARK: what the page asks for
 
@@ -237,7 +249,9 @@ final class Model {
     case .busy:
       show(.busy)
       wait(5) { $0.chat.again() }
-    case .failed(.blocked): show(.blocked)
+    case .failed(.blocked):
+      blocked = (pending ?? kept).map { Blocked(address: "\($0.host):\($0.port)", first: false) }
+      show(.blocked)
     case .failed(.otherKey): show(pending == nil ? .otherKey : .scan(.otherKey))
     case .failed(.unreachable):
       show(.unreachable)
@@ -279,6 +293,12 @@ final class Model {
         try? await Task.sleep(for: .seconds(6))
       }
     }
+  }
+
+  // Put down with the chat up, the page is given time to send what it has not yet sent (Chat.linger).
+  func went(behind: Bool) {
+    if behind, case .chat = screen { chat.linger() } else if !behind { chat.back() }
+    if !behind { blocked?.copied = false }  // back from Settings, where something else may have been copied since
   }
 
   // An answer cut short while the app was away: the page is loaded again where it was, and picks it up (section 6).
@@ -325,6 +345,8 @@ final class Model {
 struct Words: Equatable {
   var title = ""
   var text = ""
+  var address = ""  // the Blocked screen's, with a button that copies it
+  var then = ""  // and what follows it there, over the last button
   var more = ""
 }
 
@@ -362,7 +384,11 @@ extension Model {
     case .blocked:
       return Words(
         title: "This \(device)'s Screen Time settings are blocking your Mac.",
-        text: "A parent can allow it in Screen Time.")
+        text: "A parent can allow it. In Settings, under Screen Time, they add this website to the ones allowed:",
+        address: blocked?.address ?? "",
+        then: blocked?.first == true
+          ? "Then tap Try again and scan the Mac's code once more. If Auster shows a second address, add that one too."
+          : "Then tap Try again.")
     case .unreachable:
       return Words(
         title: "Can't reach your Mac.",

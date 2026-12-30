@@ -777,7 +777,8 @@ Silicon Macs and on Apple Vision Pro unticked: the app is built and tested for i
   there and in no tracked file); the appointment with App Review; **each `phone/store upload`;** where the video is kept
   (AS14); pressing submit; answering App Review; releasing the approved app. Claude drafts the words and prepares the build
   and the pictures.
-- **Version and build.** The version is 1.0 (`MARKETING_VERSION`); the build number rises with each upload. **The bundle's
+- **Version and build.** The version was 1.0 (`MARKETING_VERSION`) at the first submission, and is 1.0.1 for the first update
+  (below); the build number rises with each upload (1 was 1.0's, 2 is 1.0.1's). `phone/test` reads both from the project. **The bundle's
   identifier becomes permanent at the first upload:** "You can't change this property after you upload a build" (Apple's App
   information page). It is `local.auster.mobile` (PD5), confirmed by the owner on 2026-12-17
   (AS18).
@@ -836,6 +837,34 @@ v0.2.0.
 11. **The ease check, whole** (section 16, criterion 10; `phone-app.md`, section 12, criterion 5), on a Mac with that release. Until it
     passes, no other household is invited.
 
+**The first update, 1.0.1 (build 2).** Built 2026-12-27 in the simulator, on `main` since 2026-12-30, not sent
+(`phone-app.md`, the as-built header): the time to finish a send when the app is put down, no white at a load on a device set to
+dark, and the Blocked screen naming the address a parent adds in Screen Time, with a button that copies it. It changes nothing
+this plan decided: no new permission, no new data, no entitlement and no background mode (the time is asked for by
+`beginBackgroundTask`, which needs none; the button writes the Mac's address to the device's clipboard and reads nothing from
+it), so the privacy answers, the age rating and the manifest stand. The Blocked screen tells a parent what to allow and allows
+nothing itself: the list is behind the Screen Time passcode. The steps, each the owner's but the first:
+1. The branch's tests and mutants green on both devices, the pictures looked at, and the diff read once more by a reader
+   who had not written it, whose four findings (two in the tests, two in the Blocked screen's words and button) were
+   fixed (Claude).
+2. The owner's yes to merging it, then `phone/store upload 1.0.1 2` on the owner's yes, as step 5 above.
+3. In App Store Connect the owner adds version 1.0.1, chooses build 2, writes "What's New in This Version", and submits. Proposed
+   words, the owner's to change: "Auster now finishes saving a conversation to your Mac when you put the device down (on a Mac with
+   Auster 0.2.1 or later). No more white flash when a page loads in Dark Mode. On a child's device, when Screen Time blocks your
+   Mac, Auster shows the address a parent can allow." The first sentence waits for step 4 if the owner would rather claim only
+   what a real iPhone has shown. Whether the review notes and the film of 1.0 carry over to the new version by themselves is
+   **unverified**; they are looked at before submitting (section 4).
+4. Two looks on real devices (`phone-app.md`, section 11, by hand): one put-down on an iPhone, and on a child's iPad the Blocked
+   screen's address copied and pasted into Screen Time's list. The simple way is after the update's release, with the store's
+   build: if iOS does not give the time there, nothing is lost and the device behaves as 1.0 does, and an address the list does
+   not take as pasted can still be typed. To know before the review, the uploaded build can be put on the devices by TestFlight,
+   which App Store Connect offers for every upload and which no one here has set up (**unverified** here: that it installs over
+   the store's app and keeps what the app holds).
+5. The guide's paragraph for a child's device (`site/pages/devices.html`, "A child's device, under Screen Time") describes 1.0.1.
+   It is in a commit of its own, after the screen's, so that it can be held back. A guide published from a release cut before
+   1.0.1 is in the store is ahead of the store's app by that paragraph: the paragraph names the version, so a household with 1.0
+   reads why its screen shows no address.
+
 ## 14. Tests
 
 ### How each test is driven
@@ -879,6 +908,11 @@ and the page showing; a Mac kept and unreachable; refused), and once for each ap
 `xcrun simctl ui <device> appearance` and `content_size`; the camera is allowed first with `xcrun simctl privacy <device>
 grant camera`. It finds each button by its accessibility label and presses it. Its mutants name their buttons: Settings on
 the bar, Settings on Can't reach, About Auster on the scan, Done, Scan a new code, Email support, Help, Privacy, Copy.
+**Since 2026-12-27** `buttons` starts the simulator again as it begins, and the keys have a mutant of their own
+(`buttons-h`): the simulator gives a keyboard's keys to the app in front at the first key after its start, and to no app
+after that one has ended, so in a run of the mutants every `buttons` mutant after the first to reach "Command and comma
+opens it" had stopped there and not at its own check (`memory/gotchas.md`, Testing). That is the simulator's keyboard and the way the
+test opens the app; nothing was found wrong in the app. No record here says a keyboard was ever tried on a real iPad.
 
 ### In `phone/test`
 

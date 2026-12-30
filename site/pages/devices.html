@@ -70,7 +70,7 @@
 <p><strong>A person's conversations are kept on the Mac, and on each of that person's devices.</strong> Once a device is paired for a person and its number is typed at the Mac, what is written on it goes to the Mac, into Auster's folder, and from there to that person's other devices. A conversation begun on the phone is on the iPad too: within about half a minute while Auster is open there, and otherwise when it is next opened. Nothing of it leaves the home (<a href="/privacy/">Privacy</a>).</p>
 <ul>
 <li><strong>What a device already held goes too.</strong> When a device first carries a person's conversations, every conversation already on it goes to that person's account, with nothing asked.</li>
-<li><strong>A new phone</strong> pairs, has its number typed, and gets all of that person's conversations from the Mac.</li>
+<li><strong>A new phone</strong> pairs, has its number typed, and gets all of that person's conversations from the Mac, the latest first. While they come, a line at the top says "Fetching your conversations from the Mac." The first ten show by themselves, and the rest follow. If you have begun to type, or the phone already holds conversations of its own, a line waits for your tap instead.</li>
 <li><strong>When changes arrive while you are using the chat,</strong> a line at the top says "Changes from your other devices. Tap to show them." Send what you are typing first: the tap loads the chat again, and text typed and not sent is lost.</li>
 <li><strong>A conversation of more than about 33 MB,</strong> which takes many photos, is too large to carry. It stays on the device it was written on, and that device says so.</li>
 <li><strong>The Mac keeps up to 2 GB for each person,</strong> or about 20,000 conversations, counting those deleted in the last 30 days, and takes nothing new while its disk has less than 2 GB free. What it does not take stays on the device it was written on.</li>
@@ -99,6 +99,17 @@
 <li><strong>The Mac and the device are on two networks of one home:</strong> the Mac on a cable to the provider's box and the phones on a second router's Wi-Fi, for example. Put both on one network.</li>
 </ul>
 <p>On the Mac, <code>auster status</code> says how the server is (<a href="/use/#status">Daily use</a>).</p>
+
+<h2 id="screen-time">A child's device, under Screen Time</h2>
+<p><strong>Where Screen Time lets a child open only approved websites, a parent adds the Mac to that list, twice: once at each of the Mac's two codes.</strong> Until then the app says "This iPad's Screen Time settings are blocking your Mac", and nothing reaches the Mac.</p>
+<ol>
+<li>Under those words the app shows the address that was blocked, with a button that copies it. The first is a row of numbers, such as <code>192.168.1.20:8765</code>.</li>
+<li>A parent adds it in Settings, under Screen Time, where Web Content lists the approved websites. On the child's device, the copied address can be pasted there.</li>
+<li>Back in the app, tap Try again, and point the device at the Mac's code once more.</li>
+<li>The app is blocked a second time, at another address: Auster's own name, ending .local, with a number after it. Add that one too, and tap Try again. The device pairs.</li>
+</ol>
+<p>If the second address took more than five minutes, the Mac's second code has run out: tap Scan again, and point the device at the code the Mac shows now.</p>
+<p>The app shows the addresses from its version 1.0.1; version 1.0 says only that Screen Time is blocking your Mac. This was tried on an iPad set to Only Approved Websites. Screen Time's other settings for websites have not been tried.</p>
 
 <h2 id="home-network">At home only</h2>
 <p>Auster answers only on the home network it was installed on, which it knows by your router. On another Wi-Fi, or away from home, it does not answer. It looks for the home network on the Mac's own Wi-Fi or wired connection, so it can start while a VPN app is on at the Mac, and it never listens on the VPN. If your devices at home get no answer while a VPN is on, on the Mac or on the device, switch it off.</p>
