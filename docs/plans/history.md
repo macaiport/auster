@@ -2015,6 +2015,16 @@ Mac only, not pushed): the owner's iPhone and iPad on the App Store's app, the M
   said); a short message on deleting, gone before it was read; the iPad unresponsive for a while after pairing back, with no
   sign of work (owner: "maybe needs progress wheel"); a device paired again without its old credential leaves its old
   pairing listed. The iPhone restarted once during the session, cause unknown.
+- **Criterion 5's session again, 2026-12-30, on v0.2.1 as tagged (`8b60986`): passed.** The owner's iPad, paired for them, was paired for an empty test account: F1's clearing ended, none of their conversations
+  showed, one conversation of four questions was kept on the Mac whole, the last answer three seconds after it ended, and the line at the top covered nothing. Paired back, it held their seven conversations and not the
+  test account's. The shared line's own look was left out: the same function draws it.
+- **After the release: "No conversations yet", said while they are on their way.** For about a minute after the pairing back the iPad's list was empty, and the owner took them for missing. The Mac's files are
+  small and came at once; what took the time is, first, that a page showing its number asks the Mac only every 30 seconds (`later`), so it learned 17 seconds late that the number had been typed; and then that a page touched since it loaded
+  waits for a tap on "Changes from your other devices" (`again`), which reads as if nothing concerned it. They showed by themselves when the app next came to the front. Owner: "I wonder if we need some sort of progress wheel on the left or something maybe we
+  said header first so that the conversations don't have to fully load in order to share a list of conversations? Maybe we limit that to 10 conversations with More ellipses?" To build, smallest first: ask every
+  second or two while the number shows; on a page with no conversation in it and nothing typed, show what came without a tap; until then a line that says that the conversations are being fetched, with a sign of work; and
+  fetch the newest first (`changes` gives the oldest first), shown after the first ten. A list of titles alone, before the conversations, would need the engine's page to know of conversations it does not hold, and it does not; the page itself lists
+  six and "Show more".
 
 **Rollback.**
 - **At once, at the Mac:** `auster history off`. The paths are refused, and the script does nothing when the state is `off`,
