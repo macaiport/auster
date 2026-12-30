@@ -9,16 +9,17 @@ The free pieces for running AI at home already exist: engines, open model weight
 them together takes a weekend in Terminal. Auster aims to do that assembly once, as curated recipes.
 A pasted line installs a recipe, and the result is something a household can leave running.
 
-**Status, 2026-12-19: an alpha.** v0.2.0 came out on 2026-12-19, after v0.1.0 on 2026-12-02 and v0.1.1 to v0.1.4
-([CHANGELOG.md](CHANGELOG.md)). It is the first release meant for a household other than the developer's; none has
-installed it yet. In it, an iPhone or iPad pairs once with the Mac, by scanning codes the Mac shows, and reaches
-Auster through a front door on the Mac that lets in only paired devices and encrypts what they send; each person can
+**Status, 2026-12-30: an alpha.** v0.2.1 came out on 2026-12-30, after v0.2.0 on 2026-12-19 and v0.1.0 to v0.1.4
+([CHANGELOG.md](CHANGELOG.md)). v0.2.0 was the first release meant for a household other than the developer's; none has
+installed either yet. In v0.2.1, a person's conversations are kept on the Mac and carried between that person's own
+devices, once a number has been typed at the Mac. An iPhone or iPad pairs once with the Mac, by scanning codes the
+Mac shows, and reaches Auster through a front door on the Mac that lets in only paired devices and encrypts what they send; each person can
 have an account. Android devices and other computers wait for a later version. The household assistant sees photos on
 a Mac where its smaller model is the one that fits, and steps aside when a game or another heavy program needs the
 Mac's memory, coming back when enough of it is free again. Auster for the Mac is a download, signed by its developer
 and checked by Apple, that is dragged into Applications. It is in daily use in one household, on the development Mac,
 which has taken each release; a second Mac, with 32 GB, was installed from nothing on 2026-12-19, from `main` a few
-commits before the release. The app for iPhone and iPad, Auster AI, is in the App Store
+commits before v0.2.0. The app for iPhone and iPad, Auster AI, is in the App Store
 (<https://apps.apple.com/app/id6848868374>), approved on 2026-12-21. What comes next is in [SPEC.md](SPEC.md).
 
 **Why now.** Useful models that run on an ordinary Mac are still on their way. Auster is getting ready for them:
@@ -60,10 +61,10 @@ fetches after that, and when.
 - **It updates itself, on your word:** one small check a day, a plain account of what changed,
   and nothing downloaded or installed without a yes.
 
-**What v0.2.0 does of this:** all five, for one recipe, the household assistant. A second recipe, for coding in
+**What v0.2.1 does of this:** all five, for one recipe, the household assistant. A second recipe, for coding in
 an editor on the same Mac, is planned (phase 3 in [SPEC.md](SPEC.md)). Its speeds have been measured on one Mac
 (below), and it has adapted to a Mac with less memory once, on a second Mac with 32 GB installed from `main` just
-before the release. And updates have
+before v0.2.0. And updates have
 so far been taken only on the development Mac, not yet by `auster update` on a Mac installed from an earlier
 release.
 

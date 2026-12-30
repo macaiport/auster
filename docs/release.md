@@ -282,6 +282,17 @@ through its front door at 75.1 tokens a second and refused a request with no cre
 pushed; the release page made as a draft with the kept image, its sha256 the pin's, published (immutable), and the image
 fetched again from the page as a browser would, with the same sha256.
 
+**Cut on 2026-12-30:** v0.2.1 at `8b60986`, steps 1 to 7 on the owner's word ("Publish", and "Yes, do both" for the push), a person's
+conversations kept on the Mac. The tag was made five times on the development Mac and only the fifth was pushed, because step 5 was held for the owner's own iPhone and iPad, and they
+found what no test had: a device paired for another person showed the first person's conversations, and Auster's lines hid the top of the page (2026-12-23); the iPad's
+clearing never ended (2026-12-29; `history.md`, section 10a). Work beside it found the chat page fetching addresses an answer named (2026-12-28), and an answer lost when two devices held one conversation (2026-12-30).
+Each fix was followed by the whole suite, the mutants of what it touched, `phone/test`, the gate, and step 5 again. On `8b60986`: the suite green (279 test files); `phone/test` green on a simulated iPhone and iPad, the history rows on the fix's own commit;
+the gate passing every question but the tag, then with it. Step 5, its answers from a file (`AU_TTY`): a first run answering no, to read the question (Auster's
+own programs, nothing downloaded), then `yes`, since `y` is refused; the server check passed at 74.1 tokens a second, the installed programs were the tag's byte for byte, and `auster verify` passed. Then the iPad's session passed
+(`history.md`, section 10). Then the gate once more, `main`, the tag and `release` pushed; the draft with the kept image, unchanged since v0.2.0, its sha256 the pin's, published (immutable), and fetched
+again from the page with the same sha256. `hleave` on the simulated iPhone is a race known before this release; its mending waits on the app's update.
+The guide's commit is `18c7353`, which corrects one sentence on VPNs in `site/` alone.
+
 **The guide launched on 2026-12-20 (UTC)** at `auster.build`, from v0.2.0's commit `2af52e2`, with the owner's approval of
 each deploy and apply in the website's repository; the outside check passed on 15 paths, and the tag is
 `site/prod-2026-12-20`. Step 9 is that launch's deploy, from now on done at every release.
