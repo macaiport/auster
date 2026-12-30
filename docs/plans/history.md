@@ -2355,6 +2355,74 @@ development Mac. Then, on the owner's iPad in one short session: a code for a th
 the owner's conversations, a conversation carried into that account, the account removed; and a look at the top of the page
 with the shared line and the number's line.
 
+## 10b. What a newly paired device shows while its conversations arrive
+
+> **Status: planned 2026-12-30.** The owner, the same day, after pairing an iPad back to their own account (section 10,
+> "After the release"), asked whether to build what follows for the next release: "Start it".
+
+**What was seen.** The number was typed at the Mac, and for about a minute the iPad's list said "No conversations yet",
+with seven on their way or already in the page's store. Three causes, all in `door/history.js`: a page that shows its
+number asks the Mac every 30 seconds (`later`); a page touched since it loaded waits for a tap on "Changes from your other
+devices" (`again`), which reads as if nothing concerned it; and nothing says that anything is on its way.
+
+**The fix, in five parts.**
+
+1. **While the number shows, the page asks every two seconds,** as long as it is in front. The number is on the screen
+   because someone is about to type it, and two small requests cost the Mac nothing it would notice (`stateOf` reads the
+   device's record; nothing is written). When the state is `on`, off or for the household, today's times hold.
+2. **A page that shows no conversation loads again without a tap, touched or not.** `again` takes one more fact, `bare`:
+   the address is the page's start (`START` alone, not its settings or other pages, where a load would lose a choice not
+   yet saved), nothing was typed since it loaded or was last sent (`typed`), and every conversation in the store is one
+   that the script itself put there since the page loaded (`brought`, set in `place` when the page had no row of it). So a
+   page with a conversation of its own, from before this load, made since, imported or written by another tab, is not
+   bare, and waits for its tap as today. An answer being written still holds the load, and so does an engine away. What
+   was typed and the address are looked at once more after `/health` has answered, just before the load. A picture pasted
+   or a file dropped makes no `input` event, so `paste` and `drop` count as typing from now on, on every page.
+3. **A line says so while they are fetched,** with a wheel that turns: "Fetching your conversations from the Mac." It
+   shows on a device's first pull for an account (the notes' counter still 0) once the Mac has named at least one document
+   to fetch, never on a later round, so that a change from another device draws no line of its own, and an account with
+   nothing on the Mac is told nothing. It goes with the load, or gives way to the line that waits for a tap, or when the
+   pull stops or has nothing to show. While it shows with the fetching done, since the engine is away, the page asks every
+   two seconds rather than every 30. The wheel is a ring drawn by the script's own style, hidden from VoiceOver, still
+   under Reduce Motion; the words are a `status`, as the other lines are.
+4. **The newest first, shown after the first ten.** The script orders what the Mac names (`arrange`, a pure part):
+   deletions, then groups, so that a conversation finds its group there, then conversations from the highest number down.
+   The Mac's list stays as it is (`changes`, `docs/api.md`). On a first pull and a bare page the script stops after ten
+   conversations when more are left, and the page loads with those ten; the counter is not raised, so the round after the
+   load goes on with the rest, skipping what the notes hold, as after any pull cut short today. The rest then shows as
+   anything does: by itself if the page was not used, otherwise at the tap. **A number is the order in which the Mac took
+   a conversation, not its age,** so the script now sends the least recently changed first (`local`, by the page's own
+   index `lastModified`; a row the index lacks after them), and a device's conversations moved in from now on have numbers
+   that rise with their age. Conversations already on a Mac keep the numbers they have: there the first ten may not be the
+   newest ten, for the seconds until the rest is in.
+5. **When the first pull does wait for a tap** (something typed, or conversations of the device's own), the line says
+   "Conversations from the Mac are here. Tap to show them. Text you have typed and not sent will be lost." instead of
+   "Changes from your other devices".
+
+**What it is not.** The owner's first thought was the titles alone, before the conversations: the engine's page lists what
+its store holds, and a row with no messages would open empty and could be written in. Ten whole conversations come in well
+under a second on a home network. The page itself lists six and "Show more".
+
+**What stays as it was.** A page not used loads again by itself. A page with conversations of its own and used waits for
+the tap. Nothing changes on the Mac's side, in the notes' shape, or in what is sent, but its order.
+
+**Tests.** T207: `again` with `bare`, touched and not, writing, the engine away; `arrange`. Mutants: `bare` ignored
+(T207ap), the oldest first (T207aq), the groups after the conversations (T207ar). `phone/test hnew` (new), on an iPhone
+and an iPad, the Mac holding thirteen of Sam's conversations and a group, one document at a time held back by the test
+(its file a pipe until the test fills it):
+- the number typed, the page is on within 8 seconds;
+- touched, with nothing yet arrived: the line with its words and a wheel that turns, and once the newest is let through
+  the page loads by itself and lists the ten newest, each in its group, while the line shows and the eleventh waits;
+- used then, and the rest let through: no load, the line that waits with its new words, and the tap shows all thirteen;
+- paired again as new, with text typed: no load, the text still there, the line that waits;
+- a device with conversations of its own made while the number showed, touched: no load, the line that waits; and on the
+  Mac their numbers rise with their age.
+
+Mutants: the page asks every 30 seconds while the number shows (`hnew-a`); `bare` left out (`hnew-b`); never set by what
+is typed (`hnew-c`); set whatever the page holds (`hnew-d`); no stop after ten (`hnew-e`); no line while fetching
+(`hnew-f`); sent in the order of their ids (`hnew-g`). Then every history row of `phone/test` again, since the ordinary
+load goes through the same function, and a look at the line on both devices, light and dark.
+
 ## 11. The owner's decisions
 
 | | Question | Recommended |
