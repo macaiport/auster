@@ -2363,6 +2363,18 @@ with the shared line and the number's line.
 > "After the release"), asked whether to build what follows for the next release: "Start it".
 > **Check-it'd 2026-12-30 — build-ready-with-fixes, corrections folded** (pass 11, one lens; the review log).
 
+> **🔧 As-built (2026-12-30): built, on the branch `conversations-arriving`, on top of `page-text-size`; not merged.** Plan
+> `69c94f9` and `06dd048`, code `5808fd4`, the guide and the changelog `e1221fb`, the code review's fixes `669537c`.
+> Deviations: **(1)** a first fetch that fails is asked for again every two seconds, its line staying (`cut`), which the plan
+> had not thought of; **(2)** the test is two rows, `hnew` and `hkeep`, where the plan had one, and what a page waits for is
+> read from its store, since the app asks `/health` too. Run on `669537c`: the whole suite, 279 files, 0 failed; every row of
+> `phone/test` on the iPhone and on the iPad, 62 each, 0 failed; the mutants of `hnew` and `hkeep` on both, 13 red of 13, and
+> `hwhile`'s on the iPhone, 4 of 4; T207's, 58 of 58. Looked at on both in light and dark: on an iPhone the line
+> under the notice of where conversations are kept makes four lines at the top, until that notice is tapped away. Not tried on a
+> real device: that is the next pairing after the release that carries it.
+> **Verify against:** `door/history.js` (`bare`, `again`, `pause`, `arrange`, `outbox`, `pull`, `show`), `phone/test` (`t_hnew`,
+> `t_hkeep`), `tests/t207-history-script.sh`, `tests/stub-engine.pl` (`health-held`).
+
 **What was seen.** The number was typed at the Mac, and for about a minute the iPad's list said "No conversations yet",
 with seven on their way or already in the page's store. Three causes, all in `door/history.js`: a page that shows its
 number asks the Mac every 30 seconds (`later`); a page touched since it loaded waits for a tap on "Changes from your other
