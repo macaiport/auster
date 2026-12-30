@@ -837,7 +837,7 @@ v0.2.0.
 11. **The ease check, whole** (section 16, criterion 10; `phone-app.md`, section 12, criterion 5), on a Mac with that release. Until it
     passes, no other household is invited.
 
-**The first update, 1.0.1 (build 2).** Built 2026-12-27 in the simulator, on `main` since 2026-12-30, not sent
+**The first update, 1.0.1 (build 2).** Built 2026-12-27 in the simulator, on `main` since 2026-12-30, sent to App Store Connect that day, not submitted
 (`phone-app.md`, the as-built header): the time to finish a send when the app is put down, no white at a load on a device set to
 dark, and the Blocked screen naming the address a parent adds in Screen Time, with a button that copies it. It changes nothing
 this plan decided: no new permission, no new data, no entitlement and no background mode (the time is asked for by
@@ -847,7 +847,10 @@ nothing itself: the list is behind the Screen Time passcode. The steps, each the
 1. The branch's tests and mutants green on both devices, the pictures looked at, and the diff read once more by a reader
    who had not written it, whose four findings (two in the tests, two in the Blocked screen's words and button) were
    fixed (Claude).
-2. The owner's yes to merging it, then `phone/store upload 1.0.1 2` on the owner's yes, as step 5 above.
+2. The owner's yes to merging it, then `phone/store upload 1.0.1 2` on the owner's yes, as step 5 above. *Done 2026-12-30*
+   (owner: "Yes, merge them", then "Yes, upload it"): from `bf7780a`, checked first with `--check`, then sent, again with
+   `TEAM=` read from the Developer ID certificate, since Xcode's saved list still holds only the personal team. What App Store
+   Connect makes of the build comes to the owner by email.
 3. In App Store Connect the owner adds version 1.0.1, chooses build 2, writes "What's New in This Version", and submits. Proposed
    words, the owner's to change: "Auster now finishes saving a conversation to your Mac when you put the device down (on a Mac with
    Auster 0.2.1 or later). No more white flash when a page loads in Dark Mode. On a child's device, when Screen Time blocks your

@@ -15,7 +15,7 @@
 > iPhone 17 and a 9th-generation iPad, and each of its 45 mutants was seen red (since 2026-12-17, with `app-store.md`'s build: 30 tests and 99 mutants). **Verify against:** `phone/test`, `phone/Auster/`, T83, T175, T176, T189.
 > **Section 8's change 1 built 2026-12-21,** with `app-store.md`'s item 9 (its header says how): it goes out once the store's page loads.
 >
-> **🔧 As-built (2026-12-27): the app's first store update, 1.0.1 (build 2), built in Apple's simulator and not yet sent.** Two things
+> **🔧 As-built (2026-12-27): the app's first store update, 1.0.1 (build 2), built in Apple's simulator, sent to App Store Connect 2026-12-30, not submitted.** Two things
 > criterion 5's session found (`history.md`, section 10): **put down with the chat up,** the app keeps the page and its store running
 > for 15 s, so that what the page sends on leaving reaches the Mac; and **on a device set to dark** nothing is white while a page
 > loads (section 6, "Put down" and "Dark"). Measured there: a rename made with the network refused was on the Mac 7 s after the app was
