@@ -188,8 +188,10 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
 8. **After the move:** one installed Mac is looked at within the day (D3.9); after the first move, UL11 as well.
    On `main`, a new `## Unreleased` heading goes back on top for the next changes.
 9. **The guide, from the release commit, the same day** (`docs/plans/site.md`, section 10, step 4). Each release changes
-   it, since its version line, its download's size and its sha256 are read from the release. The owner deploys it from the
-   website's repository, never from here, with the release commit in full:
+   it, since its version line, its download's size and its sha256 are read from the release. **The owner's "publish"
+   covers it, and Claude runs it** (owner, 2026-12-30: "Yes, take it over", asked whether Claude may commit the deploy's record and deploy the guide
+   each time the owner says publish; until then the owner typed it). The question that asks for the "publish" names the guide, so that the owner knows a deploy is coming, and a guide
+   deployed at any other time is asked about by itself. It is run in the website's repository, with the release commit in full:
 
    ```bash
    npm run deploy:guide -- $(git rev-parse vX.Y.Z^{commit})
@@ -203,6 +205,10 @@ The version is `v<a>.<b>.<c>`, here `vX.Y.Z`. Work from a clean checkout of `mai
    git tag -a site/prod-YYYY-MM-DD <the commit> -m 'the guide, deployed'
    git push origin site/prod-YYYY-MM-DD
    ```
+
+   The script also writes `cloudflare/guide-manifest.json` in the website's repository. That one file is committed and pushed there, and nothing
+   else is written there from here: the one exception to a session writing only in its own repository. If the deploy asks for the Keychain at the
+   Mac's screen, that is the owner's to answer.
 
    If the outside check fails, the earlier deployment is put back as `site.md` section 13 says; nothing on a household's
    Mac depends on the site.

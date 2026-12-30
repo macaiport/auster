@@ -41,7 +41,7 @@ plan's older nevers are weighed against this when the plan is next checked.
   the server, the support contact and the roadmap. Its documentation, of Auster as it is and as it will
   be, is kept in this repo, so that it changes in the same commit as the code. `auster.works` says why,
   who and the project's philosophy; it has a repo of its own, and each site links to the other.
-  `auster.build` is published by the owner, from the website's repository, from the release commit at each release
+  `auster.build` is published on the owner's "publish", from the website's repository, from the release commit at each release
   (`docs/release.md`, step 9); it went live on 2026-12-20.
 - Identity: the same account that manages 1launcher manages this repo. How that works is in the
   untracked `CLAUDE.local.md`; read it before running `gh` or pushing.
@@ -82,7 +82,7 @@ plan's older nevers are weighed against this when the plan is next checked.
   signs, notarizes and pins its disk image, each real run the owner's yes at this Mac's own screen
   (`docs/plans/mac-download.md`, section 9, and `docs/release.md`). T257 to T262 test them.
 - **The guide (auster.build):** `site/build <out> [--preview]` builds it into an empty folder (`docs/plans/site.md`);
-  T145 to T150 test it. Deploying is done from the website's repository, never from here.
+  T145 to T150 test it. It is deployed from the website's repository on the owner's "publish" (`docs/release.md`, step 9), the one thing done in another repository.
 - **Measurements by hand:** `scripts/phase-1/`, `scripts/phase-2/`, `scripts/phase-4/`, `scripts/history/`, `scripts/photos/`, `scripts/give-way/` and `scripts/start-with-mac/` (see
   `docs/phase-1.md`, `docs/phase-2.md`, `docs/phase-4.md`, `docs/history.md`, `docs/plans/photos.md` section 11, `docs/plans/give-way.md` section 8,
   `docs/plans/start-with-mac.md` section 6; the last is run with the owner's own `sudo`, never by a tool).
