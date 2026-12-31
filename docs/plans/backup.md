@@ -5,8 +5,8 @@
 > Backups line sits after Firewall and Laptop; section 5's size is the model plus the archive, as section 4's
 > is; T135 also covers a newer-record refusal and the failure sentence at a second paste and `people`; at an
 > update the failure sentence is said straight after step 3, before the update's own refusals; CHANGELOG is
-> left for v0.1.0's section. Still open: exit criterion 3, `tmutil isexcluded` on the real data root after
-> the update that brings it. Verify against: `common/driver.sh`, `tests/t135-time-machine.sh`,
+> left for v0.1.0's section. Exit criterion 3 passed 2026-12-31 on the development Mac's real data root, by
+> `tmutil isexcluded`: `store/`, `engines/` and `door/` excluded, `history/` included. Verify against: `common/driver.sh`, `tests/t135-time-machine.sh`,
 > `tests/stubs/tmutil`.
 >
 > **Since then (2026-12-22):** two folders joined the data root, and each went the other way. `door/`, the front
