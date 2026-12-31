@@ -837,7 +837,7 @@ v0.2.0.
 11. **The ease check, whole** (section 16, criterion 10; `phone-app.md`, section 12, criterion 5), on a Mac with that release. Until it
     passes, no other household is invited.
 
-**The first update, 1.0.1 (build 2).** Built 2026-12-27 in the simulator, on `main` since 2026-12-30, sent to App Store Connect that day, not submitted
+**The first update, 1.0.1 (build 2).** Built 2026-12-27 in the simulator, on `main` since 2026-12-30, sent to App Store Connect that day, its page filled in 2026-12-31, not submitted
 (`phone-app.md`, the as-built header): the time to finish a send when the app is put down, no white at a load on a device set to
 dark, and the Blocked screen naming the address a parent adds in Screen Time, with a button that copies it. It changes nothing
 this plan decided: no new permission, no new data, no entitlement and no background mode (the time is asked for by
@@ -855,8 +855,12 @@ nothing itself: the list is behind the Screen Time passcode. The steps, each the
    words, the owner's to change: "Auster now finishes saving a conversation to your Mac when you put the device down (on a Mac with
    Auster 0.2.1 or later). No more white flash when a page loads in Dark Mode. On a child's device, when Screen Time blocks your
    Mac, Auster shows the address a parent can allow." The first sentence waits for step 4 if the owner would rather claim only
-   what a real iPhone has shown. Whether the review notes and the film of 1.0 carry over to the new version by themselves is
-   **unverified**; they are looked at before submitting (section 4).
+   what a real iPhone has shown. *Filled in 2026-12-31* (owner: "Yes, fill it in"), by Claude in the owner's signed-in Chrome, saved
+   and read back after a reload: version 1.0.1 "Prepare for Submission", those words, build 2, and released by hand once
+   approved, as 1.0 was. By themselves came over the description, keywords, addresses, review notes and pictures (two for the
+   iPhone, two for the iPad). **The film did not:** App Store Connect attaches it to one version, and 1.0's page shows its name with no link
+   to fetch it, while the notes still say "the attached video". So it is attached again for each update, and the file is kept for
+   that. Not yet attached to 1.0.1, and not submitted: both are the owner's.
 4. Two looks on real devices (`phone-app.md`, section 11, by hand): one put-down on an iPhone, and on a child's iPad the Blocked
    screen's address copied and pasted into Screen Time's list. The simple way is after the update's release, with the store's
    build: if iOS does not give the time there, nothing is lost and the device behaves as 1.0 does, and an address the list does
