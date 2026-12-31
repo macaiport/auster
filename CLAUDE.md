@@ -118,7 +118,8 @@ plan's older nevers are weighed against this when the plan is next checked.
   first step uses it too (`runs/p2-first-step/`), and so do phase 3's measurements (`store/` for the coding
   candidates, `runs/p3-*`, from 2026-12-02), and so do the history plan's (`runs/hm-*`, from 2026-12-11: the engine's
   page unpacked, and the browsers' stores), and so do the photos plan's (`store/mmproj-F16-Magistral-Small-2509.gguf`, order 2's
-  vision part, from 2026-12-12, the owner's yes; order 1's was removed 2026-12-14 at step 7), and so does the give-way plan (`runs/give-way/`, from 2026-12-15: a recorder of the Mac's GPU memory, numbers alone). Remove it when phases 2 and 3 and the history, photos and give-way plans no longer measure by hand.
+  vision part, from 2026-12-12, the owner's yes; order 1's was removed 2026-12-14 at step 7), and so does the give-way plan (`runs/give-way/`, from 2026-12-15: a recorder of the Mac's GPU memory, numbers alone). Remove it when phases 2 and 3 and the history, photos and give-way plans no longer measure by hand. Its `store/` is left out of Time Machine
+  since 2026-12-31 (`tmutil addexclusion`; the owner: "Leave them out"), since every model in it can be downloaded again; `runs/` is backed up.
 - **`~/Library/Developer/Auster/go/`**, Go on the development Mac (since 2026-12-04, the owner's yes): the
   toolchain in `go1.27.5/` (from go.dev, its sha256 checked; 1.27.4 until 2026-12-19, when the release gate asked for the line's
   security release and the owner said yes to the download), with `path/` and `cache/` beside it. Needed to
