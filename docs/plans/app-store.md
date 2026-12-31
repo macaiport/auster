@@ -234,7 +234,8 @@ names and the Mac's. Cut out: the Home Screen, whose wallpaper is a photo of a p
 with the photo library it opened, since this Mac's larger model reads no pictures; and all the sound. Left in, on the owner's
 word: the Mac's screen behind the code for about four seconds, with its desktop picture and part of Terminal and of App Store
 Connect. Attached under App Review Information as `review-film.mp4`, read back after a reload, and listed by App Store
-Connect as complete. Kept with the store's pictures (`CLAUDE.md`, "Places outside the repo"). Found on the way: the iPhone
+Connect as complete. Kept, since each update needs it attached again (section 13), as `private/app-store/review-film.mp4`, never
+tracked. Found on the way: the iPhone
 still held a pairing from an earlier test, since installing over an app keeps its data, so the app was deleted and put on
 again for the film, as new as a reviewer's. The device was revoked and the made-up account removed afterwards, by the owner at the Mac.
 

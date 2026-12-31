@@ -512,6 +512,20 @@ Patterns, not tasks. On every bug fix, add an entry under the matching heading:
   `DataTransfer`; anything over a few MB goes in through AppleScript's `execute javascript` in 4 MB base64 pieces, kept on
   `window` between calls. The App Information page's Save is enabled on load, so an enabled Save there proves no change.
 
+### What App Store Connect holds is not a copy to get back (2026-12-31)
+- **Symptom:** at the app's first update everything carried over from 1.0 but the film for App Review, whose notes still said "the
+  attached video". The file here had gone to the Trash ten days before, because "App Store Connect holds it".
+- **Root cause:** an attachment belongs to one version of the app, and its page shows a name with no way to download it.
+- **Prevention:** what was uploaded is kept until the next upload has been seen not to need it; the film is in `private/app-store/`.
+  At each update, read the whole version page after "Add version" and before submitting, for what did not come over.
+
+### A version number in a plan is a label, and plans pointed at it (2026-12-31)
+- **Symptom:** v0.2.2 was cut for one set of changes while `SPEC.md` and two plans still said "v0.2.2" for another, "Auster back after
+  a restart", which had been v0.2.1 before that. No test saw it: each document was right by itself.
+- **Root cause:** a plan was named by the release it was hoped for, so moving the plan, or using the number, made others wrong.
+- **Prevention:** a plan refers to another plan by its file, and gets a version only when it is released. Before a release commit,
+  grep `SPEC.md` and `docs/plans/` for the number about to be used.
+
 ### Wrangler's first upload chooses the production branch from the folder's git branch (2026-11-29)
 - **Symptom:** none here; found by reading Wrangler 4.169.0's code before the first upload.
 - **Root cause:** when `wrangler pages deploy` names a project that does not exist, it creates it and suggests
