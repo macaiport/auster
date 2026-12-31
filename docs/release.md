@@ -300,6 +300,14 @@ again from the page with the same sha256. `hleave` on the simulated iPhone is a 
 Step 9 the same day: the guide deployed by the owner from `18c7353`, which corrects one sentence on VPNs in `site/` alone, tagged
 `site/prod-2026-12-30`; checked from outside, its 15 paths by the deploy itself, and the install page's link to v0.2.1's image by hand.
 
+**v0.2.2, steps 1 to 3 on 2026-12-31** (owner: "Yes, get it ready"), neither tagged nor published. `## Unreleased` had named one of the
+three changes `main` held; the release commit wrote the other two, and checking their words against the code found that `auster rollback`
+took `no` and not `n`, put right first (T27, T27f). Then the whole suite green in four parts at once (279 test files), and the mutants of what the
+release touches red. A reader of the most capable model found no false promise and five sentences of the changelog and the guide that said a little
+too much; they were corrected in a commit of words alone, and the tests that read them run again. `phone/test` was not run again: the front door is the one it
+passed with on 2026-12-30, byte for byte. The disk image stands. Left for the owner's "publish": the section's date set to the day of the tag, and
+steps 3 to 9. Best once the app's 1.0.1 is in the App Store, since the guide's steps for Screen Time need it.
+
 **The guide launched on 2026-12-20 (UTC)** at `auster.build`, from v0.2.0's commit `2af52e2`, with the owner's approval of
 each deploy and apply in the website's repository; the outside check passed on 15 paths, and the tag is
 `site/prod-2026-12-20`. Step 9 is that launch's deploy, from now on done at every release.
