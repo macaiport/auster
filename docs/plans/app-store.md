@@ -837,7 +837,7 @@ v0.2.0.
 11. **The ease check, whole** (section 16, criterion 10; `phone-app.md`, section 12, criterion 5), on a Mac with that release. Until it
     passes, no other household is invited.
 
-**The first update, 1.0.1 (build 2).** Built 2026-12-27 in the simulator, on `main` since 2026-12-30, sent to App Store Connect that day, its page filled in 2026-12-31, not submitted
+**The first update, 1.0.1 (build 2).** Built 2026-12-27 in the simulator, on `main` since 2026-12-30, sent to App Store Connect that day, its page filled in and submitted for review 2026-12-31
 (`phone-app.md`, the as-built header): the time to finish a send when the app is put down, no white at a load on a device set to
 dark, and the Blocked screen naming the address a parent adds in Screen Time, with a button that copies it. It changes nothing
 this plan decided: no new permission, no new data, no entitlement and no background mode (the time is asked for by
@@ -861,7 +861,8 @@ nothing itself: the list is behind the Screen Time passcode. The steps, each the
    iPhone, two for the iPad). **The film did not:** App Store Connect attaches it to one version, and 1.0's page shows its name with no link
    to fetch it, while the notes still say "the attached video". So it is attached again for each update, and the file is kept for
    that in `private/app-store/`, on the development Mac and never tracked, since it shows that Mac's screen and name (owner, 2026-12-31).
-   Attached to 1.0.1 that day and read back after a reload. Not submitted: that is the owner's.
+   Attached to 1.0.1 that day and read back after a reload. Submitted by the owner the same day; App Store
+   Connect says "Waiting for Review". It is released by the owner's click once approved.
 4. Two looks on real devices (`phone-app.md`, section 11, by hand): one put-down on an iPhone, and on a child's iPad the Blocked
    screen's address copied and pasted into Screen Time's list. The simple way is after the update's release, with the store's
    build: if iOS does not give the time there, nothing is lost and the device behaves as 1.0 does, and an address the list does
