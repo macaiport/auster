@@ -7,7 +7,10 @@ the first heading of that form to learn which version is out, so a release's com
 section; `tools/release-gate` checks both before a tag is pushed (`docs/release.md`). What `main` holds
 and no release names yet is under "Unreleased", which a release's commit turns into its own heading.
 
-## Unreleased
+## v0.2.2 (2026-12-31)
+
+**An update to Auster's own programs: no model or engine is downloaded, and every device stays paired.** No device has
+to be paired or confirmed again.
 
 - **A newly paired device says that a person's conversations are on their way, and shows them by itself.** After the
   number was typed at the Mac, the device could say "No conversations yet" for up to a minute, or wait for a tap on a
@@ -15,6 +18,12 @@ and no release names yet is under "Unreleased", which a release's commit turns i
   "Fetching your conversations from the Mac." with a wheel that turns, and the ten latest show by themselves, the rest
   after them. Nothing you have begun is lost by it: with something typed, a photo chosen, or conversations of the
   device's own, the line waits for your tap, as before.
+- **On an iPhone or iPad, Auster's own words follow the text size set on the device.** The lines Auster shows over the
+  top of the chat are a little larger than they were, and they grow and shrink with the device's text size, up to a
+  limit that leaves room for the chat. So do the message such a line opens and the Mac's pages for a new device. The
+  chat itself, and all of it on a computer, is as it was.
+- **Auster's questions in Terminal take `y` and `n`, as well as `yes` and `no`.** Before, `y` got the question again.
+  `auster account remove` and `auster history restore` also ask theirs in plainer words.
 
 ## v0.2.1 (2026-12-30)
 
