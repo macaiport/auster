@@ -142,7 +142,8 @@ plan's older nevers are weighed against this when the plan is next checked.
   owner's upload in App Store Connect (`docs/plans/app-store.md`, section 13, step 5; recorded 2026-12-19). Outside the repo because
   they are large generated files. Every name in them is made up. Delete them once App Store Connect holds them. Since 2026-12-20
   also `review-film.mp4`, the film attached for App Review (section 4, "As filmed"), whose account and label are made up but which
-  shows the development Mac's screen and name: kept until the review ends, in case Apple asks for it again, then deleted.
+  shows the development Mac's screen and name. Since 2026-12-31 the film alone is kept, as `private/app-store/review-film.mp4`: every update of the app
+  needs it attached again (`docs/plans/app-store.md`, section 13), and it is never tracked.
 - **`~/Library/Application Support/Auster-probe/`**, on the second Mac only (`docs/plans/start-with-mac.md`, section 6; recorded
   2026-12-17): the log of what that Mac does between its start and a login, written by a job of its own, with the script beside it. Outside
   the repo because launchd runs it there as the account, before anyone has logged in. It holds no key, name or address. The two job
