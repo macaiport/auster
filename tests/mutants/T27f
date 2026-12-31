@@ -1,0 +1,3 @@
+# file: common/auster
+# n and N not taken as a no at rollback
+/^au_cmd_rollback() {/,/^}/s/|No|n|N) au_say "Nothing was changed."/|No) au_say "Nothing was changed."/

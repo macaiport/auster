@@ -1746,7 +1746,7 @@ au_cmd_rollback() { # WITHDRAWN-OK RECIPE -> D3.6, B6: back with no download. Wh
   [ "$i" -gt 0 ] || { au_say "Nothing was changed."; return 1; }
   for t in 1 2 3 4 5; do
     au_ask "Go back to which? Type its number, or no:" || { au_say "Nothing was changed."; return 1; }
-    case "$AU_REPLY" in ''|no|NO|No) au_say "Nothing was changed."; return 1 ;; esac
+    case "$AU_REPLY" in ''|no|NO|No|n|N) au_say "Nothing was changed."; return 1 ;; esac
     if [[ $AU_REPLY =~ ^[1-9][0-9]{0,3}$ ]] && [ "$AU_REPLY" -le "$i" ]; then c=$AU_REPLY; break; fi
     au_say "Please type a number from 1 to $i, or no."
   done

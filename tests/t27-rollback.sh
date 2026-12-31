@@ -1,5 +1,6 @@
 # T27 (U6; D3.6, D3.7, AD8, AD13): `auster rollback` from kept/. With nothing in kept/ and no jobs/previous, it says so
-# and exits 1. On a Mac serving order 1 for four at 32,768 with order 2 in kept/: a kept model changed at the same size
+# and exits 1. On a Mac serving order 1 for four at 32,768 with order 2 in kept/: no, n and N each end it at the first
+# asking, with nothing changed; a kept model changed at the same size
 # is caught, nothing changes and the server keeps answering a paired device; an entry whose build failed its test here
 # is marked and refused. One that _update/registry withdraws, in Auster's own words (U8; docs/plans/withdrawn.md, section
 # 2.4): withdrawn `security`, it is marked ", withdrawn: a security problem was found in it (security)", the code ending
@@ -12,7 +13,8 @@
 # --withdrawn-ok, which says section 2.4's sentence) exits 4, naming `auster status` and another rollback, with order 2
 # serving at a speed of 0: nothing switches back, no hold is written and nothing goes in failed/
 # Mutants: tests/mutants/T27a (go back without hashing), T27b (write hold before the server check), T27c (put the build
-# in failed/), T27d (the code taken from the verdict field), T27e (the words of the reason not chosen with the flag).
+# in failed/), T27d (the code taken from the verdict field), T27e (the words of the reason not chosen with the flag),
+# T27f (n and N not taken as a no).
 . "$TESTS/lib.sh"
 . "$TESTS/helpers.sh"
 . "$TESTS/install-helpers.sh"
@@ -40,6 +42,14 @@ unchanged() { # LABEL -> serving, kept/ and failed/ as they were, the engine not
   same "$(ask_door "$(cred_of ipad)")" 200 "$1: the server keeps answering, through the front door"
 }
 mark() { s0=$(cat "$S") k0=$(ls "$K") f0=$(failed) n=$(wc -l < "$STUB_LOG"); }
+
+# --- answered no
+for a in no n N; do
+  mark
+  ANSWERS="$a"$'\n' auster rollback
+  same "$RC:$(grep -c "^Please type a number" "$W/out"):$(tail -n 1 "$W/out")" "1:0:Nothing was changed." "answered $a: a no, asked once"
+  unchanged "answered $a"
+done
 
 # --- a kept model changed at the same size
 chmod 644 "$DATA/store/$SB"; { head -c 2039 "$FX/models/standin-b.gguf"; printf 'X'; } > "$DATA/store/$SB"
