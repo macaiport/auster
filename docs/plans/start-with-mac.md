@@ -1,6 +1,8 @@
 # Auster starts with the Mac
 
-> **Status: drafted 2026-12-16, not yet checked: no code before `check it`.** For v0.2.2, after v0.2.0 is released; `SPEC.md`,
+> **Status: drafted 2026-12-16, not yet checked: no code before `check it`.** For a later version, none set: the owner, 2026-12-27, "this is a lower
+> priority now as the use cases are unlikely given how most people use the system". "v0.2.2" below is the version it was planned for, which carries
+> other changes; read it as that later version. `SPEC.md`,
 > "After v0.2.0", and `v0.1.md`, AD15 and D9's end. Asked by the owner that day: "Do we know what will happen when i install
 > auster on the [second Mac] on my account and then [another person in the household] restarts the computer and never logs me in?",
 > and then: "let's plan the real fix for v0.2.1". Code is cited by file and line, read in the working tree on top of

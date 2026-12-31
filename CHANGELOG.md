@@ -13,15 +13,16 @@ and no release names yet is under "Unreleased", which a release's commit turns i
 to be paired or confirmed again.
 
 - **A newly paired device says that a person's conversations are on their way, and shows them by itself.** After the
-  number was typed at the Mac, the device could say "No conversations yet" for up to a minute, or wait for a tap on a
-  line that spoke of "your other devices". Now it goes on within a few seconds of the number, a line at the top says
-  "Fetching your conversations from the Mac." with a wheel that turns, and the ten latest show by themselves, the rest
-  after them. Nothing you have begun is lost by it: with something typed, a photo chosen, or conversations of the
-  device's own, the line waits for your tap, as before.
+  number was typed at the Mac, the device could say "No conversations yet" for half a minute or more, or wait for a
+  tap on a line that spoke of "your other devices". Now, with the device in front of you, it goes on within a few
+  seconds of the number, a line at the top says "Fetching your conversations from the Mac." with a wheel that turns,
+  and ten of the latest show by themselves. The rest follow: by themselves if you have not touched the screen since,
+  otherwise at a tap on a line that says they are here. With something typed, a photo chosen, or conversations of the
+  device's own, nothing is shown until you tap that line; send what you are typing first, since the tap loses it.
 - **On an iPhone or iPad, Auster's own words follow the text size set on the device.** The lines Auster shows over the
-  top of the chat are a little larger than they were, and they grow and shrink with the device's text size, up to a
-  limit that leaves room for the chat. So do the message such a line opens and the Mac's pages for a new device. The
-  chat itself, and all of it on a computer, is as it was.
+  top of the chat are a little larger than they were at the usual text size, and they grow and shrink with the
+  device's own, up to a limit that leaves room for the chat. The message such a line opens and the Mac's pages for a
+  new device follow it too. The chat itself, and all of it on a computer, is as it was.
 - **Auster's questions in Terminal take `y` and `n`, as well as `yes` and `no`.** Before, `y` got the question again.
   `auster account remove` and `auster history restore` also ask theirs in plainer words.
 

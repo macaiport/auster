@@ -2472,6 +2472,11 @@ both, since the ordinary load goes through the same function; the whole suite; t
 dark; section 5's "Showing what arrived" and "When it works" saying what the script does. It reaches a household with the
 release after it, and the owner's iPad then pairs once more or not at all: no session is asked for.
 
+**Known, and left for a later release** (v0.2.2's reader, 2026-12-31, from the code; not measured): in the first pull of a load, once
+ten conversations are written, `pull` asks again before each further one whether the page is still untouched, and that reads every
+conversation's id twice (`convs`). For a few hundred conversations nobody would notice; for thousands, on a new device, it adds up. The
+answer cannot turn back to yes within one load, so it need not be asked again after its first no.
+
 ## 11. The owner's decisions
 
 | | Question | Recommended |
